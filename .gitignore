@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+
+# runtime data (SQLite DB, demo DBs, exported logs)
+data/*
+!data/.gitkeep
+
+# Next.js
+apps/dashboard/.next/
+apps/dashboard/next-env.d.ts
+*.tsbuildinfo
+
+.DS_Store
+coverage/

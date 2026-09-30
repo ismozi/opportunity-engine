@@ -1,0 +1,31 @@
+{
+  "name": "opportunity-engine",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
+    "dev:demo": "OE_DB_PATH=data/demo.sqlite OE_DEMO=1 pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
+    "worker": "pnpm --filter @oe/worker start",
+    "dashboard": "pnpm --filter @oe/dashboard dev",
+    "build": "pnpm --filter @oe/dashboard build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "db:generate": "pnpm --filter @oe/core db:generate",
+    "db:migrate": "tsx scripts/db.ts migrate",
+    "db:seed": "tsx scripts/db.ts seed",
+    "demo:m1": "tsx scripts/demo-m1.ts",
+    "fixtures:capture": "tsx scripts/capture-error.ts",
+    "record:run": "tsx scripts/record-run.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.4",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.0.2"
+  }
+}
