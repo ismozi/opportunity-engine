@@ -87,6 +87,8 @@ export interface RunRequest {
   model?: string;
   /** Aborts the run (the adapter kills the subprocess and ends with an `aborted` error). */
   signal?: AbortSignal;
+  /** Called with the agent process id once it starts (used to clean up orphans after a worker crash). */
+  onProcess?: (pid: number) => void;
 }
 
 export type RunErrorKind = "quota" | "rate_limit" | "auth" | "timeout" | "crash" | "unknown";

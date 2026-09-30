@@ -1,0 +1,303 @@
+/**
+ * Generates the fake-adapter demo recordings in fixtures/recordings/ (hand-authored demo data, not real runs).
+ * Run: pnpm tsx scripts/make-demo-recordings.ts
+ * They exercise every M1 outcome: two opportunities verified, one killed by the evidence rule, one killed by the
+ * verifier, one killed by the kill list. URLs use reserved example.* domains; dates are relative placeholders.
+ */
+import { writeFileSync } from "node:fs";
+import path from "node:path";
+
+const dir = path.join(import.meta.dirname, "..", "fixtures", "recordings");
+const SOURCE = "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts";
+
+const pass = (note: string) => ({ pass: true, note });
+const constraints = (notes: Partial<Record<string, string>> = {}) => ({
+  capital_under_100: pass(notes.capital_under_100 ?? "Static site + free tiers; a domain is optional."),
+  revenue_30d: pass(notes.revenue_30d ?? "One-time purchase can launch within two weeks of building."),
+  global: pass(notes.global ?? "Same need in every English-speaking market; UI is language-agnostic."),
+  no_sales: pass(notes.no_sales ?? "Customers ask for this in public threads and search for it by name."),
+  mostly_automated: pass(notes.mostly_automated ?? "Self-serve download and license keys; no human in the loop."),
+  no_b2b_calls_licenses_inventory: pass(notes.no_b2b ?? "Individual buyers, no licenses or stock."),
+  not_dependent_on_bad_ai: pass(notes.not_bad_ai ?? "Better models make the product better, not obsolete."),
+});
+
+type Ev = { delayMs: number; event: Record<string, unknown> };
+const msg = (delayMs: number, text: string): Ev => ({ delayMs, event: { type: "message", text } });
+const tool = (delayMs: number, name: string, summary: string): Ev => ({ delayMs, event: { type: "tool", name, summary } });
+const usage = (delayMs: number, inputTokens: number, outputTokens: number, usd: number, turns: number): Ev => ({
+  delayMs,
+  event: { type: "usage", inputTokens, outputTokens, usd, turns },
+});
+
+const A = {
+  title: "Offline chord transposer for volunteer church musicians",
+  one_liner: "Transposes scanned chord charts (PDF or photo) offline for volunteer worship bands, no retyping.",
+  mechanism_family: "cost_collapse",
+  mechanism: "Transposing a scanned chord chart used to mean retyping it; on-device OCR plus a small chord parser now does it for free.",
+  why_now: "The most-used free transposer site ended its free tier this quarter, and on-device text recognition became reliable on ordinary laptops.",
+  first_principle: "Volunteer musicians get charts as scans in the wrong key every week. Retyping is the bottleneck, not the transposition. Cheap local OCR removes the bottleneck for one developer to package.",
+  evidence: [
+    { url: "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends", title: "Forum: free transposer ends free tier", published_at: "{{today-35d}}", kind: "trigger", claim: "The widely used free transposer ended its free tier." },
+    { url: "https://qa.example.com/questions/transpose-scanned-chord-chart", title: "Q&A: transpose a scanned chord chart without retyping?", published_at: "{{today-12d}}", kind: "demand", claim: "Volunteers ask how to transpose scanned charts without retyping them." },
+    { url: "https://reviews.example.net/apps/chord-tools", title: "App reviews: chord tools", published_at: "{{today-60d}}", kind: "demand", claim: "Reviews complain that existing apps need manual chord entry." },
+  ],
+  competition: [
+    { name: "ChordShift (demo)", url: "https://chordshift.example.com", pricing: "$4.99/month", gap: "No scanned-PDF import; typed charts only" },
+    { name: "Generic PDF editors", pricing: "varies", gap: "Can edit text, cannot transpose chords" },
+  ],
+  customers_self_identify: [
+    { channel: "thread", detail: "Worship-tech forums and subreddits asking about transposing scans", url: "https://forum.example.org/worship-tech" },
+    { channel: "search", detail: "\"transpose chord chart pdf\" and \"transpose scanned chords\"" },
+  ],
+  machine: {
+    radar: "Weekly search of worship-tech threads for 'transpose' + 'scan/PDF'.",
+    engine: "Desktop app: import scan → OCR → chord parser → transposed PDF.",
+    front_door: "Helpful answers in the exact threads, plus a landing page for the searches above.",
+    monetization: "$19 one-time purchase with a free 3-chart trial.",
+  },
+  live_targets: [{ name: "Q&A thread on transposing scans", evidence_url: "https://qa.example.com/questions/transpose-scanned-chord-chart", note: "Unanswered, 12 days old" }],
+  constraint_check: constraints(),
+  risks: ["OCR errors on handwritten charts", "A free competitor adds scan import"],
+  guardrails: ["No third-party names in the product name", "Process files locally; upload nothing"],
+  failure_modes: ["Volunteers won't pay even $19", "Scans are too low quality"],
+  first_step_this_week: "Answer the open Q&A thread with a manual workaround and ask two volunteers for sample scans.",
+  scores: { demand_visibility: 4, structural_reason: 4, why_now_strength: 4, competition_gap: 4, solo_feasibility: 5, obviousness_penalty: 2 },
+  honest_verdict: "good",
+};
+
+const B = {
+  title: "Accessible PDF form converter for small nonprofits",
+  one_liner: "Turns a nonprofit's flat PDF forms into tagged, fillable, accessible forms in minutes.",
+  mechanism_family: "new_regulation",
+  mechanism: "New accessibility requirements cover public-facing forms; remediation agencies price per page far above small nonprofits' budgets.",
+  why_now: "An accessibility deadline for public-facing documents takes effect next quarter.",
+  first_principle: "A rule created a need for many small organizations at once. Agencies are priced for enterprises. Automated tagging is now good enough for simple forms.",
+  evidence: [
+    { url: "https://news.example.com/accessibility-deadline-announced", title: "Accessibility deadline announced", published_at: "{{today-20d}}", kind: "trigger", claim: "A deadline for accessible public-facing forms was announced." },
+    { url: "https://forum.example.org/nonprofit-admins/threads/accessible-pdf-forms", title: "Nonprofit admins: making PDF forms accessible", published_at: "{{today-25d}}", kind: "demand", claim: "Nonprofit admins ask how to make their PDF forms accessible cheaply." },
+  ],
+  competition: [{ name: "Remediation agencies", pricing: "$5–15 per page", gap: "Too expensive for small nonprofits" }],
+  customers_self_identify: [{ channel: "thread", detail: "Nonprofit admin forums", url: "https://forum.example.org/nonprofit-admins" }],
+  machine: { radar: "Track accessibility-deadline threads.", engine: "Web app that tags and rebuilds simple forms.", front_door: "Answers in admin forums + search.", monetization: "$9 per form or $49 per year." },
+  live_targets: [{ name: "Nonprofit admin thread", evidence_url: "https://forum.example.org/nonprofit-admins/threads/accessible-pdf-forms", note: "Active" }],
+  constraint_check: constraints(),
+  risks: ["Complex forms need manual work"],
+  guardrails: ["Never claim legal compliance; say 'helps you meet'"],
+  failure_modes: ["Deadline is postponed"],
+  first_step_this_week: "Convert three sample forms by hand and time it.",
+  scores: { demand_visibility: 3, structural_reason: 4, why_now_strength: 4, competition_gap: 3, solo_feasibility: 3, obviousness_penalty: 3 },
+  honest_verdict: "good",
+};
+
+const C = {
+  title: "Palm OS memo exporter for long-time PDA users",
+  one_liner: "Exports memos, contacts and calendars from old Palm desktop backups into modern formats.",
+  mechanism_family: "trapped_data",
+  mechanism: "Old PDA backups use a proprietary database format nobody maintains.",
+  why_now: "A popular emulator dropped its export plugin last month.",
+  first_principle: "People keep decades of notes in dead formats. The vendor is gone. A converter is a weekend of format work.",
+  evidence: [
+    { url: "https://retro.example.org/threads/palm-emulator-drops-export", title: "Emulator drops export plugin", published_at: "{{today-30d}}", kind: "trigger", claim: "The emulator dropped its export plugin." },
+    { url: "https://qa.example.com/questions/export-palm-memos", title: "Q&A: export Palm memos?", published_at: "{{today-45d}}", kind: "demand", claim: "Users ask how to export Palm memos." },
+  ],
+  competition: [{ name: "Old shareware converters", pricing: "free", gap: "Unmaintained" }],
+  customers_self_identify: [{ channel: "search", detail: "\"export palm memos\"" }],
+  machine: { radar: "Retro-computing forums.", engine: "Converter app.", front_door: "Search + forum answers.", monetization: "$12 one-time." },
+  live_targets: [{ name: "Retro forum thread", evidence_url: "https://retro.example.org/threads/palm-emulator-drops-export", note: "Active" }],
+  constraint_check: constraints(),
+  risks: ["Tiny audience"],
+  guardrails: ["Nominative use only: 'imports Palm backups'"],
+  failure_modes: ["Free tools already cover it"],
+  first_step_this_week: "Search for existing maintained converters.",
+  scores: { demand_visibility: 2, structural_reason: 4, why_now_strength: 3, competition_gap: 3, solo_feasibility: 5, obviousness_penalty: 2 },
+  honest_verdict: "mediocre",
+};
+
+const D = {
+  title: "Board-game rulebook translator for indie publishers",
+  one_liner: "Translates layout-heavy board-game rulebooks into 6 languages while keeping the layout and a term glossary.",
+  mechanism_family: "language_format_barrier",
+  mechanism: "Rulebooks are layout-heavy PDFs; agencies charge per word plus desktop-publishing fees that indie publishers cannot afford.",
+  why_now: "Crowdfunding platforms added multi-language backer surveys this year, and machine translation now respects a game glossary.",
+  first_principle: "Small publishers lose international backers because translation plus re-layout costs more than a print run. The layout is the barrier, not the words. Keeping layout while translating is now automatable.",
+  evidence: [
+    { url: "https://crowd.example.com/blog/multi-language-surveys", title: "Crowdfunding platform launches multi-language surveys", published_at: "{{today-50d}}", kind: "trigger", claim: "The platform added multi-language backer surveys." },
+    { url: "https://forum.example.org/game-designers/threads/translating-rulebooks-cost", title: "Designers: what does rulebook translation cost you?", published_at: "{{today-9d}}", kind: "demand", claim: "Indie designers say translation plus re-layout is unaffordable." },
+    { url: "https://forum.example.org/game-designers/threads/localization-tools", title: "Any tool that keeps rulebook layout when translating?", published_at: "{{today-22d}}", kind: "demand", claim: "Designers ask for a tool that keeps layout while translating." },
+  ],
+  competition: [
+    { name: "Localization agencies", pricing: "$0.10–0.20/word + DTP", gap: "Priced for large publishers" },
+    { name: "Generic document translators", pricing: "subscription", gap: "Break complex layouts; no game glossary" },
+  ],
+  customers_self_identify: [
+    { channel: "thread", detail: "Game-designer forums discussing translation costs", url: "https://forum.example.org/game-designers" },
+    { channel: "marketplace", detail: "Crowdfunding campaign pages listing 'more languages' as stretch goals" },
+  ],
+  machine: {
+    radar: "Crowdfunding campaigns with language stretch goals + designer forum threads.",
+    engine: "Upload PDF/IDML → translate with glossary → re-flow into the same layout → proof PDF.",
+    front_door: "Helpful replies in designer threads; pages for 'translate rulebook' searches.",
+    monetization: "$39 per language per rulebook.",
+  },
+  live_targets: [{ name: "Designer thread on translation cost", evidence_url: "https://forum.example.org/game-designers/threads/translating-rulebooks-cost", note: "9 days old, 40 replies" }],
+  constraint_check: constraints(),
+  risks: ["Complex layouts (callouts, icons) break re-flow", "Publishers want a human proofreader"],
+  guardrails: ["Offer a human-proofread option via a marketplace freelancer, disclosed", "No publisher logos on the site"],
+  failure_modes: ["Layout re-flow quality too low", "Publishers only translate once per game"],
+  first_step_this_week: "Translate one public rulebook sample into French and post the before/after in the thread.",
+  scores: { demand_visibility: 4, structural_reason: 5, why_now_strength: 4, competition_gap: 4, solo_feasibility: 3, obviousness_penalty: 2 },
+  honest_verdict: "strong",
+};
+
+const E = {
+  title: "Weebly site migration assistant",
+  one_liner: "Moves small Weebly sites to a static host in one click.",
+  mechanism_family: "end_of_life",
+  mechanism: "Hosting platform changes push users to migrate.",
+  why_now: "Recent pricing changes.",
+  first_principle: "Users want out; exports are clumsy; a converter helps.",
+  evidence: [
+    { url: "https://forum.example.org/site-builders/threads/leaving-weebly", title: "Leaving my site builder", published_at: "{{today-15d}}", kind: "demand", claim: "Users ask how to move their sites." },
+    { url: "https://news.example.com/site-builder-pricing", title: "Site builder pricing change", published_at: "{{today-40d}}", kind: "trigger", claim: "Pricing changed." },
+  ],
+  competition: [{ name: "Manual export", gap: "Clumsy" }],
+  customers_self_identify: [{ channel: "search", detail: "\"migrate weebly site\"" }],
+  machine: { radar: "Forums.", engine: "Converter.", front_door: "Search.", monetization: "$29 one-time." },
+  live_targets: [{ name: "Forum thread", note: "Active" }],
+  constraint_check: constraints(),
+  risks: ["Platform ToS"],
+  guardrails: ["Nominative use"],
+  failure_modes: ["Crowded"],
+  first_step_this_week: "n/a",
+  scores: { demand_visibility: 3, structural_reason: 2, why_now_strength: 2, competition_gap: 2, solo_feasibility: 4, obviousness_penalty: 5 },
+  honest_verdict: "mediocre",
+};
+
+const shortlist = [
+  { title: A.title, mechanism_family: "cost_collapse", status: "chosen", reason: "Visible weekly demand and a fresh trigger." },
+  { title: D.title, mechanism_family: "language_format_barrier", status: "chosen", reason: "Strongest structural reason; customers self-identify on campaign pages." },
+  { title: B.title, mechanism_family: "new_regulation", status: "chosen", reason: "Clear deadline." },
+  { title: C.title, mechanism_family: "trapped_data", status: "chosen", reason: "Dead format, clear engine." },
+  { title: E.title, mechanism_family: "end_of_life", status: "chosen", reason: "Active threads." },
+  { title: "AI chatbot for local dentists", mechanism_family: "other:generic", status: "killed", reason: "Generic, local, needs sales." },
+  { title: "Etsy AI wall art", mechanism_family: "other:generic", status: "killed", reason: "Explicitly excluded (AI content on Etsy)." },
+  { title: "Podcast transcript SEO pages", mechanism_family: "cost_collapse", status: "killed", reason: "Obvious and crowded." },
+  { title: "Tax-form OCR for freelancers", mechanism_family: "cost_collapse", status: "killed", reason: "Local rules; accuracy liability." },
+  { title: "Marketplace price-drop alerts", mechanism_family: "marketplace_arbitrage", status: "killed", reason: "Depends on scraping against ToS." },
+  { title: "Open data flood-risk reports", mechanism_family: "new_data_or_api", status: "killed", reason: "No evidence of demand in the last 90 days." },
+  { title: "Game mod subtitle fixer", mechanism_family: "language_format_barrier", status: "killed", reason: "Revenue unlikely within 30 days." },
+];
+
+const scoutEvents: Ev[] = [
+  msg(600, "Brainstorming 12 candidates across 8 mechanism families before researching any of them."),
+  tool(900, "web_search", "search: transpose scanned chord chart app"),
+  tool(1100, "web_fetch", "https://qa.example.com/questions/transpose-scanned-chord-chart"),
+  usage(300, 18_400, 1_200, 0.08, 3),
+  tool(1000, "web_search", "search: free chord transposer ends free tier"),
+  tool(1200, "web_fetch", "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends"),
+  msg(800, "Chord transposer: demand is weekly and visible; the trigger is 35 days old. Keeping it."),
+  tool(1000, "web_search", "search: board game rulebook translation cost"),
+  tool(1200, "web_fetch", "https://forum.example.org/game-designers/threads/translating-rulebooks-cost"),
+  usage(300, 41_900, 2_600, 0.19, 7),
+  tool(1000, "web_search", "search: rulebook translation keep layout tool"),
+  msg(900, "Rulebook translator: agencies are priced per word plus layout fees; no tool keeps the layout. Strong."),
+  tool(1000, "web_search", "search: accessible pdf forms nonprofit deadline"),
+  tool(1100, "web_fetch", "https://news.example.com/accessibility-deadline-announced"),
+  tool(1000, "web_search", "search: export palm os memos"),
+  usage(300, 66_300, 3_900, 0.31, 12),
+  msg(900, "Killed: dentist chatbot (local, needs sales), Etsy wall art (excluded), transcript SEO (obvious)."),
+  tool(1000, "web_search", "search: competitors chord transposer pdf import"),
+  tool(1000, "web_search", "search: site builder migration tool"),
+  msg(800, "Checking every constraint for the five survivors."),
+  usage(300, 88_200, 6_100, 0.42, 16),
+  msg(700, "Writing the output file with 5 candidates and the full 12-item shortlist."),
+  tool(600, "file_write", "./output.json"),
+  usage(200, 90_500, 9_800, 0.47, 18),
+  msg(300, "Done. The strongest idea is the rulebook translator; the chord transposer is a close second."),
+];
+
+const verified = (c: typeof A, overrides: Record<string, unknown> = {}) => ({
+  sources: c.evidence.map((e) => ({
+    url: e.url,
+    exists: true,
+    actual_published_at: e.published_at,
+    date_evidence: "post timestamp",
+    supports_claim: true,
+    note: "Loads, dated, and says what it is cited for.",
+    quote: e.claim,
+  })),
+  additional_evidence: [],
+  competition: c.competition.map((x) => ({ ...x, found_via: "search: [problem] alternative" })),
+  competition_verdict: "The gap holds: nobody found does exactly this.",
+  constraint_check: c.constraint_check,
+  corrected_scores: { ...c.scores, competition_gap: Math.max(1, c.scores.competition_gap - 1) },
+  verdict: "pass",
+  kill_reasons: [],
+  summary: "Survives adversarial review.",
+  ...overrides,
+});
+
+const verifyOutputs: Record<string, unknown> = {
+  [A.title]: verified(A),
+  [D.title]: verified(D, {
+    sources: D.evidence.map((e, i) => ({
+      url: e.url,
+      exists: true,
+      actual_published_at: i === 0 ? "{{today-58d}}" : e.published_at,
+      date_evidence: i === 0 ? "article byline (the scout had the update date)" : "first post timestamp",
+      supports_claim: true,
+      note: i === 0 ? "Real date is 8 days older than claimed; still within 90 days." : "Confirmed.",
+    })),
+    competition_verdict: "One more generic translator found; it breaks layouts. Gap is real.",
+    summary: "Survives. The trigger date was off by 8 days; corrected.",
+  }),
+  [B.title]: verified(B, {
+    sources: [
+      { url: B.evidence[0]!.url, exists: true, actual_published_at: "{{today-140d}}", date_evidence: "article byline", supports_claim: true, note: "The deadline was announced 140 days ago, not 20." },
+      { url: B.evidence[1]!.url, exists: true, actual_published_at: "{{today-25d}}", date_evidence: "thread start", supports_claim: false, note: "The thread is about Word documents, not PDF forms." },
+    ],
+    summary: "Plausible idea, but the cited evidence is stale or off-topic.",
+  }),
+  [C.title]: verified(C, {
+    verdict: "kill",
+    kill_reasons: ["Two free, maintained converters already do this (found via 'palm memo export tool')", "Audience too small to reach revenue in 30 days"],
+    competition: [{ name: "PalmConvert (demo)", url: "https://palmconvert.example.org", pricing: "free", gap: "none", found_via: "search: palm memo export tool" }],
+    competition_verdict: "Already well served by free tools.",
+    summary: "Kill: already solved for free.",
+  }),
+};
+
+const verifyEvents: Ev[] = [
+  msg(500, "Adversarial review: trying to kill this one."),
+  tool(800, "web_fetch", "fetching every cited source"),
+  tool(800, "web_search", "search: [problem] app"),
+  tool(700, "web_search", "search: [problem] alternative"),
+  usage(200, 24_000, 1_800, 0.11, 6),
+  msg(600, "Checked dates on the pages themselves and re-checked each constraint."),
+  tool(400, "file_write", "./output.json"),
+  usage(200, 26_500, 3_100, 0.13, 8),
+];
+
+function write(name: string, body: unknown): void {
+  writeFileSync(path.join(dir, `${name}.json`), `${JSON.stringify(body, null, 2)}\n`);
+  console.log(`wrote fixtures/recordings/${name}.json`);
+}
+
+write("demo-scout", { version: 1, source: SOURCE, stage: "scout", model: "fake-model", events: scoutEvents, output: { shortlist, candidates: [A, D, B, C, E] } });
+write("demo-scout-invalid", {
+  version: 1,
+  source: SOURCE,
+  stage: "scout",
+  model: "fake-model",
+  events: scoutEvents.slice(0, 4),
+  output: { shortlist, candidates: [{ ...A, evidence: A.evidence.map(({ published_at: _p, ...rest }) => rest) }, D, B] },
+});
+write("demo-verify", { version: 1, source: SOURCE, stage: "verify", model: "fake-model", events: verifyEvents, output: verified(A), outputsByKey: verifyOutputs });
+write("demo-test-connection", {
+  version: 1,
+  source: SOURCE,
+  stage: "test_connection",
+  model: "fake-model",
+  events: [msg(300, "Writing the file."), usage(100, 900, 20, 0.001, 1)],
+  output: { ok: true },
+});

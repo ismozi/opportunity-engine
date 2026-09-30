@@ -1,0 +1,262 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { describe, expect, it } from "vitest";
+import {
+  configureRedaction,
+  eq,
+  getHarnessState,
+  getJob,
+  getSettings,
+  listEvents,
+  listNotifications,
+  listOpportunities,
+  recordingsDir,
+  schema,
+  setCooldown,
+  setKillSwitch,
+  setSetting,
+  transitionsFor,
+  updateHarnessSettings,
+  type DB,
+} from "@oe/core";
+import { requestScout, requestTestConnection, scoutStage } from "../src";
+import { pipeline } from "./helpers";
+
+const A = "Offline chord transposer for volunteer church musicians";
+const B = "Accessible PDF form converter for small nonprofits";
+const C = "Palm OS memo exporter for long-time PDA users";
+const D = "Board-game rulebook translator for indie publishers";
+const E = "Weebly site migration assistant";
+
+const runsOf = (db: DB, jobId: number) => db.select().from(schema.runs).where(eq(schema.runs.jobId, jobId)).all();
+const eventsText = (db: DB, jobId: number) => listEvents(db, jobId, 0, 10_000).map((e) => e.text).join("\n");
+const byTitle = (db: DB) => Object.fromEntries(listOpportunities(db).map((o) => [o.title, o]));
+
+describe("Scout → Verify end to end on fake harnesses", () => {
+  it("yields ≥3 opportunities, each verified with dated sources or explicitly killed, with costs per harness", async () => {
+    const { db, scheduler } = await pipeline();
+    const { job } = requestScout(db);
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+
+    expect(getJob(db, job.id)).toMatchObject({ status: "done" });
+    const opps = byTitle(db);
+    expect(Object.keys(opps)).toHaveLength(5);
+    expect(opps[A]).toMatchObject({ state: "VERIFIED", crossCheck: true });
+    expect(opps[D]).toMatchObject({ state: "VERIFIED", crossCheck: true });
+    expect(opps[B]!.state).toBe("KILLED");
+    expect(opps[B]!.killReason).toMatch(/^Evidence rule: 0 verified sources/);
+    expect(opps[C]!.killReason).toMatch(/^Verifier: Two free, maintained converters/);
+    expect(opps[E]!.killReason).toBe('On the kill list ("Weebly migration")');
+
+    // Verified opportunities have ≥2 verified, dated sources; D's corrected date is stored.
+    for (const title of [A, D]) {
+      const srcs = db.select().from(schema.sources).where(eq(schema.sources.opportunityId, opps[title]!.id)).all();
+      expect(srcs.filter((s) => s.verified).length).toBeGreaterThanOrEqual(2);
+      expect(srcs.every((s) => s.agentPublishedAt && s.httpStatus === 200)).toBe(true);
+    }
+
+    // Every transition carries an actor and a reason.
+    for (const o of Object.values(opps)) {
+      for (const t of transitionsFor(db, o.id)) {
+        expect(t.actor).toBeTruthy();
+        expect(t.reason).toBeTruthy();
+      }
+    }
+    expect(transitionsFor(db, opps[B]!.id).at(-1)).toMatchObject({ toState: "KILLED", actorType: "system", actor: "system:evidence-rule" });
+    expect(transitionsFor(db, opps[A]!.id).at(-1)).toMatchObject({ toState: "VERIFIED", actorType: "agent", actor: "fake-b/fake-model-b" });
+
+    // Scout on the first harness; Verify on the other one (cross-model check). Costs and tokens recorded per run.
+    const runs = db.select().from(schema.runs).all();
+    expect(runs.filter((r) => r.stage === "scout").map((r) => r.harnessId)).toEqual(["fake"]);
+    expect(new Set(runs.filter((r) => r.stage === "verify").map((r) => r.harnessId))).toEqual(new Set(["fake-b"]));
+    for (const r of runs) {
+      expect(r).toMatchObject({ status: "ok", outputValid: true });
+      expect(r.usd).toBeGreaterThan(0);
+      expect(r.inputTokens).toBeGreaterThan(0);
+      expect(r.durationMs).not.toBeNull();
+      expect(r.promptVersion).toMatch(/^(scout|verify)@[0-9a-f]{12}$/);
+      expect(r.model).toMatch(/^fake-model-/);
+    }
+    // The prompt text of every version used is kept.
+    expect(db.select().from(schema.promptVersions).all().map((p) => p.name).sort()).toEqual(["scout", "verify"]);
+  });
+
+  it("is idempotent: applying the same scout output twice creates nothing new", async () => {
+    const { db, scheduler } = await pipeline();
+    const { job } = requestScout(db);
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    const output = JSON.parse(readFileSync(runsOf(db, job.id)[0]!.outputPath, "utf8"));
+    const again = db.transaction((tx) =>
+      scoutStage.apply(tx, { db, job: getJob(db, job.id)!, settings: getSettings(db), now: new Date(), today: "2026-09-30" }, scoutStage.schema.parse(output), { runId: 1, harnessId: "fake", model: "m" }),
+    );
+    expect(again).toMatchObject({ skipped: "already applied" });
+    expect(listOpportunities(db)).toHaveLength(5);
+  });
+});
+
+describe("failover (SPEC 4.5)", () => {
+  it("a quota error mid-run cools the harness down and the job completes on the next one", async () => {
+    const raw = "You've hit your session limit · resets 6pm (America/Vancouver)";
+    const { db, scheduler } = await pipeline({ faults: { fake: [{ stage: "scout", afterEvents: 5, kind: "quota", raw, retryAt: "+20m" }] } });
+    const { job } = requestScout(db);
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+
+    const runs = runsOf(db, job.id);
+    expect(runs.map((r) => [r.harnessId, r.status, r.errorKind])).toEqual([
+      ["fake", "error", "quota"],
+      ["fake-b", "ok", null],
+    ]);
+    expect(getJob(db, job.id)).toMatchObject({ status: "done", failures: 0 });
+    const state = getHarnessState(db, "fake")!;
+    expect(state.cooldownKind).toBe("quota");
+    expect(Date.parse(state.cooldownUntil!) - Date.now()).toBeGreaterThan(18 * 60_000);
+    expect(eventsText(db, job.id)).toMatch(/fake hit a quota error → cooling down until/);
+
+    // Verify prefers a harness other than Scout's (now fake-b); fake is cooling down, so it falls back and flags it.
+    const opps = byTitle(db);
+    expect(opps[A]).toMatchObject({ state: "VERIFIED", crossCheck: false });
+    expect(transitionsFor(db, opps[A]!.id).at(-1)!.reason).toMatch(/no cross-model check/);
+  });
+
+  it("invalid output gets one repair run on the same harness", async () => {
+    const { db, scheduler } = await pipeline({ recordings: { fake: { scout: ["demo-scout-invalid", "demo-scout"], verify: "demo-verify" } } });
+    const { job } = requestScout(db);
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    expect(runsOf(db, job.id).map((r) => [r.harnessId, r.isRepair, r.status])).toEqual([
+      ["fake", false, "invalid_output"],
+      ["fake", true, "ok"],
+    ]);
+    expect(runsOf(db, job.id)[1]!.promptVersion).toMatch(/^repair@/);
+    expect(getJob(db, job.id)!.status).toBe("done");
+  });
+
+  it("still-invalid output after the repair fails over to the next harness", async () => {
+    const { db, scheduler } = await pipeline({ recordings: { fake: { scout: ["demo-scout-invalid"], verify: "demo-verify" } } });
+    const { job } = requestScout(db);
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    expect(runsOf(db, job.id).map((r) => [r.harnessId, r.isRepair, r.status])).toEqual([
+      ["fake", false, "invalid_output"],
+      ["fake", true, "invalid_output"],
+      ["fake-b", false, "ok"],
+    ]);
+    expect(getJob(db, job.id)).toMatchObject({ status: "done", failures: 1 });
+  });
+
+  it("jobs wait in blocked_no_harness, you get notified, and they resume when a harness frees up", async () => {
+    let now = new Date();
+    const { db, scheduler } = await pipeline({ now: () => now });
+    setCooldown(db, "fake", new Date(now.getTime() + 10 * 60_000).toISOString(), "quota", "session limit");
+    const soon = new Date(now.getTime() + 5 * 60_000).toISOString();
+    setCooldown(db, "fake-b", soon, "rate_limit", "429");
+    const { job } = requestScout(db);
+    scheduler.tick();
+    expect(getJob(db, job.id)).toMatchObject({ status: "blocked_no_harness", availableAt: soon });
+    expect(listNotifications(db)[0]).toMatchObject({ kind: "all_cooling_down", link: `/jobs/${job.id}` });
+
+    now = new Date(now.getTime() + 6 * 60_000);
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    expect(getJob(db, job.id)!.status).toBe("done");
+    expect(runsOf(db, job.id)[0]!.harnessId).toBe("fake-b");
+  });
+
+  it("gives up after the configured number of failures", async () => {
+    const crash = { kind: "crash" as const, afterEvents: 1, raw: "segfault", times: 99 };
+    const { db, scheduler } = await pipeline({ faults: { fake: [crash], "fake-b": [crash] } });
+    const { job } = requestScout(db);
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    expect(getJob(db, job.id)).toMatchObject({ status: "failed", failures: 3 });
+    expect(runsOf(db, job.id).map((r) => r.harnessId)).toEqual(["fake", "fake-b", "fake"]);
+  });
+});
+
+describe("human controls", () => {
+  it("disabling the running harness mid-run requeues the job, which completes on the next harness", async () => {
+    const { db, scheduler } = await pipeline({ speed: 0.05 });
+    const { job } = requestScout(db);
+    scheduler.tick();
+    await sleep(250);
+    expect(getJob(db, job.id)).toMatchObject({ status: "running", currentHarness: "fake" });
+    updateHarnessSettings(db, "fake", { enabled: false });
+    await scheduler.runUntilIdle({ timeoutMs: 30_000 });
+
+    expect(runsOf(db, job.id).map((r) => [r.harnessId, r.status])).toEqual([
+      ["fake", "aborted"],
+      ["fake-b", "ok"],
+    ]);
+    expect(getJob(db, job.id)).toMatchObject({ status: "done", failures: 0 });
+    expect(eventsText(db, job.id)).toMatch(/fake was disabled in the dashboard: run stopped, job requeued/);
+    expect(listOpportunities(db)).toHaveLength(5);
+  });
+
+  it("the kill switch pauses everything and resumes when released", async () => {
+    const { db, scheduler } = await pipeline({ speed: 0.05 });
+    const { job } = requestScout(db);
+    scheduler.tick();
+    await sleep(200);
+    setKillSwitch(db, true, "test");
+    scheduler.tick();
+    await scheduler.drain();
+    expect(getJob(db, job.id)!.status).toBe("paused");
+    expect(runsOf(db, job.id)[0]!.status).toBe("aborted");
+    scheduler.tick();
+    expect(getJob(db, job.id)!.status).toBe("paused");
+
+    setKillSwitch(db, false);
+    await scheduler.runUntilIdle({ timeoutMs: 30_000 });
+    expect(getJob(db, job.id)!.status).toBe("done");
+  });
+
+  it("test connection runs on the pinned harness and clears its cooldown", async () => {
+    const { db, scheduler } = await pipeline();
+    setCooldown(db, "fake", new Date(Date.now() + 3600_000).toISOString(), "quota", "limit");
+    const { job } = requestTestConnection(db, "fake");
+    await scheduler.runUntilIdle({ timeoutMs: 10_000 });
+    expect(getJob(db, job.id)).toMatchObject({ status: "done", result: { ok: true, harness: "fake" } });
+    expect(getHarnessState(db, "fake")!.cooldownUntil).toBeNull();
+  });
+});
+
+describe("secrets (guardrail 10)", () => {
+  it("never reach prompts, and are redacted from everything stored", async () => {
+    const secret = "tok-supersecret-9f8e7d6c5b4a";
+    process.env.DEPLOY_API_TOKEN = secret;
+    configureRedaction();
+    try {
+      // A recording whose agent output echoes the secret (as if it leaked through a web page).
+      const dir = mkdtempSync(path.join(os.tmpdir(), "oe-rec-"));
+      const base = JSON.parse(readFileSync(path.join(recordingsDir(), "demo-test-connection.json"), "utf8"));
+      base.events.unshift({ delayMs: 0, event: { type: "message", text: `found token ${secret} in a page` } });
+      writeFileSync(path.join(dir, "leaky.json"), JSON.stringify(base));
+      for (const f of ["demo-scout", "demo-verify"]) writeFileSync(path.join(dir, `${f}.json`), readFileSync(path.join(recordingsDir(), `${f}.json`)));
+
+      const { db, scheduler, runners } = await pipeline({ recordingsDir: dir, recordings: { fake: { test_connection: "leaky", scout: "demo-scout", verify: "demo-verify" } } });
+      const prompts: string[] = [];
+      const fake = runners.get("fake")!;
+      const original = fake.run.bind(fake);
+      fake.run = (req) => {
+        prompts.push(req.prompt);
+        return original(req);
+      };
+      setSetting(db, "harnessPriority", ["fake"]);
+      requestTestConnection(db, "fake");
+      requestScout(db);
+      await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+
+      expect(prompts.length).toBeGreaterThan(1);
+      for (const p of prompts) expect(p).not.toContain(secret);
+      const dump = JSON.stringify([
+        db.select().from(schema.events).all(),
+        db.select().from(schema.runs).all(),
+        db.select().from(schema.jobs).all(),
+        db.select().from(schema.opportunities).all(),
+      ]);
+      expect(dump).not.toContain(secret);
+      expect(dump).toContain("[REDACTED:DEPLOY_API_TOKEN]");
+    } finally {
+      delete process.env.DEPLOY_API_TOKEN;
+      configureRedaction();
+    }
+  });
+});

@@ -301,6 +301,7 @@ export class CodexRunner implements AgentRunner {
       stdin: req.prompt,
       timeoutMs: req.limits.timeoutSec * 1000,
       signal,
+      onSpawn: req.onProcess,
     })) {
       if (ev.type === "stdout") {
         yield* parser.push(ev.line);
