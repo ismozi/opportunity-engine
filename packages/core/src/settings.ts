@@ -1,0 +1,209 @@
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import type { HarnessDefinition } from "@oe/runner";
+import { CLAUDE_CODE_ERROR_PATTERNS, CODEX_ERROR_PATTERNS } from "@oe/runner";
+import { nowIso, type Tx } from "./db/client";
+import { settings as settingsTable } from "./db/schema";
+
+const ErrorPatternSchema = z.object({
+  kind: z.enum(["quota", "rate_limit", "auth", "timeout", "crash", "unknown"]),
+  pattern: z.string().min(1),
+  flags: z.string().optional(),
+});
+
+const FakeFaultSchema = z.object({
+  stage: z.string().optional(),
+  afterEvents: z.number().int().min(0),
+  kind: z.enum(["quota", "rate_limit", "auth", "timeout", "crash", "unknown"]),
+  raw: z.string(),
+  retryAt: z.string().optional(),
+  code: z.enum(["max_turns", "max_budget", "aborted", "spawn_failed"]).optional(),
+  times: z.number().int().positive().optional(),
+});
+
+export const HarnessDefinitionSchema = z.object({
+  id: z.string().min(1),
+  adapter: z.enum(["claude-code", "codex", "fake"]),
+  label: z.string().optional(),
+  command: z.string().optional(),
+  model: z.string().optional(),
+  reasoningEffort: z.string().optional(),
+  errorPatterns: z.array(ErrorPatternSchema).optional(),
+  harnessEnv: z.array(z.string()).optional(),
+  extraArgs: z.array(z.string()).optional(),
+  fake: z
+    .object({
+      recordings: z.record(z.string(), z.union([z.string(), z.array(z.string())])),
+      speed: z.number().min(0).optional(),
+      faults: z.array(FakeFaultSchema).optional(),
+      enforcesPolicy: z.boolean().optional(),
+      billing: z.enum(["subscription", "api", "unknown"]).optional(),
+      model: z.string().optional(),
+    })
+    .optional(),
+}) satisfies z.ZodType<HarnessDefinition>;
+
+export const HarnessSettingsSchema = z.object({
+  enabled: z.boolean(),
+  definition: HarnessDefinitionSchema,
+  /** "auto" uses what detect() reports (claude.ai / ChatGPT login = subscription). */
+  billing: z.enum(["auto", "subscription", "api"]),
+  caps: z.object({
+    runsPerDay: z.number().int().positive(),
+    minutesPerDay: z.number().positive(),
+    /** Real USD per day (API billing). Unset = no per-harness USD cap. */
+    usdPerDay: z.number().positive().optional(),
+    tokensPerDay: z.number().int().positive().optional(),
+  }),
+  /** Cooldown when a quota/rate-limit error gives no reset time. */
+  defaultCooldownMin: z.number().positive(),
+  /** Short cooldown for plain rate limits (429/overloaded). */
+  rateLimitCooldownMin: z.number().positive(),
+});
+export type HarnessSettings = z.infer<typeof HarnessSettingsSchema>;
+
+const StageLimitSchema = z.object({
+  maxTurns: z.number().int().positive(),
+  timeoutSec: z.number().int().positive(),
+  maxUsd: z.number().positive().optional(),
+});
+
+export const SettingsSchema = z.object({
+  harnessPriority: z.array(z.string()),
+  stageOverrides: z.record(
+    z.string(),
+    z.object({
+      priority: z.array(z.string()).optional(),
+      /** Prefer a harness other than the one that ran this stage on the same opportunity (Verify → "scout"). */
+      preferDifferentFromStage: z.string().optional(),
+    }),
+  ),
+  harnesses: z.record(z.string(), HarnessSettingsSchema),
+  spendCaps: z.object({ perRunUsd: z.number().positive(), perDayUsd: z.number().positive(), perMonthUsd: z.number().positive() }),
+  /** Count harness-reported (notional) USD of subscription harnesses toward spend caps. Default off (SPEC 4.6). */
+  applyUsdCapsToSubscription: z.boolean(),
+  adBudgetMonthlyUsd: z.number().min(0),
+  maxConcurrentTests: z.number().int().positive(),
+  testThresholds: z.object({
+    minVisitors: z.number().int().positive(),
+    promisingSignupRate: z.number().min(0).max(1),
+    promisingPreorders: z.number().int().positive(),
+    killSignupRate: z.number().min(0).max(1),
+    killAfterVisitors: z.number().int().positive(),
+  }),
+  scoutSchedule: z.object({ enabled: z.boolean(), intervalDays: z.number().int().positive() }),
+  killList: z.array(z.string()),
+  stageLimits: z.record(z.string(), StageLimitSchema),
+  evidence: z.object({ minSources: z.number().int().positive(), maxAgeDays: z.number().int().positive() }),
+  dedupeThreshold: z.number().min(0).max(1),
+  worker: z.object({
+    concurrency: z.number().int().positive(),
+    perHarnessConcurrency: z.number().int().positive(),
+    maxFailures: z.number().int().positive(),
+  }),
+  notifications: z.object({ desktop: z.boolean() }),
+  killSwitch: z.object({ engaged: z.boolean(), at: z.string().nullable(), reason: z.string() }),
+});
+export type Settings = z.infer<typeof SettingsSchema>;
+export type SettingsKey = keyof Settings;
+
+const defaultHarness = (definition: HarnessDefinition, extra: Partial<HarnessSettings> = {}): HarnessSettings => ({
+  enabled: true,
+  definition,
+  billing: "auto",
+  caps: { runsPerDay: 30, minutesPerDay: 240 },
+  defaultCooldownMin: 60,
+  rateLimitCooldownMin: 5,
+  ...extra,
+});
+
+export const DEFAULT_SETTINGS: Settings = {
+  harnessPriority: ["claude-code", "codex", "gemini-cli"],
+  stageOverrides: { verify: { preferDifferentFromStage: "scout" } },
+  harnesses: {
+    "claude-code": defaultHarness({ id: "claude-code", adapter: "claude-code", label: "Claude Code", errorPatterns: CLAUDE_CODE_ERROR_PATTERNS }),
+    codex: defaultHarness({ id: "codex", adapter: "codex", label: "Codex", errorPatterns: CODEX_ERROR_PATTERNS }),
+  },
+  spendCaps: { perRunUsd: 2, perDayUsd: 10, perMonthUsd: 60 },
+  applyUsdCapsToSubscription: false,
+  adBudgetMonthlyUsd: 0,
+  maxConcurrentTests: 3,
+  testThresholds: { minVisitors: 100, promisingSignupRate: 0.1, promisingPreorders: 5, killSignupRate: 0.03, killAfterVisitors: 150 },
+  scoutSchedule: { enabled: false, intervalDays: 7 },
+  killList: ["Weebly migration"],
+  stageLimits: {
+    scout: { maxTurns: 150, timeoutSec: 40 * 60, maxUsd: 2 },
+    verify: { maxTurns: 80, timeoutSec: 20 * 60, maxUsd: 1 },
+    test_connection: { maxTurns: 4, timeoutSec: 180, maxUsd: 0.1 },
+  },
+  evidence: { minSources: 2, maxAgeDays: 90 },
+  dedupeThreshold: 0.6,
+  worker: { concurrency: 2, perHarnessConcurrency: 1, maxFailures: 3 },
+  notifications: { desktop: true },
+  killSwitch: { engaged: false, at: null, reason: "" },
+};
+
+/** Two fake harnesses replaying demo recordings (`pnpm dev:demo`, `pnpm demo:m1`). */
+export function demoHarnesses(speed = 1): Record<string, HarnessSettings> {
+  const recordings = { scout: "demo-scout", verify: "demo-verify", test_connection: "demo-test-connection" };
+  return {
+    fake: defaultHarness({ id: "fake", adapter: "fake", label: "Fake A (demo)", fake: { recordings, speed, billing: "api", model: "fake-model-a" } }),
+    "fake-b": defaultHarness({ id: "fake-b", adapter: "fake", label: "Fake B (demo)", fake: { recordings, speed, billing: "api", model: "fake-model-b" } }),
+  };
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** Deep merge where stored values win; arrays are replaced, not merged. */
+export function deepMerge<T>(base: T, over: unknown): T {
+  if (!isPlainObject(base) || !isPlainObject(over)) return (over === undefined ? base : over) as T;
+  const out: Record<string, unknown> = { ...base };
+  for (const [k, v] of Object.entries(over)) out[k] = k in base ? deepMerge((base as Record<string, unknown>)[k], v) : v;
+  return out as T;
+}
+
+export function getSettings(db: Tx): Settings {
+  const rows = db.select().from(settingsTable).all();
+  const stored: Record<string, unknown> = {};
+  for (const r of rows) stored[r.key] = r.value;
+  const merged = deepMerge(DEFAULT_SETTINGS, stored);
+  // Harness entries added by the user merge onto a full default harness shape.
+  for (const [id, h] of Object.entries(merged.harnesses)) {
+    merged.harnesses[id] = deepMerge(defaultHarness({ id, adapter: h.definition?.adapter ?? "fake" }), h);
+  }
+  const parsed = SettingsSchema.safeParse(merged);
+  if (parsed.success) return parsed.data;
+  // Never let one bad stored value take the whole system down: fall back per key.
+  const safe = { ...DEFAULT_SETTINGS } as Record<string, unknown>;
+  for (const key of Object.keys(DEFAULT_SETTINGS) as SettingsKey[]) {
+    const single = SettingsSchema.shape[key].safeParse((merged as Record<string, unknown>)[key]);
+    if (single.success) safe[key] = single.data;
+  }
+  return safe as Settings;
+}
+
+export function setSetting<K extends SettingsKey>(db: Tx, key: K, value: Settings[K]): void {
+  const parsed = SettingsSchema.shape[key].parse(value);
+  const updatedAt = nowIso();
+  db.insert(settingsTable)
+    .values({ key, value: parsed, updatedAt })
+    .onConflictDoUpdate({ target: settingsTable.key, set: { value: parsed, updatedAt } })
+    .run();
+}
+
+export function hasStoredSetting(db: Tx, key: SettingsKey): boolean {
+  return db.select({ key: settingsTable.key }).from(settingsTable).where(eq(settingsTable.key, key)).get() !== undefined;
+}
+
+export function updateHarnessSettings(db: Tx, id: string, patch: Partial<HarnessSettings>): void {
+  const s = getSettings(db);
+  const current = s.harnesses[id];
+  if (!current) throw new Error(`unknown harness ${id}`);
+  setSetting(db, "harnesses", { ...s.harnesses, [id]: deepMerge(current, patch) });
+}
+
+export function setKillSwitch(db: Tx, engaged: boolean, reason = ""): void {
+  setSetting(db, "killSwitch", { engaged, at: engaged ? nowIso() : null, reason });
+}
