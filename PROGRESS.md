@@ -5,10 +5,10 @@ Branch: `m1` (SPEC.md alone is on `main`). Status: **in progress**.
 
 ### Checklist
 - [x] Tooling: pnpm 12.8.1 + codex 0.159.2 via Homebrew; git repo; workspace skeleton; AGENTS/CLAUDE/GEMINI docs
-- [ ] Runner: types, env allowlist, redaction, spawn helper, error classification, fake adapter + recordings
-- [ ] Claude Code adapter (verified against real CLI 2.1.282 with tiny runs; captured fixtures)
-- [ ] Codex adapter (verified against real CLI 0.159.2 with tiny runs; captured fixtures)
-- [ ] Core: Drizzle schema + migrations, settings, state machine, queue, budget/caps, evidence rule, dedupe, seed, notify
+- [x] Runner: types, env allowlist, redaction, spawn helper, error classification, fake adapter + recordings
+- [x] Claude Code adapter (verified against real CLI 2.1.282 with 4 tiny Haiku runs, ~$0.09 notional; captured fixtures)
+- [x] Codex adapter (verified against real CLI 0.159.2 with 2 tiny runs + 1 free auth-failure capture)
+- [x] Core: Drizzle schema + migrations, settings, state machine, queue, budget/caps, evidence rule, dedupe, seed, notify
 - [ ] Stages: prompts (scout/verify/repair/test-connection), scout, verify (+ source HTTP check), engine, selection
 - [ ] Worker loop (concurrency, recovery, detect refresh, schedule, notifications)
 - [ ] Dashboard: board, job live log, opportunity page, harnesses, settings, budget, coverage, prompts, kill switch
@@ -32,4 +32,4 @@ Branch: `m1` (SPEC.md alone is on `main`). Status: **in progress**.
 - Global git config has no `user.name`; commits use the author name "Opportunity Engine" with your email.
 
 ### Next steps
-- Build the runner package (see checklist).
+- Stages package: prompts, scout, verify, source check, engine, selection (in progress).
