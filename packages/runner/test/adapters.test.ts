@@ -1,0 +1,178 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  ClaudeStreamParser,
+  CodexStreamParser,
+  buildClaudeArgs,
+  buildCodexArgs,
+  claudeCheckPolicy,
+  codexCheckPolicy,
+  type PermissionPolicy,
+  type RunEvent,
+  type RunRequest,
+} from "../src";
+
+const FIX = path.join(__dirname, "fixtures");
+const lines = (file: string) => readFileSync(path.join(FIX, file), "utf8").split("\n").filter(Boolean);
+const okExit = { code: 0, timedOut: false, aborted: false, stderrTail: "", timeoutSec: 60 };
+const failExit = { ...okExit, code: 1 };
+
+function replay(parser: { push(l: string): RunEvent[] }, file: string): RunEvent[] {
+  return lines(file).flatMap((l) => parser.push(l));
+}
+
+const scoutPolicy: PermissionPolicy = { web: "search_and_fetch", shell: false, writePaths: ["output.json"], network: "web_only", credentials: [] };
+const buildPolicy: PermissionPolicy = { web: "none", shell: true, writePaths: ["products/x/**"], network: "web_only", credentials: [] };
+
+function req(policy: PermissionPolicy, extra: Partial<RunRequest> = {}): RunRequest {
+  return { stage: "scout", prompt: "p", workdir: "/w", outputPath: "/w/output.json", policy, limits: { timeoutSec: 60 }, ...extra };
+}
+
+describe("Claude Code stream parser (real captures, claude 2.1.282)", () => {
+  it("parses a successful write run", () => {
+    const p = new ClaudeStreamParser("/work/r1/work");
+    const events = replay(p, "claude-code/success-write.stdout.jsonl");
+    expect(events[0]).toMatchObject({ type: "meta", model: "claude-haiku-4-5-20251001" });
+    expect(events).toContainEqual({ type: "tool", name: "Write", summary: "./output.json" });
+    expect(events).toContainEqual({ type: "message", text: "Done." });
+    const rateLimit = events.find((e) => e.type === "meta" && e.rateLimit);
+    expect(rateLimit).toMatchObject({ rateLimit: { status: "allowed", type: "five_hour", windows: { five_hour: { utilization: 0.32 } } } });
+    const usage = events.filter((e) => e.type === "usage").at(-1);
+    expect(usage).toMatchObject({ type: "usage", usd: 0.0168956, turns: 2, outputTokens: expect.any(Number) });
+    expect(p.finish(okExit, "/nonexistent/output.json")).toEqual([{ type: "result", ok: true, outputPath: undefined }]);
+  });
+
+  it("reports denied tool calls from the policy-enforcement run", () => {
+    const events = replay(new ClaudeStreamParser("/work/r2/work"), "claude-code/policy-denials.stdout.jsonl");
+    const denials = events.filter((e) => e.type === "tool" && e.summary.startsWith("✗"));
+    expect(denials).toHaveLength(2);
+    expect(denials[0]).toMatchObject({ name: "Write", summary: expect.stringContaining("is outside") });
+    expect(denials[1]).toMatchObject({ name: "Write", summary: expect.stringContaining("don't ask mode") });
+  });
+
+  it("summarizes web tool calls", () => {
+    const events = replay(new ClaudeStreamParser("/work/r3/work"), "claude-code/web-tools.stdout.jsonl");
+    expect(events).toContainEqual({ type: "tool", name: "WebSearch", summary: "IANA example domain" });
+    expect(events).toContainEqual({ type: "tool", name: "WebFetch", summary: "https://example.com" });
+  });
+
+  it("classifies max-turns stops", () => {
+    const p = new ClaudeStreamParser("/w");
+    replay(p, "claude-code/max-turns.stdout.jsonl");
+    const [err, result] = p.finish(failExit, "/nonexistent");
+    expect(err).toMatchObject({ type: "error", kind: "unknown", code: "max_turns", raw: expect.stringContaining("maximum number of turns") });
+    expect(result).toMatchObject({ type: "result", ok: false });
+  });
+
+  it("classifies a real auth failure", () => {
+    const p = new ClaudeStreamParser("/w");
+    const events = replay(p, "claude-code/auth-not-logged-in.stdout.jsonl");
+    expect(events.some((e) => e.type === "message")).toBe(false); // synthetic error message is not agent output
+    expect(p.finish(failExit, "/nonexistent")[0]).toMatchObject({ type: "error", kind: "auth", raw: expect.stringContaining("Not logged in") });
+  });
+
+  it("classifies a quota rejection with the exact reset time (anthropics/claude-code#57096)", () => {
+    const p = new ClaudeStreamParser("/w");
+    replay(p, "claude-code/quota-rejected.issue-57096.stdout.jsonl");
+    expect(p.finish(failExit, "/nonexistent")[0]).toMatchObject({
+      type: "error",
+      kind: "quota",
+      retryAt: "2026-05-07T22:40:00.000Z",
+      raw: expect.stringContaining("out of extra usage"),
+    });
+  });
+
+  it("treats timeouts, aborts and missing binaries distinctly", () => {
+    expect(new ClaudeStreamParser("/w").finish({ ...okExit, code: null, timedOut: true }, "/x")[0]).toMatchObject({ kind: "timeout" });
+    expect(new ClaudeStreamParser("/w").finish({ ...okExit, code: null, aborted: true }, "/x")[0]).toMatchObject({ code: "aborted" });
+    expect(new ClaudeStreamParser("/w").finish({ ...okExit, code: null, spawnError: "ENOENT" }, "/x")[0]).toMatchObject({ kind: "crash", code: "spawn_failed" });
+  });
+});
+
+describe("Claude Code policy mapping", () => {
+  it("maps the Scout/Verify policy to the verified least-privilege flags", () => {
+    const args = buildClaudeArgs(req(scoutPolicy, { limits: { timeoutSec: 60, maxTurns: 40, maxUsd: 2 }, model: "sonnet" }));
+    expect(args).toEqual(expect.arrayContaining(["-p", "--restricted", "--safe-mode", "--no-session-persistence", "--verbose"]));
+    expect(args.join(" ")).toContain("--permission-mode dontAsk --permission-prompts none");
+    expect(args[args.indexOf("--tools") + 1]).toBe("WebSearch,WebFetch,Read,Write,Edit");
+    expect(args.slice(args.indexOf("--allowedTools") + 1)).toEqual(["WebSearch", "WebFetch", "Edit(./output.json)"]);
+    expect(args.join(" ")).toContain("--max-turns 40");
+    expect(args.join(" ")).toContain("--max-budget-usd 2");
+    expect(args.join(" ")).toContain("--model sonnet");
+    expect(args).not.toContain("Bash");
+    expect(claudeCheckPolicy(scoutPolicy)).toEqual({ enforced: true, gaps: [] });
+  });
+
+  it("drops web tools when the policy has no web", () => {
+    const args = buildClaudeArgs(req({ ...scoutPolicy, web: "none", network: "none" }));
+    expect(args[args.indexOf("--tools") + 1]).toBe("Read,Write,Edit");
+  });
+
+  it("reports shell as not enforceable yet (Build must refuse)", () => {
+    expect(claudeCheckPolicy(buildPolicy).enforced).toBe(false);
+  });
+});
+
+describe("Codex JSONL parser (real captures, codex-cli 0.159.2)", () => {
+  it("parses a successful run with file changes and usage", () => {
+    const p = new CodexStreamParser("/work/c1/work");
+    const events = replay(p, "codex/shell-disabled-write.stdout.jsonl");
+    expect(events[0]).toMatchObject({ type: "meta", sessionId: expect.any(String) });
+    expect(events.filter((e) => e.type === "tool" && e.name === "file_change")).toHaveLength(2);
+    expect(events).toContainEqual(expect.objectContaining({ type: "message", text: expect.stringContaining("no shell tool was available") }));
+    expect(events.at(-1)).toMatchObject({ type: "usage", inputTokens: 60733, cachedInputTokens: 39296, outputTokens: 302 });
+    expect(p.finish(okExit, "/nonexistent")).toEqual([{ type: "result", ok: true, outputPath: undefined }]);
+  });
+
+  it("summarizes web searches", () => {
+    const events = replay(new CodexStreamParser("/work/c2/work"), "codex/web-search.stdout.jsonl");
+    expect(events).toContainEqual({ type: "tool", name: "web_search", summary: "search: IANA example domain" });
+  });
+
+  it("classifies a real 401 as auth and ignores transient reconnect errors", () => {
+    const p = new CodexStreamParser("/w");
+    replay(p, "codex/auth-401.stdout.jsonl");
+    expect(p.lastTransient).toMatch(/^Reconnecting/);
+    const [err] = p.finish(failExit, "/nonexistent");
+    expect(err).toMatchObject({ type: "error", kind: "auth", raw: expect.stringContaining("401 Unauthorized") });
+  });
+
+  it("classifies a usage-limit turn failure with its retry time", () => {
+    const p = new CodexStreamParser("/w");
+    const msg = "You've hit your usage limit. Upgrade to Plus to continue using Codex (https://chatgpt.com/explore/plus), or try again at Jul 12th, 2026 2:04 PM.";
+    p.push(JSON.stringify({ type: "turn.failed", error: { message: msg } }));
+    const [err] = p.finish(failExit, "/nonexistent", new Date("2026-07-10T12:00:00Z"));
+    expect(err).toMatchObject({ kind: "quota" });
+    expect(err && err.type === "error" && err.retryAt).toBeTruthy();
+  });
+});
+
+describe("Codex policy mapping", () => {
+  it("disables the shell and pins the sandbox to the workdir", () => {
+    const args = buildCodexArgs(req(scoutPolicy));
+    const joined = args.join(" ");
+    expect(args.slice(0, 2)).toEqual(["exec", "--json"]);
+    expect(joined).toContain("--ignore-user-config");
+    expect(joined).toContain("--sandbox workspace-write");
+    expect(joined).toContain('web_search="live"');
+    expect(joined).toContain("sandbox_workspace_write.exclude_slash_tmp=true");
+    expect(joined).toContain("sandbox_workspace_write.exclude_tmpdir_env_var=true");
+    expect(joined).toContain("sandbox_workspace_write.network_access=false");
+    expect(joined).toContain("--disable shell_tool");
+    expect(joined).toContain("--disable unified_exec");
+    expect(joined).toContain("--disable computer_use");
+    expect(args.at(-1)).toBe("-");
+  });
+
+  it("only disables features the installed CLI knows about", () => {
+    const args = buildCodexArgs(req(scoutPolicy), { knownFeatures: new Set(["shell_tool"]) });
+    expect(args.filter((a) => a === "--disable")).toHaveLength(1);
+  });
+
+  it("reports that writes are confined to the workdir, not the file (guardrail 9 applies)", () => {
+    const report = codexCheckPolicy(scoutPolicy);
+    expect(report.enforced).toBe(false);
+    expect(report.gaps.join(" ")).toContain("whole workdir");
+  });
+});

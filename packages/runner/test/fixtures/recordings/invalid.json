@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "source": "hand-authored test data",
+  "stage": "test",
+  "events": [{ "delayMs": 0, "event": { "type": "message", "text": "writing" } }],
+  "outputRaw": "{\"ok\": tru"
+}

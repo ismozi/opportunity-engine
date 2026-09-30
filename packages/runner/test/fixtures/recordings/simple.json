@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "source": "hand-authored test data",
+  "stage": "test",
+  "model": "fake-model-a",
+  "events": [
+    { "delayMs": 50, "event": { "type": "message", "text": "Starting on {{today}}" } },
+    { "delayMs": 50, "event": { "type": "tool", "name": "web_search", "summary": "query: example" } },
+    { "delayMs": 50, "event": { "type": "usage", "inputTokens": 1200, "outputTokens": 300, "usd": 0.01, "turns": 2 } },
+    { "delayMs": 50, "event": { "type": "message", "text": "Done." } }
+  ],
+  "output": { "ok": true, "seen": "{{today-3d}}", "at": "{{now+15m}}" }
+}
