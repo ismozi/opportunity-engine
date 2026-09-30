@@ -1,0 +1,487 @@
+{
+  "version": 1,
+  "source": "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts",
+  "stage": "verify",
+  "model": "fake-model",
+  "events": [
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "message",
+        "text": "Adversarial review: trying to kill this one."
+      }
+    },
+    {
+      "delayMs": 800,
+      "event": {
+        "type": "tool",
+        "name": "web_fetch",
+        "summary": "fetching every cited source"
+      }
+    },
+    {
+      "delayMs": 800,
+      "event": {
+        "type": "tool",
+        "name": "web_search",
+        "summary": "search: [problem] app"
+      }
+    },
+    {
+      "delayMs": 700,
+      "event": {
+        "type": "tool",
+        "name": "web_search",
+        "summary": "search: [problem] alternative"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "usage",
+        "inputTokens": 24000,
+        "outputTokens": 1800,
+        "usd": 0.11,
+        "turns": 6
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "message",
+        "text": "Checked dates on the pages themselves and re-checked each constraint."
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./output.json"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "usage",
+        "inputTokens": 26500,
+        "outputTokens": 3100,
+        "usd": 0.13,
+        "turns": 8
+      }
+    }
+  ],
+  "output": {
+    "sources": [
+      {
+        "url": "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends",
+        "exists": true,
+        "actual_published_at": "{{today-35d}}",
+        "date_evidence": "post timestamp",
+        "supports_claim": true,
+        "note": "Loads, dated, and says what it is cited for.",
+        "quote": "The widely used free transposer ended its free tier."
+      },
+      {
+        "url": "https://qa.example.com/questions/transpose-scanned-chord-chart",
+        "exists": true,
+        "actual_published_at": "{{today-12d}}",
+        "date_evidence": "post timestamp",
+        "supports_claim": true,
+        "note": "Loads, dated, and says what it is cited for.",
+        "quote": "Volunteers ask how to transpose scanned charts without retyping them."
+      },
+      {
+        "url": "https://reviews.example.net/apps/chord-tools",
+        "exists": true,
+        "actual_published_at": "{{today-60d}}",
+        "date_evidence": "post timestamp",
+        "supports_claim": true,
+        "note": "Loads, dated, and says what it is cited for.",
+        "quote": "Reviews complain that existing apps need manual chord entry."
+      }
+    ],
+    "additional_evidence": [],
+    "competition": [
+      {
+        "name": "ChordShift (demo)",
+        "url": "https://chordshift.example.com",
+        "pricing": "$4.99/month",
+        "gap": "No scanned-PDF import; typed charts only",
+        "found_via": "search: [problem] alternative"
+      },
+      {
+        "name": "Generic PDF editors",
+        "pricing": "varies",
+        "gap": "Can edit text, cannot transpose chords",
+        "found_via": "search: [problem] alternative"
+      }
+    ],
+    "competition_verdict": "The gap holds: nobody found does exactly this.",
+    "constraint_check": {
+      "capital_under_100": {
+        "pass": true,
+        "note": "Static site + free tiers; a domain is optional."
+      },
+      "revenue_30d": {
+        "pass": true,
+        "note": "One-time purchase can launch within two weeks of building."
+      },
+      "global": {
+        "pass": true,
+        "note": "Same need in every English-speaking market; UI is language-agnostic."
+      },
+      "no_sales": {
+        "pass": true,
+        "note": "Customers ask for this in public threads and search for it by name."
+      },
+      "mostly_automated": {
+        "pass": true,
+        "note": "Self-serve download and license keys; no human in the loop."
+      },
+      "no_b2b_calls_licenses_inventory": {
+        "pass": true,
+        "note": "Individual buyers, no licenses or stock."
+      },
+      "not_dependent_on_bad_ai": {
+        "pass": true,
+        "note": "Better models make the product better, not obsolete."
+      }
+    },
+    "corrected_scores": {
+      "demand_visibility": 4,
+      "structural_reason": 4,
+      "why_now_strength": 4,
+      "competition_gap": 3,
+      "solo_feasibility": 5,
+      "obviousness_penalty": 2
+    },
+    "verdict": "pass",
+    "kill_reasons": [],
+    "summary": "Survives adversarial review."
+  },
+  "outputsByKey": {
+    "Offline chord transposer for volunteer church musicians": {
+      "sources": [
+        {
+          "url": "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends",
+          "exists": true,
+          "actual_published_at": "{{today-35d}}",
+          "date_evidence": "post timestamp",
+          "supports_claim": true,
+          "note": "Loads, dated, and says what it is cited for.",
+          "quote": "The widely used free transposer ended its free tier."
+        },
+        {
+          "url": "https://qa.example.com/questions/transpose-scanned-chord-chart",
+          "exists": true,
+          "actual_published_at": "{{today-12d}}",
+          "date_evidence": "post timestamp",
+          "supports_claim": true,
+          "note": "Loads, dated, and says what it is cited for.",
+          "quote": "Volunteers ask how to transpose scanned charts without retyping them."
+        },
+        {
+          "url": "https://reviews.example.net/apps/chord-tools",
+          "exists": true,
+          "actual_published_at": "{{today-60d}}",
+          "date_evidence": "post timestamp",
+          "supports_claim": true,
+          "note": "Loads, dated, and says what it is cited for.",
+          "quote": "Reviews complain that existing apps need manual chord entry."
+        }
+      ],
+      "additional_evidence": [],
+      "competition": [
+        {
+          "name": "ChordShift (demo)",
+          "url": "https://chordshift.example.com",
+          "pricing": "$4.99/month",
+          "gap": "No scanned-PDF import; typed charts only",
+          "found_via": "search: [problem] alternative"
+        },
+        {
+          "name": "Generic PDF editors",
+          "pricing": "varies",
+          "gap": "Can edit text, cannot transpose chords",
+          "found_via": "search: [problem] alternative"
+        }
+      ],
+      "competition_verdict": "The gap holds: nobody found does exactly this.",
+      "constraint_check": {
+        "capital_under_100": {
+          "pass": true,
+          "note": "Static site + free tiers; a domain is optional."
+        },
+        "revenue_30d": {
+          "pass": true,
+          "note": "One-time purchase can launch within two weeks of building."
+        },
+        "global": {
+          "pass": true,
+          "note": "Same need in every English-speaking market; UI is language-agnostic."
+        },
+        "no_sales": {
+          "pass": true,
+          "note": "Customers ask for this in public threads and search for it by name."
+        },
+        "mostly_automated": {
+          "pass": true,
+          "note": "Self-serve download and license keys; no human in the loop."
+        },
+        "no_b2b_calls_licenses_inventory": {
+          "pass": true,
+          "note": "Individual buyers, no licenses or stock."
+        },
+        "not_dependent_on_bad_ai": {
+          "pass": true,
+          "note": "Better models make the product better, not obsolete."
+        }
+      },
+      "corrected_scores": {
+        "demand_visibility": 4,
+        "structural_reason": 4,
+        "why_now_strength": 4,
+        "competition_gap": 3,
+        "solo_feasibility": 5,
+        "obviousness_penalty": 2
+      },
+      "verdict": "pass",
+      "kill_reasons": [],
+      "summary": "Survives adversarial review."
+    },
+    "Board-game rulebook translator for indie publishers": {
+      "sources": [
+        {
+          "url": "https://crowd.example.com/blog/multi-language-surveys",
+          "exists": true,
+          "actual_published_at": "{{today-58d}}",
+          "date_evidence": "article byline (the scout had the update date)",
+          "supports_claim": true,
+          "note": "Real date is 8 days older than claimed; still within 90 days."
+        },
+        {
+          "url": "https://forum.example.org/game-designers/threads/translating-rulebooks-cost",
+          "exists": true,
+          "actual_published_at": "{{today-9d}}",
+          "date_evidence": "first post timestamp",
+          "supports_claim": true,
+          "note": "Confirmed."
+        },
+        {
+          "url": "https://forum.example.org/game-designers/threads/localization-tools",
+          "exists": true,
+          "actual_published_at": "{{today-22d}}",
+          "date_evidence": "first post timestamp",
+          "supports_claim": true,
+          "note": "Confirmed."
+        }
+      ],
+      "additional_evidence": [],
+      "competition": [
+        {
+          "name": "Localization agencies",
+          "pricing": "$0.10–0.20/word + DTP",
+          "gap": "Priced for large publishers",
+          "found_via": "search: [problem] alternative"
+        },
+        {
+          "name": "Generic document translators",
+          "pricing": "subscription",
+          "gap": "Break complex layouts; no game glossary",
+          "found_via": "search: [problem] alternative"
+        }
+      ],
+      "competition_verdict": "One more generic translator found; it breaks layouts. Gap is real.",
+      "constraint_check": {
+        "capital_under_100": {
+          "pass": true,
+          "note": "Static site + free tiers; a domain is optional."
+        },
+        "revenue_30d": {
+          "pass": true,
+          "note": "One-time purchase can launch within two weeks of building."
+        },
+        "global": {
+          "pass": true,
+          "note": "Same need in every English-speaking market; UI is language-agnostic."
+        },
+        "no_sales": {
+          "pass": true,
+          "note": "Customers ask for this in public threads and search for it by name."
+        },
+        "mostly_automated": {
+          "pass": true,
+          "note": "Self-serve download and license keys; no human in the loop."
+        },
+        "no_b2b_calls_licenses_inventory": {
+          "pass": true,
+          "note": "Individual buyers, no licenses or stock."
+        },
+        "not_dependent_on_bad_ai": {
+          "pass": true,
+          "note": "Better models make the product better, not obsolete."
+        }
+      },
+      "corrected_scores": {
+        "demand_visibility": 4,
+        "structural_reason": 5,
+        "why_now_strength": 4,
+        "competition_gap": 3,
+        "solo_feasibility": 3,
+        "obviousness_penalty": 2
+      },
+      "verdict": "pass",
+      "kill_reasons": [],
+      "summary": "Survives. The trigger date was off by 8 days; corrected."
+    },
+    "Accessible PDF form converter for small nonprofits": {
+      "sources": [
+        {
+          "url": "https://news.example.com/accessibility-deadline-announced",
+          "exists": true,
+          "actual_published_at": "{{today-140d}}",
+          "date_evidence": "article byline",
+          "supports_claim": true,
+          "note": "The deadline was announced 140 days ago, not 20."
+        },
+        {
+          "url": "https://forum.example.org/nonprofit-admins/threads/accessible-pdf-forms",
+          "exists": true,
+          "actual_published_at": "{{today-25d}}",
+          "date_evidence": "thread start",
+          "supports_claim": false,
+          "note": "The thread is about Word documents, not PDF forms."
+        }
+      ],
+      "additional_evidence": [],
+      "competition": [
+        {
+          "name": "Remediation agencies",
+          "pricing": "$5–15 per page",
+          "gap": "Too expensive for small nonprofits",
+          "found_via": "search: [problem] alternative"
+        }
+      ],
+      "competition_verdict": "The gap holds: nobody found does exactly this.",
+      "constraint_check": {
+        "capital_under_100": {
+          "pass": true,
+          "note": "Static site + free tiers; a domain is optional."
+        },
+        "revenue_30d": {
+          "pass": true,
+          "note": "One-time purchase can launch within two weeks of building."
+        },
+        "global": {
+          "pass": true,
+          "note": "Same need in every English-speaking market; UI is language-agnostic."
+        },
+        "no_sales": {
+          "pass": true,
+          "note": "Customers ask for this in public threads and search for it by name."
+        },
+        "mostly_automated": {
+          "pass": true,
+          "note": "Self-serve download and license keys; no human in the loop."
+        },
+        "no_b2b_calls_licenses_inventory": {
+          "pass": true,
+          "note": "Individual buyers, no licenses or stock."
+        },
+        "not_dependent_on_bad_ai": {
+          "pass": true,
+          "note": "Better models make the product better, not obsolete."
+        }
+      },
+      "corrected_scores": {
+        "demand_visibility": 3,
+        "structural_reason": 4,
+        "why_now_strength": 4,
+        "competition_gap": 2,
+        "solo_feasibility": 3,
+        "obviousness_penalty": 3
+      },
+      "verdict": "pass",
+      "kill_reasons": [],
+      "summary": "Plausible idea, but the cited evidence is stale or off-topic."
+    },
+    "Palm OS memo exporter for long-time PDA users": {
+      "sources": [
+        {
+          "url": "https://retro.example.org/threads/palm-emulator-drops-export",
+          "exists": true,
+          "actual_published_at": "{{today-30d}}",
+          "date_evidence": "post timestamp",
+          "supports_claim": true,
+          "note": "Loads, dated, and says what it is cited for.",
+          "quote": "The emulator dropped its export plugin."
+        },
+        {
+          "url": "https://qa.example.com/questions/export-palm-memos",
+          "exists": true,
+          "actual_published_at": "{{today-45d}}",
+          "date_evidence": "post timestamp",
+          "supports_claim": true,
+          "note": "Loads, dated, and says what it is cited for.",
+          "quote": "Users ask how to export Palm memos."
+        }
+      ],
+      "additional_evidence": [],
+      "competition": [
+        {
+          "name": "PalmConvert (demo)",
+          "url": "https://palmconvert.example.org",
+          "pricing": "free",
+          "gap": "none",
+          "found_via": "search: palm memo export tool"
+        }
+      ],
+      "competition_verdict": "Already well served by free tools.",
+      "constraint_check": {
+        "capital_under_100": {
+          "pass": true,
+          "note": "Static site + free tiers; a domain is optional."
+        },
+        "revenue_30d": {
+          "pass": true,
+          "note": "One-time purchase can launch within two weeks of building."
+        },
+        "global": {
+          "pass": true,
+          "note": "Same need in every English-speaking market; UI is language-agnostic."
+        },
+        "no_sales": {
+          "pass": true,
+          "note": "Customers ask for this in public threads and search for it by name."
+        },
+        "mostly_automated": {
+          "pass": true,
+          "note": "Self-serve download and license keys; no human in the loop."
+        },
+        "no_b2b_calls_licenses_inventory": {
+          "pass": true,
+          "note": "Individual buyers, no licenses or stock."
+        },
+        "not_dependent_on_bad_ai": {
+          "pass": true,
+          "note": "Better models make the product better, not obsolete."
+        }
+      },
+      "corrected_scores": {
+        "demand_visibility": 2,
+        "structural_reason": 4,
+        "why_now_strength": 3,
+        "competition_gap": 2,
+        "solo_feasibility": 5,
+        "obviousness_penalty": 2
+      },
+      "verdict": "kill",
+      "kill_reasons": [
+        "Two free, maintained converters already do this (found via 'palm memo export tool')",
+        "Audience too small to reach revenue in 30 days"
+      ],
+      "summary": "Kill: already solved for free."
+    }
+  }
+}

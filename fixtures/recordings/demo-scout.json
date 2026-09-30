@@ -1,0 +1,824 @@
+{
+  "version": 1,
+  "source": "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts",
+  "stage": "scout",
+  "model": "fake-model",
+  "events": [
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "message",
+        "text": "Brainstorming 12 candidates across 8 mechanism families before researching any of them."
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool",
+        "name": "web_search",
+        "summary": "search: transpose scanned chord chart app"
+      }
+    },
+    {
+      "delayMs": 1100,
+      "event": {
+        "type": "tool",
+        "name": "web_fetch",
+        "summary": "https://qa.example.com/questions/transpose-scanned-chord-chart"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "usage",
+        "inputTokens": 18400,
+        "outputTokens": 1200,
+        "usd": 0.08,
+        "turns": 3
+      }
+    },
+    {
+      "delayMs": 1000,
+      "event": {
+        "type": "tool",
+        "name": "web_search",
+        "summary": "search: free chord transposer ends free tier"
+      }
+    },
+    {
+      "delayMs": 1200,
+      "event": {
+        "type": "tool",
+        "name": "web_fetch",
+        "summary": "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends"
+      }
+    },
+    {
+      "delayMs": 800,
+      "event": {
+        "type": "message",
+        "text": "Chord transposer: demand is weekly and visible; the trigger is 35 days old. Keeping it."
+      }
+    },
+    {
+      "delayMs": 1000,
+      "event": {
+        "type": "tool",
+        "name": "web_search",
+        "summary": "search: board game rulebook translation cost"
+      }
+    },
+    {
+      "delayMs": 1200,
+      "event": {
+        "type": "tool",
+        "name": "web_fetch",
+        "summary": "https://forum.example.org/game-designers/threads/translating-rulebooks-cost"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "usage",
+        "inputTokens": 41900,
+        "outputTokens": 2600,
+        "usd": 0.19,
+        "turns": 7
+      }
+    },
+    {
+      "delayMs": 1000,
+      "event": {
+        "type": "tool",
+        "name": "web_search",
+        "summary": "search: rulebook translation keep layout tool"
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "message",
+        "text": "Rulebook translator: agencies are priced per word plus layout fees; no tool keeps the layout. Strong."
+      }
+    },
+    {
+      "delayMs": 1000,
+      "event": {
+        "type": "tool",
+        "name": "web_search",
+        "summary": "search: accessible pdf forms nonprofit deadline"
+      }
+    },
+    {
+      "delayMs": 1100,
+      "event": {
+        "type": "tool",
+        "name": "web_fetch",
+        "summary": "https://news.example.com/accessibility-deadline-announced"
+      }
+    },
+    {
+      "delayMs": 1000,
+      "event": {
+        "type": "tool",
+        "name": "web_search",
+        "summary": "search: export palm os memos"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "usage",
+        "inputTokens": 66300,
+        "outputTokens": 3900,
+        "usd": 0.31,
+        "turns": 12
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "message",
+        "text": "Killed: dentist chatbot (local, needs sales), Etsy wall art (excluded), transcript SEO (obvious)."
+      }
+    },
+    {
+      "delayMs": 1000,
+      "event": {
+        "type": "tool",
+        "name": "web_search",
+        "summary": "search: competitors chord transposer pdf import"
+      }
+    },
+    {
+      "delayMs": 1000,
+      "event": {
+        "type": "tool",
+        "name": "web_search",
+        "summary": "search: site builder migration tool"
+      }
+    },
+    {
+      "delayMs": 800,
+      "event": {
+        "type": "message",
+        "text": "Checking every constraint for the five survivors."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "usage",
+        "inputTokens": 88200,
+        "outputTokens": 6100,
+        "usd": 0.42,
+        "turns": 16
+      }
+    },
+    {
+      "delayMs": 700,
+      "event": {
+        "type": "message",
+        "text": "Writing the output file with 5 candidates and the full 12-item shortlist."
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./output.json"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "usage",
+        "inputTokens": 90500,
+        "outputTokens": 9800,
+        "usd": 0.47,
+        "turns": 18
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "message",
+        "text": "Done. The strongest idea is the rulebook translator; the chord transposer is a close second."
+      }
+    }
+  ],
+  "output": {
+    "shortlist": [
+      {
+        "title": "Offline chord transposer for volunteer church musicians",
+        "mechanism_family": "cost_collapse",
+        "status": "chosen",
+        "reason": "Visible weekly demand and a fresh trigger."
+      },
+      {
+        "title": "Board-game rulebook translator for indie publishers",
+        "mechanism_family": "language_format_barrier",
+        "status": "chosen",
+        "reason": "Strongest structural reason; customers self-identify on campaign pages."
+      },
+      {
+        "title": "Accessible PDF form converter for small nonprofits",
+        "mechanism_family": "new_regulation",
+        "status": "chosen",
+        "reason": "Clear deadline."
+      },
+      {
+        "title": "Palm OS memo exporter for long-time PDA users",
+        "mechanism_family": "trapped_data",
+        "status": "chosen",
+        "reason": "Dead format, clear engine."
+      },
+      {
+        "title": "Weebly site migration assistant",
+        "mechanism_family": "end_of_life",
+        "status": "chosen",
+        "reason": "Active threads."
+      },
+      {
+        "title": "AI chatbot for local dentists",
+        "mechanism_family": "other:generic",
+        "status": "killed",
+        "reason": "Generic, local, needs sales."
+      },
+      {
+        "title": "Etsy AI wall art",
+        "mechanism_family": "other:generic",
+        "status": "killed",
+        "reason": "Explicitly excluded (AI content on Etsy)."
+      },
+      {
+        "title": "Podcast transcript SEO pages",
+        "mechanism_family": "cost_collapse",
+        "status": "killed",
+        "reason": "Obvious and crowded."
+      },
+      {
+        "title": "Tax-form OCR for freelancers",
+        "mechanism_family": "cost_collapse",
+        "status": "killed",
+        "reason": "Local rules; accuracy liability."
+      },
+      {
+        "title": "Marketplace price-drop alerts",
+        "mechanism_family": "marketplace_arbitrage",
+        "status": "killed",
+        "reason": "Depends on scraping against ToS."
+      },
+      {
+        "title": "Open data flood-risk reports",
+        "mechanism_family": "new_data_or_api",
+        "status": "killed",
+        "reason": "No evidence of demand in the last 90 days."
+      },
+      {
+        "title": "Game mod subtitle fixer",
+        "mechanism_family": "language_format_barrier",
+        "status": "killed",
+        "reason": "Revenue unlikely within 30 days."
+      }
+    ],
+    "candidates": [
+      {
+        "title": "Offline chord transposer for volunteer church musicians",
+        "one_liner": "Transposes scanned chord charts (PDF or photo) offline for volunteer worship bands, no retyping.",
+        "mechanism_family": "cost_collapse",
+        "mechanism": "Transposing a scanned chord chart used to mean retyping it; on-device OCR plus a small chord parser now does it for free.",
+        "why_now": "The most-used free transposer site ended its free tier this quarter, and on-device text recognition became reliable on ordinary laptops.",
+        "first_principle": "Volunteer musicians get charts as scans in the wrong key every week. Retyping is the bottleneck, not the transposition. Cheap local OCR removes the bottleneck for one developer to package.",
+        "evidence": [
+          {
+            "url": "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends",
+            "title": "Forum: free transposer ends free tier",
+            "published_at": "{{today-35d}}",
+            "kind": "trigger",
+            "claim": "The widely used free transposer ended its free tier."
+          },
+          {
+            "url": "https://qa.example.com/questions/transpose-scanned-chord-chart",
+            "title": "Q&A: transpose a scanned chord chart without retyping?",
+            "published_at": "{{today-12d}}",
+            "kind": "demand",
+            "claim": "Volunteers ask how to transpose scanned charts without retyping them."
+          },
+          {
+            "url": "https://reviews.example.net/apps/chord-tools",
+            "title": "App reviews: chord tools",
+            "published_at": "{{today-60d}}",
+            "kind": "demand",
+            "claim": "Reviews complain that existing apps need manual chord entry."
+          }
+        ],
+        "competition": [
+          {
+            "name": "ChordShift (demo)",
+            "url": "https://chordshift.example.com",
+            "pricing": "$4.99/month",
+            "gap": "No scanned-PDF import; typed charts only"
+          },
+          {
+            "name": "Generic PDF editors",
+            "pricing": "varies",
+            "gap": "Can edit text, cannot transpose chords"
+          }
+        ],
+        "customers_self_identify": [
+          {
+            "channel": "thread",
+            "detail": "Worship-tech forums and subreddits asking about transposing scans",
+            "url": "https://forum.example.org/worship-tech"
+          },
+          {
+            "channel": "search",
+            "detail": "\"transpose chord chart pdf\" and \"transpose scanned chords\""
+          }
+        ],
+        "machine": {
+          "radar": "Weekly search of worship-tech threads for 'transpose' + 'scan/PDF'.",
+          "engine": "Desktop app: import scan → OCR → chord parser → transposed PDF.",
+          "front_door": "Helpful answers in the exact threads, plus a landing page for the searches above.",
+          "monetization": "$19 one-time purchase with a free 3-chart trial."
+        },
+        "live_targets": [
+          {
+            "name": "Q&A thread on transposing scans",
+            "evidence_url": "https://qa.example.com/questions/transpose-scanned-chord-chart",
+            "note": "Unanswered, 12 days old"
+          }
+        ],
+        "constraint_check": {
+          "capital_under_100": {
+            "pass": true,
+            "note": "Static site + free tiers; a domain is optional."
+          },
+          "revenue_30d": {
+            "pass": true,
+            "note": "One-time purchase can launch within two weeks of building."
+          },
+          "global": {
+            "pass": true,
+            "note": "Same need in every English-speaking market; UI is language-agnostic."
+          },
+          "no_sales": {
+            "pass": true,
+            "note": "Customers ask for this in public threads and search for it by name."
+          },
+          "mostly_automated": {
+            "pass": true,
+            "note": "Self-serve download and license keys; no human in the loop."
+          },
+          "no_b2b_calls_licenses_inventory": {
+            "pass": true,
+            "note": "Individual buyers, no licenses or stock."
+          },
+          "not_dependent_on_bad_ai": {
+            "pass": true,
+            "note": "Better models make the product better, not obsolete."
+          }
+        },
+        "risks": [
+          "OCR errors on handwritten charts",
+          "A free competitor adds scan import"
+        ],
+        "guardrails": [
+          "No third-party names in the product name",
+          "Process files locally; upload nothing"
+        ],
+        "failure_modes": [
+          "Volunteers won't pay even $19",
+          "Scans are too low quality"
+        ],
+        "first_step_this_week": "Answer the open Q&A thread with a manual workaround and ask two volunteers for sample scans.",
+        "scores": {
+          "demand_visibility": 4,
+          "structural_reason": 4,
+          "why_now_strength": 4,
+          "competition_gap": 4,
+          "solo_feasibility": 5,
+          "obviousness_penalty": 2
+        },
+        "honest_verdict": "good"
+      },
+      {
+        "title": "Board-game rulebook translator for indie publishers",
+        "one_liner": "Translates layout-heavy board-game rulebooks into 6 languages while keeping the layout and a term glossary.",
+        "mechanism_family": "language_format_barrier",
+        "mechanism": "Rulebooks are layout-heavy PDFs; agencies charge per word plus desktop-publishing fees that indie publishers cannot afford.",
+        "why_now": "Crowdfunding platforms added multi-language backer surveys this year, and machine translation now respects a game glossary.",
+        "first_principle": "Small publishers lose international backers because translation plus re-layout costs more than a print run. The layout is the barrier, not the words. Keeping layout while translating is now automatable.",
+        "evidence": [
+          {
+            "url": "https://crowd.example.com/blog/multi-language-surveys",
+            "title": "Crowdfunding platform launches multi-language surveys",
+            "published_at": "{{today-50d}}",
+            "kind": "trigger",
+            "claim": "The platform added multi-language backer surveys."
+          },
+          {
+            "url": "https://forum.example.org/game-designers/threads/translating-rulebooks-cost",
+            "title": "Designers: what does rulebook translation cost you?",
+            "published_at": "{{today-9d}}",
+            "kind": "demand",
+            "claim": "Indie designers say translation plus re-layout is unaffordable."
+          },
+          {
+            "url": "https://forum.example.org/game-designers/threads/localization-tools",
+            "title": "Any tool that keeps rulebook layout when translating?",
+            "published_at": "{{today-22d}}",
+            "kind": "demand",
+            "claim": "Designers ask for a tool that keeps layout while translating."
+          }
+        ],
+        "competition": [
+          {
+            "name": "Localization agencies",
+            "pricing": "$0.10–0.20/word + DTP",
+            "gap": "Priced for large publishers"
+          },
+          {
+            "name": "Generic document translators",
+            "pricing": "subscription",
+            "gap": "Break complex layouts; no game glossary"
+          }
+        ],
+        "customers_self_identify": [
+          {
+            "channel": "thread",
+            "detail": "Game-designer forums discussing translation costs",
+            "url": "https://forum.example.org/game-designers"
+          },
+          {
+            "channel": "marketplace",
+            "detail": "Crowdfunding campaign pages listing 'more languages' as stretch goals"
+          }
+        ],
+        "machine": {
+          "radar": "Crowdfunding campaigns with language stretch goals + designer forum threads.",
+          "engine": "Upload PDF/IDML → translate with glossary → re-flow into the same layout → proof PDF.",
+          "front_door": "Helpful replies in designer threads; pages for 'translate rulebook' searches.",
+          "monetization": "$39 per language per rulebook."
+        },
+        "live_targets": [
+          {
+            "name": "Designer thread on translation cost",
+            "evidence_url": "https://forum.example.org/game-designers/threads/translating-rulebooks-cost",
+            "note": "9 days old, 40 replies"
+          }
+        ],
+        "constraint_check": {
+          "capital_under_100": {
+            "pass": true,
+            "note": "Static site + free tiers; a domain is optional."
+          },
+          "revenue_30d": {
+            "pass": true,
+            "note": "One-time purchase can launch within two weeks of building."
+          },
+          "global": {
+            "pass": true,
+            "note": "Same need in every English-speaking market; UI is language-agnostic."
+          },
+          "no_sales": {
+            "pass": true,
+            "note": "Customers ask for this in public threads and search for it by name."
+          },
+          "mostly_automated": {
+            "pass": true,
+            "note": "Self-serve download and license keys; no human in the loop."
+          },
+          "no_b2b_calls_licenses_inventory": {
+            "pass": true,
+            "note": "Individual buyers, no licenses or stock."
+          },
+          "not_dependent_on_bad_ai": {
+            "pass": true,
+            "note": "Better models make the product better, not obsolete."
+          }
+        },
+        "risks": [
+          "Complex layouts (callouts, icons) break re-flow",
+          "Publishers want a human proofreader"
+        ],
+        "guardrails": [
+          "Offer a human-proofread option via a marketplace freelancer, disclosed",
+          "No publisher logos on the site"
+        ],
+        "failure_modes": [
+          "Layout re-flow quality too low",
+          "Publishers only translate once per game"
+        ],
+        "first_step_this_week": "Translate one public rulebook sample into French and post the before/after in the thread.",
+        "scores": {
+          "demand_visibility": 4,
+          "structural_reason": 5,
+          "why_now_strength": 4,
+          "competition_gap": 4,
+          "solo_feasibility": 3,
+          "obviousness_penalty": 2
+        },
+        "honest_verdict": "strong"
+      },
+      {
+        "title": "Accessible PDF form converter for small nonprofits",
+        "one_liner": "Turns a nonprofit's flat PDF forms into tagged, fillable, accessible forms in minutes.",
+        "mechanism_family": "new_regulation",
+        "mechanism": "New accessibility requirements cover public-facing forms; remediation agencies price per page far above small nonprofits' budgets.",
+        "why_now": "An accessibility deadline for public-facing documents takes effect next quarter.",
+        "first_principle": "A rule created a need for many small organizations at once. Agencies are priced for enterprises. Automated tagging is now good enough for simple forms.",
+        "evidence": [
+          {
+            "url": "https://news.example.com/accessibility-deadline-announced",
+            "title": "Accessibility deadline announced",
+            "published_at": "{{today-20d}}",
+            "kind": "trigger",
+            "claim": "A deadline for accessible public-facing forms was announced."
+          },
+          {
+            "url": "https://forum.example.org/nonprofit-admins/threads/accessible-pdf-forms",
+            "title": "Nonprofit admins: making PDF forms accessible",
+            "published_at": "{{today-25d}}",
+            "kind": "demand",
+            "claim": "Nonprofit admins ask how to make their PDF forms accessible cheaply."
+          }
+        ],
+        "competition": [
+          {
+            "name": "Remediation agencies",
+            "pricing": "$5–15 per page",
+            "gap": "Too expensive for small nonprofits"
+          }
+        ],
+        "customers_self_identify": [
+          {
+            "channel": "thread",
+            "detail": "Nonprofit admin forums",
+            "url": "https://forum.example.org/nonprofit-admins"
+          }
+        ],
+        "machine": {
+          "radar": "Track accessibility-deadline threads.",
+          "engine": "Web app that tags and rebuilds simple forms.",
+          "front_door": "Answers in admin forums + search.",
+          "monetization": "$9 per form or $49 per year."
+        },
+        "live_targets": [
+          {
+            "name": "Nonprofit admin thread",
+            "evidence_url": "https://forum.example.org/nonprofit-admins/threads/accessible-pdf-forms",
+            "note": "Active"
+          }
+        ],
+        "constraint_check": {
+          "capital_under_100": {
+            "pass": true,
+            "note": "Static site + free tiers; a domain is optional."
+          },
+          "revenue_30d": {
+            "pass": true,
+            "note": "One-time purchase can launch within two weeks of building."
+          },
+          "global": {
+            "pass": true,
+            "note": "Same need in every English-speaking market; UI is language-agnostic."
+          },
+          "no_sales": {
+            "pass": true,
+            "note": "Customers ask for this in public threads and search for it by name."
+          },
+          "mostly_automated": {
+            "pass": true,
+            "note": "Self-serve download and license keys; no human in the loop."
+          },
+          "no_b2b_calls_licenses_inventory": {
+            "pass": true,
+            "note": "Individual buyers, no licenses or stock."
+          },
+          "not_dependent_on_bad_ai": {
+            "pass": true,
+            "note": "Better models make the product better, not obsolete."
+          }
+        },
+        "risks": [
+          "Complex forms need manual work"
+        ],
+        "guardrails": [
+          "Never claim legal compliance; say 'helps you meet'"
+        ],
+        "failure_modes": [
+          "Deadline is postponed"
+        ],
+        "first_step_this_week": "Convert three sample forms by hand and time it.",
+        "scores": {
+          "demand_visibility": 3,
+          "structural_reason": 4,
+          "why_now_strength": 4,
+          "competition_gap": 3,
+          "solo_feasibility": 3,
+          "obviousness_penalty": 3
+        },
+        "honest_verdict": "good"
+      },
+      {
+        "title": "Palm OS memo exporter for long-time PDA users",
+        "one_liner": "Exports memos, contacts and calendars from old Palm desktop backups into modern formats.",
+        "mechanism_family": "trapped_data",
+        "mechanism": "Old PDA backups use a proprietary database format nobody maintains.",
+        "why_now": "A popular emulator dropped its export plugin last month.",
+        "first_principle": "People keep decades of notes in dead formats. The vendor is gone. A converter is a weekend of format work.",
+        "evidence": [
+          {
+            "url": "https://retro.example.org/threads/palm-emulator-drops-export",
+            "title": "Emulator drops export plugin",
+            "published_at": "{{today-30d}}",
+            "kind": "trigger",
+            "claim": "The emulator dropped its export plugin."
+          },
+          {
+            "url": "https://qa.example.com/questions/export-palm-memos",
+            "title": "Q&A: export Palm memos?",
+            "published_at": "{{today-45d}}",
+            "kind": "demand",
+            "claim": "Users ask how to export Palm memos."
+          }
+        ],
+        "competition": [
+          {
+            "name": "Old shareware converters",
+            "pricing": "free",
+            "gap": "Unmaintained"
+          }
+        ],
+        "customers_self_identify": [
+          {
+            "channel": "search",
+            "detail": "\"export palm memos\""
+          }
+        ],
+        "machine": {
+          "radar": "Retro-computing forums.",
+          "engine": "Converter app.",
+          "front_door": "Search + forum answers.",
+          "monetization": "$12 one-time."
+        },
+        "live_targets": [
+          {
+            "name": "Retro forum thread",
+            "evidence_url": "https://retro.example.org/threads/palm-emulator-drops-export",
+            "note": "Active"
+          }
+        ],
+        "constraint_check": {
+          "capital_under_100": {
+            "pass": true,
+            "note": "Static site + free tiers; a domain is optional."
+          },
+          "revenue_30d": {
+            "pass": true,
+            "note": "One-time purchase can launch within two weeks of building."
+          },
+          "global": {
+            "pass": true,
+            "note": "Same need in every English-speaking market; UI is language-agnostic."
+          },
+          "no_sales": {
+            "pass": true,
+            "note": "Customers ask for this in public threads and search for it by name."
+          },
+          "mostly_automated": {
+            "pass": true,
+            "note": "Self-serve download and license keys; no human in the loop."
+          },
+          "no_b2b_calls_licenses_inventory": {
+            "pass": true,
+            "note": "Individual buyers, no licenses or stock."
+          },
+          "not_dependent_on_bad_ai": {
+            "pass": true,
+            "note": "Better models make the product better, not obsolete."
+          }
+        },
+        "risks": [
+          "Tiny audience"
+        ],
+        "guardrails": [
+          "Nominative use only: 'imports Palm backups'"
+        ],
+        "failure_modes": [
+          "Free tools already cover it"
+        ],
+        "first_step_this_week": "Search for existing maintained converters.",
+        "scores": {
+          "demand_visibility": 2,
+          "structural_reason": 4,
+          "why_now_strength": 3,
+          "competition_gap": 3,
+          "solo_feasibility": 5,
+          "obviousness_penalty": 2
+        },
+        "honest_verdict": "mediocre"
+      },
+      {
+        "title": "Weebly site migration assistant",
+        "one_liner": "Moves small Weebly sites to a static host in one click.",
+        "mechanism_family": "end_of_life",
+        "mechanism": "Hosting platform changes push users to migrate.",
+        "why_now": "Recent pricing changes.",
+        "first_principle": "Users want out; exports are clumsy; a converter helps.",
+        "evidence": [
+          {
+            "url": "https://forum.example.org/site-builders/threads/leaving-weebly",
+            "title": "Leaving my site builder",
+            "published_at": "{{today-15d}}",
+            "kind": "demand",
+            "claim": "Users ask how to move their sites."
+          },
+          {
+            "url": "https://news.example.com/site-builder-pricing",
+            "title": "Site builder pricing change",
+            "published_at": "{{today-40d}}",
+            "kind": "trigger",
+            "claim": "Pricing changed."
+          }
+        ],
+        "competition": [
+          {
+            "name": "Manual export",
+            "gap": "Clumsy"
+          }
+        ],
+        "customers_self_identify": [
+          {
+            "channel": "search",
+            "detail": "\"migrate weebly site\""
+          }
+        ],
+        "machine": {
+          "radar": "Forums.",
+          "engine": "Converter.",
+          "front_door": "Search.",
+          "monetization": "$29 one-time."
+        },
+        "live_targets": [
+          {
+            "name": "Forum thread",
+            "note": "Active"
+          }
+        ],
+        "constraint_check": {
+          "capital_under_100": {
+            "pass": true,
+            "note": "Static site + free tiers; a domain is optional."
+          },
+          "revenue_30d": {
+            "pass": true,
+            "note": "One-time purchase can launch within two weeks of building."
+          },
+          "global": {
+            "pass": true,
+            "note": "Same need in every English-speaking market; UI is language-agnostic."
+          },
+          "no_sales": {
+            "pass": true,
+            "note": "Customers ask for this in public threads and search for it by name."
+          },
+          "mostly_automated": {
+            "pass": true,
+            "note": "Self-serve download and license keys; no human in the loop."
+          },
+          "no_b2b_calls_licenses_inventory": {
+            "pass": true,
+            "note": "Individual buyers, no licenses or stock."
+          },
+          "not_dependent_on_bad_ai": {
+            "pass": true,
+            "note": "Better models make the product better, not obsolete."
+          }
+        },
+        "risks": [
+          "Platform ToS"
+        ],
+        "guardrails": [
+          "Nominative use"
+        ],
+        "failure_modes": [
+          "Crowded"
+        ],
+        "first_step_this_week": "n/a",
+        "scores": {
+          "demand_visibility": 3,
+          "structural_reason": 2,
+          "why_now_strength": 2,
+          "competition_gap": 2,
+          "solo_feasibility": 4,
+          "obviousness_penalty": 5
+        },
+        "honest_verdict": "mediocre"
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { nowIso, type Tx } from "./db/client";
 import { jobs, runs, type Job } from "./db/schema";
 
@@ -114,12 +114,15 @@ export function blockJob(db: Tx, id: number, reason: string, availableAt: string
     .run();
 }
 
-/** Blocked jobs whose earliest-availability time has passed (or is unknown) get another chance. */
+/**
+ * Blocked jobs whose earliest-availability time has passed get another chance. Jobs blocked with no known time
+ * (harness not installed / not logged in / disabled) wait for `unblockAll` (settings change, re-detect, periodic).
+ */
 export function unblockDueJobs(db: Tx, now: Date = new Date()): number {
   const res = db
     .update(jobs)
     .set({ status: "queued", updatedAt: nowIso() })
-    .where(and(eq(jobs.status, "blocked_no_harness"), or(isNull(jobs.availableAt), lte(jobs.availableAt, now.toISOString()))))
+    .where(and(eq(jobs.status, "blocked_no_harness"), isNotNull(jobs.availableAt), lte(jobs.availableAt, now.toISOString())))
     .run();
   return res.changes;
 }

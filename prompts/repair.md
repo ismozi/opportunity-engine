@@ -1,0 +1,20 @@
+You are running inside an automated pipeline. A previous step of this task wrote a JSON file that does not match
+the required schema.
+
+Validation errors:
+{validation_errors}
+
+The previous output was:
+
+```json
+{previous_output}
+```
+
+Fix the output so that it matches the schema exactly. Keep the content and facts unchanged; only fix structure,
+missing fields, and invalid values. Do not invent sources, dates, or facts. If a required value is unknown, use the
+most honest value the schema allows (for example an empty list, or null where null is allowed).
+
+Write exactly one JSON file to `{output_path}` matching this schema. Write nothing else to disk.
+
+Schema (JSON Schema):
+{output_schema}

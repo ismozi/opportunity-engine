@@ -1,0 +1,379 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import {
+  appendEvent,
+  checkGlobalSpend,
+  completeJob,
+  describeRunEvent,
+  effectiveBilling,
+  failJob,
+  formatZodError,
+  getHarnessState,
+  getJob,
+  getSettings,
+  heartbeat,
+  jsonSchemaFor,
+  localYmd,
+  nowIso,
+  pauseJob,
+  recordRateLimit,
+  redact,
+  requeueJob,
+  runUsdLimit,
+  schema,
+  setCooldown,
+  systemEvent,
+  type DB,
+  type Job,
+  eq,
+} from "@oe/core";
+import type { AgentRunner, PermissionPolicy, RunEvent } from "@oe/runner";
+import { STRICT_POLICY_STAGES, loadPrompt, renderPrompt, snapshotPrompt } from "./prompt";
+import { STAGES } from "./registry";
+import type { StageContext, StageModule } from "./types";
+
+export type AbortReason = "harness_disabled" | "kill_switch" | "shutdown";
+
+export interface EngineDeps {
+  db: DB;
+  runners: ReadonlyMap<string, AgentRunner>;
+  runsDir: string;
+  promptsDir?: string;
+  now?: () => Date;
+  fetch?: typeof fetch;
+  heartbeatMs?: number;
+}
+
+export type JobOutcome =
+  | { status: "done"; result: Record<string, unknown> }
+  | { status: "requeued"; reason: string }
+  | { status: "paused"; reason: string }
+  | { status: "failed"; error: string };
+
+type ErrorEvent = Extract<RunEvent, { type: "error" }>;
+
+interface RunResult {
+  runId: number;
+  workdir: string;
+  outputPath: string;
+  ok: boolean;
+  error?: ErrorEvent;
+  lastMessage?: string;
+  model: string | null;
+}
+
+const OUTPUT_FILE = "output.json";
+const firstLine = (s: string) => s.split("\n").find((l) => l.trim())?.slice(0, 240) ?? s.slice(0, 240);
+
+class PolicyRefusal extends Error {}
+
+/** Finds a JSON value in a final agent message (```json fences, or the outermost {...}). */
+export function extractJson(text: string | undefined): unknown {
+  if (!text) return undefined;
+  const fenced = /```(?:json)?\s*\n([\s\S]*?)\n```/i.exec(text)?.[1];
+  const candidates = [fenced, text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)].filter((c): c is string => !!c && c.trim().startsWith("{"));
+  for (const c of candidates) {
+    try {
+      return JSON.parse(c);
+    } catch {
+      // try next
+    }
+  }
+  return undefined;
+}
+
+function writeAtomic(file: string, body: string): void {
+  writeFileSync(`${file}.tmp`, body);
+  renameSync(`${file}.tmp`, file);
+}
+
+export type OutputCheck<T> = { ok: true; value: T; recovered: boolean } | { ok: false; errors: string; raw: string | null };
+
+/** Reads and validates the agent's output file (falls back to JSON in its final message). */
+export function readOutput<T>(stage: StageModule<T>, outputPath: string, lastMessage?: string): OutputCheck<T> {
+  if (existsSync(outputPath)) {
+    const raw = readFileSync(outputPath, "utf8");
+    let json: unknown;
+    try {
+      json = JSON.parse(raw);
+    } catch (err) {
+      return { ok: false, errors: `- (root): not valid JSON (${(err as Error).message})`, raw };
+    }
+    const parsed = stage.schema.safeParse(json);
+    return parsed.success ? { ok: true, value: parsed.data, recovered: false } : { ok: false, errors: formatZodError(parsed.error), raw };
+  }
+  const fromMessage = extractJson(lastMessage);
+  if (fromMessage !== undefined) {
+    const parsed = stage.schema.safeParse(fromMessage);
+    if (parsed.success) {
+      writeAtomic(outputPath, JSON.stringify(fromMessage, null, 2));
+      return { ok: true, value: parsed.data, recovered: true };
+    }
+    return { ok: false, errors: formatZodError(parsed.error), raw: JSON.stringify(fromMessage, null, 2) };
+  }
+  return { ok: false, errors: `- (root): no output file was written to ${OUTPUT_FILE}`, raw: null };
+}
+
+function setFailedOn(db: DB, job: Job, harnessId: string): void {
+  const payload = { ...(job.payload ?? {}) };
+  const failedOn = new Set(Array.isArray(payload.failedOn) ? (payload.failedOn as string[]) : []);
+  failedOn.add(harnessId);
+  payload.failedOn = [...failedOn];
+  db.update(schema.jobs).set({ payload }).where(eq(schema.jobs.id, job.id)).run();
+}
+
+/**
+ * Runs one claimed job on one harness: the stage run, plus at most one repair run on the same harness.
+ * Every exit path leaves the job in a consistent state (done / queued for failover / paused / failed).
+ */
+export async function executeJob(deps: EngineDeps, jobId: number, harnessId: string, signal: AbortSignal): Promise<JobOutcome> {
+  const { db } = deps;
+  const job = getJob(db, jobId);
+  if (!job) return { status: "failed", error: `job ${jobId} not found` };
+  const stage = STAGES[job.stage] as StageModule<unknown> | undefined;
+  const runner = deps.runners.get(harnessId);
+  if (!stage) {
+    failJob(db, jobId, `unknown stage "${job.stage}"`);
+    return { status: "failed", error: `unknown stage "${job.stage}"` };
+  }
+  if (!runner) {
+    requeueJob(db, jobId, { error: `no runner for ${harnessId}` });
+    return { status: "requeued", reason: `no runner for ${harnessId}` };
+  }
+  const now = deps.now?.() ?? new Date();
+  const ctx: StageContext = { db, job, settings: getSettings(db), now, today: localYmd(now) };
+  const beat = setInterval(() => heartbeat(db, jobId), deps.heartbeatMs ?? 5_000);
+
+  const onAbort = (): JobOutcome => {
+    const reason = (signal.reason as AbortReason | undefined) ?? "shutdown";
+    if (reason === "kill_switch") {
+      pauseJob(db, jobId);
+      systemEvent(db, jobId, "Kill switch engaged: run stopped, job paused.", "warn");
+      return { status: "paused", reason };
+    }
+    const why = reason === "harness_disabled" ? `${harnessId} was disabled in the dashboard` : "the worker is stopping";
+    requeueJob(db, jobId, { error: why });
+    systemEvent(db, jobId, `${why}: run stopped, job requeued. It restarts from the beginning on the next available harness.`, "warn");
+    return { status: "requeued", reason };
+  };
+
+  const countFailure = (message: string): JobOutcome => {
+    setFailedOn(db, job, harnessId);
+    const updated = requeueJob(db, jobId, { error: message, countFailure: true });
+    if (updated.failures >= updated.maxFailures) {
+      failJob(db, jobId, message);
+      systemEvent(db, jobId, `Job failed after ${updated.failures} failed attempts: ${message}`, "error");
+      return { status: "failed", error: message };
+    }
+    systemEvent(db, jobId, `${message} (failure ${updated.failures}/${updated.maxFailures}). Requeued; another harness is preferred next.`, "warn");
+    return { status: "requeued", reason: message };
+  };
+
+  try {
+    if (stage.prepare) {
+      systemEvent(db, jobId, "Checking sources over HTTP (independent of any agent)…");
+      await stage.prepare(ctx, { fetch: deps.fetch });
+    }
+    if (signal.aborted) return onAbort();
+
+    let result = await runOnce(deps, ctx, stage, runner, signal, {});
+    for (let repairUsed = false; ; repairUsed = true) {
+      // A run that finished before the abort landed still counts; only an interrupted run is abandoned.
+      if (result.error && (result.error.code === "aborted" || signal.aborted)) return onAbort();
+
+      if (result.error) {
+        const { kind, retryAt, raw, code } = result.error;
+        if (kind === "quota" || kind === "rate_limit" || kind === "auth") {
+          const hs = ctx.settings.harnesses[harnessId];
+          const minutes = kind === "rate_limit" ? (hs?.rateLimitCooldownMin ?? 5) : (hs?.defaultCooldownMin ?? 60);
+          const until = retryAt && Date.parse(retryAt) > Date.now() ? retryAt : new Date(Date.now() + minutes * 60_000).toISOString();
+          setCooldown(db, harnessId, until, kind, redact(firstLine(raw)));
+          requeueJob(db, jobId, { error: `${harnessId}: ${kind}` });
+          systemEvent(
+            db,
+            jobId,
+            `${harnessId} hit a ${kind.replace("_", " ")} error → cooling down until ${until}${retryAt ? "" : " (default cooldown, no reset time given)"}. Job requeued; the stage restarts from the beginning on the next available harness.`,
+            "warn",
+          );
+          return { status: "requeued", reason: kind };
+        }
+        if (code === "max_budget") {
+          const msg = `${harnessId} stopped at the per-run USD cap`;
+          failJob(db, jobId, msg);
+          systemEvent(db, jobId, `${msg}. Not retried elsewhere (that would spend more); use "Retry" to run it again.`, "error");
+          return { status: "failed", error: msg };
+        }
+        return countFailure(`${harnessId} run ended with ${kind}${code ? ` (${code})` : ""}: ${redact(firstLine(raw))}`);
+      }
+
+      const check = readOutput(stage, result.outputPath, result.lastMessage);
+      if (check.ok) {
+        const applied = db.transaction((tx) => {
+          tx.update(schema.runs).set({ outputValid: true }).where(eq(schema.runs.id, result.runId)).run();
+          const res = stage.apply(tx, ctx, check.value, { runId: result.runId, harnessId, model: result.model });
+          completeJob(tx, jobId, res);
+          return res;
+        });
+        systemEvent(db, jobId, `Output valid${check.recovered ? " (recovered from the final message)" : ""}. Applied.`, "info", result.runId);
+        return { status: "done", result: applied };
+      }
+
+      db.update(schema.runs).set({ outputValid: false, status: "invalid_output" }).where(eq(schema.runs.id, result.runId)).run();
+      if (repairUsed) return countFailure(`output from ${harnessId} is still invalid after one repair run`);
+      if (signal.aborted) return onAbort();
+      systemEvent(db, jobId, `Output does not match the schema:\n${check.errors}\nOne repair run on ${harnessId}.`, "warn", result.runId);
+      result = await runOnce(deps, ctx, stage, runner, signal, {
+        repair: check.raw === null ? { missing: true, workdir: result.workdir } : { errors: check.errors, previous: check.raw, workdir: result.workdir },
+      });
+    }
+  } catch (err) {
+    if (err instanceof PolicyRefusal) {
+      failJob(db, jobId, err.message);
+      systemEvent(db, jobId, err.message, "error");
+      return { status: "failed", error: err.message };
+    }
+    if (signal.aborted) return onAbort();
+    return countFailure(`engine error: ${redact((err as Error).message)}`);
+  } finally {
+    clearInterval(beat);
+  }
+}
+
+interface RunOptions {
+  repair?: { errors: string; previous: string; workdir: string } | { missing: true; workdir: string };
+}
+
+async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<unknown>, runner: AgentRunner, signal: AbortSignal, opts: RunOptions): Promise<RunResult> {
+  const { db } = deps;
+  const job = getJob(db, ctx.job.id)!;
+  const harnessId = runner.id;
+  const repair = opts.repair;
+  const workdir = repair?.workdir ?? path.join(deps.runsDir, `job-${job.id}`, `attempt-${job.attempts}-${harnessId}`);
+  mkdirSync(workdir, { recursive: true });
+  const outputPath = path.join(workdir, OUTPUT_FILE);
+  if (existsSync(outputPath) && (!repair || "missing" in repair)) rmSync(outputPath);
+
+  const base = stage.policy(OUTPUT_FILE);
+  let policy: PermissionPolicy = repair && !("missing" in repair) ? { ...base, web: "none", network: "none" } : base;
+  const report = runner.checkPolicy(policy);
+  if (!report.enforced) {
+    if (STRICT_POLICY_STAGES.has(job.stage)) throw new PolicyRefusal(`${harnessId} cannot enforce the ${job.stage} policy: ${report.gaps.join("; ")}`);
+    policy = { ...policy, credentials: [] };
+    systemEvent(db, job.id, `${harnessId} cannot fully enforce this stage's policy (${report.gaps.join("; ")}). Guardrail 9: running in an isolated workdir with no credentials.`, "warn");
+  }
+
+  const isFix = repair && !("missing" in repair);
+  const template = loadPrompt(isFix ? "repair" : stage.promptName, deps.promptsDir);
+  snapshotPrompt(db, template);
+  const vars: Record<string, string> = isFix
+    ? { validation_errors: repair.errors, previous_output: repair.previous }
+    : stage.promptVars(ctx);
+  let prompt = renderPrompt(template.content, {
+    ...vars,
+    output_path: outputPath,
+    output_schema: JSON.stringify(jsonSchemaFor(stage.schema), null, 2),
+  });
+  if (repair && "missing" in repair) {
+    prompt = `Important: a previous attempt at this task finished without writing ${outputPath}. You must write that file.\n\n${prompt}`;
+  }
+
+  const hs = ctx.settings.harnesses[harnessId];
+  const state = getHarnessState(db, harnessId);
+  const billing = effectiveBilling(hs, state);
+  const limitsCfg = ctx.settings.stageLimits[job.stage] ?? { maxTurns: 40, timeoutSec: 900 };
+  const maxUsd = runUsdLimit(ctx.settings, limitsCfg.maxUsd, billing, checkGlobalSpend(db, ctx.settings));
+  const limits = { maxTurns: limitsCfg.maxTurns, timeoutSec: limitsCfg.timeoutSec, maxUsd };
+  const started = Date.now();
+  const run = db
+    .insert(schema.runs)
+    .values({
+      jobId: job.id,
+      stage: job.stage,
+      attempt: job.attempts,
+      isRepair: !!repair,
+      harnessId,
+      adapter: runner.adapter,
+      harnessVersion: state?.version ?? null,
+      model: hs?.definition.model ?? null,
+      promptVersion: template.version,
+      workdir,
+      outputPath,
+      status: "running",
+      policy: policy as unknown as Record<string, unknown>,
+      policyGaps: report.gaps,
+      enforced: report.enforced,
+      billing,
+      startedAt: new Date(started).toISOString(),
+    })
+    .returning()
+    .get();
+  systemEvent(
+    db,
+    job.id,
+    `▶ ${repair ? "Repair run" : "Run"} #${run.id} on ${harnessId}${state?.version ? ` ${state.version}` : ""} · prompt ${template.version} · limits ${limits.maxTurns} turns, ${Math.round(limits.timeoutSec / 60)} min${maxUsd ? `, $${maxUsd}` : ""} · billing ${billing}`,
+    "info",
+    run.id,
+  );
+
+  let model: string | null = run.model;
+  let lastMessage: string | undefined;
+  let error: ErrorEvent | undefined;
+  let ok = false;
+  const usage: { inputTokens?: number; outputTokens?: number; cachedInputTokens?: number; usd?: number; turns?: number } = {};
+  let lastUsageWrite = 0;
+
+  try {
+    for await (const ev of runner.run({
+      stage: job.stage,
+      prompt,
+      workdir,
+      outputPath,
+      policy,
+      limits,
+      model: hs?.definition.model,
+      signal,
+      onProcess: (pid) => db.update(schema.runs).set({ pid }).where(eq(schema.runs.id, run.id)).run(),
+    })) {
+      const d = describeRunEvent(ev);
+      appendEvent(db, { jobId: job.id, runId: run.id, type: ev.type, text: d.text, level: d.level, data: ev as unknown as Record<string, unknown> });
+      if (ev.type === "message") lastMessage = ev.text;
+      else if (ev.type === "meta") {
+        if (ev.model) {
+          model = ev.model;
+          db.update(schema.runs).set({ model }).where(eq(schema.runs.id, run.id)).run();
+        }
+        if (ev.rateLimit) recordRateLimit(db, harnessId, ev.rateLimit);
+      } else if (ev.type === "usage") {
+        Object.assign(usage, Object.fromEntries(Object.entries(ev).filter(([k, v]) => k !== "type" && v !== undefined)));
+        if (Date.now() - lastUsageWrite > 1_000) {
+          lastUsageWrite = Date.now();
+          db.update(schema.runs).set({ inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, cachedInputTokens: usage.cachedInputTokens, usd: usage.usd, turns: usage.turns }).where(eq(schema.runs.id, run.id)).run();
+        }
+      } else if (ev.type === "error") error = ev;
+      else if (ev.type === "result") ok = ev.ok;
+    }
+  } catch (err) {
+    error = { type: "error", kind: "crash", raw: `adapter threw: ${(err as Error).message}` };
+  }
+
+  if (!ok && !error) error = { type: "error", kind: "unknown", raw: "run ended without a result" };
+  db.update(schema.runs)
+    .set({
+      status: error ? (error.code === "aborted" ? "aborted" : "error") : "ok",
+      errorKind: error?.kind ?? null,
+      errorCode: error?.code ?? null,
+      errorRaw: error ? redact(error.raw).slice(0, 8_000) : null,
+      retryAt: error?.retryAt ?? null,
+      inputTokens: usage.inputTokens ?? null,
+      outputTokens: usage.outputTokens ?? null,
+      cachedInputTokens: usage.cachedInputTokens ?? null,
+      usd: usage.usd ?? null,
+      turns: usage.turns ?? null,
+      model,
+      durationMs: Date.now() - started,
+      endedAt: nowIso(),
+    })
+    .where(eq(schema.runs.id, run.id))
+    .run();
+  return { runId: run.id, workdir, outputPath, ok: ok && !error, error: ok ? undefined : error, lastMessage, model };
+}

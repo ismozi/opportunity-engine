@@ -336,6 +336,7 @@ export class ClaudeCodeRunner implements AgentRunner {
       stdin: req.prompt,
       timeoutMs: req.limits.timeoutSec * 1000,
       signal: req.signal,
+      onSpawn: req.onProcess,
     })) {
       if (ev.type === "stdout") yield* parser.push(ev.line);
       else if (ev.type === "stderr") stderr.push(ev.line);

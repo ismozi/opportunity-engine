@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "source": "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts",
+  "stage": "test_connection",
+  "model": "fake-model",
+  "events": [
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "message",
+        "text": "Writing the file."
+      }
+    },
+    {
+      "delayMs": 100,
+      "event": {
+        "type": "usage",
+        "inputTokens": 900,
+        "outputTokens": 20,
+        "usd": 0.001,
+        "turns": 1
+      }
+    }
+  ],
+  "output": {
+    "ok": true
+  }
+}
