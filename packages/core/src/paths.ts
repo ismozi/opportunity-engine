@@ -27,8 +27,9 @@ export function loadRootEnv(): string[] {
   return Object.keys(process.env).filter((k) => !before.has(k));
 }
 
+// turbopackIgnore: runtime paths, not imports (the dashboard is never deployed, so no bundle tracing is needed).
 export function resolveFromRoot(p: string): string {
-  return path.isAbsolute(p) ? p : path.join(repoRoot(), p);
+  return path.isAbsolute(p) ? p : path.join(/*turbopackIgnore: true*/ repoRoot(), p);
 }
 
 export function dbPath(): string {
@@ -38,7 +39,7 @@ export function dbPath(): string {
 /** Agent workdirs. Deliberately outside the repo so agents never auto-load its AGENTS.md / CLAUDE.md. */
 export function runsDir(): string {
   const dir = process.env.OE_RUNS_DIR || path.join(os.homedir(), ".opportunity-engine", "runs");
-  const abs = path.resolve(dir);
+  const abs = path.resolve(/*turbopackIgnore: true*/ dir);
   const root = repoRoot();
   if (abs === root || abs.startsWith(root + path.sep)) {
     throw new Error(`OE_RUNS_DIR must be outside the repo (${root}); agents would pick up this repo's instructions`);
