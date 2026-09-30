@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "source": "hand-authored test data",
+  "stage": "verify",
+  "events": [{ "delayMs": 0, "event": { "type": "message", "text": "checking" } }],
+  "output": { "which": "default" },
+  "outputsByKey": { "Alpha": { "which": "alpha" }, "Beta": { "which": "beta" } }
+}

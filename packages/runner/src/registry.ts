@@ -1,0 +1,80 @@
+import { ClaudeCodeRunner } from "./adapters/claude-code";
+import { CodexRunner } from "./adapters/codex";
+import { FakeRunner, type FakeFault } from "./adapters/fake";
+import type { AdapterKind, AgentRunner, Billing, ErrorPattern } from "./types";
+
+/** Serializable harness configuration (stored in settings, editable in the dashboard). */
+export interface HarnessDefinition {
+  id: string;
+  adapter: AdapterKind;
+  label?: string;
+  command?: string;
+  model?: string;
+  /** Codex only. */
+  reasoningEffort?: string;
+  errorPatterns?: ErrorPattern[];
+  /** Env var names the harness needs for its own authentication. */
+  harnessEnv?: string[];
+  extraArgs?: string[];
+  fake?: {
+    recordings: Record<string, string | string[]>;
+    speed?: number;
+    faults?: FakeFault[];
+    enforcesPolicy?: boolean;
+    billing?: Billing;
+    model?: string;
+  };
+}
+
+export interface RegistryContext {
+  recordingsDir: string;
+  parentEnv?: NodeJS.ProcessEnv;
+}
+
+/** The only place that knows concrete adapters. Stages receive runners from here via the engine. */
+export function createRunner(def: HarnessDefinition, ctx: RegistryContext): AgentRunner {
+  switch (def.adapter) {
+    case "claude-code":
+      return new ClaudeCodeRunner({
+        id: def.id,
+        command: def.command,
+        model: def.model,
+        errorPatterns: def.errorPatterns,
+        harnessEnv: def.harnessEnv,
+        extraArgs: def.extraArgs,
+        parentEnv: ctx.parentEnv,
+      });
+    case "codex":
+      return new CodexRunner({
+        id: def.id,
+        command: def.command,
+        model: def.model,
+        reasoningEffort: def.reasoningEffort,
+        errorPatterns: def.errorPatterns,
+        harnessEnv: def.harnessEnv,
+        extraArgs: def.extraArgs,
+        parentEnv: ctx.parentEnv,
+      });
+    case "fake":
+      return new FakeRunner({
+        id: def.id,
+        recordingsDir: ctx.recordingsDir,
+        recordings: def.fake?.recordings ?? {},
+        speed: def.fake?.speed,
+        faults: def.fake?.faults,
+        enforcesPolicy: def.fake?.enforcesPolicy,
+        billing: def.fake?.billing,
+        model: def.fake?.model ?? def.model,
+      });
+    default: {
+      const never: never = def.adapter;
+      throw new Error(`unknown adapter ${String(never)}`);
+    }
+  }
+}
+
+/** Harness ids the dashboard knows about even before an adapter exists (SPEC 4.2: added in later milestones). */
+export const PLANNED_HARNESSES: Record<string, string> = {
+  "gemini-cli": "Gemini CLI adapter arrives in M4",
+  opencode: "OpenCode adapter arrives in M4",
+};
