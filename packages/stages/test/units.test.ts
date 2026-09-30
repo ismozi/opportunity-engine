@@ -119,6 +119,8 @@ describe("harness selection (SPEC 4.5)", () => {
     // Neither real adapter can enforce Build yet (shell sandbox mapping arrives in M5), so Build refuses them too.
     expect(new ClaudeCodeRunner().checkPolicy(defaultPolicy("build")).enforced).toBe(false);
     expect(new CodexRunner().checkPolicy(defaultPolicy("build")).enforced).toBe(false);
+    expect(new ClaudeCodeRunner().checkPolicy(defaultPolicy("deploy")).enforced).toBe(false);
+    expect(new CodexRunner().checkPolicy(defaultPolicy("deploy")).enforced).toBe(false);
     // Scout/Verify still run on a non-enforcing adapter (isolated workdir, no credentials).
     expect(selectHarness(db, getSettings(db), enqueueJob(db, { stage: "scout", idempotencyKey: "sc" }).job, { runners: map })).toMatchObject({ kind: "run" });
   });

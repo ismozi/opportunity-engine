@@ -170,6 +170,11 @@ describe("Codex policy mapping", () => {
     expect(args.filter((a) => a === "--disable")).toHaveLength(1);
   });
 
+  it("cannot limit the shell to specific commands (Deploy must refuse it)", () => {
+    const deploy: PermissionPolicy = { web: "none", shell: true, writePaths: [], network: "full", credentials: ["X"], allowedCommands: ["pnpm deploy"] };
+    expect(codexCheckPolicy(deploy)).toMatchObject({ enforced: false, gaps: [expect.stringContaining("specific commands")] });
+  });
+
   it("reports that writes are confined to the workdir, not the file (guardrail 9 applies)", () => {
     const report = codexCheckPolicy(scoutPolicy);
     expect(report.enforced).toBe(false);

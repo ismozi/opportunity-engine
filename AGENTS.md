@@ -64,6 +64,11 @@ Runtime data:
 - Verify CLI flags against the installed CLI's `--help` before changing an adapter; record what you checked in
   PROGRESS.md.
 - Dates: store ISO strings (UTC timestamps; `YYYY-MM-DD` for publication dates). "Per day" caps use local time.
+- Dashboard = Next.js 16, newer than most agents' training data (params are Promises, `proxy.ts` replaced
+  `middleware.ts`, synchronous SQLite reads need `await connection()` — use `db()` from `apps/dashboard/lib/db.ts`).
+  Read the matching guide in `apps/dashboard/node_modules/next/dist/docs/` before changing dashboard code.
+  `agentRules: false` in next.config stops Next from generating a nested AGENTS.md/CLAUDE.md; keep it that way.
+- Telemetry stays off (`NEXT_TELEMETRY_DISABLED=1` in the dashboard scripts).
 
 ## Workflow for any agent working on this repo
 1. Read SPEC.md, PROGRESS.md, `git log`.

@@ -117,6 +117,9 @@ export function codexCheckPolicy(policy: PermissionPolicy): PolicyReport {
   if (policy.shell && policy.network === "web_only") {
     gaps.push("shell commands get no network (web_only is enforced as no network for shell)");
   }
+  if (policy.shell && policy.allowedCommands?.length) {
+    gaps.push(`cannot limit the shell to specific commands (${policy.allowedCommands.join(", ")})`);
+  }
   return { enforced: gaps.length === 0, gaps };
 }
 
