@@ -23,8 +23,8 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / insert SPEC section 10 seed (idempotent) |
 | `pnpm db:generate` | Regenerate SQL migrations after editing `packages/core/src/db/schema.ts` |
 | `pnpm build` | Production build of the dashboard (type-checks it too) |
-| `pnpm fixtures:capture <runId> <adapter> <name>` | Save a real run's raw error output as a classifier test fixture |
-| `pnpm record:run <jobId> <name>` | Export a real job's normalized events + output as a fake-adapter recording |
+| `pnpm fixtures:capture <runId> [kind]` | Save a real run's (redacted) error output as a classifier test fixture |
+| `pnpm record:run <name> <jobId…>` | Export real job(s) as a fake-adapter recording (`fixtures/recordings/<name>.json`) |
 
 ## Architecture
 ```

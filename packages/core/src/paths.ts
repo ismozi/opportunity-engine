@@ -38,7 +38,8 @@ export function dbPath(): string {
 
 /** Agent workdirs. Deliberately outside the repo so agents never auto-load its AGENTS.md / CLAUDE.md. */
 export function runsDir(): string {
-  const dir = process.env.OE_RUNS_DIR || path.join(os.homedir(), ".opportunity-engine", "runs");
+  const raw = process.env.OE_RUNS_DIR || path.join(os.homedir(), ".opportunity-engine", "runs");
+  const dir = raw.startsWith("~/") ? path.join(os.homedir(), raw.slice(2)) : raw;
   const abs = path.resolve(/*turbopackIgnore: true*/ dir);
   const root = repoRoot();
   if (abs === root || abs.startsWith(root + path.sep)) {
