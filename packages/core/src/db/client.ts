@@ -18,7 +18,16 @@ export function openDb(file: string = dbPath(), opts: { migrate?: boolean } = {}
   sqlite.pragma("foreign_keys = ON");
   sqlite.pragma("synchronous = NORMAL");
   const db = drizzle(sqlite, { schema }) as DB;
-  if (opts.migrate !== false) migrate(db, { migrationsFolder: migrationsDir() });
+  if (opts.migrate !== false) {
+    try {
+      migrate(db, { migrationsFolder: migrationsDir() });
+    } catch (err) {
+      // Worker and dashboard may start together on a fresh DB; the loser of that race sees the tables already
+      // created. A second pass finds the migration recorded and is a no-op.
+      if (!/already exists/i.test(String((err as Error).message))) throw err;
+      migrate(db, { migrationsFolder: migrationsDir() });
+    }
+  }
   return db;
 }
 

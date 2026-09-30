@@ -58,6 +58,8 @@ export interface PermissionPolicy {
   network: "none" | "web_only" | "full";
   /** Env var names allowed through to the agent (task credentials). Default []. */
   credentials: string[];
+  /** When set, shell may only run commands starting with one of these (e.g. Deploy: ["pnpm deploy"]). */
+  allowedCommands?: string[];
 }
 
 export interface PolicyReport {

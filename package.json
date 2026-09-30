@@ -7,8 +7,8 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
-    "dev:demo": "OE_DB_PATH=data/demo.sqlite OE_DEMO=1 pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
+    "dev": "pnpm db:migrate && pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
+    "dev:demo": "OE_DB_PATH=data/demo.sqlite OE_DEMO=1 pnpm db:migrate && OE_DB_PATH=data/demo.sqlite OE_DEMO=1 pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
     "worker": "pnpm --filter @oe/worker start",
     "dashboard": "pnpm --filter @oe/dashboard dev",
     "build": "pnpm --filter @oe/dashboard build",
@@ -23,6 +23,9 @@
     "record:run": "tsx scripts/record-run.ts"
   },
   "devDependencies": {
+    "@oe/core": "workspace:*",
+    "@oe/runner": "workspace:*",
+    "@oe/stages": "workspace:*",
     "@types/node": "22.20.4",
     "tsx": "4.23.15",
     "typescript": "6.0.3",

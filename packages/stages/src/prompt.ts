@@ -60,7 +60,14 @@ export function defaultPolicy(stage: string, outputFile = "output.json"): Permis
     case "build":
       return { web: "none", shell: true, writePaths: ["products/*/**"], network: "full", credentials: [] };
     case "deploy":
-      return { web: "none", shell: true, writePaths: [], network: "full", credentials: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"] };
+      return {
+        web: "none",
+        shell: true,
+        writePaths: [],
+        network: "full",
+        credentials: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
+        allowedCommands: ["pnpm deploy"],
+      };
     default:
       return { web: "none", shell: false, writePaths: [outputFile], network: "none", credentials: [] };
   }

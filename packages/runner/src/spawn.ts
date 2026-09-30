@@ -89,7 +89,8 @@ export async function* spawnLines(spec: SpawnSpec): AsyncGenerator<ProcEvent> {
   try {
     child = spawn(spec.command, spec.args, {
       cwd: spec.cwd,
-      env: spec.env,
+      // A fresh allow-listed env, never the parent's (cast: some frameworks declare required ProcessEnv keys).
+      env: spec.env as NodeJS.ProcessEnv,
       stdio: ["pipe", "pipe", "pipe"],
       detached: true,
     });
