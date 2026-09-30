@@ -1,0 +1,455 @@
+# Build: Opportunity Engine
+
+You are building a local-first system that (1) finds market opportunities, (2) turns the best ones into concrete product concepts, (3) tests real demand with honest landing pages and assets, (4) asks for my approval with the data in front of me, and (5) only after I approve, builds and deploys the product. Every stage is performed by a coding-agent CLI (Claude Code, Codex, Gemini CLI, or another) through a **harness-agnostic runner**, so I can switch harnesses when one runs out of usage. Everything is visible in a dashboard.
+
+**How to work:** Read this whole spec first. Then ask me any blocking questions. Then propose a plan for **Milestone 1 only**. Do not start later milestones until I review the previous one. Follow section 3 so that a different coding agent can pick up your work at any point.
+
+---
+
+## 1. Context about me
+
+- Software developer based in Montreal, Canada. Canadian anti-spam law (CASL) applies to any email I send, and Quebec's Law 25 applies to personal information I collect.
+- Every opportunity and product must satisfy my constraints:
+  - Under $100 total startup capital
+  - First revenue within 30 days of starting a product
+  - Global market, not local
+  - No sales: customers find me through search, a marketplace, or a thread where they're already asking
+  - Runs mostly automated once built
+  - No B2B sales calls, licenses, certifications, or inventory
+  - Must not depend on AI models being bad or hallucinating
+- The $100 cap covers the pipeline's own out-of-pocket costs too (hosting, domains, ads). Prefer free tiers everywhere. Agent usage has its own caps (section 7).
+
+---
+
+## 2. Non-negotiable guardrails
+
+1. **Human gates.** Nothing becomes public or costs money without my click in the dashboard. Gates:
+   - (a) publish a landing page or any asset
+   - (b) any spend
+   - (c) start a build
+   - (d) production deploy
+   - (e) any email sent to more than one person
+2. **No automated posting.** The system never posts to Reddit, forums, social networks, marketplaces, or DMs, and never creates accounts. It drafts replies and lists the target threads; I post them myself from my own account and disclose that I'm the developer. No sockpuppets, fake engagement, or vote manipulation.
+3. **Paid ads are off by default.** Global monthly ad budget defaults to $0. Any campaign needs explicit approval with a hard cap. The system never stores card details.
+4. **Honest test pages.**
+   - No fake testimonials, user counts, logos, scarcity, or implying the product already exists.
+   - Fake-door price buttons disclose immediately on click: "Not available yet. Join the waitlist and get launch pricing."
+   - Real pre-orders are allowed only with approval. They must be refundable, show a stated delivery date, and be refunded automatically if the idea is killed.
+5. **Trademarks.** Nominative use only ("works with X", "imports X files"). No third-party names in product names or domains, and no third-party logos.
+6. **Privacy.**
+   - Cookieless first-party analytics.
+   - Email collected only with an unticked consent checkbox (CASL).
+   - An auto-generated privacy page per test, plus unsubscribe and delete-my-data endpoints.
+   - Never send visitor PII to any agent or model; agents only see aggregated metrics and anonymized free text.
+7. **Evidence rule.** Every opportunity claim needs a URL plus a publication date. The Verify stage re-fetches every source. Any opportunity without at least 2 verified sources dated within the last 90 days is auto-killed with a logged reason.
+8. **Cost control.**
+   - Caps per stage, per harness, and per day (turns, wall-clock time, and USD or tokens where the harness reports them).
+   - A global kill switch in the dashboard.
+   - Every agent run is logged with harness, model, prompt version, duration, and cost/tokens (or "unknown").
+9. **Least privilege.** Each stage declares a neutral permission policy (section 4.3). Adapters translate it to each harness's own permission/sandbox flags. If an adapter cannot enforce a policy, the run executes in an isolated working directory with no credentials in its environment. Build and Deploy stages refuse to run on an adapter that cannot enforce their policy.
+10. **Secrets.** Secrets live in `.env` and never appear in prompts, logs, generated repos, or the dashboard UI. Agent subprocesses get an allow-listed environment, not the full parent environment. Provide `.env.example`.
+
+---
+
+## 3. Build-time portability (for whoever builds this repo)
+
+This repo will be built by more than one coding agent. I may switch from Claude Code to Codex or another tool mid-milestone when I run out of usage. Make handoffs lossless:
+
+- **`AGENTS.md` is the single source of project instructions:** conventions, commands, architecture summary, and "read SPEC.md and PROGRESS.md first".
+  - `CLAUDE.md` contains only `@AGENTS.md`.
+  - `GEMINI.md`, if needed, points to AGENTS.md the same way.
+  - Never put instructions in only one tool's file.
+- **`PROGRESS.md` is the handoff log.** Update it at the end of every task, and before stopping for any reason. It holds:
+  - the current milestone and checklist, with done/in-progress/next items
+  - decisions made, and why
+  - known issues and exact next steps
+- **Small commits** with descriptive messages after each working step, so any agent can resume from `git log` plus PROGRESS.md.
+- **Tests are the contract.** Every milestone's acceptance criteria exist as runnable tests or a scripted demo (`pnpm test`, `pnpm demo:m1`), so a new agent can verify state without trusting the previous one's summary.
+- **No harness-specific machinery in the repo:** no slash commands, hooks, skills, or plugins that only one harness understands. Everything runs through `pnpm` scripts and plain files.
+
+---
+
+## 4. Harness abstraction (runtime)
+
+### 4.1 Interface
+
+Implement a `packages/runner` package with one interface and multiple adapters:
+
+```ts
+interface AgentRunner {
+  id: string                                  // "claude-code" | "codex" | "gemini-cli" | "opencode" | "fake" | ...
+  detect(): Promise<{ installed: boolean; authenticated: boolean; version?: string }>
+  capabilities(): Capabilities                // see 4.2
+  run(req: RunRequest): AsyncIterable<RunEvent> // streams normalized events; final event is "result"
+}
+
+RunRequest = {
+  stage: string
+  prompt: string                              // harness-neutral text (see 4.4)
+  workdir: string                             // isolated per run
+  outputPath: string                          // agent must write its JSON result here
+  policy: PermissionPolicy                    // see 4.3
+  limits: { maxTurns?: number; timeoutSec: number; maxUsd?: number }
+  model?: string                              // optional per-harness override
+}
+
+RunEvent =
+  | { type: "message"; text: string }
+  | { type: "tool"; name: string; summary: string }
+  | { type: "usage"; inputTokens?: number; outputTokens?: number; usd?: number }
+  | { type: "error"; kind: "quota" | "rate_limit" | "auth" | "timeout" | "crash" | "unknown"; retryAt?: string; raw: string }
+  | { type: "result"; ok: boolean; outputPath?: string }
+```
+
+### 4.2 Adapters
+
+- Ship adapters for Claude Code and Codex in M1, plus a `fake` adapter that replays recorded runs for tests and CI (no tokens spent).
+- Add Gemini CLI and OpenCode later behind the same interface.
+- Add a generic `command` adapter: a configurable command template with `{prompt_file}`, `{workdir}`, and `{output_path}` placeholders, plus regexes for quota errors. That way a new CLI can be added from the dashboard without code.
+- Known non-interactive entry points to start from: `claude -p` (or the Claude Agent SDK), `codex exec`, `gemini -p`, `opencode run`.
+  - **Verify every flag against the installed CLI's `--help` and current docs at build time.** Don't trust flag names written in this spec.
+  - Record each CLI's version in the run log.
+- `Capabilities` declares, per adapter:
+  - web search, web fetch
+  - shell, file write
+  - network on/off control, sandbox enforcement
+  - streaming JSON events
+  - native structured output
+  - cost reporting and token reporting
+- The dashboard shows this as a capability matrix.
+
+### 4.3 Neutral permission policy
+
+```ts
+PermissionPolicy = {
+  web: "none" | "search_and_fetch"
+  shell: boolean
+  writePaths: string[]            // relative to workdir
+  network: "none" | "web_only" | "full"
+  credentials: string[]           // env var names allowed through; default []
+}
+```
+
+Default policies per stage:
+
+- **Scout and Verify:** web search and fetch; no shell; write only the output file.
+- **Concept and Assets:** no web, or fetch only for thread URLs; write inside the workdir.
+- **Build:** shell plus writes inside `products/<slug>/`; network only for package installs; no credentials.
+- **Deploy:** only the deploy script runs, with deploy credentials, and only after approval.
+
+Each adapter maps the policy to its own flags, sandbox modes, or allowed-tool lists. If the mapping is weaker than requested, the adapter reports it and the runner applies guardrail 9.
+
+### 4.4 Harness-neutral prompts
+
+- Stage prompts in `prompts/*.md` must never name a specific tool (for example, write "search the web", not a tool's name) or rely on a harness's special syntax.
+- Each prompt ends with an output contract: "Write exactly one JSON file to `{output_path}` matching this schema: …".
+- Validate with zod. On invalid output, do one repair retry on the same harness, then fail over (4.5).
+- Native structured-output features are an optional optimization inside an adapter, never a requirement.
+
+### 4.5 Selection, fallback, and cooldown
+
+- **Global priority order,** editable in the dashboard. Default: `claude-code → codex → gemini-cli`.
+- **Per-stage overrides.** Default: Verify prefers a *different* harness or model than the one that ran Scout on the same opportunity, as a cross-model check. Fall back to the same harness only if no other is available, and flag it.
+- **Failover.** On a `quota`, `rate_limit`, or `auth` error:
+  - mark the harness `cooling_down` until `retryAt`, parsed from the error if present, else a configurable default
+  - requeue the job on the next available harness
+  - start the stage over from its beginning; stages must be idempotent and write their outputs atomically
+- **Long Build runs** don't restart from zero. The build agent follows section 3 (commits plus PROGRESS.md) inside the product repo, and the next harness is told to resume from them.
+- **No harness available:** jobs wait in `blocked_no_harness`, the dashboard shows when each harness becomes available again, and I get notified.
+- **Quota error detection:** exit codes plus configurable stderr/stdout regexes per adapter, with tests using captured real error outputs.
+
+### 4.6 Cost accounting
+
+- Record USD when the harness reports it, tokens when it reports tokens, and otherwise wall-clock time plus turns.
+- Caps apply in whatever unit is available.
+- Subscription-based harnesses are tracked by runs and time per day, with a configurable daily run cap.
+
+---
+
+## 5. Architecture
+
+These are defaults. Change them only with a stated reason, logged in PROGRESS.md.
+
+- **Monorepo:** TypeScript with pnpm workspaces.
+- **`packages/core`:**
+  - SQLite via Drizzle, with zod schemas for every stage's input and output.
+  - The pipeline state machine.
+  - A table-backed job queue that is resumable and idempotent.
+- **`packages/runner`:** the harness abstraction (section 4).
+- **`packages/stages`:** one module per stage. Each builds the prompt, picks a policy, calls the runner, validates the output, and applies the state transition. Stages never import a specific adapter.
+- **`apps/worker`:** polls jobs, runs stages through the runner, and streams normalized events to the DB so the dashboard can show them live.
+- **`apps/dashboard`:** Next.js, localhost only. It is never deployed publicly.
+- **`infra/edge`:**
+  - A Cloudflare Worker plus D1 for landing-page events, waitlist signups, fake-door clicks, and survey answers.
+  - Landing pages deploy to Cloudflare Pages on free `*.pages.dev` subdomains; a custom domain is optional later.
+  - The worker syncs aggregated events back to the local DB.
+- **Creatives:**
+  - Video with Remotion (React to MP4, rendered locally).
+  - Static images as HTML/SVG rendered to PNG with Playwright.
+  - Interactive demos as static HTML/JS.
+  - No paid generative-media APIs in v1.
+- **Payments (optional, later):** Stripe Payment Links or Lemon Squeezy, only after approval.
+- **Notifications:** Email to me (Resend free tier) and/or a desktop notification when an approval is waiting or all harnesses are cooling down.
+
+---
+
+## 6. Pipeline state machine
+
+`DISCOVERED → VERIFIED → CONCEPTED → ASSETS_READY → [gate: publish] → TESTING → EVALUATED → [gate: build] → BUILDING → STAGED → [gate: deploy] → LIVE → MONITORING`
+
+- Any state can move to `KILLED` (reason required) or `PARKED`.
+- Every transition is logged with actor (harness + model, or me), timestamp, and reason.
+- At most 3 opportunities can be in `TESTING` at once (configurable).
+
+### Stage 1: Scout
+- Runs on demand from the dashboard, and optionally on a schedule (default weekly, off by default).
+- Uses `prompts/scout.md` (Appendix A) and returns 3–5 candidates matching Appendix B.
+- It receives as context:
+  - the kill list
+  - titles and one-liners of every prior opportunity
+  - the mechanism families already tested
+  - today's date
+- Dedupe new candidates by title/mechanism similarity.
+
+### Stage 2: Verify
+- An adversarial prompt ("try to kill this"), preferably on a different harness or model than Scout (4.5).
+- For each source:
+  - fetch it
+  - confirm it exists
+  - extract the real publication date
+  - check that it actually supports the claim
+- Run an independent competition search: product searches, relevant marketplaces, and "[problem] app/tool/alternative" queries.
+- Re-check each constraint.
+- Output: a verdict plus corrected scores. Apply the evidence rule automatically.
+
+### Stage 3: Concept
+For each verified opportunity, produce 1–3 product concepts. Each concept includes:
+- name, one-line promise, and target customer
+- **where the customers already are:** exact thread URLs with dates, search queries, and marketplaces
+- pricing hypothesis
+- MVP scope buildable in 10 dev-days or less
+- the riskiest technical assumption and how to de-risk it in 1 day
+- a **pre-registered test plan:**
+  - channels, minimum sample size, and duration
+  - success and kill thresholds
+  - defaults: at least 100 targeted visitors, at least 10% signup rate or at least 5 refundable pre-orders to count as promising, and under 3% signups after 150 visitors means kill
+  - thresholds lock when the test starts; any change needs a logged reason and shows as "amended"
+
+### Stage 4: Assets
+- **Landing page:** one per concept, with an optional A/B headline test. Include:
+  - an honest status line ("in development")
+  - a waitlist form with an unticked consent checkbox
+  - an optional fake-door price button
+  - a 3-question survey after signup
+  - a privacy page
+- **Distribution kit (the main channel):**
+  - a list of target threads (URL, date, why they're relevant)
+  - for each thread, a drafted reply that answers the person's question first and discloses that I'm building a tool
+  - one SEO article draft targeting the exact searches customers type
+  - UTM-tagged links for each thread and channel
+- **Creatives (Milestone 4):**
+  - 5 ad copy variants
+  - 3 static images
+  - one 15–30 s Remotion video
+  - one clickable interactive demo of the core workflow
+- The dashboard previews everything. Nothing goes live without the publish gate.
+
+### Stage 5: Test
+- Deploy to Cloudflare Pages.
+- Track pageview, source/UTM, scroll depth, CTA click, fake-door click, signup, survey answers, and pre-order.
+- Manual inputs: I can log "posted in thread X at time Y" and paste qualitative replies.
+- Take a daily snapshot. The test ends at the planned duration or sample size, whichever comes first.
+
+### Stage 6: Evaluate
+- Compute each metric against the locked thresholds, with Wilson confidence intervals for rates, and flag small samples.
+- Write a decision memo covering:
+  - the recommendation: build, extend, or kill
+  - the key numbers
+  - the strongest qualitative evidence
+  - the risks
+  - what data would change the call
+- Set the state to `AWAITING_APPROVAL` and notify me.
+- Dashboard buttons: **Approve build**, **Extend N days**, **Kill**, **Park**.
+
+### Stage 7: Build (after approval)
+- Create `products/<slug>/` as its own git repo from a template.
+- The template includes its own `AGENTS.md`, `CLAUDE.md` (containing `@AGENTS.md`), `PROGRESS.md`, and `SPEC.md` written from the concept plus test learnings.
+- Implement the MVP with tests, CI, a README, legal pages, a pricing page, and a support email address.
+- Commit after each step so any harness can resume (4.5).
+- Deliver a staging deploy and a launch checklist.
+
+### Stage 8: Deploy and launch (after approval)
+- Deploy to production.
+- Switch the landing CTA to "buy".
+- Draft the launch email to consented waitlist members only. I approve it before it sends.
+- Start revenue tracking.
+
+### Stage 9: Monitor
+- Track revenue, conversion, refunds, and support volume.
+- Write a weekly memo with a "keep / fix / kill" recommendation.
+
+---
+
+## 7. Settings (editable in the dashboard, stored in DB)
+
+- **Harness priority order and per-stage overrides:** default `claude-code → codex → gemini-cli`, with Verify preferring a different harness than Scout.
+- **Per-harness caps:**
+  - runs per day
+  - wall-clock minutes per day
+  - USD or tokens per day where reported
+  - default cooldown when no reset time is given
+- **Global agent spend caps:** per run $2, per day $10, per month $60 (applied where USD is known).
+- **Ad budget per month:** default $0.
+- **Max concurrent tests:** default 3.
+- **Default test thresholds:** see Stage 3.
+- **Scout schedule:** default off.
+- **Kill list:** starts with *Weebly migration*.
+- **Prompt files are versioned.** Each run records which prompt version and which harness/model it used.
+
+---
+
+## 8. Dashboard
+
+- **Pipeline board:** columns are states. Each card shows title, mechanism family, overall score, days in stage, and cost to date.
+- **Opportunity page:** tabs for Evidence (sources with verified dates), Concept, Assets (live previews), Test (funnel chart, visitors by source, daily signups, survey answers), Decision memo, and Runs (live normalized logs with harness and model, tools called, cost/tokens).
+- **Harnesses panel:**
+  - each harness's status: available, cooling down until a given time, not installed, or not authenticated
+  - usage today versus its caps
+  - the capability matrix
+  - drag-to-reorder priority
+  - a "test connection" button that runs a tiny no-cost prompt
+- **Approval inbox:** every pending gate in one place, with the data needed to decide.
+- **Budget panel:** agent spend by harness, stage, and day; ad spend; remaining caps.
+- **Mechanism-family coverage:** which families have been scouted, tested, or killed.
+- **Settings**, a **prompt editor**, and a prominent **kill switch** that pauses all jobs.
+
+---
+
+## 9. Milestones
+
+Build these in order. Stop after each one for my review. Each must include tests, a README runbook, `.env.example`, an updated `PROGRESS.md`, and a `pnpm demo:mN` script.
+
+- **M1: Skeleton, runner, Scout, Verify, and board.**
+  - The runner ships with Claude Code, Codex, and fake adapters.
+  - Failover is tested with the fake adapter emitting a quota error.
+  - Done when: I click "Run scout" and watch live logs. Then I disable the first harness mid-run and the job completes on the second. I get 3 or more opportunities, each either verified with dated sources or explicitly killed. Costs, tokens, or time are recorded per harness.
+- **M2: Concept, landing page, distribution kit, publish gate, Cloudflare deploy, event tracking, and waitlist.**
+  Done when: the seeded opportunity (section 10) goes live on pages.dev, I submit a test signup, and it appears in the dashboard.
+- **M3: Test metrics, evaluation, decision memo, approval inbox, and notifications.**
+- **M4: Creatives** (images, Remotion video, interactive demo), plus Gemini CLI and generic `command` adapters.
+- **M5: Build and deploy stages,** including resuming a partially built product on a different harness.
+
+---
+
+## 10. Seed data
+
+Insert this as an opportunity in `VERIFIED` so M2 and M3 can be exercised without depending on Scout quality:
+
+- **Title:** Native Apple Silicon replacement for Garmin BaseCamp on Mac
+- **One-liner:** A native Mac app that imports a BaseCamp library (folders, lists, waypoints, routes, tracks) and sends GPX to Garmin devices, before macOS 28 removes Rosetta.
+- **Mechanism family:** abandoned tools with active users, plus the vendor's incentive to let them die
+- **Evidence:**
+  - https://developer.apple.com/news/?id=w5ngl9k2 (Apple, 2026-09-01: macOS 27 is the final release to support Rosetta)
+  - https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon (Garmin rep, late Sept 2026: "no further updates or versions are planned")
+  - https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/434619/the-end-is-nigh-for-basecamp-mac-users/2045683 (multi-page user thread, 2026)
+  - https://www.ukgser.com/community/threads/garmin-basecamp-and-express-end-of-life-for-apple-silicon-macs.555149/ (2026-08-21)
+  - https://rosettacheck.com/apps/6myayvtn (BaseCamp: Intel-only, 222 reporting Macs as of 2026-09-30)
+- **Competition:** QMapShack (free, native), gpx.studio (free web), MyRoute-app, Kurviger, TwoNav Land, Garmin Explore. I found none that imports a BaseCamp library with its folder structure.
+
+---
+
+## Appendix A: `prompts/scout.md`
+
+Use my research prompt below verbatim, followed by the pipeline override.
+
+```
+I'm a software developer in Montreal looking for a side project that makes money using AI. I don't want generic ideas (local-business chatbots, Fiverr gigs, AI content on Etsy, "SaaS for X"). I want first-principles market opportunities: structural inefficiencies that exist for a specific reason, which AI or a recent change has just made exploitable by one developer.
+
+My constraints:
+* Under $100 of startup capital
+* First revenue within 30 days
+* Global market, not local
+* No sales: customers find me through search, a marketplace, or a thread where they're already asking
+* Runs mostly automated once built
+* No B2B sales calls, licenses, certifications, or inventory
+* Must not depend on AI models being bad or hallucinating, since models keep improving
+
+What I'm looking for (the qualities, not a category):
+* Demand already exists and is visible: people are searching, complaining, asking in threads, or voting on requests. I'm not creating demand.
+* There is a specific structural reason nobody serves it well: incumbents' incentives, a cost structure that used to make it unprofitable, a barrier of skill, language or format, or a rule or event that created the need.
+* Something changed recently (a technology cost collapse, a policy, a platform decision, a new data source or API, a market event) that makes it newly cheap for one developer to serve.
+* The customers identify themselves. I can find them by what they type, where they post, or what they own, without prospecting.
+
+Deadlines and shutdowns are ONE possible mechanism among many, and not a preferred one. Treat all mechanism types as equally valid.
+
+Process:
+1. Diverge first. Privately brainstorm at least 12 candidate opportunities spanning at least 6 different mechanism families. Examples of families (unordered, non-exhaustive; at least 2 candidates must come from outside this list): cost of a capability collapsed (speech, vision, translation, code); prices anchored to old labor costs; language or format barriers; data trapped in legacy or proprietary formats; segments too small for incumbents to bother with; platform policy or ranking changes; new regulation creating a need (no certifications required for me); abandoned or unmaintained tools with active users; newly public data or APIs; marketplace or pricing arbitrage; persistent unanswered complaints and feature requests; end-of-life events.
+2. Avoid the obvious. Assume many others are running this same prompt. If a candidate is the first thing a smart person would think of, or is a widely covered current event, rank it lower unless the evidence is exceptional.
+3. Show me the shortlist: one line per candidate with its mechanism family, then pick the strongest and explain in 2 sentences why it beat the others.
+4. For the chosen idea, name the mechanism (the structural reason it exists) and why now (what recently changed).
+5. Search the web for live evidence from the last 90 days, with dated sources. Evidence can be a dated trigger (deadline, policy date, launch) OR active demand (recent threads, reviews, search trends, open feature requests, unanswered questions). No live evidence, no idea.
+6. Check competition and say honestly what already exists.
+7. If an idea fails any constraint, kill it and take the next one. Tell me directly if the best available idea is mediocre.
+
+For the chosen idea, give:
+* The first principle in 2-3 sentences
+* Evidence with dated sources
+* The machine: radar (how to detect new opportunities repeatedly), engine (what gets built), front door (how customers find it without sales), and monetization
+* Live targets right now
+* Risks, guardrails (legal, terms of service, privacy), and what would make it fail
+* A first step I can take this week
+```
+
+**Pipeline override (append after the prompt above):**
+
+> You are running inside an automated pipeline, not a chat. Ignore "one idea per response" and "next". Instead:
+> - Return the top 3–5 surviving candidates, each fully researched.
+> - Include the full shortlist (every candidate considered) with a kill reason for each one you dropped.
+> - Do not propose anything on the kill list or anything in the "prior opportunities" list you are given, or close variants of them.
+> - Prefer mechanism families that appear least often in the "families already tested" list you are given.
+> - "Last 90 days" is relative to the date given in context.
+> - Write exactly one JSON file to `{output_path}` matching the schema below. Write nothing else to disk.
+
+---
+
+## Appendix B: Scout output contract (zod schema to implement)
+
+```ts
+Candidate = {
+  title: string
+  one_liner: string
+  mechanism_family: string            // normalized to a fixed enum; "other:<name>" allowed
+  mechanism: string                   // structural reason it exists
+  why_now: string                     // what recently changed
+  first_principle: string             // 2–3 sentences
+  evidence: Array<{
+    url: string; title: string;
+    published_at: string;             // ISO date; required
+    kind: "trigger" | "demand";
+    claim: string;                    // what this source is cited for
+    quote?: string
+  }>
+  competition: Array<{ name: string; url?: string; pricing?: string; gap: string }>
+  customers_self_identify: Array<{ channel: "search" | "thread" | "marketplace" | "owned_product"; detail: string; url?: string }>
+  machine: { radar: string; engine: string; front_door: string; monetization: string }
+  live_targets: Array<{ name: string; evidence_url?: string; note: string }>
+  constraint_check: Record<
+    "capital_under_100" | "revenue_30d" | "global" | "no_sales" | "mostly_automated" |
+    "no_b2b_calls_licenses_inventory" | "not_dependent_on_bad_ai",
+    { pass: boolean; note: string }
+  >
+  risks: string[]
+  guardrails: string[]
+  failure_modes: string[]
+  first_step_this_week: string
+  scores: {                           // 1–5
+    demand_visibility: number; structural_reason: number; why_now_strength: number;
+    competition_gap: number; solo_feasibility: number; obviousness_penalty: number
+  }
+  honest_verdict: "strong" | "good" | "mediocre"
+}
+ScoutOutput = {
+  shortlist: Array<{ title: string; mechanism_family: string; status: "chosen" | "killed"; reason: string }>
+  candidates: Candidate[]             // 3–5
+}
+```
