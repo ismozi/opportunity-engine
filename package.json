@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@oe/core": "workspace:*",
+    "@oe/edge": "workspace:*",
     "@oe/runner": "workspace:*",
     "@oe/stages": "workspace:*",
     "@types/node": "22.20.4",

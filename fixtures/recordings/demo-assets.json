@@ -1,0 +1,335 @@
+{
+  "version": 1,
+  "source": "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts",
+  "stage": "assets",
+  "model": "fake-model",
+  "events": [
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "message",
+        "text": "Reading the concept and the target threads."
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool",
+        "name": "web_fetch",
+        "summary": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon"
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool",
+        "name": "web_fetch",
+        "summary": "https://www.ukgser.com/community/threads/garmin-basecamp-and-express-end-of-life-for-apple-silicon-macs.555149/"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "usage",
+        "inputTokens": 31000,
+        "outputTokens": 2400,
+        "usd": 0.15,
+        "turns": 5
+      }
+    },
+    {
+      "delayMs": 700,
+      "event": {
+        "type": "message",
+        "text": "Writing honest copy: status line is part of the template; no claims about availability."
+      }
+    },
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./output.json"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "usage",
+        "inputTokens": 33500,
+        "outputTokens": 4900,
+        "usd": 0.19,
+        "turns": 7
+      }
+    }
+  ],
+  "output": {
+    "landing": {
+      "product_name": "TrailShelf",
+      "headline": "Keep your BaseCamp library when Rosetta goes away",
+      "headline_b": "A native Mac home for years of waypoints, routes and tracks",
+      "subheadline": "TrailShelf will import your BaseCamp library with its folders and lists intact, run natively on Apple Silicon, and send GPX to your Garmin device.",
+      "problem": "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools can open GPX files, but they flatten the folder structure you built over the years.",
+      "benefits": [
+        {
+          "title": "Your structure, kept",
+          "body": "Folders, lists and their contents are planned to come across as you organized them."
+        },
+        {
+          "title": "Native on Apple Silicon",
+          "body": "Built for current Macs, so it keeps working after Rosetta is gone."
+        },
+        {
+          "title": "Straight to your device",
+          "body": "Send routes and waypoints as GPX to a connected Garmin device."
+        }
+      ],
+      "how_it_works": [
+        "Export your library from BaseCamp while it still runs.",
+        "Open the export in TrailShelf.",
+        "Browse, tidy up, and send lists to your device or export them as GPX."
+      ],
+      "faq": [
+        {
+          "q": "Can I use it today?",
+          "a": "No. TrailShelf is in development. Join the waitlist and you will hear about it before launch."
+        },
+        {
+          "q": "Will it plan routes?",
+          "a": "Not at first. The first version focuses on keeping and moving your data."
+        },
+        {
+          "q": "Which devices will it work with?",
+          "a": "The plan is any device that accepts GPX files over USB. Specific models will be listed before launch."
+        }
+      ],
+      "works_with": [
+        "Imports libraries exported from BaseCamp",
+        "Exports standard GPX 1.1 files"
+      ],
+      "price": {
+        "amount_usd": 39,
+        "label": "$39 one-time"
+      },
+      "fake_door": {
+        "enabled": true,
+        "button_label": "Reserve launch pricing"
+      },
+      "waitlist_cta": "Join the waitlist",
+      "survey": [
+        "What do you use today, and what is missing?",
+        "What would make TrailShelf a must-have for you?",
+        "What would you pay for it, one-time?"
+      ],
+      "meta_description": "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks."
+    },
+    "distribution": {
+      "threads": [
+        {
+          "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon",
+          "title": "BaseCamp upgrade for Apple Silicon",
+          "platform": "Garmin Forums",
+          "published_at": "{{today-7d}}",
+          "why_relevant": "Users asking what to do now that no new version is planned.",
+          "reply_draft": "Before anything else: export your whole library from BaseCamp now (File > Export) while it still runs under Rosetta, and keep a copy of the export somewhere safe. The export keeps your data even if the app stops working on a future macOS.\n\nDisclosure: I'm building a small native Mac tool for exactly this (importing a BaseCamp library with its folders and lists) — it isn't available yet, but there's a waitlist here if it's useful: {link}"
+        },
+        {
+          "url": "https://www.ukgser.com/community/threads/garmin-basecamp-and-express-end-of-life-for-apple-silicon-macs.555149/",
+          "title": "Garmin BaseCamp and Express end of life for Apple Silicon Macs",
+          "platform": "UKGSER forum",
+          "published_at": "{{today-40d}}",
+          "why_relevant": "Riders comparing alternatives for route planning on Macs.",
+          "reply_draft": "For planning, people here seem happy with free web planners; for keeping your old trips organized, the safest step today is a full library export from BaseCamp plus GPX exports of your favourite lists.\n\nDisclosure: I'm building a small native Mac tool for exactly this (importing a BaseCamp library with its folders and lists) — it isn't available yet, but there's a waitlist here if it's useful: {link}"
+        }
+      ],
+      "seo_article": {
+        "title": "BaseCamp on Apple Silicon: what happens after Rosetta, and how to keep your library",
+        "slug": "basecamp-apple-silicon-after-rosetta",
+        "target_queries": [
+          "basecamp alternative mac apple silicon",
+          "basecamp rosetta",
+          "export basecamp library"
+        ],
+        "meta_description": "What the end of Rosetta means for BaseCamp on Mac, and the steps to keep your waypoints, routes and tracks.",
+        "markdown": "# BaseCamp on Apple Silicon: what happens after Rosetta\n\nApple has said macOS 27 is the last release to support Rosetta, and BaseCamp for Mac depends on it.\n\n## What to do now\n\n1. Export your full library from BaseCamp while it still runs.\n2. Export your most important lists as GPX files as a second copy.\n3. Keep both in a backed-up folder.\n\n## Free options that exist today\n\n- Desktop GPX editors can open and edit GPX files.\n- Web-based planners can import GPX tracks and routes.\n\nNone of them keeps BaseCamp's folder structure, which is why I am building a small native Mac tool for it. It is not available yet.\n"
+      }
+    }
+  },
+  "outputsByKey": {
+    "\"name\": \"Waypoint Ferry\"": {
+      "landing": {
+        "product_name": "Waypoint Ferry",
+        "headline": "Move years of BaseCamp data into tidy GPX folders",
+        "subheadline": "Waypoint Ferry will turn a BaseCamp library export into GPX files that mirror your folders and lists, in minutes.",
+        "problem": "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools can open GPX files, but they flatten the folder structure you built over the years.",
+        "benefits": [
+          {
+            "title": "Folders mirrored",
+            "body": "One GPX file per list, in folders that match your library."
+          },
+          {
+            "title": "Opens anywhere",
+            "body": "Standard GPX works in most planners and devices."
+          },
+          {
+            "title": "Done once",
+            "body": "A small tool for a one-time move, not another app to learn."
+          }
+        ],
+        "how_it_works": [
+          "Export your library from BaseCamp while it still runs.",
+          "Open the export in TrailShelf.",
+          "Browse, tidy up, and send lists to your device or export them as GPX."
+        ],
+        "faq": [
+          {
+            "q": "Can I use it today?",
+            "a": "No. TrailShelf is in development. Join the waitlist and you will hear about it before launch."
+          },
+          {
+            "q": "Will it plan routes?",
+            "a": "Not at first. The first version focuses on keeping and moving your data."
+          },
+          {
+            "q": "Which devices will it work with?",
+            "a": "The plan is any device that accepts GPX files over USB. Specific models will be listed before launch."
+          }
+        ],
+        "works_with": [
+          "Imports libraries exported from BaseCamp",
+          "Exports standard GPX 1.1 files"
+        ],
+        "price": {
+          "amount_usd": 15,
+          "label": "$15 one-time"
+        },
+        "fake_door": {
+          "enabled": true,
+          "button_label": "Reserve launch pricing"
+        },
+        "waitlist_cta": "Join the waitlist",
+        "survey": [
+          "Which planner did you move to?",
+          "How many lists or folders do you have in BaseCamp?",
+          "What would you pay to move them in one go?"
+        ],
+        "meta_description": "Waypoint Ferry: a tool in development to move a BaseCamp library into GPX files that mirror your folders."
+      },
+      "distribution": {
+        "threads": [
+          {
+            "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon",
+            "title": "BaseCamp upgrade for Apple Silicon",
+            "platform": "Garmin Forums",
+            "published_at": "{{today-7d}}",
+            "why_relevant": "Users asking what to do now that no new version is planned.",
+            "reply_draft": "Before anything else: export your whole library from BaseCamp now (File > Export) while it still runs under Rosetta, and keep a copy of the export somewhere safe. The export keeps your data even if the app stops working on a future macOS.\n\nDisclosure: I'm building a small native Mac tool for exactly this (importing a BaseCamp library with its folders and lists) — it isn't available yet, but there's a waitlist here if it's useful: {link}"
+          }
+        ],
+        "seo_article": {
+          "title": "BaseCamp on Apple Silicon: what happens after Rosetta, and how to keep your library",
+          "slug": "basecamp-apple-silicon-after-rosetta",
+          "target_queries": [
+            "basecamp alternative mac apple silicon",
+            "basecamp rosetta",
+            "export basecamp library"
+          ],
+          "meta_description": "What the end of Rosetta means for BaseCamp on Mac, and the steps to keep your waypoints, routes and tracks.",
+          "markdown": "# BaseCamp on Apple Silicon: what happens after Rosetta\n\nApple has said macOS 27 is the last release to support Rosetta, and BaseCamp for Mac depends on it.\n\n## What to do now\n\n1. Export your full library from BaseCamp while it still runs.\n2. Export your most important lists as GPX files as a second copy.\n3. Keep both in a backed-up folder.\n\n## Free options that exist today\n\n- Desktop GPX editors can open and edit GPX files.\n- Web-based planners can import GPX tracks and routes.\n\nNone of them keeps BaseCamp's folder structure, which is why I am building a small native Mac tool for it. It is not available yet.\n"
+        }
+      }
+    },
+    "\"name\": \"TrailShelf\"": {
+      "landing": {
+        "product_name": "TrailShelf",
+        "headline": "Keep your BaseCamp library when Rosetta goes away",
+        "headline_b": "A native Mac home for years of waypoints, routes and tracks",
+        "subheadline": "TrailShelf will import your BaseCamp library with its folders and lists intact, run natively on Apple Silicon, and send GPX to your Garmin device.",
+        "problem": "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools can open GPX files, but they flatten the folder structure you built over the years.",
+        "benefits": [
+          {
+            "title": "Your structure, kept",
+            "body": "Folders, lists and their contents are planned to come across as you organized them."
+          },
+          {
+            "title": "Native on Apple Silicon",
+            "body": "Built for current Macs, so it keeps working after Rosetta is gone."
+          },
+          {
+            "title": "Straight to your device",
+            "body": "Send routes and waypoints as GPX to a connected Garmin device."
+          }
+        ],
+        "how_it_works": [
+          "Export your library from BaseCamp while it still runs.",
+          "Open the export in TrailShelf.",
+          "Browse, tidy up, and send lists to your device or export them as GPX."
+        ],
+        "faq": [
+          {
+            "q": "Can I use it today?",
+            "a": "No. TrailShelf is in development. Join the waitlist and you will hear about it before launch."
+          },
+          {
+            "q": "Will it plan routes?",
+            "a": "Not at first. The first version focuses on keeping and moving your data."
+          },
+          {
+            "q": "Which devices will it work with?",
+            "a": "The plan is any device that accepts GPX files over USB. Specific models will be listed before launch."
+          }
+        ],
+        "works_with": [
+          "Imports libraries exported from BaseCamp",
+          "Exports standard GPX 1.1 files"
+        ],
+        "price": {
+          "amount_usd": 39,
+          "label": "$39 one-time"
+        },
+        "fake_door": {
+          "enabled": true,
+          "button_label": "Reserve launch pricing"
+        },
+        "waitlist_cta": "Join the waitlist",
+        "survey": [
+          "What do you use today, and what is missing?",
+          "What would make TrailShelf a must-have for you?",
+          "What would you pay for it, one-time?"
+        ],
+        "meta_description": "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks."
+      },
+      "distribution": {
+        "threads": [
+          {
+            "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon",
+            "title": "BaseCamp upgrade for Apple Silicon",
+            "platform": "Garmin Forums",
+            "published_at": "{{today-7d}}",
+            "why_relevant": "Users asking what to do now that no new version is planned.",
+            "reply_draft": "Before anything else: export your whole library from BaseCamp now (File > Export) while it still runs under Rosetta, and keep a copy of the export somewhere safe. The export keeps your data even if the app stops working on a future macOS.\n\nDisclosure: I'm building a small native Mac tool for exactly this (importing a BaseCamp library with its folders and lists) — it isn't available yet, but there's a waitlist here if it's useful: {link}"
+          },
+          {
+            "url": "https://www.ukgser.com/community/threads/garmin-basecamp-and-express-end-of-life-for-apple-silicon-macs.555149/",
+            "title": "Garmin BaseCamp and Express end of life for Apple Silicon Macs",
+            "platform": "UKGSER forum",
+            "published_at": "{{today-40d}}",
+            "why_relevant": "Riders comparing alternatives for route planning on Macs.",
+            "reply_draft": "For planning, people here seem happy with free web planners; for keeping your old trips organized, the safest step today is a full library export from BaseCamp plus GPX exports of your favourite lists.\n\nDisclosure: I'm building a small native Mac tool for exactly this (importing a BaseCamp library with its folders and lists) — it isn't available yet, but there's a waitlist here if it's useful: {link}"
+          }
+        ],
+        "seo_article": {
+          "title": "BaseCamp on Apple Silicon: what happens after Rosetta, and how to keep your library",
+          "slug": "basecamp-apple-silicon-after-rosetta",
+          "target_queries": [
+            "basecamp alternative mac apple silicon",
+            "basecamp rosetta",
+            "export basecamp library"
+          ],
+          "meta_description": "What the end of Rosetta means for BaseCamp on Mac, and the steps to keep your waypoints, routes and tracks.",
+          "markdown": "# BaseCamp on Apple Silicon: what happens after Rosetta\n\nApple has said macOS 27 is the last release to support Rosetta, and BaseCamp for Mac depends on it.\n\n## What to do now\n\n1. Export your full library from BaseCamp while it still runs.\n2. Export your most important lists as GPX files as a second copy.\n3. Keep both in a backed-up folder.\n\n## Free options that exist today\n\n- Desktop GPX editors can open and edit GPX files.\n- Web-based planners can import GPX tracks and routes.\n\nNone of them keeps BaseCamp's folder structure, which is why I am building a small native Mac tool for it. It is not available yet.\n"
+        }
+      }
+    }
+  }
+}

@@ -301,3 +301,182 @@ write("demo-test-connection", {
   events: [msg(300, "Writing the file."), usage(100, 900, 20, 0.001, 1)],
   output: { ok: true },
 });
+
+// ───────────── M2: Concept + Assets for the SPEC section 10 seed (BaseCamp replacement) ─────────────
+
+const GARMIN_THREAD = "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon";
+const END_THREAD = "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/434619/the-end-is-nigh-for-basecamp-mac-users/2045683";
+const UKGSER_THREAD = "https://www.ukgser.com/community/threads/garmin-basecamp-and-express-end-of-life-for-apple-silicon-macs.555149/";
+
+const plan = (channels: string[]) => ({
+  channels,
+  min_visitors: 100,
+  duration_days: 14,
+  success: { signup_rate: 0.1, preorders: 5 },
+  kill: { signup_rate_below: 0.03, after_visitors: 150 },
+});
+
+const conceptTrailShelf = {
+  name: "TrailShelf",
+  promise: "Your whole BaseCamp library — folders, lists, waypoints, routes and tracks — native on Apple Silicon Macs.",
+  target_customer: "Mac owners with years of trip data in Garmin BaseCamp (motorcyclists, hikers, overlanders) facing the end of Rosetta.",
+  where_customers_are: {
+    threads: [
+      { url: GARMIN_THREAD, title: "BaseCamp upgrade for Apple Silicon", platform: "Garmin Forums", published_at: "{{today-7d}}", why: "A Garmin rep says no further versions are planned; users ask what to do with their libraries." },
+      { url: END_THREAD, title: "The end is nigh for BaseCamp Mac users", platform: "Garmin Forums", published_at: "{{today-20d}}", why: "Multi-page thread of users looking for a replacement that keeps their folder structure." },
+      { url: UKGSER_THREAD, title: "Garmin BaseCamp and Express end of life for Apple Silicon Macs", platform: "UKGSER forum", published_at: "{{today-40d}}", why: "Adventure motorcyclists planning routes on Macs, asking for alternatives." },
+    ],
+    search_queries: ["basecamp alternative mac apple silicon", "basecamp replacement mac", "export basecamp library gpx folders", "basecamp rosetta"],
+    marketplaces: [{ name: "Mac App Store", note: "Route planning category; no BaseCamp-library importer listed" }],
+  },
+  pricing: { model: "one_time", price_usd: 39, rationale: "A one-time purchase matches how BaseCamp users think about desktop tools; $39 is below paid route planners' yearly plans." },
+  mvp: {
+    features: ["Import a BaseCamp library export with folders and lists intact", "Browse and edit waypoints, routes, tracks", "Export GPX per list", "Send GPX to a connected Garmin device"],
+    out_of_scope: ["Routing engine", "Map tiles beyond OpenStreetMap", "Windows"],
+    dev_days: 9,
+  },
+  riskiest_assumption: { assumption: "The library export keeps the folder/list hierarchy in a parseable form.", derisk_in_one_day: "Export three real libraries and parse their hierarchy with a small script." },
+  test_plan: plan(["Garmin Forums threads", "UKGSER forum", "search: basecamp alternative mac"]),
+  differentiation: "The only option that imports the library with its folder structure; free tools import flat GPX files.",
+};
+
+const conceptWaypointFerry = {
+  name: "Waypoint Ferry",
+  promise: "One-time move of your BaseCamp collections into tidy, folder-shaped GPX files you can open anywhere.",
+  target_customer: "BaseCamp users who already chose another planner but don't want to lose years of organized data.",
+  where_customers_are: {
+    threads: [{ url: END_THREAD, title: "The end is nigh for BaseCamp Mac users", platform: "Garmin Forums", published_at: "{{today-20d}}", why: "Several replies are about getting data out, not about a new planner." }],
+    search_queries: ["export basecamp to gpx with folders", "move basecamp data to new mac"],
+    marketplaces: [],
+  },
+  pricing: { model: "one_time", price_usd: 15, rationale: "A migration is used once; a low one-time price fits." },
+  mvp: { features: ["Read a library export", "Write one GPX file per list, mirroring folders"], out_of_scope: ["Editing", "Device transfer"], dev_days: 4 },
+  riskiest_assumption: { assumption: "People will pay for a one-time migration instead of exporting lists by hand.", derisk_in_one_day: "Count hand-export complaints in the threads; ask two users how many lists they have." },
+  test_plan: plan(["Garmin Forums threads", "search: export basecamp to gpx"]),
+  differentiation: "Narrow, cheap, and done in minutes; no new app to learn.",
+};
+
+const replyDraft = (answer: string) =>
+  `${answer}\n\nDisclosure: I'm building a small native Mac tool for exactly this (importing a BaseCamp library with its folders and lists) — it isn't available yet, but there's a waitlist here if it's useful: {link}`;
+
+const landingTrailShelf = {
+  product_name: "TrailShelf",
+  headline: "Keep your BaseCamp library when Rosetta goes away",
+  headline_b: "A native Mac home for years of waypoints, routes and tracks",
+  subheadline: "TrailShelf will import your BaseCamp library with its folders and lists intact, run natively on Apple Silicon, and send GPX to your Garmin device.",
+  problem: "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools can open GPX files, but they flatten the folder structure you built over the years.",
+  benefits: [
+    { title: "Your structure, kept", body: "Folders, lists and their contents are planned to come across as you organized them." },
+    { title: "Native on Apple Silicon", body: "Built for current Macs, so it keeps working after Rosetta is gone." },
+    { title: "Straight to your device", body: "Send routes and waypoints as GPX to a connected Garmin device." },
+  ],
+  how_it_works: ["Export your library from BaseCamp while it still runs.", "Open the export in TrailShelf.", "Browse, tidy up, and send lists to your device or export them as GPX."],
+  faq: [
+    { q: "Can I use it today?", a: "No. TrailShelf is in development. Join the waitlist and you will hear about it before launch." },
+    { q: "Will it plan routes?", a: "Not at first. The first version focuses on keeping and moving your data." },
+    { q: "Which devices will it work with?", a: "The plan is any device that accepts GPX files over USB. Specific models will be listed before launch." },
+  ],
+  works_with: ["Imports libraries exported from BaseCamp", "Exports standard GPX 1.1 files"],
+  price: { amount_usd: 39, label: "$39 one-time" },
+  fake_door: { enabled: true, button_label: "Reserve launch pricing" },
+  waitlist_cta: "Join the waitlist",
+  survey: ["What do you use today, and what is missing?", "What would make TrailShelf a must-have for you?", "What would you pay for it, one-time?"],
+  meta_description: "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks.",
+};
+
+const kitTrailShelf = {
+  threads: [
+    {
+      url: GARMIN_THREAD,
+      title: "BaseCamp upgrade for Apple Silicon",
+      platform: "Garmin Forums",
+      published_at: "{{today-7d}}",
+      why_relevant: "Users asking what to do now that no new version is planned.",
+      reply_draft: replyDraft("Before anything else: export your whole library from BaseCamp now (File > Export) while it still runs under Rosetta, and keep a copy of the export somewhere safe. The export keeps your data even if the app stops working on a future macOS."),
+    },
+    {
+      url: UKGSER_THREAD,
+      title: "Garmin BaseCamp and Express end of life for Apple Silicon Macs",
+      platform: "UKGSER forum",
+      published_at: "{{today-40d}}",
+      why_relevant: "Riders comparing alternatives for route planning on Macs.",
+      reply_draft: replyDraft("For planning, people here seem happy with free web planners; for keeping your old trips organized, the safest step today is a full library export from BaseCamp plus GPX exports of your favourite lists."),
+    },
+  ],
+  seo_article: {
+    title: "BaseCamp on Apple Silicon: what happens after Rosetta, and how to keep your library",
+    slug: "basecamp-apple-silicon-after-rosetta",
+    target_queries: ["basecamp alternative mac apple silicon", "basecamp rosetta", "export basecamp library"],
+    meta_description: "What the end of Rosetta means for BaseCamp on Mac, and the steps to keep your waypoints, routes and tracks.",
+    markdown:
+      "# BaseCamp on Apple Silicon: what happens after Rosetta\n\nApple has said macOS 27 is the last release to support Rosetta, and BaseCamp for Mac depends on it.\n\n## What to do now\n\n1. Export your full library from BaseCamp while it still runs.\n2. Export your most important lists as GPX files as a second copy.\n3. Keep both in a backed-up folder.\n\n## Free options that exist today\n\n- Desktop GPX editors can open and edit GPX files.\n- Web-based planners can import GPX tracks and routes.\n\nNone of them keeps BaseCamp's folder structure, which is why I am building a small native Mac tool for it. It is not available yet.\n",
+  },
+};
+
+const landingWaypointFerry = {
+  ...landingTrailShelf,
+  product_name: "Waypoint Ferry",
+  headline: "Move years of BaseCamp data into tidy GPX folders",
+  headline_b: undefined,
+  subheadline: "Waypoint Ferry will turn a BaseCamp library export into GPX files that mirror your folders and lists, in minutes.",
+  benefits: [
+    { title: "Folders mirrored", body: "One GPX file per list, in folders that match your library." },
+    { title: "Opens anywhere", body: "Standard GPX works in most planners and devices." },
+    { title: "Done once", body: "A small tool for a one-time move, not another app to learn." },
+  ],
+  price: { amount_usd: 15, label: "$15 one-time" },
+  survey: ["Which planner did you move to?", "How many lists or folders do you have in BaseCamp?", "What would you pay to move them in one go?"],
+  meta_description: "Waypoint Ferry: a tool in development to move a BaseCamp library into GPX files that mirror your folders.",
+};
+
+const kitWaypointFerry = { ...kitTrailShelf, threads: [kitTrailShelf.threads[0]!] };
+
+const assetsEvents: Ev[] = [
+  msg(500, "Reading the concept and the target threads."),
+  tool(900, "web_fetch", GARMIN_THREAD),
+  tool(900, "web_fetch", UKGSER_THREAD),
+  usage(300, 31_000, 2_400, 0.15, 5),
+  msg(700, "Writing honest copy: status line is part of the template; no claims about availability."),
+  tool(500, "file_write", "./output.json"),
+  usage(200, 33_500, 4_900, 0.19, 7),
+];
+
+write("demo-concept", {
+  version: 1,
+  source: SOURCE,
+  stage: "concept",
+  model: "fake-model",
+  events: [
+    msg(500, "Reading the verified opportunity and its sources."),
+    tool(900, "web_fetch", GARMIN_THREAD),
+    tool(900, "web_fetch", END_THREAD),
+    usage(300, 28_000, 2_100, 0.13, 4),
+    msg(600, "Two distinct wedges: an ongoing native library app, and a cheap one-time migration."),
+    tool(400, "file_write", "./output.json"),
+    usage(200, 30_200, 4_400, 0.17, 6),
+  ],
+  output: { concepts: [conceptTrailShelf, conceptWaypointFerry] },
+});
+write("demo-assets", {
+  version: 1,
+  source: SOURCE,
+  stage: "assets",
+  model: "fake-model",
+  events: assetsEvents,
+  output: { landing: landingTrailShelf, distribution: kitTrailShelf },
+  outputsByKey: {
+    '"name": "Waypoint Ferry"': { landing: landingWaypointFerry, distribution: kitWaypointFerry },
+    '"name": "TrailShelf"': { landing: landingTrailShelf, distribution: kitTrailShelf },
+  },
+});
+write("demo-assets-dishonest", {
+  version: 1,
+  source: SOURCE,
+  stage: "assets",
+  model: "fake-model",
+  events: assetsEvents.slice(0, 3),
+  output: {
+    landing: { ...landingTrailShelf, subheadline: "Trusted by 2,000+ riders. Only 50 spots left at launch pricing — download now." },
+    distribution: kitTrailShelf,
+  },
+});

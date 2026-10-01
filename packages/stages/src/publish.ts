@@ -1,0 +1,285 @@
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import {
+  HUMAN,
+  applySync,
+  completeJob,
+  countInState,
+  eq,
+  failJob,
+  finishApproval,
+  getApproval,
+  getBundle,
+  getConcept,
+  getCursors,
+  getJob,
+  getOpportunity,
+  getSettings,
+  insertTest,
+  lockPlan,
+  newTestId,
+  notify,
+  redact,
+  repoRoot,
+  resolveFromRoot,
+  schema,
+  systemEvent,
+  testForApproval,
+  trademarkHits,
+  trademarkTermsFor,
+  transition,
+  updateTest,
+  type DB,
+  type LandingCopy,
+  type SyncPayload,
+  type SyncStream,
+} from "@oe/core";
+import { buildAgentEnv, spawnLines } from "@oe/runner";
+import type { JobOutcome } from "./engine";
+import { operatorMissing, renderSite } from "./landing/render";
+
+// ─────────────────────────── edge client ───────────────────────────
+
+export interface EdgeClient {
+  url: string;
+  registerTest(input: { id: string; status: "live" | "ended"; projectName?: string; url?: string }): Promise<void>;
+  sync(cursors: Record<SyncStream, number>): Promise<SyncPayload>;
+}
+
+export function edgeClient(url: string, secret: string, fetchImpl: typeof fetch = fetch): EdgeClient {
+  const base = url.replace(/\/+$/, "");
+  const auth = { authorization: `Bearer ${secret}` };
+  return {
+    url: base,
+    async registerTest(input) {
+      const res = await fetchImpl(`${base}/admin/tests`, {
+        method: "POST",
+        headers: { ...auth, "content-type": "application/json" },
+        body: JSON.stringify({ id: input.id, status: input.status, project_name: input.projectName, url: input.url }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) throw new Error(`edge refused the test registration (HTTP ${res.status})${res.status === 401 ? " — OE_EDGE_SECRET does not match the Worker's secret" : ""}`);
+    },
+    async sync(cursors) {
+      const qs = new URLSearchParams(Object.fromEntries(Object.entries(cursors).map(([k, v]) => [k, String(v)])));
+      const res = await fetchImpl(`${base}/sync?${qs}`, { headers: auth, signal: AbortSignal.timeout(30_000) });
+      if (!res.ok) throw new Error(`edge sync failed (HTTP ${res.status})`);
+      return (await res.json()) as SyncPayload;
+    },
+  };
+}
+
+/** OE_EDGE_URL + OE_EDGE_SECRET (written to .env by `pnpm edge:setup`; demo mode sets them for its embedded edge). */
+export function edgeFromEnv(fetchImpl?: typeof fetch): EdgeClient | null {
+  const url = process.env.OE_EDGE_URL;
+  const secret = process.env.OE_EDGE_SECRET;
+  return url && secret ? edgeClient(url, secret, fetchImpl) : null;
+}
+
+/** Pulls everything new from the edge into the local DB (idempotent). */
+export async function syncEdge(db: DB, edge: EdgeClient): Promise<Record<SyncStream, number>> {
+  const total = { events: 0, signups: 0, survey: 0, unsubscribes: 0, deletions: 0 } as Record<SyncStream, number>;
+  for (let batch = 0; batch < 50; batch++) {
+    const payload = await edge.sync(getCursors(db));
+    const counts = applySync(db, payload);
+    for (const k of Object.keys(total) as SyncStream[]) total[k] += counts[k];
+    if (!payload.more) break;
+  }
+  return total;
+}
+
+// ─────────────────────────── deployers ───────────────────────────
+
+export interface Deployer {
+  target: "cloudflare" | "local";
+  /** Uploads `dir` and returns the public URL of the production deployment. */
+  deploy(dir: string, projectName: string, log: (line: string) => void, signal?: AbortSignal): Promise<{ url: string }>;
+}
+
+export const sitesDir = () => resolveFromRoot(process.env.OE_SITES_DIR || "data/sites");
+
+export const PROJECT_NAME = /^[a-z0-9](?:[a-z0-9-]{0,56}[a-z0-9])?$/;
+
+/** Cloudflare Pages via the pinned wrangler (flags verified against wrangler 4.144.0). */
+export function cloudflareDeployer(parentEnv: NodeJS.ProcessEnv = process.env): Deployer {
+  const bin = path.join(repoRoot(), "infra", "edge", "node_modules", ".bin", "wrangler");
+  const env = {
+    ...buildAgentEnv({ parentEnv, credentials: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"] }),
+    WRANGLER_SEND_METRICS: "false",
+    CI: "1",
+  };
+  async function run(args: string[], log: (l: string) => void, signal?: AbortSignal): Promise<{ code: number | null; out: string }> {
+    const lines: string[] = [];
+    let code: number | null = null;
+    for await (const ev of spawnLines({ command: bin, args, cwd: path.join(repoRoot(), "infra", "edge"), env, timeoutMs: 5 * 60_000, signal })) {
+      if (ev.type === "exit") code = ev.code;
+      else {
+        lines.push(ev.line);
+        if (ev.line.trim()) log(redact(ev.line));
+      }
+    }
+    return { code, out: lines.join("\n") };
+  }
+  return {
+    target: "cloudflare",
+    async deploy(dir, projectName, log, signal) {
+      if (!parentEnv.CLOUDFLARE_API_TOKEN || !parentEnv.CLOUDFLARE_ACCOUNT_ID) {
+        throw new Error("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID must be set in .env (see README: Cloudflare setup)");
+      }
+      const create = await run(["pages", "project", "create", projectName, "--production-branch", "main"], log, signal);
+      if (create.code !== 0 && !/already exists|already been taken|8000002/i.test(create.out)) {
+        throw new Error(`could not create the Pages project: ${redact(create.out.split("\n").slice(-3).join(" "))}`);
+      }
+      const dep = await run(["pages", "deploy", dir, "--project-name", projectName, "--branch", "main", "--commit-dirty=true"], log, signal);
+      if (dep.code !== 0) throw new Error(`wrangler pages deploy failed: ${redact(dep.out.split("\n").slice(-3).join(" "))}`);
+      // Output shows the deployment URL https://<hash>.<subdomain>.pages.dev; production is https://<subdomain>.pages.dev.
+      const m = /https:\/\/(?:[a-z0-9]+\.)?([a-z0-9-]+)\.pages\.dev/i.exec(dep.out);
+      return { url: m ? `https://${m[1]}.pages.dev/` : `https://${projectName}.pages.dev/` };
+    },
+  };
+}
+
+/** Serves the site from this machine through the dashboard (/sites/<testId>/): for development and demos. */
+export function localDeployer(baseUrl = `http://127.0.0.1:${process.env.OE_DASHBOARD_PORT ?? "3000"}`): Deployer {
+  return {
+    target: "local",
+    async deploy(dir, _projectName, log) {
+      const testId = path.basename(dir);
+      log(`local target: the dashboard serves ${dir}`);
+      return { url: `${baseUrl.replace(/\/+$/, "")}/sites/${testId}/` };
+    },
+  };
+}
+
+// ─────────────────────────── publish task ───────────────────────────
+
+export interface PublishDeps {
+  db: DB;
+  deployer?: Deployer;
+  edge?: EdgeClient | null;
+  now?: () => Date;
+}
+
+function writeSite(dir: string, files: Record<string, string>): void {
+  if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
+  for (const [rel, content] of Object.entries(files)) {
+    const file = path.join(dir, rel);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  }
+}
+
+export function validateProjectName(name: string, terms: readonly string[]): string | undefined {
+  if (!PROJECT_NAME.test(name)) return "project name: lowercase letters, digits and hyphens, 1–58 characters";
+  const hits = trademarkHits(name.replace(/-/g, " "), terms);
+  return hits.length ? `project name contains third-party name(s) ${hits.join(", ")} (it becomes the public subdomain)` : undefined;
+}
+
+/**
+ * Runs after you approve a "publish" gate. Deploys exactly the approved bundle and moves the opportunity to TESTING
+ * on your behalf (the gate's human actor). Every failure leaves the approval "failed" with the reason.
+ */
+export async function executePublish(deps: PublishDeps, jobId: number, signal?: AbortSignal): Promise<JobOutcome> {
+  const { db } = deps;
+  const job = getJob(db, jobId);
+  if (!job) return { status: "failed", error: `job ${jobId} not found` };
+  const approvalId = Number(job.payload?.approvalId);
+  const log = (text: string, level: "info" | "warn" | "error" = "info") => systemEvent(db, jobId, text, level);
+  const fail = (error: string): JobOutcome => {
+    const test = testForApproval(db, approvalId);
+    if (test && test.status === "deploying") updateTest(db, test.id, { status: "failed" });
+    finishApproval(db, approvalId, "failed", { error }, jobId);
+    failJob(db, jobId, error);
+    log(error, "error");
+    return { status: "failed", error };
+  };
+
+  try {
+    const approval = getApproval(db, approvalId);
+    if (!approval || approval.gate !== "publish") return fail(`approval #${approvalId} not found`);
+    if (approval.status === "executed") {
+      completeJob(db, jobId, { skipped: "already published", ...(approval.result ?? {}) });
+      return { status: "done", result: approval.result ?? {} };
+    }
+    if (approval.status !== "approved" && approval.status !== "failed") return fail(`approval #${approvalId} is ${approval.status}; publishing needs your approval`);
+    const bundle = approval.bundleId ? getBundle(db, approval.bundleId) : undefined;
+    if (!bundle || bundle.hash !== approval.bundleHash) return fail("the assets changed after you approved them; review and approve the new version");
+    if (bundle.lint.errors.length) return fail(`the bundle has lint errors: ${bundle.lint.errors.join("; ")}`);
+    const concept = getConcept(db, bundle.conceptId);
+    const opp = concept ? getOpportunity(db, concept.opportunityId) : undefined;
+    if (!concept || !opp) return fail("concept or opportunity not found");
+    const s = getSettings(db);
+    const missing = operatorMissing(s.operator);
+    if (missing.length) return fail(`Settings → operator is missing ${missing.join(", ")} (required on every consent request by CASL)`);
+    const projectName = String(approval.details?.projectName ?? "");
+    const badName = validateProjectName(projectName, trademarkTermsFor(s, opp));
+    if (badName) return fail(badName);
+    if (opp.state !== "TESTING" && countInState(db, "TESTING") >= s.maxConcurrentTests) {
+      return fail(`at most ${s.maxConcurrentTests} opportunities can be TESTING at once (Settings → maxConcurrentTests)`);
+    }
+    const edge = deps.edge === undefined ? edgeFromEnv() : deps.edge;
+    if (!edge) return fail("the edge is not configured: set OE_EDGE_URL and OE_EDGE_SECRET (run `pnpm edge:setup`, or `pnpm edge:dev` for local testing)");
+    const deployer = deps.deployer ?? (s.publish.target === "local" ? localDeployer() : cloudflareDeployer());
+
+    let test = testForApproval(db, approvalId);
+    if (!test) {
+      test = insertTest(db, {
+        id: newTestId(),
+        opportunityId: opp.id,
+        conceptId: concept.id,
+        bundleId: bundle.id,
+        approvalId,
+        projectName,
+        url: null,
+        target: deployer.target,
+        status: "deploying",
+        plan: concept.testPlan,
+        startedAt: null,
+      });
+    } else updateTest(db, test.id, { status: "deploying" });
+    log(`Publishing bundle v${bundle.version} (${bundle.hash.slice(0, 12)}) as test ${test.id} → ${deployer.target}${deployer.target === "cloudflare" ? ` project "${projectName}"` : ""}`);
+
+    await edge.registerTest({ id: test.id, status: "live", projectName });
+    log(`Registered ${test.id} at the edge (${edge.url})`);
+    if (signal?.aborted) return fail("publishing was stopped");
+
+    const dir = path.join(sitesDir(), test.id);
+    writeSite(dir, renderSite({ testId: test.id, edgeUrl: edge.url, landing: bundle.landing as unknown as LandingCopy, operator: s.operator }, deps.now?.()));
+    log(`Rendered the site into ${dir}`);
+    const { url } = await deployer.deploy(dir, projectName, (line) => log(line), signal);
+    await edge.registerTest({ id: test.id, status: "live", projectName, url });
+
+    const result = db.transaction((tx) => {
+      const at = new Date().toISOString();
+      updateTest(tx, test!.id, { status: "live", url, startedAt: at });
+      lockPlan(tx, concept.id);
+      tx.update(schema.assetBundles).set({ status: "published" }).where(eq(schema.assetBundles.id, bundle.id)).run();
+      finishApproval(tx, approvalId, "executed", { url, testId: test!.id }, jobId);
+      const current = getOpportunity(tx, opp.id)!;
+      if (current.state === "ASSETS_READY") {
+        transition(tx, {
+          opportunityId: opp.id,
+          to: "TESTING",
+          actor: { ...HUMAN, name: `me (approval #${approvalId})` },
+          reason: `Published ${url} — test plan locked`,
+          jobId,
+        });
+      }
+      const res = { url, testId: test!.id, bundleVersion: bundle.version };
+      completeJob(tx, jobId, res);
+      return res;
+    });
+    log(`Live at ${url}. The test plan is locked; changes now need a reason and show as amended.`);
+    notify(db, { kind: "info", title: "Landing page is live", body: url, link: `/opportunities/${opp.id}?tab=test` });
+    return { status: "done", result };
+  } catch (err) {
+    return fail(`publish failed: ${redact((err as Error).message)}`);
+  }
+}
+
+/** UI preview bundle: same template, nothing is sent anywhere. */
+export function renderPreview(db: DB, bundleId: number): Record<string, string> | undefined {
+  const bundle = getBundle(db, bundleId);
+  if (!bundle) return undefined;
+  return renderSite({ testId: "preview", edgeUrl: null, landing: bundle.landing as unknown as LandingCopy, operator: getSettings(db).operator, preview: true });
+}

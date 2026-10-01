@@ -18,14 +18,24 @@ import {
 } from "@oe/core";
 import { maybeScheduleScout } from "./actions";
 import { executeJob, type AbortReason, type EngineDeps, type JobOutcome } from "./engine";
+import { executePublish, type Deployer, type EdgeClient } from "./publish";
 import { selectHarness } from "./select";
 
 export interface SchedulerDeps extends EngineDeps {
   workerId: string;
+  /** Overrides for the publish task (tests and demos); default: from settings + .env. */
+  deployer?: Deployer;
+  edge?: EdgeClient | null;
   log?: (msg: string) => void;
   /** Blocked jobs without a known availability time are re-evaluated this often. */
   reevaluateEveryMs?: number;
 }
+
+/** Non-agent jobs: no harness, no prompt (e.g. publishing an approved landing page). */
+export type TaskFn = (deps: SchedulerDeps, jobId: number, signal: AbortSignal) => Promise<JobOutcome>;
+export const TASKS: Record<string, TaskFn> = {
+  publish: (deps, jobId, signal) => executePublish({ db: deps.db, deployer: deps.deployer, edge: deps.edge }, jobId, signal),
+};
 
 interface Active {
   controller: AbortController;
@@ -108,6 +118,15 @@ export class Scheduler {
     for (const job of runnableJobs(db)) {
       if (this.active.size >= s.worker.concurrency) break;
       if (this.active.has(job.id)) continue;
+      const task = TASKS[job.stage];
+      if (task) {
+        const claimed = claimJob(db, job.id, this.deps.workerId, "system");
+        if (claimed) {
+          this.track(claimed, "system", task(this.deps, claimed.id, this.newController(claimed.id)));
+          started++;
+        }
+        continue;
+      }
       const sel = selectHarness(db, s, job, { runners: this.deps.runners, now });
       if (sel.kind === "wait") continue;
       if (sel.kind === "blocked") {
@@ -139,10 +158,19 @@ export class Scheduler {
     }
   }
 
-  private launch(job: Job, harnessId: string): void {
-    const controller = new AbortController();
+  private pendingControllers = new Map<number, AbortController>();
+
+  private newController(jobId: number): AbortSignal {
+    const c = new AbortController();
+    this.pendingControllers.set(jobId, c);
+    return c.signal;
+  }
+
+  private track(job: Job, harnessId: string, run: Promise<JobOutcome>): void {
+    const controller = this.pendingControllers.get(job.id) ?? new AbortController();
+    this.pendingControllers.delete(job.id);
     this.log(`job ${job.id} (${job.stage}) → ${harnessId}`);
-    const promise = executeJob(this.deps, job.id, harnessId, controller.signal)
+    const promise = run
       .catch((err): JobOutcome => ({ status: "failed", error: String(err) }))
       .then((outcome) => {
         this.log(`job ${job.id} ${outcome.status}${"reason" in outcome ? `: ${outcome.reason}` : ""}${"error" in outcome ? `: ${outcome.error}` : ""}`);
@@ -150,6 +178,11 @@ export class Scheduler {
       })
       .finally(() => this.active.delete(job.id));
     this.active.set(job.id, { controller, harnessId, promise });
+  }
+
+  private launch(job: Job, harnessId: string): void {
+    const signal = this.newController(job.id);
+    this.track(job, harnessId, executeJob(this.deps, job.id, harnessId, signal));
   }
 
   /** Aborts every running job (worker shutdown → requeued; kill switch → paused). */

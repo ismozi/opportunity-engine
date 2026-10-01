@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "source": "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts",
+  "stage": "concept",
+  "model": "fake-model",
+  "events": [
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "message",
+        "text": "Reading the verified opportunity and its sources."
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool",
+        "name": "web_fetch",
+        "summary": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon"
+      }
+    },
+    {
+      "delayMs": 900,
+      "event": {
+        "type": "tool",
+        "name": "web_fetch",
+        "summary": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/434619/the-end-is-nigh-for-basecamp-mac-users/2045683"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "usage",
+        "inputTokens": 28000,
+        "outputTokens": 2100,
+        "usd": 0.13,
+        "turns": 4
+      }
+    },
+    {
+      "delayMs": 600,
+      "event": {
+        "type": "message",
+        "text": "Two distinct wedges: an ongoing native library app, and a cheap one-time migration."
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./output.json"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "usage",
+        "inputTokens": 30200,
+        "outputTokens": 4400,
+        "usd": 0.17,
+        "turns": 6
+      }
+    }
+  ],
+  "output": {
+    "concepts": [
+      {
+        "name": "TrailShelf",
+        "promise": "Your whole BaseCamp library — folders, lists, waypoints, routes and tracks — native on Apple Silicon Macs.",
+        "target_customer": "Mac owners with years of trip data in Garmin BaseCamp (motorcyclists, hikers, overlanders) facing the end of Rosetta.",
+        "where_customers_are": {
+          "threads": [
+            {
+              "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon",
+              "title": "BaseCamp upgrade for Apple Silicon",
+              "platform": "Garmin Forums",
+              "published_at": "{{today-7d}}",
+              "why": "A Garmin rep says no further versions are planned; users ask what to do with their libraries."
+            },
+            {
+              "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/434619/the-end-is-nigh-for-basecamp-mac-users/2045683",
+              "title": "The end is nigh for BaseCamp Mac users",
+              "platform": "Garmin Forums",
+              "published_at": "{{today-20d}}",
+              "why": "Multi-page thread of users looking for a replacement that keeps their folder structure."
+            },
+            {
+              "url": "https://www.ukgser.com/community/threads/garmin-basecamp-and-express-end-of-life-for-apple-silicon-macs.555149/",
+              "title": "Garmin BaseCamp and Express end of life for Apple Silicon Macs",
+              "platform": "UKGSER forum",
+              "published_at": "{{today-40d}}",
+              "why": "Adventure motorcyclists planning routes on Macs, asking for alternatives."
+            }
+          ],
+          "search_queries": [
+            "basecamp alternative mac apple silicon",
+            "basecamp replacement mac",
+            "export basecamp library gpx folders",
+            "basecamp rosetta"
+          ],
+          "marketplaces": [
+            {
+              "name": "Mac App Store",
+              "note": "Route planning category; no BaseCamp-library importer listed"
+            }
+          ]
+        },
+        "pricing": {
+          "model": "one_time",
+          "price_usd": 39,
+          "rationale": "A one-time purchase matches how BaseCamp users think about desktop tools; $39 is below paid route planners' yearly plans."
+        },
+        "mvp": {
+          "features": [
+            "Import a BaseCamp library export with folders and lists intact",
+            "Browse and edit waypoints, routes, tracks",
+            "Export GPX per list",
+            "Send GPX to a connected Garmin device"
+          ],
+          "out_of_scope": [
+            "Routing engine",
+            "Map tiles beyond OpenStreetMap",
+            "Windows"
+          ],
+          "dev_days": 9
+        },
+        "riskiest_assumption": {
+          "assumption": "The library export keeps the folder/list hierarchy in a parseable form.",
+          "derisk_in_one_day": "Export three real libraries and parse their hierarchy with a small script."
+        },
+        "test_plan": {
+          "channels": [
+            "Garmin Forums threads",
+            "UKGSER forum",
+            "search: basecamp alternative mac"
+          ],
+          "min_visitors": 100,
+          "duration_days": 14,
+          "success": {
+            "signup_rate": 0.1,
+            "preorders": 5
+          },
+          "kill": {
+            "signup_rate_below": 0.03,
+            "after_visitors": 150
+          }
+        },
+        "differentiation": "The only option that imports the library with its folder structure; free tools import flat GPX files."
+      },
+      {
+        "name": "Waypoint Ferry",
+        "promise": "One-time move of your BaseCamp collections into tidy, folder-shaped GPX files you can open anywhere.",
+        "target_customer": "BaseCamp users who already chose another planner but don't want to lose years of organized data.",
+        "where_customers_are": {
+          "threads": [
+            {
+              "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/434619/the-end-is-nigh-for-basecamp-mac-users/2045683",
+              "title": "The end is nigh for BaseCamp Mac users",
+              "platform": "Garmin Forums",
+              "published_at": "{{today-20d}}",
+              "why": "Several replies are about getting data out, not about a new planner."
+            }
+          ],
+          "search_queries": [
+            "export basecamp to gpx with folders",
+            "move basecamp data to new mac"
+          ],
+          "marketplaces": []
+        },
+        "pricing": {
+          "model": "one_time",
+          "price_usd": 15,
+          "rationale": "A migration is used once; a low one-time price fits."
+        },
+        "mvp": {
+          "features": [
+            "Read a library export",
+            "Write one GPX file per list, mirroring folders"
+          ],
+          "out_of_scope": [
+            "Editing",
+            "Device transfer"
+          ],
+          "dev_days": 4
+        },
+        "riskiest_assumption": {
+          "assumption": "People will pay for a one-time migration instead of exporting lists by hand.",
+          "derisk_in_one_day": "Count hand-export complaints in the threads; ask two users how many lists they have."
+        },
+        "test_plan": {
+          "channels": [
+            "Garmin Forums threads",
+            "search: export basecamp to gpx"
+          ],
+          "min_visitors": 100,
+          "duration_days": 14,
+          "success": {
+            "signup_rate": 0.1,
+            "preorders": 5
+          },
+          "kill": {
+            "signup_rate_below": 0.03,
+            "after_visitors": 150
+          }
+        },
+        "differentiation": "Narrow, cheap, and done in minutes; no new app to learn."
+      }
+    ]
+  }
+}

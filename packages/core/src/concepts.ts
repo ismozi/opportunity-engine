@@ -11,8 +11,12 @@ export function trademarkTermsFor(s: Settings, opp: Opportunity | undefined): st
   const competitors = Array.isArray(opp?.candidate?.competition)
     ? (opp!.candidate!.competition as Array<{ name?: unknown }>).map((c) => (typeof c.name === "string" ? c.name : "")).filter(Boolean)
     : [];
-  // "TwoNav Land" also blocks "TwoNav"; drop generic words that would block everything.
-  const parts = competitors.flatMap((n) => [n, ...n.split(/[\s(),/]+/).filter((w) => w.length >= 5)]);
+  // "Garmin Explore" also blocks its leading brand word "Garmin" — but not "Explore", a generic word that would
+  // reject innocent names like "TrailExplorer".
+  const parts = competitors.flatMap((n) => {
+    const first = n.trim().split(/\s+/)[0] ?? "";
+    return n.includes(" ") && first.length >= 5 ? [n, first] : [n];
+  });
   return [...new Set([...s.trademarks, ...parts].map((t) => t.trim()).filter((t) => t.length >= 3))];
 }
 

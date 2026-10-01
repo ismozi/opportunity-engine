@@ -1,4 +1,5 @@
 import {
+  enqueueJob,
   VerifyOutputSchema,
   addSources,
   applyEvidenceRule,
@@ -119,6 +120,10 @@ export const verifyStage: StageModule<VerifyOutput> = {
       };
     }
     transition(tx, { opportunityId: oppId, to: decision.to, actor: decision.actor, reason: decision.reason, jobId: ctx.job.id, runId: run.runId });
-    return { decision: decision.to, reason: decision.reason, evidence: { count: rule.count, verdicts: rule.verdicts }, crossCheck };
+    let conceptJob: number | undefined;
+    if (decision.to === "VERIFIED" && ctx.settings.autoChain.verifyToConcept) {
+      conceptJob = enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${oppId}:auto`, opportunityId: oppId, priority: 1, maxFailures: ctx.settings.worker.maxFailures }).job.id;
+    }
+    return { decision: decision.to, reason: decision.reason, evidence: { count: rule.count, verdicts: rule.verdicts }, crossCheck, conceptJob };
   },
 };
