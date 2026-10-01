@@ -176,7 +176,13 @@ export const DEFAULT_SETTINGS: Settings = {
 
 /** Two fake harnesses replaying demo recordings (`pnpm dev:demo`, `pnpm demo:m1`). */
 export function demoHarnesses(speed = 1): Record<string, HarnessSettings> {
-  const recordings = { scout: "demo-scout", verify: "demo-verify", test_connection: "demo-test-connection" };
+  const recordings = {
+    scout: "demo-scout",
+    verify: "demo-verify",
+    concept: "demo-concept",
+    assets: "demo-assets",
+    test_connection: "demo-test-connection",
+  };
   return {
     fake: defaultHarness({ id: "fake", adapter: "fake", label: "Fake A (demo)", fake: { recordings, speed, billing: "api", model: "fake-model-a" } }),
     "fake-b": defaultHarness({ id: "fake-b", adapter: "fake", label: "Fake B (demo)", fake: { recordings, speed, billing: "api", model: "fake-model-b" } }),

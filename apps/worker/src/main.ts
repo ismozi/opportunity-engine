@@ -9,7 +9,9 @@ import {
   configureRedaction,
   dbPath,
   getSettings,
+  liveTests,
   loadRootEnv,
+  resolveFromRoot,
   openDb,
   recordingsDir,
   recoverStaleJobs,
@@ -18,7 +20,7 @@ import {
   type Settings,
 } from "@oe/core";
 import { createRunner, killProcessTree, type AgentRunner } from "@oe/runner";
-import { Scheduler, applyDemoSettings, demoFetch } from "@oe/stages";
+import { Scheduler, applyDemoSettings, demoFetch, edgeFromEnv, syncEdge } from "@oe/stages";
 
 const TICK_MS = Number(process.env.OE_TICK_MS ?? 1_000);
 const DETECT_EVERY_MS = 5 * 60_000;
@@ -60,6 +62,13 @@ async function main(): Promise<void> {
   const demo = process.env.OE_DEMO === "1";
   const db: DB = openDb(dbPath());
   if (demo) applyDemoSettings(db, Number(process.env.OE_FAKE_SPEED ?? 1));
+  if (demo && process.env.OE_EDGE_URL && process.env.OE_EDGE_SECRET) {
+    // Demo: the edge Worker runs in this process (SQLite instead of D1), reachable by the browser.
+    const { serveLocalEdge } = await import("@oe/edge/local");
+    const port = Number(new URL(process.env.OE_EDGE_URL).port || 8788);
+    const local = await serveLocalEdge({ port, secret: process.env.OE_EDGE_SECRET, file: resolveFromRoot("data/demo-edge.sqlite") });
+    log(`demo edge listening on ${local.url} (data/demo-edge.sqlite)`);
+  }
   log(`db ${dbPath()} · runs ${runsDir()} · ${demo ? "DEMO mode (fake harnesses, no tokens)" : "real harnesses"}`);
 
   const recovered = recoverStaleJobs(db);
@@ -78,6 +87,9 @@ async function main(): Promise<void> {
   });
   await scheduler.detectAll();
   let lastDetect = Date.now();
+  let lastSync = 0;
+  let syncing = false;
+  let lastRecover = Date.now();
 
   let stopping = false;
   const shutdown = async (signal: string) => {
@@ -110,7 +122,27 @@ async function main(): Promise<void> {
         lastDetect = Date.now();
         await scheduler.detectAll();
       }
+      // Jobs whose worker died (heartbeat silent for 30 s) go back to the queue; never another live worker's.
+      if (Date.now() - lastRecover > 30_000) {
+        lastRecover = Date.now();
+        const r = recoverStaleJobs(db);
+        if (r.jobIds.length) log(`requeued ${r.jobIds.length} job(s) whose worker stopped: ${r.jobIds.join(", ")}`);
+        killOrphans(r.pids);
+      }
       scheduler.tick();
+      // Pull landing-page events and signups from the edge while any test is live.
+      const edge = edgeFromEnv();
+      if (edge && !syncing && Date.now() - lastSync > s.edgeSyncIntervalSec * 1000 && liveTests(db).length > 0) {
+        lastSync = Date.now();
+        syncing = true;
+        syncEdge(db, edge)
+          .then((n) => {
+            const total = Object.values(n).reduce((a, b) => a + b, 0);
+            if (total) log(`edge sync: ${Object.entries(n).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(", ")}`);
+          })
+          .catch((err) => log(`edge sync failed: ${(err as Error).message}`))
+          .finally(() => (syncing = false));
+      }
     } catch (err) {
       log(`tick error: ${(err as Error).stack ?? String(err)}`);
     }

@@ -163,7 +163,9 @@ export function cancelJob(db: Tx, id: number): void {
  * Returns the pids of runs that were in flight so the caller can kill orphaned agent processes.
  */
 export function recoverStaleJobs(db: Tx, opts: { staleBefore?: Date } = {}): { jobIds: number[]; pids: number[] } {
-  const cutoff = (opts.staleBefore ?? new Date()).toISOString();
+  // Default: only jobs whose heartbeat (every 5 s) stopped more than 30 s ago, so a second live worker's jobs are
+  // never requeued under it.
+  const cutoff = (opts.staleBefore ?? new Date(Date.now() - 30_000)).toISOString();
   const stale = db
     .select()
     .from(jobs)

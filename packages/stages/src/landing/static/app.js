@@ -81,11 +81,14 @@
   if (fakeDoor) {
     fakeDoor.addEventListener("click", function () {
       send("fake_door_click", fakeDoor.getAttribute("data-price") || "");
-      var note = document.getElementById("fake-door-note");
-      if (note) {
-        note.textContent = FAKE_DOOR_TEXT;
-        note.hidden = false;
-      }
+      // Shown next to the button and at the waitlist, so it is on screen wherever the page ends up.
+      ["fake-door-note", "fake-door-note-2"].forEach(function (id) {
+        var note = document.getElementById(id);
+        if (note) {
+          note.textContent = FAKE_DOOR_TEXT;
+          note.hidden = false;
+        }
+      });
       var email = document.querySelector("#signup input[name=email]");
       if (email) email.focus();
     });

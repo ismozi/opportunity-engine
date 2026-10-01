@@ -6,6 +6,11 @@ import { demoHarnesses, hasStoredSetting, seedOpportunity, setSetting, type DB }
 export function applyDemoSettings(db: DB, speed = 1): void {
   if (!hasStoredSetting(db, "harnessPriority")) setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   if (!hasStoredSetting(db, "harnesses")) setSetting(db, "harnesses", demoHarnesses(speed));
+  // Demo landing pages are served by the dashboard and post to the embedded edge; identity is obviously fake.
+  if (!hasStoredSetting(db, "publish")) setSetting(db, "publish", { target: "local" });
+  if (!hasStoredSetting(db, "operator")) {
+    setSetting(db, "operator", { name: "Demo Operator", email: "demo@example.com", mailingAddress: "1 Demo Street, Montreal QC H0H 0H0, Canada", brand: "" });
+  }
   seedOpportunity(db);
 }
 

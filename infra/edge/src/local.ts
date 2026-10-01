@@ -49,9 +49,16 @@ export function d1FromSqlite(db: Database.Database): D1Like {
   };
 }
 
+/** Applies each migration once, recorded in d1_migrations (the same table `wrangler d1 migrations apply` uses). */
 export function applyEdgeMigrations(db: Database.Database): void {
+  db.exec("CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  const applied = new Set((db.prepare("SELECT name FROM d1_migrations").all() as Array<{ name: string }>).map((r) => r.name));
   for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
-    db.exec(readFileSync(path.join(MIGRATIONS, file), "utf8"));
+    if (applied.has(file)) continue;
+    db.transaction(() => {
+      db.exec(readFileSync(path.join(MIGRATIONS, file), "utf8"));
+      db.prepare("INSERT INTO d1_migrations (name) VALUES (?)").run(file);
+    })();
   }
 }
 
@@ -69,4 +76,49 @@ export function createLocalEdge(opts: { secret: string; file?: string }): LocalE
   const env: Env = { DB: d1FromSqlite(sqlite), OE_EDGE_SECRET: opts.secret };
   const f = (async (input: string | URL | Request, init?: RequestInit) => handle(input instanceof Request ? input : new Request(input, init), env)) as typeof fetch;
   return { env, sqlite, fetch: f, close: () => sqlite.close() };
+}
+
+/**
+ * Serves the edge app over HTTP on 127.0.0.1 (demo mode): landing pages in the browser post to it like they would
+ * to the deployed Worker. The client address is passed as cf-connecting-ip so visitor hashing behaves the same.
+ */
+export async function serveLocalEdge(opts: { port: number; secret: string; file?: string }): Promise<{ url: string; close(): Promise<void>; edge: LocalEdge }> {
+  const http = await import("node:http");
+  const edge = createLocalEdge({ secret: opts.secret, file: opts.file });
+  const server = http.createServer(async (req, res) => {
+    try {
+      const chunks: Buffer[] = [];
+      for await (const c of req) chunks.push(c as Buffer);
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
+      headers.set("cf-connecting-ip", req.socket.remoteAddress ?? "");
+      const method = req.method ?? "GET";
+      const request = new Request(`http://127.0.0.1:${opts.port}${req.url ?? "/"}`, {
+        method,
+        headers,
+        body: method === "GET" || method === "HEAD" ? undefined : Buffer.concat(chunks),
+      });
+      const response = await handle(request, edge.env);
+      res.writeHead(response.status, Object.fromEntries(response.headers));
+      res.end(Buffer.from(await response.arrayBuffer()));
+    } catch {
+      res.writeHead(500);
+      res.end();
+    }
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(opts.port, "127.0.0.1", resolve);
+  });
+  return {
+    url: `http://127.0.0.1:${opts.port}`,
+    edge,
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => {
+          edge.close();
+          resolve();
+        });
+      }),
+  };
 }

@@ -7,6 +7,10 @@ import { redirect } from "next/navigation";
 import {
   HUMAN,
   SettingsSchema,
+  TestPlanSchema,
+  addPost,
+  setPostReplies,
+  updatePlan,
   cancelJob,
   clearCooldown,
   getSettings,
@@ -20,7 +24,20 @@ import {
   type SettingsKey,
   type State,
 } from "@oe/core";
-import { loadPrompt, reevaluateBlocked, requestScout, requestTestConnection, retryJob, snapshotPrompt } from "@oe/stages";
+import {
+  approvePublish,
+  edgeFromEnv,
+  loadPrompt,
+  reevaluateBlocked,
+  rejectApproval,
+  requestAssets,
+  requestConcept,
+  requestScout,
+  requestTestConnection,
+  retryJob,
+  snapshotPrompt,
+  syncEdge,
+} from "@oe/stages";
 import { getDb } from "../lib/db";
 import { detectAll } from "../lib/runners";
 
@@ -170,4 +187,81 @@ export async function saveHarnessModels(
   } catch (err) {
     return { ok: false, error: (err as Error).message };
   }
+}
+
+// ─────────────────────────── M2 ───────────────────────────
+
+export async function runConcept(opportunityId: number): Promise<void> {
+  const { job } = requestConcept(getDb(), opportunityId);
+  redirect(`/jobs/${job.id}`);
+}
+
+export async function regenerateAssets(conceptId: number): Promise<void> {
+  const { job } = requestAssets(getDb(), conceptId);
+  redirect(`/jobs/${job.id}`);
+}
+
+/** The publish gate (guardrail 1a): your click approves exactly this bundle under this subdomain. */
+export async function approvePublishAction(approvalId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  let jobId: number;
+  try {
+    jobId = approvePublish(getDb(), approvalId, String(form.get("projectName") ?? "")).id;
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+  redirect(`/jobs/${jobId}`);
+}
+
+export async function rejectPublishAction(approvalId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  try {
+    rejectApproval(getDb(), approvalId, String(form.get("note") ?? ""));
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Rejected." };
+}
+
+export async function syncNow(): Promise<ActionResult> {
+  const edge = edgeFromEnv();
+  if (!edge) return { ok: false, error: "The edge is not configured (OE_EDGE_URL / OE_EDGE_SECRET)." };
+  try {
+    const n = await syncEdge(getDb(), edge);
+    revalidatePath("/", "layout");
+    const parts = Object.entries(n).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`);
+    return { ok: true, message: parts.length ? `Synced: ${parts.join(", ")}.` : "Up to date." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** Before the test starts: plain edit. After: needs a reason and is recorded as an amendment. */
+export async function savePlan(conceptId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  let plan: unknown;
+  try {
+    plan = JSON.parse(String(form.get("plan") ?? ""));
+  } catch (err) {
+    return { ok: false, error: `Not valid JSON: ${(err as Error).message}` };
+  }
+  const parsed = TestPlanSchema.safeParse(plan);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
+  try {
+    const c = updatePlan(getDb(), conceptId, parsed.data, String(form.get("reason") ?? ""));
+    revalidatePath(`/opportunities/${c.opportunityId}`);
+    return { ok: true, message: c.planLockedAt ? "Amended (logged with your reason)." : "Saved." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+export async function markPosted(conceptId: number, testId: string | null, threadUrl: string, platform: string): Promise<void> {
+  const db = getDb();
+  addPost(db, { conceptId, testId, threadUrl, platform });
+  revalidatePath("/opportunities", "layout");
+}
+
+export async function saveReplies(postId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  setPostReplies(getDb(), postId, String(form.get("replies") ?? "").slice(0, 20_000));
+  revalidatePath("/opportunities", "layout");
+  return { ok: true, message: "Saved." };
 }
