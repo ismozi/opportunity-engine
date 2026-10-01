@@ -13,5 +13,8 @@
     "@oe/core": "workspace:*",
     "@oe/runner": "workspace:*",
     "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@oe/edge": "workspace:*"
   }
 }

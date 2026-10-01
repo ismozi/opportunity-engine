@@ -23,6 +23,8 @@ export const stubFetch = (async (input: string | URL | Request) => {
 
 export interface PipelineOptions {
   recordings?: Partial<Record<"fake" | "fake-b", Record<string, string | string[]>>>;
+  deployer?: import("../src").Deployer;
+  edge?: import("../src").EdgeClient | null;
   faults?: Partial<Record<"fake" | "fake-b", FakeFault[]>>;
   speed?: number;
   now?: () => Date;
@@ -42,7 +44,7 @@ export async function pipeline(opts: PipelineOptions = {}): Promise<Pipeline> {
   const runsDir = mkdtempSync(path.join(os.tmpdir(), "oe-engine-"));
   setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   setSetting(db, "harnesses", demoHarnesses(opts.speed ?? 0));
-  const defaults = { scout: "demo-scout", verify: "demo-verify", test_connection: "demo-test-connection" };
+  const defaults = { scout: "demo-scout", verify: "demo-verify", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets" };
   const make = (id: "fake" | "fake-b", model: string) =>
     new FakeRunner({
       id,
@@ -57,7 +59,17 @@ export async function pipeline(opts: PipelineOptions = {}): Promise<Pipeline> {
     ["fake", make("fake", "fake-model-a")],
     ["fake-b", make("fake-b", "fake-model-b")],
   ]);
-  const scheduler = new Scheduler({ db, runners, runsDir, workerId: "test-worker", fetch: stubFetch, now: opts.now, heartbeatMs: 50 });
+  const scheduler = new Scheduler({
+    db,
+    runners,
+    runsDir,
+    workerId: "test-worker",
+    fetch: stubFetch,
+    now: opts.now,
+    heartbeatMs: 50,
+    deployer: opts.deployer,
+    edge: opts.edge,
+  });
   await scheduler.detectAll();
   return { db, runners, scheduler, runsDir };
 }
