@@ -51,7 +51,8 @@ export const CAPABILITY_LABELS: Record<keyof Capabilities, string> = {
 };
 
 export interface PermissionPolicy {
-  web: "none" | "search_and_fetch";
+  /** "fetch_only": may open given pages (e.g. thread URLs) but not search (SPEC 4.3, Concept/Assets). */
+  web: "none" | "fetch_only" | "search_and_fetch";
   shell: boolean;
   /** Relative to the workdir. May be glob patterns ("products/foo/**"). */
   writePaths: string[];

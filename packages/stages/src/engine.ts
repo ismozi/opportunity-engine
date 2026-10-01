@@ -207,7 +207,13 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
         return countFailure(`${harnessId} run ended with ${kind}${code ? ` (${code})` : ""}: ${redact(firstLine(raw))}`);
       }
 
-      const check = readOutput(stage, result.outputPath, result.lastMessage);
+      let check = readOutput(stage, result.outputPath, result.lastMessage);
+      if (check.ok && stage.validate) {
+        const findings = stage.validate(ctx, check.value);
+        if (findings.errors.length) {
+          check = { ok: false, errors: findings.errors.map((e) => `- ${e}`).join("\n"), raw: readFileSync(result.outputPath, "utf8") };
+        }
+      }
       if (check.ok) {
         const applied = db.transaction((tx) => {
           tx.update(schema.runs).set({ outputValid: true }).where(eq(schema.runs.id, result.runId)).run();

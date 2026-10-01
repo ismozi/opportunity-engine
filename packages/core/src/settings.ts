@@ -106,6 +106,27 @@ export const SettingsSchema = z.object({
   }),
   notifications: z.object({ desktop: z.boolean() }),
   killSwitch: z.object({ engaged: z.boolean(), at: z.string().nullable(), reason: z.string() }),
+  /**
+   * Who is asking for consent and sending email (CASL: name + mailing address + a contact method must appear on
+   * every consent request). Shown on every landing page and privacy page. Publishing is blocked until filled in.
+   */
+  operator: z.object({
+    name: z.string(),
+    email: z.string(),
+    mailingAddress: z.string(),
+    /** Optional public brand shown instead of the name in headers ("Made by …"). */
+    brand: z.string(),
+  }),
+  /** Where approved landing pages go: Cloudflare Pages (real) or this machine (served by the dashboard). */
+  publish: z.object({ target: z.enum(["cloudflare", "local"]) }),
+  /**
+   * Third-party names that must never appear in a product name or a pages.dev subdomain (guardrail 5:
+   * nominative use only). Competitor names of the opportunity are added automatically.
+   */
+  trademarks: z.array(z.string()),
+  /** Stage chaining. Concept is started by hand by default; Assets follows Concept automatically. */
+  autoChain: z.object({ verifyToConcept: z.boolean(), conceptToAssets: z.boolean() }),
+  edgeSyncIntervalSec: z.number().int().min(10),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 export type SettingsKey = keyof Settings;
@@ -138,12 +159,19 @@ export const DEFAULT_SETTINGS: Settings = {
     scout: { maxTurns: 150, timeoutSec: 40 * 60, maxUsd: 2 },
     verify: { maxTurns: 80, timeoutSec: 20 * 60, maxUsd: 1 },
     test_connection: { maxTurns: 4, timeoutSec: 180, maxUsd: 0.1 },
+    concept: { maxTurns: 60, timeoutSec: 20 * 60, maxUsd: 1 },
+    assets: { maxTurns: 60, timeoutSec: 20 * 60, maxUsd: 1 },
   },
   evidence: { minSources: 2, maxAgeDays: 90 },
   dedupeThreshold: 0.6,
   worker: { concurrency: 2, perHarnessConcurrency: 1, maxFailures: 3 },
   notifications: { desktop: true },
   killSwitch: { engaged: false, at: null, reason: "" },
+  operator: { name: "", email: "", mailingAddress: "", brand: "" },
+  publish: { target: "cloudflare" },
+  trademarks: ["Garmin", "BaseCamp", "Apple", "macOS", "Weebly", "Google", "Microsoft", "Amazon", "Reddit"],
+  autoChain: { verifyToConcept: false, conceptToAssets: true },
+  edgeSyncIntervalSec: 60,
 };
 
 /** Two fake harnesses replaying demo recordings (`pnpm dev:demo`, `pnpm demo:m1`). */

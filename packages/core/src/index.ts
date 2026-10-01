@@ -1,9 +1,30 @@
 export * from "./paths";
 export * from "./db/client";
 export * as schema from "./db/schema";
-export type { Opportunity, Source, Transition, Job, Run, EventRow, HarnessStateRow, Notification } from "./db/schema";
+export type {
+  Opportunity,
+  Source,
+  Transition,
+  Job,
+  Run,
+  EventRow,
+  HarnessStateRow,
+  Notification,
+  Concept,
+  AssetBundle,
+  Approval,
+  TestRow,
+  TestEvent,
+  Signup,
+  SurveyAnswer,
+  Post,
+} from "./db/schema";
 export * from "./schemas/families";
 export * from "./schemas/stages";
+export * from "./schemas/concept-assets";
+export * from "./lint";
+export * from "./concepts";
+export * from "./experiments";
 export * from "./settings";
 export * from "./state-machine";
 export * from "./queue";

@@ -56,7 +56,8 @@ export function defaultPolicy(stage: string, outputFile = "output.json"): Permis
       return { web: "search_and_fetch", shell: false, writePaths: [outputFile], network: "web_only", credentials: [] };
     case "concept":
     case "assets":
-      return { web: "none", shell: false, writePaths: ["**"], network: "none", credentials: [] };
+      // "No web, or fetch only for thread URLs; write inside the workdir" — we allow only the output file.
+      return { web: "fetch_only", shell: false, writePaths: [outputFile], network: "web_only", credentials: [] };
     case "build":
       return { web: "none", shell: true, writePaths: ["products/*/**"], network: "full", credentials: [] };
     case "deploy":

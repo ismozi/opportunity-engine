@@ -15,6 +15,13 @@
       "when": 1790822443707,
       "tag": "0001_run_effort",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1790822753575,
+      "tag": "0002_m2_tests",
+      "breakpoints": true
     }
   ]
 }

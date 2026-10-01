@@ -91,6 +91,9 @@ export function buildClaudeArgs(req: RunRequest, opts: { model?: string; effort?
     tools.add("WebSearch");
     tools.add("WebFetch");
     allowed.push("WebSearch", "WebFetch");
+  } else if (policy.web === "fetch_only" && policy.network !== "none") {
+    tools.add("WebFetch");
+    allowed.push("WebFetch");
   }
   if (policy.writePaths.length > 0) {
     tools.add("Read");
@@ -131,7 +134,7 @@ export function claudeCheckPolicy(policy: PermissionPolicy): PolicyReport {
     // The OS sandbox for Bash (settings.sandbox) is not mapped/verified yet; Build (M5) will add it.
     gaps.push("shell is not sandboxed by this adapter yet (write paths and network are not enforced for shell commands)");
   }
-  if (policy.web === "search_and_fetch" && policy.network === "none") {
+  if (policy.web !== "none" && policy.network === "none") {
     gaps.push('policy asks for web access with network "none"; web tools are disabled');
   }
   return { enforced: gaps.length === 0, gaps };
