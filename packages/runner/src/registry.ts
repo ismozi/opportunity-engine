@@ -10,7 +10,9 @@ export interface HarnessDefinition {
   label?: string;
   command?: string;
   model?: string;
-  /** Codex only. */
+  /** Reasoning level in the adapter's vocabulary (Claude Code --effort, Codex model_reasoning_effort). */
+  effort?: string;
+  /** @deprecated M1 name for Codex's effort; read as a fallback. */
   reasoningEffort?: string;
   errorPatterns?: ErrorPattern[];
   /** Env var names the harness needs for its own authentication. */
@@ -39,6 +41,7 @@ export function createRunner(def: HarnessDefinition, ctx: RegistryContext): Agen
         id: def.id,
         command: def.command,
         model: def.model,
+        effort: def.effort,
         errorPatterns: def.errorPatterns,
         harnessEnv: def.harnessEnv,
         extraArgs: def.extraArgs,
@@ -49,7 +52,7 @@ export function createRunner(def: HarnessDefinition, ctx: RegistryContext): Agen
         id: def.id,
         command: def.command,
         model: def.model,
-        reasoningEffort: def.reasoningEffort,
+        reasoningEffort: def.effort ?? def.reasoningEffort,
         errorPatterns: def.errorPatterns,
         harnessEnv: def.harnessEnv,
         extraArgs: def.extraArgs,

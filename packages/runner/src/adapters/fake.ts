@@ -7,6 +7,7 @@ import type {
   Billing,
   Capabilities,
   DetectResult,
+  ModelOptions,
   PermissionPolicy,
   PolicyReport,
   RunErrorCode,
@@ -161,6 +162,18 @@ export class FakeRunner implements AgentRunner {
       nativeStructuredOutput: false,
       costReporting: true,
       tokenReporting: true,
+    };
+  }
+
+  async modelOptions(): Promise<ModelOptions> {
+    return {
+      models: [
+        { id: "fake-model-a", label: "Fake model A" },
+        { id: "fake-model-b", label: "Fake model B" },
+      ],
+      efforts: ["low", "high"],
+      allowCustom: true,
+      source: "fake adapter",
     };
   }
 

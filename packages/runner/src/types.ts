@@ -87,6 +87,8 @@ export interface RunRequest {
   limits: RunLimits;
   /** Optional per-harness model override. */
   model?: string;
+  /** Optional reasoning level, in the adapter's own vocabulary (see `modelOptions()`). */
+  effort?: string;
   /** Aborts the run (the adapter kills the subprocess and ends with an `aborted` error). */
   signal?: AbortSignal;
   /** Called with the agent process id once it starts (used to clean up orphans after a worker crash). */
@@ -120,6 +122,25 @@ export type RunEvent =
   | { type: "meta"; model?: string; sessionId?: string; rateLimit?: RateLimitInfo }
   | { type: "result"; ok: boolean; outputPath?: string };
 
+export interface ModelChoice {
+  id: string;
+  label: string;
+  /** Reasoning levels this model accepts (falls back to ModelOptions.efforts). */
+  efforts?: string[];
+  defaultEffort?: string;
+  note?: string;
+}
+
+export interface ModelOptions {
+  models: ModelChoice[];
+  /** Reasoning levels the CLI accepts in general. Empty = the harness has no reasoning setting. */
+  efforts: string[];
+  /** A model id not in the list may be typed in. */
+  allowCustom: boolean;
+  /** Where the list comes from (shown in the dashboard). */
+  source: string;
+}
+
 export interface AgentRunner {
   /** "claude-code" | "codex" | "gemini-cli" | "opencode" | "fake" | ... */
   id: string;
@@ -127,6 +148,8 @@ export interface AgentRunner {
   detect(): Promise<DetectResult>;
   capabilities(): Capabilities;
   checkPolicy(policy: PermissionPolicy): PolicyReport;
+  /** Models and reasoning levels the harness accepts (for the dashboard selectors). */
+  modelOptions(): Promise<ModelOptions>;
   /** Streams normalized events; the final event is always `result`. */
   run(req: RunRequest): AsyncIterable<RunEvent>;
 }

@@ -227,3 +227,6 @@ details > summary { cursor: pointer; color: var(--muted); }
   .log-line .h, .log-line .k { display: none; }
   .notif-panel { width: calc(100vw - 32px); right: -60px; }
 }
+
+.model-settings { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.model-settings select, .model-settings input[type="text"] { width: auto; padding: 4px 6px; font-size: 12px; }

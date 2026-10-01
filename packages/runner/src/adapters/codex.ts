@@ -9,6 +9,8 @@ import type {
   Capabilities,
   DetectResult,
   ErrorPattern,
+  ModelChoice,
+  ModelOptions,
   PermissionPolicy,
   PolicyReport,
   RunErrorKind,
@@ -61,7 +63,7 @@ export interface CodexOptions {
   id?: string;
   command?: string;
   model?: string;
-  /** e.g. "low" | "medium" | "high". Unset = Codex default. */
+  /** model_reasoning_effort, e.g. "low" … "ultra" (depends on the model). Unset = Codex default. */
   reasoningEffort?: string;
   errorPatterns?: ErrorPattern[];
   harnessEnv?: string[];
@@ -70,6 +72,23 @@ export interface CodexOptions {
 }
 
 const DEFAULT_HARNESS_ENV = ["CODEX_HOME", "OPENAI_API_KEY", "CODEX_API_KEY"];
+
+export const CODEX_EFFORTS = ["minimal", "low", "medium", "high", "xhigh", "max", "ultra"];
+
+/** Parses `codex debug models` (the CLI's model catalog). Only models marked visible are offered. */
+export function parseCodexCatalog(json: string): ModelChoice[] {
+  const data = tryParseJson(json);
+  const models = isRecord(data) && Array.isArray(data.models) ? data.models : [];
+  const out: ModelChoice[] = [];
+  for (const m of models) {
+    if (!isRecord(m) || m.visibility !== "list" || !str(m.slug)) continue;
+    const efforts = Array.isArray(m.supported_reasoning_levels)
+      ? m.supported_reasoning_levels.map((e) => (isRecord(e) ? str(e.effort) : str(e))).filter((e): e is string => !!e)
+      : undefined;
+    out.push({ id: str(m.slug)!, label: str(m.display_name) ?? str(m.slug)!, efforts, defaultEffort: str(m.default_reasoning_level), note: str(m.description)?.slice(0, 120) });
+  }
+  return out;
+}
 
 export function buildCodexArgs(
   req: RunRequest,
@@ -98,7 +117,8 @@ export function buildCodexArgs(
   }
   const model = req.model ?? opts.model;
   if (model) args.push("-m", model);
-  if (opts.reasoningEffort) args.push("-c", `model_reasoning_effort="${opts.reasoningEffort}"`);
+  const effort = req.effort ?? opts.reasoningEffort;
+  if (effort) args.push("-c", `model_reasoning_effort="${effort.replace(/[^a-z]/gi, "")}"`);
   if (opts.extraArgs?.length) args.push(...opts.extraArgs);
   args.push("-"); // prompt from stdin
   return args;
@@ -227,6 +247,7 @@ export class CodexRunner implements AgentRunner {
   private readonly patterns: ErrorPattern[];
   private readonly harnessEnv: string[];
   private knownFeatures?: Set<string>;
+  private catalog?: { at: number; models: ModelChoice[] };
 
   constructor(private readonly opts: CodexOptions = {}) {
     this.id = opts.id ?? "codex";
@@ -279,6 +300,20 @@ export class CodexRunner implements AgentRunner {
 
   checkPolicy(policy: PermissionPolicy): PolicyReport {
     return codexCheckPolicy(policy);
+  }
+
+  async modelOptions(): Promise<ModelOptions> {
+    if (!this.catalog || Date.now() - this.catalog.at > 10 * 60_000) {
+      const r = await runCapture(this.command, ["debug", "models"], { cwd: os.tmpdir(), env: this.env(), timeoutMs: 20_000 });
+      const models = r.code === 0 ? parseCodexCatalog(r.stdout) : [];
+      if (models.length) this.catalog = { at: Date.now(), models };
+    }
+    return {
+      models: this.catalog?.models ?? [],
+      efforts: CODEX_EFFORTS,
+      allowCustom: true,
+      source: this.catalog ? "live from `codex debug models`" : "catalog unavailable (is codex installed?)",
+    };
   }
 
   async *run(req: RunRequest): AsyncIterable<RunEvent> {

@@ -8,6 +8,7 @@ import {
   buildCodexArgs,
   claudeCheckPolicy,
   codexCheckPolicy,
+  parseCodexCatalog,
   type PermissionPolicy,
   type RunEvent,
   type RunRequest,
@@ -179,5 +180,29 @@ describe("Codex policy mapping", () => {
     const report = codexCheckPolicy(scoutPolicy);
     expect(report.enforced).toBe(false);
     expect(report.gaps.join(" ")).toContain("whole workdir");
+  });
+});
+
+describe("model and reasoning selection", () => {
+  it("passes --model and --effort to Claude Code", () => {
+    const args = buildClaudeArgs(req(scoutPolicy, { model: "opus", effort: "max" }));
+    expect(args.join(" ")).toContain("--model opus");
+    expect(args.join(" ")).toContain("--effort max");
+    expect(buildClaudeArgs(req(scoutPolicy))).not.toContain("--effort");
+  });
+
+  it("passes -m and model_reasoning_effort to Codex", () => {
+    const joined = buildCodexArgs(req(scoutPolicy, { model: "gpt-6.1-sol", effort: "ultra" })).join(" ");
+    expect(joined).toContain("-m gpt-6.1-sol");
+    expect(joined).toContain('model_reasoning_effort="ultra"');
+    expect(buildCodexArgs(req(scoutPolicy), { reasoningEffort: "low" }).join(" ")).toContain('model_reasoning_effort="low"');
+  });
+
+  it("reads the Codex model catalog (real `codex debug models` output), visible models only", () => {
+    const models = parseCodexCatalog(readFileSync(path.join(FIX, "codex/debug-models.json"), "utf8"));
+    expect(models.map((m) => m.id)).toContain("gpt-6.1-sol");
+    expect(models.map((m) => m.id)).not.toContain("codex-auto-review");
+    expect(models.find((m) => m.id === "gpt-6.1-sol")).toMatchObject({ efforts: ["low", "medium", "high", "xhigh", "max", "ultra"], defaultEffort: "low" });
+    expect(models.find((m) => m.id === "gpt-5.5")?.efforts).not.toContain("max");
   });
 });

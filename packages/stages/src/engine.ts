@@ -14,6 +14,7 @@ import {
   heartbeat,
   jsonSchemaFor,
   localYmd,
+  modelFor,
   nowIso,
   pauseJob,
   recordRateLimit,
@@ -278,6 +279,7 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   }
 
   const hs = ctx.settings.harnesses[harnessId];
+  const choice = modelFor(hs, job.stage);
   const state = getHarnessState(db, harnessId);
   const billing = effectiveBilling(hs, state);
   const limitsCfg = ctx.settings.stageLimits[job.stage] ?? { maxTurns: 40, timeoutSec: 900 };
@@ -294,7 +296,8 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
       harnessId,
       adapter: runner.adapter,
       harnessVersion: state?.version ?? null,
-      model: hs?.definition.model ?? null,
+      model: choice.model ?? null,
+      effort: choice.effort ?? null,
       promptVersion: template.version,
       workdir,
       outputPath,
@@ -310,7 +313,7 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   systemEvent(
     db,
     job.id,
-    `▶ ${repair ? "Repair run" : "Run"} #${run.id} on ${harnessId}${state?.version ? ` ${state.version}` : ""} · prompt ${template.version} · limits ${limits.maxTurns} turns, ${Math.round(limits.timeoutSec / 60)} min${maxUsd ? `, $${maxUsd}` : ""} · billing ${billing}`,
+    `▶ ${repair ? "Repair run" : "Run"} #${run.id} on ${harnessId}${state?.version ? ` ${state.version}` : ""} · model ${choice.model ?? "CLI default"}${choice.effort ? ` (${choice.effort})` : ""} · prompt ${template.version} · limits ${limits.maxTurns} turns, ${Math.round(limits.timeoutSec / 60)} min${maxUsd ? `, $${maxUsd}` : ""} · billing ${billing}`,
     "info",
     run.id,
   );
@@ -330,7 +333,8 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
       outputPath,
       policy,
       limits,
-      model: hs?.definition.model,
+      model: choice.model,
+      effort: choice.effort,
       signal,
       onProcess: (pid) => db.update(schema.runs).set({ pid }).where(eq(schema.runs.id, run.id)).run(),
     })) {

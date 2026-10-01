@@ -23,3 +23,8 @@ which are simply absent here.
 
 When a real quota/rate-limit error happens in a pipeline run, its raw output is stored (redacted) on the run.
 Promote it to a fixture with `pnpm fixtures:capture <runId> <adapter> <name>`.
+
+## Model catalogs
+| File | Command |
+| --- | --- |
+| `codex/debug-models.json` | `codex debug models` from codex-cli 0.159.2, trimmed to slug/name/description/reasoning levels/visibility |

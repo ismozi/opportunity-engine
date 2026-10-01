@@ -140,6 +140,8 @@ export const runs = sqliteTable(
     adapter: text("adapter").notNull(),
     harnessVersion: text("harness_version"),
     model: text("model"),
+    /** Reasoning level requested for this run (adapter vocabulary), null = CLI default. */
+    effort: text("effort"),
     promptVersion: text("prompt_version").notNull(),
     workdir: text("workdir").notNull(),
     outputPath: text("output_path").notNull(),
