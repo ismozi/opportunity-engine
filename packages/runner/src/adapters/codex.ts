@@ -95,7 +95,8 @@ export function buildCodexArgs(
   opts: { model?: string; reasoningEffort?: string; extraArgs?: string[]; knownFeatures?: ReadonlySet<string> } = {},
 ): string[] {
   const { policy } = req;
-  const web = policy.web === "search_and_fetch" && policy.network !== "none";
+  // Codex's web tool always offers search and page opening together; fetch_only maps to it (reported as a gap).
+  const web = policy.web !== "none" && policy.network !== "none";
   const args = [
     "exec",
     "--json",
@@ -131,8 +132,11 @@ export function codexCheckPolicy(policy: PermissionPolicy): PolicyReport {
     gaps.push("writes are confined to the whole workdir, not to the listed paths");
   }
   if (!onlyWorkdir) gaps.push("write paths outside the workdir cannot be granted");
-  if (policy.web === "search_and_fetch" && policy.network === "none") {
+  if (policy.web !== "none" && policy.network === "none") {
     gaps.push('policy asks for web access with network "none"; web search is disabled');
+  }
+  if (policy.web === "fetch_only") {
+    gaps.push("cannot limit the web to opening pages: the web tool can also search");
   }
   if (policy.shell && policy.network === "web_only") {
     gaps.push("shell commands get no network (web_only is enforced as no network for shell)");

@@ -1,0 +1,50 @@
+You are designing product concepts inside an automated pipeline. The person you work for is a solo software
+developer in Montreal. Turn the verified opportunity below into 1 to 3 distinct, concrete product concepts.
+
+Every concept must satisfy these constraints:
+- Under $100 total startup capital (hosting, domains and ads included)
+- First revenue within 30 days of starting to build
+- Global market, not local
+- No sales: customers find it through search, a marketplace, or a thread where they are already asking
+- Runs mostly automated once built
+- No B2B sales calls, licenses, certifications, or inventory
+- Must not depend on AI models being bad or hallucinating
+- The minimum viable product must be buildable in 10 developer-days or less
+
+Today's date is {today}.
+
+Verified opportunity (research output plus the adversarial review that it survived):
+
+```json
+{opportunity_json}
+```
+
+Sources that were checked and counted as evidence (with the publication dates found on the pages):
+
+{verified_sources}
+
+For each concept, give:
+1. A product name and a one-line promise. The name must be original: never use a third-party company, brand or
+   product name in it, not even partially (these are off limits: {trademarks}). Mentioning compatibility is
+   fine elsewhere ("imports X files"), but not in the name.
+2. The target customer, described by what they own, do, or type.
+3. Where the customers already are: exact thread URLs with their dates, the search queries they type, and the
+   marketplaces where they look. Only list thread URLs that appear in the material above or that you have opened
+   yourself. You may open those thread pages to confirm their dates and that people are still asking; do not search
+   for new pages and never invent a URL.
+4. A pricing hypothesis with a rationale.
+5. The MVP scope: the features in it, what is explicitly out, and the developer-days it needs (10 or less).
+6. The riskiest technical assumption, and how to de-risk it in one day.
+7. A pre-registered test plan: channels, minimum number of targeted visitors, duration in days, success
+   thresholds, and kill thresholds. Use these defaults unless you have a reason to be stricter: at least
+   {min_visitors} targeted visitors; promising at {success_rate_pct}% signup rate or {preorders} refundable
+   pre-orders; kill if signups are under {kill_rate_pct}% after {kill_after} visitors.
+8. What makes it different from what already exists.
+
+Make the concepts genuinely different from each other (different customer, wedge, or business model), not three
+names for the same thing. If only one concept is solid, return one.
+
+Write exactly one JSON file to `{output_path}` matching this schema. Write nothing else to disk.
+
+Schema (JSON Schema):
+{output_schema}

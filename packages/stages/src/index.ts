@@ -8,5 +8,7 @@ export * from "./actions";
 export { STAGES } from "./registry";
 export { scoutStage, CONSTRAINT_LABELS } from "./stages/scout";
 export { verifyStage } from "./stages/verify";
+export { conceptStage, opportunityBrief } from "./stages/concept";
+export { assetsStage } from "./stages/assets";
 export { testConnectionStage } from "./stages/test-connection";
 export { applyDemoSettings, demoFetch } from "./demo";

@@ -34,6 +34,11 @@ export interface StageModule<T = unknown> {
   /** Optional non-agent work before the first run (e.g. the worker's own HTTP check of sources). */
   prepare?(ctx: StageContext, deps: PrepareDeps): Promise<void>;
   promptVars(ctx: StageContext): Record<string, string>;
+  /**
+   * Checks beyond the schema (honesty, trademarks…). Errors make the output invalid: one repair run on the same
+   * harness (the errors are in the repair prompt), then failover — exactly like schema errors.
+   */
+  validate?(ctx: StageContext, output: T): { errors: string[]; warnings: string[] };
   /** Applies the output inside a DB transaction. Must be idempotent. Returns the job result summary. */
   apply(tx: Tx, ctx: StageContext, output: T, run: RunInfo): Record<string, unknown>;
 }

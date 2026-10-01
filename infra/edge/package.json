@@ -1,0 +1,22 @@
+{
+  "name": "@oe/edge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./app": "./src/app.ts",
+    "./local": "./src/local.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "dev": "wrangler d1 migrations apply oe-edge --local --persist-to ../../data/edge-local && wrangler dev --local --ip 127.0.0.1 --port ${OE_EDGE_PORT:-8787} --persist-to ../../data/edge-local --var OE_EDGE_SECRET:${OE_EDGE_SECRET:-local-dev-secret-0123456789}"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "wrangler": "4.144.0"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.0.3"
+  }
+}

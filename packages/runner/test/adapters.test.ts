@@ -206,3 +206,16 @@ describe("model and reasoning selection", () => {
     expect(models.find((m) => m.id === "gpt-5.5")?.efforts).not.toContain("max");
   });
 });
+
+describe("fetch-only web policy (Concept / Assets)", () => {
+  const fetchOnly: PermissionPolicy = { web: "fetch_only", shell: false, writePaths: ["output.json"], network: "web_only", credentials: [] };
+  it("gives Claude Code page fetching without search", () => {
+    const args = buildClaudeArgs(req(fetchOnly));
+    expect(args[args.indexOf("--tools") + 1]).toBe("WebFetch,Read,Write,Edit");
+    expect(claudeCheckPolicy(fetchOnly)).toEqual({ enforced: true, gaps: [] });
+  });
+  it("reports that Codex cannot separate fetching from searching", () => {
+    expect(buildCodexArgs(req(fetchOnly)).join(" ")).toContain('web_search="live"');
+    expect(codexCheckPolicy(fetchOnly).gaps.join(" ")).toContain("can also search");
+  });
+});

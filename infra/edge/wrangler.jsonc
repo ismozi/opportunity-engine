@@ -1,0 +1,17 @@
+{
+  // Opportunity Engine edge Worker. `pnpm edge:setup` fills in database_id on first deploy.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "oe-edge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "oe-edge",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

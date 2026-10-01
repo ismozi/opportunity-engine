@@ -240,3 +240,186 @@ export type Run = typeof runs.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type HarnessStateRow = typeof harnessState.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
+
+// ───────────────────────── M2: concepts, assets, approvals, tests ─────────────────────────
+
+export const concepts = sqliteTable(
+  "concepts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    opportunityId: integer("opportunity_id").notNull().references(() => opportunities.id, { onDelete: "cascade" }),
+    jobId: integer("job_id"),
+    runId: integer("run_id"),
+    /** Position in the Concept output (1..3). */
+    idx: integer("idx").notNull(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    promise: text("promise").notNull(),
+    targetCustomer: text("target_customer").notNull(),
+    /** Full concept (zod ConceptSchema). */
+    data: text("data_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** Pre-registered test plan. Locked when the test starts; later edits are amendments with a reason. */
+    testPlan: text("test_plan_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    planLockedAt: text("plan_locked_at"),
+    planAmendments: text("plan_amendments_json", { mode: "json" }).$type<Array<Record<string, unknown>>>(),
+    /** active | dropped */
+    status: text("status").notNull().default("active"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [uniqueIndex("concepts_slug").on(t.slug), index("concepts_opportunity").on(t.opportunityId)],
+);
+
+export const assetBundles = sqliteTable(
+  "asset_bundles",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    conceptId: integer("concept_id").notNull().references(() => concepts.id, { onDelete: "cascade" }),
+    opportunityId: integer("opportunity_id").notNull(),
+    jobId: integer("job_id"),
+    runId: integer("run_id"),
+    version: integer("version").notNull(),
+    /** sha256 of the canonical landing + kit JSON: an approval is bound to exactly this content. */
+    hash: text("hash").notNull(),
+    landing: text("landing_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    kit: text("kit_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** Honesty / trademark lint findings: { errors: string[], warnings: string[] } */
+    lint: text("lint_json", { mode: "json" }).$type<{ errors: string[]; warnings: string[] }>().notNull(),
+    /** ready | approved | published | superseded | rejected */
+    status: text("status").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("asset_bundles_concept").on(t.conceptId)],
+);
+
+export const approvals = sqliteTable(
+  "approvals",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    /** publish | spend | build | deploy | email (SPEC guardrail 1) */
+    gate: text("gate").notNull(),
+    /** pending | approved | rejected | executed | failed | withdrawn */
+    status: text("status").notNull(),
+    opportunityId: integer("opportunity_id"),
+    conceptId: integer("concept_id"),
+    bundleId: integer("bundle_id"),
+    bundleHash: text("bundle_hash"),
+    summary: text("summary").notNull(),
+    details: text("details_json", { mode: "json" }).$type<Record<string, unknown>>(),
+    requestedAt: text("requested_at").notNull(),
+    decidedAt: text("decided_at"),
+    decidedBy: text("decided_by"),
+    note: text("note"),
+    jobId: integer("job_id"),
+    result: text("result_json", { mode: "json" }).$type<Record<string, unknown>>(),
+  },
+  (t) => [index("approvals_status").on(t.status)],
+);
+
+export const tests = sqliteTable("tests", {
+  /** Also the id used at the edge (e.g. t_3fa9c2…). */
+  id: text("id").primaryKey(),
+  opportunityId: integer("opportunity_id").notNull(),
+  conceptId: integer("concept_id").notNull(),
+  bundleId: integer("bundle_id").notNull(),
+  approvalId: integer("approval_id").notNull(),
+  projectName: text("project_name").notNull(),
+  url: text("url"),
+  /** cloudflare | local */
+  target: text("target").notNull(),
+  /** deploying | live | ended | failed */
+  status: text("status").notNull(),
+  /** The test plan as locked when the test started. */
+  plan: text("plan_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+  startedAt: text("started_at"),
+  endedAt: text("ended_at"),
+  lastSyncedAt: text("last_synced_at"),
+  createdAt: text("created_at").notNull(),
+});
+
+/** Visitor events synced from the edge (no IPs, no cookies; visitor_hash rotates daily). */
+export const testEvents = sqliteTable(
+  "test_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    edgeId: integer("edge_id").notNull(),
+    testId: text("test_id").notNull(),
+    variant: text("variant"),
+    type: text("type").notNull(),
+    path: text("path"),
+    referrerHost: text("referrer_host"),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
+    utmContent: text("utm_content"),
+    utmTerm: text("utm_term"),
+    value: text("value"),
+    visitorHash: text("visitor_hash"),
+    country: text("country"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("test_events_edge").on(t.edgeId), index("test_events_test").on(t.testId, t.type)],
+);
+
+/** Waitlist signups (personal information: stays on this machine and the edge; never sent to an agent). */
+export const signups = sqliteTable(
+  "signups",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    edgeId: integer("edge_id").notNull(),
+    testId: text("test_id").notNull(),
+    variant: text("variant"),
+    email: text("email").notNull(),
+    consentedAt: text("consented_at").notNull(),
+    consentTextHash: text("consent_text_hash"),
+    unsubscribedAt: text("unsubscribed_at"),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
+    referrerHost: text("referrer_host"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("signups_edge").on(t.edgeId), index("signups_test").on(t.testId)],
+);
+
+export const surveyAnswers = sqliteTable(
+  "survey_answers",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    edgeId: integer("edge_id").notNull(),
+    signupEdgeId: integer("signup_edge_id").notNull(),
+    testId: text("test_id").notNull(),
+    answers: text("answers_json", { mode: "json" }).$type<string[]>().notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("survey_answers_edge").on(t.edgeId)],
+);
+
+/** Manual log: "I posted in thread X at time Y", plus pasted replies (SPEC stage 5). */
+export const posts = sqliteTable("posts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  conceptId: integer("concept_id").notNull(),
+  testId: text("test_id"),
+  threadUrl: text("thread_url").notNull(),
+  platform: text("platform"),
+  postedAt: text("posted_at").notNull(),
+  note: text("note"),
+  replies: text("replies"),
+  createdAt: text("created_at").notNull(),
+});
+
+/** Sync cursors for each edge stream (events, signups, survey, unsubscribes, deletions). */
+export const edgeCursors = sqliteTable("edge_cursors", {
+  stream: text("stream").primaryKey(),
+  cursor: integer("cursor").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export type Concept = typeof concepts.$inferSelect;
+export type AssetBundle = typeof assetBundles.$inferSelect;
+export type Approval = typeof approvals.$inferSelect;
+export type TestRow = typeof tests.$inferSelect;
+export type TestEvent = typeof testEvents.$inferSelect;
+export type Signup = typeof signups.$inferSelect;
+export type SurveyAnswer = typeof surveyAnswers.$inferSelect;
+export type Post = typeof posts.$inferSelect;
