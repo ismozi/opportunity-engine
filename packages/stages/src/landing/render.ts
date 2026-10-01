@@ -163,6 +163,7 @@ ${bodyOpen(input, { "data-headline-b": l.headline_b ?? "", "data-consent-hash": 
   </section>
   <section class="waitlist" id="waitlist">
     <h2>Join the waitlist</h2>
+    <p class="fakedoor-note" id="fake-door-note-2" hidden>${esc(FAKE_DOOR_DISCLOSURE)}</p>
     <form id="signup" novalidate>
       <label>Email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
       <label class="consent"><input type="checkbox" name="consent" value="yes"><span>${esc(consent)}</span></label>

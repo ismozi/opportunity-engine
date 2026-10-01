@@ -8,6 +8,16 @@ import { db } from "../../lib/db";
  * honest and small; each section explains what the value controls.
  */
 const SECTIONS: Array<{ key: SettingsKey; title: string; help: string; rows?: number }> = [
+  {
+    key: "operator",
+    title: "Operator identity (required to publish)",
+    help: "CASL: every consent request must name who is asking, a mailing address, and a way to reach you. Shown on each landing page, in the consent text and on the privacy page. brand is optional.",
+    rows: 6,
+  },
+  { key: "publish", title: "Publish target", help: '"cloudflare" deploys approved pages to Cloudflare Pages (*.pages.dev); "local" serves them from this dashboard (for testing).', rows: 3 },
+  { key: "trademarks", title: "Third-party names", help: "Never allowed in a product name or subdomain (nominative use only). Each opportunity's competitor names are added automatically.", rows: 6 },
+  { key: "autoChain", title: "Stage chaining", help: "verifyToConcept: start Concept automatically after Verify passes (default off). conceptToAssets: generate the landing page + kit right after Concept (default on).", rows: 4 },
+  { key: "edgeSyncIntervalSec", title: "Edge sync interval (seconds)", help: "How often the worker pulls events and signups from the edge while a test is live.", rows: 1 },
   { key: "harnessPriority", title: "Harness priority", help: "Global order (also drag-and-drop on the Harnesses page). Default claude-code → codex → gemini-cli.", rows: 4 },
   {
     key: "stageOverrides",

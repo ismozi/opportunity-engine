@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm db:migrate && pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
-    "dev:demo": "OE_DB_PATH=data/demo.sqlite OE_DEMO=1 pnpm db:migrate && OE_DB_PATH=data/demo.sqlite OE_DEMO=1 pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
+    "dev:demo": "OE_DB_PATH=data/demo.sqlite OE_DEMO=1 OE_EDGE_URL=http://127.0.0.1:8788 OE_EDGE_SECRET=demo-edge-secret-0123456789 pnpm db:migrate && OE_DB_PATH=data/demo.sqlite OE_DEMO=1 OE_EDGE_URL=http://127.0.0.1:8788 OE_EDGE_SECRET=demo-edge-secret-0123456789 pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
     "worker": "pnpm --filter @oe/worker start",
     "dashboard": "pnpm --filter @oe/dashboard dev",
     "build": "pnpm --filter @oe/dashboard build",
@@ -20,7 +20,10 @@
     "db:seed": "tsx scripts/db.ts seed",
     "demo:m1": "tsx scripts/demo-m1.ts",
     "fixtures:capture": "tsx scripts/capture-error.ts",
-    "record:run": "tsx scripts/record-run.ts"
+    "record:run": "tsx scripts/record-run.ts",
+    "edge:dev": "pnpm --filter @oe/edge dev",
+    "edge:setup": "tsx scripts/edge-setup.ts",
+    "demo:m2": "tsx scripts/demo-m2.ts"
   },
   "devDependencies": {
     "@oe/core": "workspace:*",

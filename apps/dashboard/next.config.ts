@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // AGENTS.md at the repo root is the single source of agent instructions; don't generate a nested one.
   agentRules: false,
+  // Landing pages are served under /preview/<bundle>/ and /sites/<test>/ with relative asset paths.
+  skipTrailingSlashRedirect: true,
 };
 
 export default nextConfig;

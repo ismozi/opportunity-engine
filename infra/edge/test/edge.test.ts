@@ -153,3 +153,17 @@ describe("sync and admin endpoints", () => {
     expect(next.signups).toHaveLength(0);
   });
 });
+
+describe("local edge migrations", () => {
+  it("apply once and survive a restart on the same file", async () => {
+    const { mkdtempSync } = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const file = path.join(mkdtempSync(path.join(os.tmpdir(), "oe-edge-")), "edge.sqlite");
+    const first = createLocalEdge({ secret: SECRET, file });
+    first.close();
+    const second = createLocalEdge({ secret: SECRET, file });
+    expect((second.sqlite.prepare("SELECT name FROM d1_migrations").all() as Array<{ name: string }>).map((r) => r.name)).toEqual(["0001_init.sql"]);
+    second.close();
+  });
+});

@@ -16,7 +16,9 @@ import {
   type Source,
 } from "@oe/core";
 import { CONSTRAINT_LABELS } from "@oe/stages";
-import { humanTransition } from "../../actions";
+import { humanTransition, runConcept } from "../../actions";
+import { AssetsTab, ConceptTab, TestTab } from "./m2";
+import { RunButton } from "./m2-client";
 import { ActionForm, AutoRefresh } from "../../components/client";
 import { StateBadge, YesNo } from "../../components/server";
 import { db } from "../../../lib/db";
@@ -26,15 +28,13 @@ type Json = Record<string, unknown>;
 const TABS = [
   ["overview", "Overview"],
   ["evidence", "Evidence"],
+  ["concept", "Concept"],
+  ["assets", "Assets"],
+  ["test", "Test"],
   ["runs", "Runs"],
   ["history", "History"],
 ] as const;
-const LATER = [
-  ["Concept", "M2"],
-  ["Assets", "M2"],
-  ["Test", "M3"],
-  ["Decision memo", "M3"],
-];
+const LATER = [["Decision memo", "M3"]];
 
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -379,7 +379,7 @@ export default async function OpportunityPage({ params, searchParams }: { params
 
   return (
     <>
-      {opp.state === "DISCOVERED" && <AutoRefresh ms={3000} />}
+      {(opp.state === "DISCOVERED" || opp.state === "CONCEPTED" || tab === "test") && <AutoRefresh ms={tab === "test" ? 5000 : 3000} />}
       <div className="page-head">
         <div style={{ maxWidth: 900 }}>
           <div className="row small muted">
@@ -414,6 +414,14 @@ export default async function OpportunityPage({ params, searchParams }: { params
         </div>
         {opp.state !== "KILLED" && (
           <div className="panel panel-body" style={{ minWidth: 280 }}>
+            {["VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"].includes(opp.state) && (
+              <>
+                <RunButton action={runConcept.bind(null, opp.id)} title="Design 1–3 product concepts (uses agent quota). Assets follow automatically.">
+                  {opp.state === "VERIFIED" ? "▶ Run Concept" : "↻ Re-run Concept"}
+                </RunButton>
+                <hr />
+              </>
+            )}
             {opp.state === "PARKED" && unpark ? (
               <ActionForm action={unpark} submitLabel={`Unpark (back to ${opp.parkedFrom})`}>
                 <input type="text" name="reason" placeholder="Reason (required)" required />
@@ -445,6 +453,9 @@ export default async function OpportunityPage({ params, searchParams }: { params
       </nav>
 
       {tab === "overview" && <Overview opp={opp} />}
+      {tab === "concept" && <ConceptTab database={database} opp={opp} />}
+      {tab === "assets" && <AssetsTab database={database} opp={opp} />}
+      {tab === "test" && <TestTab database={database} opp={opp} />}
       {tab === "evidence" && <Evidence sources={sourcesFor(database, opp.id)} opp={opp} />}
       {tab === "runs" && <Runs runs={runs} />}
       {tab === "history" && (

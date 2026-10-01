@@ -227,6 +227,9 @@ importers:
       '@oe/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@oe/edge':
+        specifier: workspace:*
+        version: link:../../infra/edge
       '@oe/runner':
         specifier: workspace:*
         version: link:../../packages/runner

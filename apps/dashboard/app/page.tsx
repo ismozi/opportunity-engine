@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PIPELINE_STATES, allHarnessStatuses, boardCards, familyLabel, getSettings, listJobs, type BoardCard } from "@oe/core";
+import { PIPELINE_STATES, allHarnessStatuses, boardCards, familyLabel, getSettings, listJobs, pendingApprovals, type BoardCard } from "@oe/core";
 import { AutoRefresh } from "./components/client";
 import { HarnessPill } from "./components/server";
 import { db } from "../lib/db";
@@ -44,6 +44,7 @@ export default async function BoardPage() {
   const cards = boardCards(database);
   const active = listJobs(database, { statuses: ["running", "queued", "blocked_no_harness", "paused"] });
   const harnesses = allHarnessStatuses(database, s).filter((h) => s.harnessPriority.includes(h.id));
+  const approvals = pendingApprovals(database);
 
   return (
     <>
@@ -62,6 +63,32 @@ export default async function BoardPage() {
           ))}
         </div>
       </div>
+
+      {approvals.length > 0 && (
+        <div className="panel" style={{ marginBottom: 16, borderColor: "var(--warn)" }}>
+          <div className="panel-head">
+            <span className="badge warn">{approvals.length}</span>
+            <h2>Waiting for your approval</h2>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <tbody>
+                {approvals.map((a) => (
+                  <tr key={a.id}>
+                    <td>
+                      <span className="badge">{a.gate}</span>
+                    </td>
+                    <td>{a.summary}</td>
+                    <td className="right">
+                      <Link href={`/opportunities/${a.opportunityId}?tab=assets`}>Review →</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {active.length > 0 && (
         <div className="panel" style={{ marginBottom: 16 }}>
