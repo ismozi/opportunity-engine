@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { minutes, num, until, usd } from "../../lib/format";
+import { ModelSettings, type ModelOptionsView, type ModelSelection } from "./models";
 
 export interface HarnessRow {
   id: string;
@@ -24,6 +25,7 @@ export interface HarnessRow {
   lastTest: { jobId: number; status: string; at: string } | null;
   /** In the priority order. Unranked harnesses are never selected (except by a pinned connection test). */
   ranked: boolean;
+  models: { options: ModelOptionsView; current: ModelSelection; stages: Record<string, ModelSelection> } | null;
 }
 
 const TONE: Record<string, string> = { available: "ok", cooling_down: "warn", capped: "warn", not_installed: "bad", not_authenticated: "bad" };
@@ -51,12 +53,14 @@ export function HarnessList({
   setEnabled,
   testConnection,
   clearCooldown,
+  saveModels,
 }: {
   rows: HarnessRow[];
   reorder: (ids: string[]) => Promise<void>;
   setEnabled: (id: string, enabled: boolean) => Promise<void>;
   testConnection: (id: string) => Promise<void>;
   clearCooldown: (id: string) => Promise<void>;
+  saveModels: (id: string, defaults: ModelSelection, stages: Record<string, ModelSelection>) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const rankedRows = rows.filter((r) => r.ranked);
   const [order, setOrder] = useState(rankedRows.map((r) => r.id));
@@ -195,6 +199,9 @@ export function HarnessList({
                 <div className="small muted">
                   Last connection test: <Link href={`/jobs/${r.lastTest.jobId}`}>{r.lastTest.status}</Link>
                 </div>
+              )}
+              {r.models && (
+                <ModelSettings harnessId={r.id} options={r.models.options} initial={r.models.current} initialStages={r.models.stages} save={saveModels} />
               )}
             </div>
             <div className="row" style={{ justifyContent: "flex-end" }}>

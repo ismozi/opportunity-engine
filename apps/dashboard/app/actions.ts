@@ -135,3 +135,39 @@ export async function savePrompt(name: string, _prev: ActionResult | null, form:
   revalidatePath("/prompts");
   return { ok: true, message: `Saved as ${next.version}.` };
 }
+
+const MODEL_ID = /^[A-Za-z0-9._:[\]/-]{1,80}$/;
+const EFFORT = /^[a-z]{1,16}$/;
+
+/** Model + reasoning level per harness, with optional per-stage overrides. Applies to the next run. */
+export async function saveHarnessModels(
+  harnessId: string,
+  defaults: { model?: string; effort?: string },
+  stages: Record<string, { model?: string; effort?: string }>,
+): Promise<{ ok: boolean; error?: string }> {
+  const clean = (v: { model?: string; effort?: string }) => {
+    const model = v.model?.trim() || undefined;
+    const effort = v.effort?.trim() || undefined;
+    if (model && !MODEL_ID.test(model)) throw new Error(`invalid model id "${model}"`);
+    if (effort && !EFFORT.test(effort)) throw new Error(`invalid reasoning level "${effort}"`);
+    return { model, effort };
+  };
+  try {
+    const db = getDb();
+    const s = getSettings(db);
+    const h = s.harnesses[harnessId];
+    if (!h) return { ok: false, error: `unknown harness ${harnessId}` };
+    const d = clean(defaults);
+    const stageModels: Record<string, { model?: string; effort?: string }> = {};
+    for (const [stage, v] of Object.entries(stages)) {
+      const c = clean(v);
+      if (c.model || c.effort) stageModels[stage] = c;
+    }
+    const definition = { ...h.definition, model: d.model, effort: d.effort, reasoningEffort: undefined };
+    setSetting(db, "harnesses", { ...s.harnesses, [harnessId]: { ...h, definition, stageModels } });
+    revalidatePath("/harnesses");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}

@@ -1,6 +1,6 @@
 import { allHarnessStatuses, desc, eq, getSettings, schema } from "@oe/core";
 import type { RateLimitInfo } from "@oe/runner";
-import { clearHarnessCooldown, redetect, reorderHarnesses, setHarnessEnabled, testConnection } from "../actions";
+import { clearHarnessCooldown, redetect, reorderHarnesses, saveHarnessModels, setHarnessEnabled, testConnection } from "../actions";
 import { ActionButton, AutoRefresh } from "../components/client";
 import { db } from "../../lib/db";
 import { CAPABILITY_ROWS, POLICY_STAGES, policyMatrix, runnersFor } from "../../lib/runners";
@@ -12,6 +12,12 @@ export default async function HarnessesPage() {
   const statuses = allHarnessStatuses(database, s);
   const runners = runnersFor(s);
   const policies = policyMatrix(runners);
+
+  const modelOptions = Object.fromEntries(
+    await Promise.all(
+      [...runners.entries()].map(async ([id, r]) => [id, await r.modelOptions().catch(() => ({ models: [], efforts: [], allowCustom: true, source: "unavailable" }))] as const),
+    ),
+  );
 
   const rows: HarnessRow[] = statuses.map((h) => {
     const rl = h.rateLimit as RateLimitInfo | undefined;
@@ -40,6 +46,13 @@ export default async function HarnessesPage() {
       rateStatus: rl?.status ?? null,
       lastTest: lastTest ? { jobId: lastTest.id, status: lastTest.status, at: lastTest.createdAt } : null,
       ranked: s.harnessPriority.includes(h.id),
+      models: modelOptions[h.id]
+        ? {
+            options: modelOptions[h.id]!,
+            current: { model: h.settings?.definition.model, effort: h.settings?.definition.effort ?? h.settings?.definition.reasoningEffort },
+            stages: Object.fromEntries(Object.entries(h.settings?.stageModels ?? {}).map(([k, v]) => [k, { model: v.model, effort: v.effort }])),
+          }
+        : null,
     };
   });
   const adapters = [...runners.entries()];
@@ -60,7 +73,14 @@ export default async function HarnessesPage() {
         </ActionButton>
       </div>
 
-      <HarnessList rows={rows} reorder={reorderHarnesses} setEnabled={setHarnessEnabled} testConnection={testConnection} clearCooldown={clearHarnessCooldown} />
+      <HarnessList
+        rows={rows}
+        reorder={reorderHarnesses}
+        setEnabled={setHarnessEnabled}
+        testConnection={testConnection}
+        clearCooldown={clearHarnessCooldown}
+        saveModels={saveHarnessModels}
+      />
 
       <h2>Capability matrix</h2>
       <div className="panel table-wrap">

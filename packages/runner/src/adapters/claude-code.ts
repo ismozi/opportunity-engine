@@ -9,6 +9,8 @@ import type {
   Capabilities,
   DetectResult,
   ErrorPattern,
+  ModelChoice,
+  ModelOptions,
   PermissionPolicy,
   PolicyReport,
   RateLimitInfo,
@@ -46,6 +48,8 @@ export interface ClaudeCodeOptions {
   id?: string;
   command?: string;
   model?: string;
+  /** --effort level (low | medium | high | xhigh | max). Unset = the CLI's default. */
+  effort?: string;
   errorPatterns?: ErrorPattern[];
   /** Env vars the CLI needs for its own auth. Only forwarded when present in the parent env. */
   harnessEnv?: string[];
@@ -59,7 +63,27 @@ function normalizeRel(p: string): string {
   return p.replace(/^\.?\/+/, "");
 }
 
-export function buildClaudeArgs(req: RunRequest, opts: { model?: string; extraArgs?: string[] } = {}): string[] {
+/**
+ * Model ids and aliases accepted by claude 2.1.282 (verified in the installed binary on 2026-09-30).
+ * Aliases follow the latest model of each family; `[1m]` selects the 1M-token context window.
+ */
+export const CLAUDE_MODEL_CHOICES: ModelChoice[] = [
+  { id: "opus", label: "Opus (latest)", note: "alias" },
+  { id: "opus[1m]", label: "Opus (latest), 1M context", note: "alias" },
+  { id: "sonnet", label: "Sonnet (latest)", note: "alias" },
+  { id: "sonnet[1m]", label: "Sonnet (latest), 1M context", note: "alias" },
+  { id: "fable", label: "Fable (latest)", note: "alias" },
+  { id: "fable[1m]", label: "Fable (latest), 1M context", note: "alias" },
+  { id: "haiku", label: "Haiku (latest)", note: "alias; fastest and cheapest", efforts: [] },
+  { id: "opusplan", label: "Opus to plan, Sonnet to execute", note: "alias" },
+  { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
+  { id: "claude-sonnet-5", label: "Claude Sonnet 5" },
+  { id: "claude-fable-5-1", label: "Claude Fable 5.1" },
+  { id: "claude-haiku-4-5", label: "Claude Haiku 4.5", efforts: [] },
+];
+export const CLAUDE_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+
+export function buildClaudeArgs(req: RunRequest, opts: { model?: string; effort?: string; extraArgs?: string[] } = {}): string[] {
   const { policy } = req;
   const tools = new Set<string>();
   const allowed: string[] = [];
@@ -93,6 +117,8 @@ export function buildClaudeArgs(req: RunRequest, opts: { model?: string; extraAr
   if (req.limits.maxUsd) args.push("--max-budget-usd", String(req.limits.maxUsd));
   const model = req.model ?? opts.model;
   if (model) args.push("--model", model);
+  const effort = req.effort ?? opts.effort;
+  if (effort) args.push("--effort", effort);
   if (opts.extraArgs?.length) args.push(...opts.extraArgs);
   // Variadic option last so it cannot swallow other flags.
   if (allowed.length) args.push("--allowedTools", ...allowed);
@@ -323,10 +349,14 @@ export class ClaudeCodeRunner implements AgentRunner {
     return claudeCheckPolicy(policy);
   }
 
+  async modelOptions(): Promise<ModelOptions> {
+    return { models: CLAUDE_MODEL_CHOICES, efforts: CLAUDE_EFFORTS, allowCustom: true, source: "verified against claude 2.1.282" };
+  }
+
   async *run(req: RunRequest): AsyncIterable<RunEvent> {
     const parser = new ClaudeStreamParser(req.workdir, this.patterns);
     const stderr = new TailBuffer(40);
-    const args = buildClaudeArgs(req, { model: this.opts.model, extraArgs: this.opts.extraArgs });
+    const args = buildClaudeArgs(req, { model: this.opts.model, effort: this.opts.effort, extraArgs: this.opts.extraArgs });
     const env = this.env(req.policy.credentials, ensureRunTmp(req.workdir));
     for await (const ev of spawnLines({
       command: this.command,

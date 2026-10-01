@@ -27,6 +27,7 @@ export const HarnessDefinitionSchema = z.object({
   label: z.string().optional(),
   command: z.string().optional(),
   model: z.string().optional(),
+  effort: z.string().optional(),
   reasoningEffort: z.string().optional(),
   errorPatterns: z.array(ErrorPatternSchema).optional(),
   harnessEnv: z.array(z.string()).optional(),
@@ -59,6 +60,8 @@ export const HarnessSettingsSchema = z.object({
   defaultCooldownMin: z.number().positive(),
   /** Short cooldown for plain rate limits (429/overloaded). */
   rateLimitCooldownMin: z.number().positive(),
+  /** Per-stage model / reasoning overrides, e.g. {"scout": {"model": "opus", "effort": "max"}}. */
+  stageModels: z.record(z.string(), z.object({ model: z.string().optional(), effort: z.string().optional() })).optional(),
 });
 export type HarnessSettings = z.infer<typeof HarnessSettingsSchema>;
 
@@ -206,4 +209,13 @@ export function updateHarnessSettings(db: Tx, id: string, patch: Partial<Harness
 
 export function setKillSwitch(db: Tx, engaged: boolean, reason = ""): void {
   setSetting(db, "killSwitch", { engaged, at: engaged ? nowIso() : null, reason });
+}
+
+/** Model and reasoning level for a stage on a harness: per-stage override, else the harness default. */
+export function modelFor(h: HarnessSettings | undefined, stage: string): { model?: string; effort?: string } {
+  const o = h?.stageModels?.[stage];
+  return {
+    model: o?.model || h?.definition.model || undefined,
+    effort: o?.effort || h?.definition.effort || h?.definition.reasoningEffort || undefined,
+  };
 }
