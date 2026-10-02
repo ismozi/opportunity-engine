@@ -6,6 +6,8 @@
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
   "observability": { "enabled": false },
+  // Telemetry stays off for every wrangler command in this project (dev, deploy, edge:setup).
+  "send_metrics": false,
   "d1_databases": [
     {
       "binding": "DB",
