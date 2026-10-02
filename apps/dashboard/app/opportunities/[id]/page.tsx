@@ -1,501 +1,298 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowRight, CircleCheck, CirclePause, CircleX, Clock, Coins, FlaskConical, Hourglass, Layers, Lightbulb, LoaderCircle, Radar, ShieldCheck, Sprout } from "lucide-react";
 import {
-  CONSTRAINT_KEYS,
+  and,
   boardCards,
+  conceptsFor,
+  desc,
   eq,
-  familyLabel,
   getOpportunity,
+  getSettings,
   inArray,
   or,
+  pendingApprovals,
   schema,
   sourcesFor,
+  testStats,
+  testsFor,
   transitionsFor,
+  type DB,
   type Opportunity,
-  type Run,
-  type Source,
 } from "@oe/core";
-import { CONSTRAINT_LABELS } from "@oe/stages";
 import { humanTransition, runConcept } from "../../actions";
-import { AssetsTab, ConceptTab, TestTab } from "./m2";
-import { RunButton } from "./m2-client";
-import { ActionForm, AutoRefresh } from "../../components/client";
-import { StateBadge, YesNo } from "../../components/server";
+import { AutoRefresh, Elapsed, RelTime } from "../../components/client";
+import { Pill, ScoreBars, StatePill, Stepper, Tabs, type TabItem } from "../../components/ui";
 import { db } from "../../../lib/db";
-import { costLabel, dateTime, duration, num, usd } from "../../../lib/format";
+import { shortFamily } from "../../../lib/family";
+import { costLabel, pct, plural } from "../../../lib/format";
+import { stageLabel, stateLabel } from "../../../lib/meta";
+import { OpportunityActions, RunJobButton } from "./actions-menu";
+import { AssetsTab, ConceptTab, TestTab } from "./m2";
+import { EvidenceTab, HistoryTab, OverviewTab, RunsTab } from "./tabs";
 
-type Json = Record<string, unknown>;
-const TABS = [
-  ["overview", "Overview"],
-  ["evidence", "Evidence"],
-  ["concept", "Concept"],
-  ["assets", "Assets"],
-  ["test", "Test"],
-  ["runs", "Runs"],
-  ["history", "History"],
-] as const;
-const LATER = [["Decision memo", "M3"]];
+type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> };
 
-const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
-const str = (v: unknown) => (typeof v === "string" ? v : "");
-
-function Scores({ scout, verified }: { scout: Json | null; verified: Json | null }) {
-  const keys = ["demand_visibility", "structural_reason", "why_now_strength", "competition_gap", "solo_feasibility", "obviousness_penalty"];
-  if (!scout && !verified) return <p className="muted">No scores.</p>;
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th>Score (1–5)</th>
-          <th className="num">Scout</th>
-          <th className="num">Verified</th>
-        </tr>
-      </thead>
-      <tbody>
-        {keys.map((k) => (
-          <tr key={k}>
-            <td>
-              {k.replace(/_/g, " ")}
-              {k === "obviousness_penalty" && <span className="faint small"> (lower is better)</span>}
-            </td>
-            <td className="num">{String(scout?.[k] ?? "—")}</td>
-            <td className="num">
-              <strong>{String(verified?.[k] ?? "—")}</strong>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { id } = await params;
+  const opp = getOpportunity(await db(), Number(id));
+  return { title: opp?.title ?? "Opportunity" };
 }
 
-function Overview({ opp }: { opp: Opportunity }) {
-  const c = (opp.candidate ?? {}) as Json;
-  const v = (opp.verification ?? null) as Json | null;
-  const machine = (c.machine ?? {}) as Json;
-  const scoutChecks = (c.constraint_check ?? {}) as Record<string, { pass: boolean; note: string }>;
-  const verifyChecks = (v?.constraint_check ?? {}) as Record<string, { pass: boolean; note: string }>;
-  const competition: Array<Json & { by: string }> = [
-    ...arr<Json>(c.competition).map((x) => ({ ...x, by: "scout" })),
-    ...arr<Json>(v?.competition).map((x) => ({ ...x, by: "verifier" })),
-  ];
+const CONCEPT_STATES = ["VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"];
+
+function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
+  const active = database
+    .select()
+    .from(schema.jobs)
+    .where(and(eq(schema.jobs.opportunityId, opp.id), inArray(schema.jobs.status, ["running", "queued", "blocked_no_harness", "paused"])))
+    .orderBy(desc(schema.jobs.id))
+    .all();
+  const approvals = pendingApprovals(database).filter((a) => a.opportunityId === opp.id);
+  const job = active[0];
+  const watch = job && (
+    <Link href={`/jobs/${job.id}`} className="btn">
+      Watch live
+      <ArrowRight aria-hidden />
+    </Link>
+  );
+  const runningLine = (what: string) =>
+    job && (
+      <>
+        {what} {job.status === "running" ? <>on {job.currentHarness} · <Elapsed since={job.startedAt ?? job.updatedAt} /></> : job.status === "queued" ? "· queued" : job.status === "paused" ? "· paused by the kill switch" : `· ${job.blockedReason ?? "waiting for a harness"}`}
+      </>
+    );
+
+  let icon = <Lightbulb aria-hidden />;
+  let tone = "";
+  let label = "Next step";
+  let title: React.ReactNode = "";
+  let body: React.ReactNode = null;
+  let actions: React.ReactNode = null;
+
+  if (job) {
+    icon = <LoaderCircle className="spin" aria-hidden />;
+    label = "In progress";
+    title = job.stage === "verify" ? "Verifying the evidence" : job.stage === "concept" ? "Designing product concepts" : job.stage === "assets" ? "Writing the landing page and distribution kit" : job.stage === "publish" ? "Publishing the landing page" : `${stageLabel(job.stage)} is running`;
+    body = runningLine(stageLabel(job.stage));
+    actions = watch;
+  } else if (opp.state === "KILLED") {
+    const t = transitionsFor(database, opp.id).filter((x) => x.toState === "KILLED").at(-1);
+    icon = <CircleX aria-hidden />;
+    tone = "crit";
+    label = "Stopped";
+    title = <>Killed {t && <RelTime iso={t.createdAt} />}</>;
+    body = (
+      <>
+        {opp.killReason ?? t?.reason}
+        {t && <span className="faint"> — {t.actorType === "human" ? "by you" : `by ${t.actor}`}</span>}
+      </>
+    );
+  } else if (opp.state === "PARKED") {
+    const t = transitionsFor(database, opp.id).filter((x) => x.toState === "PARKED").at(-1);
+    icon = <CirclePause aria-hidden />;
+    tone = "muted";
+    label = "Set aside";
+    title = <>Parked {t && <RelTime iso={t.createdAt} />}</>;
+    body = t?.reason ?? "Unpark it from the ⋯ menu to pick it up again.";
+  } else if (approvals.length > 0) {
+    const product = /"([^"]+)"/.exec(approvals[0]!.summary)?.[1];
+    icon = <ShieldCheck aria-hidden />;
+    tone = "warn";
+    label = "Waiting for you";
+    title = approvals.length === 1 ? `Review the “${product}” landing page` : `${approvals.length} landing pages wait for your approval`;
+    body = "Read the preview and the reply drafts. Approving publishes exactly that version and starts its test with the plan locked.";
+    actions = (
+      <Link href={`/opportunities/${opp.id}?tab=assets`} className="btn primary">
+        Review and publish
+        <ArrowRight aria-hidden />
+      </Link>
+    );
+  } else if (opp.state === "TESTING") {
+    const live = testsFor(database, opp.id).find((t) => t.status === "live");
+    const st = live ? testStats(database, live.id) : null;
+    const goal = Number((live?.plan as { min_visitors?: number } | undefined)?.min_visitors ?? 100);
+    icon = <FlaskConical aria-hidden />;
+    tone = "good";
+    label = "Test running";
+    title = st ? `${plural(st.visitors, "visitor")} · ${plural(st.signups, "signup")} · ${pct(st.signupRate)} signup rate` : "The test is live";
+    body = st ? (st.visitors >= goal ? "The planned sample is reached. The evaluation and decision memo arrive in M3; until then, read the numbers and decide." : `${goal - st.visitors} more visitors to reach the planned sample of ${goal}. Keep posting the replies from the kit.`) : null;
+    actions = (
+      <Link href={`/opportunities/${opp.id}?tab=test`} className="btn primary">
+        Open the results
+        <ArrowRight aria-hidden />
+      </Link>
+    );
+  } else if (opp.state === "VERIFIED") {
+    icon = <Layers aria-hidden />;
+    title = "Design product concepts";
+    body = "Concept turns this into 1–3 concrete products, each with a pre-registered test plan. Their landing pages and distribution kits are written right after. Uses agent quota.";
+    actions = (
+      <RunJobButton action={runConcept.bind(null, opp.id)} title="Queue a Concept job and open its live log">
+        Run Concept
+      </RunJobButton>
+    );
+  } else if (opp.state === "DISCOVERED") {
+    const last = database.select().from(schema.jobs).where(and(eq(schema.jobs.opportunityId, opp.id), eq(schema.jobs.stage, "verify"))).orderBy(desc(schema.jobs.id)).get();
+    icon = <Radar aria-hidden />;
+    title = last?.status === "failed" ? "Verify failed" : "Waiting for Verify";
+    tone = last?.status === "failed" ? "crit" : "";
+    body = last?.status === "failed" ? last.lastError : "Verify re-fetches every source and tries to kill this with dated evidence. It starts automatically after Scout.";
+    actions = last ? (
+      <Link href={`/jobs/${last.id}`} className="btn">
+        Open the job
+        <ArrowRight aria-hidden />
+      </Link>
+    ) : null;
+  } else if (opp.state === "CONCEPTED") {
+    icon = <Hourglass aria-hidden />;
+    title = "Concepts are ready";
+    body = "Their landing pages and distribution kits are generated next. Open the Concepts tab to generate them by hand if chaining is off.";
+    actions = (
+      <Link href={`/opportunities/${opp.id}?tab=concept`} className="btn">
+        Open concepts
+        <ArrowRight aria-hidden />
+      </Link>
+    );
+  } else {
+    icon = <CircleCheck aria-hidden />;
+    tone = "muted";
+    title = stateLabel(opp.state);
+    body = "Evaluation, the decision memo and build arrive in later milestones.";
+  }
+
   return (
-    <div className="stack">
-      {v && (
-        <div className="panel panel-body">
-          <div className="row">
-            <strong>Verifier verdict:</strong>
-            <span className={`badge ${v.verdict === "pass" ? "ok" : "bad"}`}>{str(v.verdict)}</span>
-            <span>{str(v.summary)}</span>
-          </div>
-          {arr<string>(v.kill_reasons).length > 0 && (
-            <ul>
-              {arr<string>(v.kill_reasons).map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          )}
-          {str(v.competition_verdict) && <p className="muted">Competition: {str(v.competition_verdict)}</p>}
-        </div>
-      )}
-      <div className="grid-2">
-        <div className="panel panel-body">
-          <dl className="kv">
-            <dt>Mechanism</dt>
-            <dd>{str(c.mechanism) || "—"}</dd>
-            <dt>Why now</dt>
-            <dd>{str(c.why_now) || "—"}</dd>
-            <dt>First principle</dt>
-            <dd>{str(c.first_principle) || "—"}</dd>
-            <dt>Radar</dt>
-            <dd>{str(machine.radar) || "—"}</dd>
-            <dt>Engine</dt>
-            <dd>{str(machine.engine) || "—"}</dd>
-            <dt>Front door</dt>
-            <dd>{str(machine.front_door) || "—"}</dd>
-            <dt>Monetization</dt>
-            <dd>{str(machine.monetization) || "—"}</dd>
-            <dt>First step this week</dt>
-            <dd>{str(c.first_step_this_week) || "—"}</dd>
-            <dt>Scout's verdict</dt>
-            <dd>{str(c.honest_verdict) || "—"}</dd>
-          </dl>
-        </div>
-        <div className="panel">
-          <Scores scout={opp.scoutScores as Json | null} verified={opp.verifiedScores as Json | null} />
-        </div>
+    <div className="next-step">
+      <span className={`icon ${tone}`}>{icon}</span>
+      <div style={{ minWidth: 0 }}>
+        <div className="label">{label}</div>
+        <div className="title">{title}</div>
+        {body && <div className="desc">{body}</div>}
       </div>
-
-      <div className="panel table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Constraint</th>
-              <th>Scout</th>
-              <th>Verifier</th>
-            </tr>
-          </thead>
-          <tbody>
-            {CONSTRAINT_KEYS.map((k) => (
-              <tr key={k}>
-                <td>{CONSTRAINT_LABELS[k]}</td>
-                <td>
-                  <YesNo value={scoutChecks[k]?.pass} yes="pass" no="fail" /> <span className="small muted">{scoutChecks[k]?.note}</span>
-                </td>
-                <td>
-                  <YesNo value={verifyChecks[k]?.pass} yes="pass" no="fail" /> <span className="small muted">{verifyChecks[k]?.note}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="grid-2">
-        <div className="panel">
-          <div className="panel-head">
-            <h2>Competition</h2>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <tbody>
-                {competition.length === 0 && (
-                  <tr>
-                    <td className="muted">None listed.</td>
-                  </tr>
-                )}
-                {competition.map((x, i) => (
-                  <tr key={i}>
-                    <td>
-                      {str(x.url) ? (
-                        <a href={str(x.url)} target="_blank" rel="noreferrer">
-                          {str(x.name)}
-                        </a>
-                      ) : (
-                        str(x.name)
-                      )}
-                      <div className="small faint">{x.by as string}</div>
-                    </td>
-                    <td className="small">{str(x.pricing)}</td>
-                    <td className="small muted">{str(x.gap)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div className="panel panel-body">
-          <h3>Where customers already are</h3>
-          <ul>
-            {arr<Json>(c.customers_self_identify).map((x, i) => (
-              <li key={i}>
-                <span className="badge">{str(x.channel)}</span> {str(x.detail)}{" "}
-                {str(x.url) && (
-                  <a href={str(x.url)} target="_blank" rel="noreferrer">
-                    link
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-          <h3>Live targets</h3>
-          <ul>
-            {arr<Json>(c.live_targets).map((x, i) => (
-              <li key={i}>
-                {str(x.evidence_url) ? (
-                  <a href={str(x.evidence_url)} target="_blank" rel="noreferrer">
-                    {str(x.name)}
-                  </a>
-                ) : (
-                  str(x.name)
-                )}{" "}
-                <span className="muted">— {str(x.note)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      <div className="grid-2">
-        {(["risks", "guardrails", "failure_modes"] as const).map((k) => (
-          <div key={k} className="panel panel-body">
-            <h3>{k.replace("_", " ")}</h3>
-            <ul>
-              {arr<string>(c[k]).map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
+      {actions && <div className="actions">{actions}</div>}
     </div>
   );
 }
 
-function Evidence({ sources, opp }: { sources: Source[]; opp: Opportunity }) {
-  const counted = sources.filter((s) => s.verified).length;
-  return (
-    <div className="stack">
-      <p className="muted">
-        Evidence rule: at least 2 sources that exist, support their claim, and were published within 90 days.{" "}
-        {opp.state === "DISCOVERED" ? "Not verified yet." : opp.seeded ? "Seeded opportunity (entered by hand, not re-verified)." : `${counted} source(s) counted.`}
-      </p>
-      <div className="panel table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Source</th>
-              <th>Kind</th>
-              <th>Claimed date</th>
-              <th>Page date (HTTP)</th>
-              <th>Verifier date</th>
-              <th>HTTP</th>
-              <th>Supports claim</th>
-              <th>Counts</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sources.map((s) => (
-              <tr key={s.id}>
-                <td style={{ maxWidth: 420 }}>
-                  <a href={s.url} target="_blank" rel="noreferrer">
-                    {s.title || s.url}
-                  </a>
-                  <div className="small muted">{s.claim}</div>
-                  {s.agentQuote && <div className="small faint">“{s.agentQuote}”</div>}
-                  {s.agentNote && <div className="small faint">Verifier: {s.agentNote}</div>}
-                  <div className="small faint">from {s.origin}</div>
-                </td>
-                <td>
-                  <span className="badge">{s.kind}</span>
-                </td>
-                <td className="nowrap">
-                  {s.claimedPublishedAt ?? "—"}
-                  {s.datePrecision !== "day" && <div className="small faint">approx. ({s.datePrecision})</div>}
-                </td>
-                <td className="nowrap">{s.pagePublishedAt ?? <span className="faint">—</span>}</td>
-                <td className="nowrap">{s.agentPublishedAt ?? <span className="faint">—</span>}</td>
-                <td className="nowrap">
-                  {s.httpStatus ? (
-                    <span className={`badge ${s.httpStatus < 400 ? "ok" : s.httpStatus === 404 || s.httpStatus === 410 ? "bad" : "warn"}`}>{s.httpStatus}</span>
-                  ) : s.httpError ? (
-                    <span className="badge bad" title={s.httpError}>
-                      error
-                    </span>
-                  ) : (
-                    <span className="faint">—</span>
-                  )}
-                </td>
-                <td>
-                  <YesNo value={s.agentSupportsClaim} />
-                </td>
-                <td style={{ maxWidth: 240 }}>
-                  <YesNo value={s.verified} yes="counted" no="not counted" />
-                  {s.verifiedReason && <div className="small muted">{s.verifiedReason}</div>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function Runs({ runs }: { runs: Array<Run & { jobStage: string }> }) {
-  return (
-    <div className="panel table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Run</th>
-            <th>Stage</th>
-            <th>Harness / model</th>
-            <th>Status</th>
-            <th>Prompt version</th>
-            <th className="num">Tokens</th>
-            <th className="num">USD</th>
-            <th className="num">Time</th>
-            <th>Started</th>
-          </tr>
-        </thead>
-        <tbody>
-          {runs.length === 0 && (
-            <tr>
-              <td colSpan={9} className="muted">
-                No agent runs.
-              </td>
-            </tr>
-          )}
-          {runs.map((r) => (
-            <tr key={r.id}>
-              <td>
-                <Link href={`/jobs/${r.jobId}`}>#{r.id}</Link>
-                {r.isRepair && <span className="badge warn">repair</span>}
-              </td>
-              <td>{r.stage}</td>
-              <td>
-                {r.harnessId} <span className="mono small muted">{r.model ?? "default"}</span>
-              </td>
-              <td>
-                <span className={`badge ${r.status === "ok" ? "ok" : r.status === "aborted" ? "warn" : "bad"}`}>
-                  {r.status}
-                  {r.errorKind ? `: ${r.errorKind}` : ""}
-                </span>
-              </td>
-              <td className="mono small">{r.promptVersion}</td>
-              <td className="num">{num((r.inputTokens ?? 0) + (r.outputTokens ?? 0))}</td>
-              <td className="num">{r.usd == null ? "unknown" : `${r.billing === "subscription" ? "≈" : ""}${usd(r.usd, 3)}`}</td>
-              <td className="num">{duration(r.durationMs)}</td>
-              <td className="nowrap muted">{dateTime(r.startedAt)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-export default async function OpportunityPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function OpportunityPage({ params, searchParams }: Params) {
   const { id } = await params;
   const { tab = "overview" } = await searchParams;
   const database = await db();
   const opp = getOpportunity(database, Number(id));
   if (!opp) notFound();
+  const s = getSettings(database);
   const card = boardCards(database).find((c) => c.opp.id === opp.id)!;
   const cost = costLabel(card.cost);
+  const transitions = transitionsFor(database, opp.id);
+  const sources = sourcesFor(database, opp.id);
+  const concepts = conceptsFor(database, opp.id);
+  const tests = testsFor(database, opp.id);
+  const pending = pendingApprovals(database).filter((a) => a.opportunityId === opp.id);
   const jobIds = database
     .select({ id: schema.jobs.id })
     .from(schema.jobs)
     .where(or(eq(schema.jobs.opportunityId, opp.id), opp.scoutJobId ? eq(schema.jobs.id, opp.scoutJobId) : eq(schema.jobs.id, -1)))
     .all()
     .map((j) => j.id);
-  const runs = jobIds.length
-    ? database.select().from(schema.runs).where(inArray(schema.runs.jobId, jobIds)).all().map((r) => ({ ...r, jobStage: r.stage }))
-    : [];
-  const kill = humanTransition.bind(null, opp.id, "KILLED");
-  const park = humanTransition.bind(null, opp.id, "PARKED");
-  const unpark = opp.parkedFrom ? humanTransition.bind(null, opp.id, opp.parkedFrom as "VERIFIED") : null;
+  const runs = jobIds.length ? database.select().from(schema.runs).where(inArray(schema.runs.jobId, jobIds)).all() : [];
+  const stoppedAt = opp.state === "KILLED" ? transitions.filter((t) => t.toState === "KILLED").at(-1)?.fromState : opp.state === "PARKED" ? opp.parkedFrom : null;
+  const live = tests.some((t) => t.status === "live");
+  const href = (t: string) => `/opportunities/${opp.id}?tab=${t}`;
+
+  const tabs: TabItem[] = [
+    { href: href("overview"), label: "Overview", active: tab === "overview" },
+    { href: href("evidence"), label: "Evidence", count: sources.length, active: tab === "evidence" },
+    { href: href("concept"), label: "Concepts", count: concepts.filter((c) => c.status === "active").length || null, active: tab === "concept" },
+    {
+      href: href("assets"),
+      label: "Landing pages",
+      active: tab === "assets",
+      badge: pending.length > 0 ? <span className="pill warn">{pending.length} to review</span> : undefined,
+    },
+    {
+      href: href("test"),
+      label: "Test",
+      active: tab === "test",
+      badge: live ? <span className="dot live" aria-label="live" /> : undefined,
+    },
+    { href: href("runs"), label: "Runs", count: runs.length || null, active: tab === "runs" },
+    { href: href("history"), label: "History", count: transitions.length || null, active: tab === "history" },
+    { href: "#", label: "Decision memo", disabled: "M3" },
+  ];
+
+  const watchFast = opp.state === "DISCOVERED" || opp.state === "CONCEPTED";
 
   return (
-    <>
-      {(opp.state === "DISCOVERED" || opp.state === "CONCEPTED" || tab === "test") && <AutoRefresh ms={tab === "test" ? 5000 : 3000} />}
-      <div className="page-head">
-        <div style={{ maxWidth: 900 }}>
-          <div className="row small muted">
-            <Link href="/">← Board</Link>
-            <span>#{opp.id}</span>
-          </div>
-          <h1>{opp.title}</h1>
-          <p>{opp.oneLiner}</p>
-          <div className="row">
-            <StateBadge state={opp.state} />
-            <span className="badge">{familyLabel(opp.mechanismFamily)}</span>
-            <span>
-              ★ <strong>{opp.overallScore?.toFixed(1) ?? "—"}</strong>
+    <div className="page">
+      {(watchFast || tab === "test" || live) && <AutoRefresh ms={watchFast ? 3000 : 6000} />}
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <Link href="/">Pipeline</Link>
+        <span aria-hidden>›</span>
+        <span>#{opp.id}</span>
+      </nav>
+      <header className="opp-hero">
+        <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap", gap: 16, justifyContent: "space-between" }}>
+          <h1 className="opp-title">{opp.title}</h1>
+          <OpportunityActions
+            title={opp.title}
+            canRerunConcept={CONCEPT_STATES.includes(opp.state) && opp.state !== "VERIFIED"}
+            rerunConcept={runConcept.bind(null, opp.id)}
+            park={opp.state !== "PARKED" && opp.state !== "KILLED" ? humanTransition.bind(null, opp.id, "PARKED") : null}
+            kill={opp.state !== "KILLED" ? humanTransition.bind(null, opp.id, "KILLED") : null}
+            unpark={opp.state === "PARKED" && opp.parkedFrom ? humanTransition.bind(null, opp.id, opp.parkedFrom as "VERIFIED") : null}
+            unparkTo={opp.parkedFrom}
+          />
+        </div>
+        <p className="opp-one-liner">{opp.oneLiner}</p>
+        <div className="meta-line">
+          <StatePill state={opp.state} size="lg" />
+          <span title={opp.mechanismFamily}>{shortFamily(opp.mechanismFamily)}</span>
+          <ScoreBars score={opp.overallScore} />
+          <span title="Time in this stage">
+            <Clock aria-hidden />
+            {card.daysInStage === 0 ? "Entered this stage today" : `${plural(card.daysInStage, "day")} in this stage`}
+          </span>
+          <span title={cost.hint}>
+            <Coins aria-hidden />
+            {cost.text === "—" ? "No agent cost yet" : `${cost.text} so far`}
+          </span>
+          {opp.seeded && (
+            <Pill tone="plain" icon={Sprout} title="Entered by hand from the spec (section 10)">
+              Seed
+            </Pill>
+          )}
+          {opp.scoutHarness && (
+            <span className="faint" title="Who found it">
+              Scouted by {opp.scoutHarness}
+              {opp.scoutModel ? ` · ${opp.scoutModel}` : ""}
             </span>
-            <span className="muted">{card.daysInStage}d in stage</span>
-            <span className="muted" title={cost.hint}>
-              cost {cost.text}
-            </span>
-            {opp.scoutHarness && (
-              <span className="muted small">
-                scouted by {opp.scoutHarness}/{opp.scoutModel ?? "default"}
-              </span>
-            )}
-            {opp.crossCheck === false && <span className="badge warn">verified on the same harness as Scout</span>}
-            {opp.crossCheck === true && <span className="badge ok">cross-model verified</span>}
-          </div>
-          {opp.killReason && (
-            <p className="small" style={{ color: "var(--bad)" }}>
-              Killed: {opp.killReason}
-            </p>
+          )}
+          {opp.crossCheck === false && (
+            <Pill tone="plain" title="Verify ran on the same harness as Scout (no other harness was available)">
+              Same-harness check
+            </Pill>
+          )}
+          {opp.crossCheck === true && (
+            <Pill tone="good" title="Verified by a different harness than the one that scouted it">
+              Cross-checked
+            </Pill>
           )}
         </div>
-        {opp.state !== "KILLED" && (
-          <div className="panel panel-body" style={{ minWidth: 280 }}>
-            {["VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"].includes(opp.state) && (
-              <>
-                <RunButton action={runConcept.bind(null, opp.id)} title="Design 1–3 product concepts (uses agent quota). Assets follow automatically.">
-                  {opp.state === "VERIFIED" ? "▶ Run Concept" : "↻ Re-run Concept"}
-                </RunButton>
-                <hr />
-              </>
-            )}
-            {opp.state === "PARKED" && unpark ? (
-              <ActionForm action={unpark} submitLabel={`Unpark (back to ${opp.parkedFrom})`}>
-                <input type="text" name="reason" placeholder="Reason (required)" required />
-              </ActionForm>
-            ) : (
-              <ActionForm action={park} submitLabel="Park" submitClassName="small">
-                <input type="text" name="reason" placeholder="Why park it? (required)" required />
-              </ActionForm>
-            )}
-            <hr />
-            <ActionForm action={kill} submitLabel="Kill" submitClassName="danger small">
-              <input type="text" name="reason" placeholder="Why kill it? (required)" required />
-            </ActionForm>
-          </div>
-        )}
-      </div>
+        <Stepper state={opp.state} stoppedAt={stoppedAt} />
+      </header>
 
-      <nav className="tabs">
-        {TABS.map(([key, label]) => (
-          <Link key={key} href={`/opportunities/${opp.id}?tab=${key}`} className={tab === key ? "active" : undefined}>
-            {label}
-          </Link>
-        ))}
-        {LATER.map(([label, m]) => (
-          <span key={label} className="disabled" title={`Arrives in ${m}`}>
-            {label} <span className="small">({m})</span>
-          </span>
-        ))}
-      </nav>
+      <NextStep database={database} opp={opp} />
 
-      {tab === "overview" && <Overview opp={opp} />}
+      <Tabs items={tabs} label="Opportunity sections" />
+
+      {tab === "overview" && <OverviewTab opp={opp} />}
+      {tab === "evidence" && <EvidenceTab sources={sources} opp={opp} minSources={s.evidence.minSources} maxAgeDays={s.evidence.maxAgeDays} />}
       {tab === "concept" && <ConceptTab database={database} opp={opp} />}
       {tab === "assets" && <AssetsTab database={database} opp={opp} />}
       {tab === "test" && <TestTab database={database} opp={opp} />}
-      {tab === "evidence" && <Evidence sources={sourcesFor(database, opp.id)} opp={opp} />}
-      {tab === "runs" && <Runs runs={runs} />}
-      {tab === "history" && (
-        <div className="panel table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>When</th>
-                <th>From → to</th>
-                <th>Actor</th>
-                <th>Reason</th>
-              </tr>
-            </thead>
-            <tbody>
-              {transitionsFor(database, opp.id).map((t) => (
-                <tr key={t.id}>
-                  <td className="nowrap muted">{dateTime(t.createdAt)}</td>
-                  <td className="nowrap">
-                    {t.fromState ?? "∅"} → <strong>{t.toState}</strong>
-                  </td>
-                  <td>
-                    <span className="badge">{t.actorType}</span> {t.actor}
-                  </td>
-                  <td>
-                    {t.reason}
-                    {t.jobId && (
-                      <>
-                        {" "}
-                        <Link href={`/jobs/${t.jobId}`} className="small">
-                          job #{t.jobId}
-                        </Link>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </>
+      {tab === "runs" && <RunsTab runs={runs} />}
+      {tab === "history" && <HistoryTab transitions={transitions} />}
+    </div>
   );
 }

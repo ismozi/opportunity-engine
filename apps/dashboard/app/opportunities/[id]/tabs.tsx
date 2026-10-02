@@ -1,0 +1,458 @@
+/** Overview, Evidence, Runs and History tabs of an opportunity (server components). */
+import Link from "next/link";
+import { Bot, CircleCheck, CircleX, ExternalLink, FileSearch, Quote, ShieldAlert, User } from "lucide-react";
+import { CONSTRAINT_KEYS, type Opportunity, type Run, type Source, type Transition } from "@oe/core";
+import { CONSTRAINT_LABELS } from "@oe/stages";
+import { RelTime } from "../../components/client";
+import { Callout, Card, CheckItem, EmptyState, OutLink, Pill, RunStatus, SectionHead, Status, YesNo } from "../../components/ui";
+import { dateShort, dateTime, duration, num, usd } from "../../../lib/format";
+import { stageLabel, stateLabel } from "../../../lib/meta";
+
+type Json = Record<string, unknown>;
+const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+const SCORE_ROWS: Array<[string, string, string]> = [
+  ["demand_visibility", "Visible demand", "People are asking for it in public"],
+  ["structural_reason", "Structural reason", "Why the gap exists and persists"],
+  ["why_now_strength", "Why now", "Something changed recently"],
+  ["competition_gap", "Competition gap", "Room left by what already exists"],
+  ["solo_feasibility", "Solo feasibility", "Buildable by one developer"],
+  ["obviousness_penalty", "Obviousness", "Lower is better: how obvious it is to others"],
+];
+
+function Rows({ rows }: { rows: Array<[string, string]> }) {
+  return (
+    <dl className="dl">
+      {rows.map(([k, val]) => (
+        <div key={k} style={{ display: "contents" }}>
+          <dt>{k}</dt>
+          <dd>{val}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function List({ items, empty = "None listed." }: { items: string[]; empty?: string }) {
+  if (items.length === 0) return <p className="faint small">{empty}</p>;
+  return (
+    <ul className="stack-sm" style={{ paddingLeft: 18, fontSize: 13.5 }}>
+      {items.map((x) => (
+        <li key={x}>{x}</li>
+      ))}
+    </ul>
+  );
+}
+
+export function OverviewTab({ opp }: { opp: Opportunity }) {
+  const c = (opp.candidate ?? {}) as Json;
+  const v = (opp.verification ?? null) as Json | null;
+  const machine = (c.machine ?? {}) as Json;
+  const scout = (opp.scoutScores ?? null) as Json | null;
+  const verified = (opp.verifiedScores ?? null) as Json | null;
+  const scoutChecks = (c.constraint_check ?? {}) as Record<string, { pass: boolean; note: string }>;
+  const verifyChecks = (v?.constraint_check ?? {}) as Record<string, { pass: boolean; note: string }>;
+  const competition: Array<Json & { by: string }> = [
+    ...arr<Json>(c.competition).map((x) => ({ ...x, by: "Scout" })),
+    ...arr<Json>(v?.competition).map((x) => ({ ...x, by: "Verifier" })),
+  ];
+  const customers = arr<Json>(c.customers_self_identify);
+  const targets = arr<Json>(c.live_targets);
+  const passed = v?.verdict === "pass";
+  const why: Array<[string, string]> = (
+    [
+      ["Mechanism", str(c.mechanism) || str(c.mechanism_family_text)],
+      ["Why now", str(c.why_now)],
+      ["First principle", str(c.first_principle)],
+      ["First step this week", str(c.first_step_this_week)],
+      ["Scout's own verdict", str(c.honest_verdict)],
+    ] as Array<[string, string]>
+  ).filter(([, val]) => val);
+  const money: Array<[string, string]> = (
+    [
+      ["Radar", str(machine.radar)],
+      ["Engine", str(machine.engine)],
+      ["Front door", str(machine.front_door)],
+      ["Monetization", str(machine.monetization)],
+    ] as Array<[string, string]>
+  ).filter(([, val]) => val);
+  const lists = (
+    [
+      ["Risks", arr<string>(c.risks)],
+      ["Guardrails", arr<string>(c.guardrails)],
+      ["Failure modes", arr<string>(c.failure_modes)],
+    ] as Array<[string, string[]]>
+  ).filter(([, items]) => items.length > 0);
+  const anyChecks = Object.keys(verifyChecks).length + Object.keys(scoutChecks).length > 0;
+
+  return (
+    <div className="stack-lg">
+      {v && (
+        <Callout tone={passed ? "good" : "crit"} icon={passed ? CircleCheck : CircleX} title={passed ? "Passed the adversarial review" : "Failed the adversarial review"}>
+          <p style={{ marginTop: 2 }}>{str(v.summary)}</p>
+          {arr<string>(v.kill_reasons).length > 0 && (
+            <ul style={{ marginTop: 6 }}>
+              {arr<string>(v.kill_reasons).map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          )}
+          {str(v.competition_verdict) && <p className="muted" style={{ marginTop: 6 }}>Competition: {str(v.competition_verdict)}</p>}
+        </Callout>
+      )}
+
+      <div className="split">
+        <div className="stack">
+          {why.length > 0 && (
+            <Card title="Why this could work">
+              <Rows rows={why} />
+            </Card>
+          )}
+          {money.length > 0 && (
+            <Card title="How it makes money" hint="the machine">
+              <Rows rows={money} />
+            </Card>
+          )}
+          {why.length === 0 && money.length === 0 && (
+            <Callout title={opp.seeded ? "Entered by hand" : "No research notes"}>
+              {opp.seeded ? "The seeded opportunity carries only what the spec gives: the mechanism above and the competition below." : "Scout left no notes for this one."}
+            </Callout>
+          )}
+          {lists.length > 0 && (
+            <div className="grid-3">
+              {lists.map(([title, items]) => (
+                <Card key={title} title={title}>
+                  <List items={items} />
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="stack">
+          <Card title="Scores" hint="1–5 · verified, with Scout's in brackets">
+            {!scout && !verified ? (
+              <p className="faint small">{opp.seeded ? "Not scored: it was entered by hand, not scouted." : "No scores yet."}</p>
+            ) : (
+              <div className="scores">
+                {SCORE_ROWS.map(([key, label, help]) => {
+                  const val = Number(verified?.[key] ?? scout?.[key] ?? 0);
+                  const s = scout?.[key];
+                  const changed = verified && s != null && Number(s) !== Number(verified[key]);
+                  return (
+                    <div key={key} className="score-row" title={help}>
+                      <span>{label}</span>
+                      <span className="tabular">
+                        <strong>{val || "—"}</strong>
+                        {changed && <span className="faint"> ({String(s)})</span>}
+                      </span>
+                      <span className="score-scale" aria-hidden>
+                        {[1, 2, 3, 4, 5].map((i) => (
+                          <i key={i} className={i <= val ? "on" : ""} />
+                        ))}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+          <Card title="Constraints" hint={anyChecks ? (v ? "as checked by the verifier" : "as checked by Scout") : undefined}>
+            {!anyChecks ? (
+              <p className="faint small">Not checked{opp.seeded ? ": entered by hand" : " yet"}.</p>
+            ) : (
+            <ul className="checklist">
+              {CONSTRAINT_KEYS.map((k) => {
+                const check = verifyChecks[k] ?? scoutChecks[k];
+                return (
+                  <CheckItem key={k} ok={check?.pass} note={check?.note}>
+                    {CONSTRAINT_LABELS[k]}
+                  </CheckItem>
+                );
+              })}
+            </ul>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      <section>
+        <SectionHead title="What already exists" hint={str(c.competition_note) || (competition.length ? `${competition.length} found` : undefined)} />
+        <div className="card">
+          {competition.length === 0 ? (
+            <EmptyState compact icon={FileSearch} title="No competition listed" />
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Pricing</th>
+                    <th>Gap it leaves</th>
+                    <th>Found by</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {competition.map((x, i) => (
+                    <tr key={i}>
+                      <td style={{ fontWeight: 500 }}>{str(x.url) ? <OutLink href={str(x.url)}>{str(x.name)}</OutLink> : str(x.name)}</td>
+                      <td className="small">{str(x.pricing) || "—"}</td>
+                      <td className="small muted" style={{ maxWidth: 460 }}>
+                        {str(x.gap) || "—"}
+                      </td>
+                      <td className="faint small">{x.by}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {(customers.length > 0 || targets.length > 0) && (
+        <div className="grid-2">
+          <Card title="Where customers already are">
+            {customers.length === 0 ? (
+              <p className="faint small">None listed.</p>
+            ) : (
+              <ul className="stack-sm" style={{ listStyle: "none", padding: 0 }}>
+                {customers.map((x, i) => (
+                  <li key={i} className="small">
+                    <Pill tone="plain">{str(x.channel)}</Pill> <span>{str(x.detail)}</span>{" "}
+                    {str(x.url) && (
+                      <OutLink href={str(x.url)}>
+                        <ExternalLink size={12} aria-label="open" />
+                      </OutLink>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card title="Live targets" hint="people asking right now">
+            {targets.length === 0 ? (
+              <p className="faint small">None listed.</p>
+            ) : (
+              <ul className="stack-sm" style={{ listStyle: "none", padding: 0 }}>
+                {targets.map((x, i) => (
+                  <li key={i} className="small">
+                    {str(x.evidence_url) ? <OutLink href={str(x.evidence_url)}>{str(x.name)}</OutLink> : <strong>{str(x.name)}</strong>}
+                    <span className="muted"> — {str(x.note)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function EvidenceTab({ sources, opp, minSources, maxAgeDays }: { sources: Source[]; opp: Opportunity; minSources: number; maxAgeDays: number }) {
+  const counted = sources.filter((s) => s.verified).length;
+  const ok = counted >= minSources;
+  return (
+    <div className="stack">
+      {opp.seeded ? (
+        <Callout tone="info" title="Entered by hand">
+          This is the spec's seeded opportunity (section 10): its sources were added by hand and are not re-verified.
+        </Callout>
+      ) : opp.state === "DISCOVERED" ? (
+        <Callout title="Not verified yet">Verify re-fetches every source, reads its real publication date and checks that it supports the claim.</Callout>
+      ) : (
+        <Callout tone={ok ? "good" : "crit"} title={ok ? `Evidence rule met: ${counted} of ${sources.length} sources counted` : `Evidence rule not met: ${counted} of ${sources.length} counted`}>
+          The rule: at least {minSources} sources that exist, support their claim, and were published within {maxAgeDays} days.
+        </Callout>
+      )}
+      {sources.length === 0 && (
+        <div className="card">
+          <EmptyState compact icon={FileSearch} title="No sources" />
+        </div>
+      )}
+      {sources.map((s) => (
+        <article key={s.id} className="card">
+          <div className="card-body stack-sm">
+            <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <OutLink href={s.url} className="link" >
+                  <span style={{ fontWeight: 500 }}>{s.title || s.url}</span>
+                </OutLink>
+                <div className="faint xs truncate" style={{ marginTop: 2 }}>
+                  {s.url.replace(/^https?:\/\//, "")}
+                </div>
+              </div>
+              <Pill tone="plain">{s.kind}</Pill>
+              {s.verified == null ? (
+                <Status tone="muted">Not checked</Status>
+              ) : s.verified ? (
+                <Status tone="good">Counted</Status>
+              ) : (
+                <Status tone="crit">Not counted</Status>
+              )}
+            </div>
+            <p className="small">{s.claim}</p>
+            {s.agentQuote && (
+              <blockquote className="small muted row" style={{ margin: 0, alignItems: "flex-start", flexWrap: "nowrap" }}>
+                <Quote size={13} style={{ marginTop: 3, flex: "none" }} aria-hidden />
+                <span>{s.agentQuote}</span>
+              </blockquote>
+            )}
+            <div className="row xs faint" style={{ gap: "6px 18px" }}>
+              <span>
+                Claimed: <span className="muted">{s.claimedPublishedAt ? dateShort(s.claimedPublishedAt) : "—"}</span>
+                {s.datePrecision !== "day" && ` (approx., ${s.datePrecision})`}
+              </span>
+              <span>
+                On the page: <span className="muted">{s.pagePublishedAt ? dateShort(s.pagePublishedAt) : "—"}</span>
+              </span>
+              <span>
+                Verifier read: <span className="muted">{s.agentPublishedAt ? dateShort(s.agentPublishedAt) : "—"}</span>
+              </span>
+              <span>
+                HTTP:{" "}
+                {s.httpStatus ? (
+                  <span style={{ color: s.httpStatus < 400 ? "var(--good-text)" : s.httpStatus === 404 || s.httpStatus === 410 ? "var(--crit-text)" : "var(--warn-text)" }}>{s.httpStatus}</span>
+                ) : s.httpError ? (
+                  <span style={{ color: "var(--crit-text)" }} title={s.httpError}>
+                    error
+                  </span>
+                ) : (
+                  "—"
+                )}
+              </span>
+              <span>
+                Supports the claim: <YesNo value={s.agentSupportsClaim} />
+              </span>
+              <span>from {s.origin}</span>
+            </div>
+            {(s.verifiedReason || s.agentNote) && (
+              <p className="xs muted">
+                {s.verifiedReason}
+                {s.verifiedReason && s.agentNote ? " · " : ""}
+                {s.agentNote && <>Verifier: {s.agentNote}</>}
+              </p>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+export function RunsTab({ runs }: { runs: Run[] }) {
+  if (runs.length === 0) {
+    return (
+      <div className="card">
+        <EmptyState compact icon={Bot} title="No agent runs yet" />
+      </div>
+    );
+  }
+  return (
+    <div className="card">
+      <div className="table-wrap">
+        <table className="table hover">
+          <thead>
+            <tr>
+              <th>Run</th>
+              <th>Stage</th>
+              <th>Harness · model</th>
+              <th>Result</th>
+              <th className="num">Tokens</th>
+              <th className="num">Cost</th>
+              <th className="num">Time</th>
+              <th>Started</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...runs].reverse().map((r) => (
+              <tr key={r.id}>
+                <td>
+                  <Link href={`/jobs/${r.jobId}`} className="row-link">
+                    #{r.id}
+                  </Link>
+                  {r.isRepair && (
+                    <Pill tone="plain" title="A second try on the same harness after invalid output">
+                      repair
+                    </Pill>
+                  )}
+                </td>
+                <td>{stageLabel(r.stage)}</td>
+                <td>
+                  <span>{r.harnessId}</span> <span className="id">{r.model ?? "default"}</span>
+                </td>
+                <td>
+                  <RunStatus status={r.status} detail={r.errorKind} />
+                </td>
+                <td className="num">{num((r.inputTokens ?? 0) + (r.outputTokens ?? 0))}</td>
+                <td className="num" title={r.billing === "subscription" ? "Notional: reported by a subscription harness, not money spent" : undefined}>
+                  {r.usd == null ? <span className="faint">unknown</span> : `${r.billing === "subscription" ? "≈" : ""}${usd(r.usd, 3)}`}
+                </td>
+                <td className="num">{duration(r.durationMs)}</td>
+                <td className="faint nowrap">
+                  <RelTime iso={r.startedAt} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function HistoryTab({ transitions }: { transitions: Transition[] }) {
+  if (transitions.length === 0) {
+    return (
+      <div className="card">
+        <EmptyState compact title="No history yet" />
+      </div>
+    );
+  }
+  return (
+    <div className="card">
+      <div className="card-body">
+        <ol className="timeline">
+          {[...transitions].reverse().map((t) => {
+            const human = t.actorType === "human";
+            const killed = t.toState === "KILLED";
+            return (
+              <li key={t.id}>
+                <span className={`marker ${killed ? "crit" : human ? "human" : t.actorType === "system" ? "" : "good"}`}>
+                  {killed ? <ShieldAlert aria-hidden /> : human ? <User aria-hidden /> : <Bot aria-hidden />}
+                </span>
+                <div>
+                  <div className="t-title">
+                    {t.fromState ? (
+                      <>
+                        {stateLabel(t.fromState)} → <strong>{stateLabel(t.toState)}</strong>
+                      </>
+                    ) : (
+                      <>
+                        Created as <strong>{stateLabel(t.toState)}</strong>
+                      </>
+                    )}
+                  </div>
+                  <div className="t-meta">
+                    {human ? "You" : t.actor} · <span title={dateTime(t.createdAt)}>{dateTime(t.createdAt)}</span>
+                    {t.jobId && (
+                      <>
+                        {" · "}
+                        <Link href={`/jobs/${t.jobId}`} className="link">
+                          job #{t.jobId}
+                        </Link>
+                      </>
+                    )}
+                  </div>
+                  {t.reason && <div className="t-body">{t.reason}</div>}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
+}

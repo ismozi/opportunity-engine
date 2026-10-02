@@ -1,56 +1,85 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { allHarnessStatuses, getSettings, listJobs, listNotifications } from "@oe/core";
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
+import { CirclePause, TriangleAlert } from "lucide-react";
+import { allHarnessStatuses, getSettings, listJobs, listNotifications, listOpportunities } from "@oe/core";
 import { markAllNotificationsRead, runScout, toggleKillSwitch } from "./actions";
-import { KillSwitchButton, Nav, NotificationsMenu, SubmitButton } from "./components/client";
+import { ResumeButton, Shell } from "./components/shell";
+import { attentionItems } from "../lib/attention";
 import { db, isDemo } from "../lib/db";
 import { until } from "../lib/format";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Opportunity Engine",
-  description: "Local dashboard: scout, verify, test and build market opportunities",
+  title: { default: "Opportunity Engine", template: "%s · Opportunity Engine" },
+  description: "Scout, verify, test and build market opportunities — locally, with your approval at every gate.",
 };
+
+/** Applies a stored light/dark choice before the first paint (no flash). "System" leaves it to the media query. */
+const THEME_SCRIPT = `try{var t=localStorage.getItem('oe-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const database = await db();
   const s = getSettings(database);
-  const notifications = listNotifications(database, { limit: 20 });
-  const statuses = allHarnessStatuses(database, s).filter((h) => s.harnessPriority.includes(h.id) && h.status !== "no_adapter");
-  const available = statuses.filter((h) => h.status === "available");
-  const nextFree = statuses.filter((h) => h.until).map((h) => h.until!).sort()[0];
+  const statuses = allHarnessStatuses(database, s);
+  const ranked = s.harnessPriority.map((id) => statuses.find((h) => h.id === id)).filter((h) => h && h.status !== "no_adapter") as typeof statuses;
+  const available = ranked.filter((h) => h.status === "available");
+  const nextFree = ranked.filter((h) => h.until).map((h) => h.until!).sort()[0];
   const blocked = listJobs(database, { statuses: ["blocked_no_harness"] });
+  const running = listJobs(database, { statuses: ["running"] });
+  const attention = attentionItems(database, s);
+  const harnessIssue = ranked.some((h) => ["not_installed", "not_authenticated", "cooling_down", "capped"].includes(h.status));
+
+  const banner = s.killSwitch.engaged ? (
+    <div className="sysbar crit" role="alert">
+      <CirclePause size={16} aria-hidden />
+      <strong>Everything is paused.</strong>
+      <span>No agent runs until you resume. Queued work stays queued.</span>
+      <ResumeButton toggle={toggleKillSwitch} />
+    </div>
+  ) : available.length === 0 && ranked.length > 0 ? (
+    <div className="sysbar warn" role="status">
+      <TriangleAlert size={16} aria-hidden />
+      <span>
+        <strong>No harness is available.</strong> {nextFree ? `The next one frees up ${until(nextFree)}.` : "Check the Harnesses page."}
+        {blocked.length > 0 && ` ${blocked.length} job${blocked.length === 1 ? " is" : "s are"} waiting.`}
+      </span>
+      <Link href="/harnesses" className="btn sm end">
+        Open Harnesses
+      </Link>
+    </div>
+  ) : null;
 
   return (
-    <html lang="en">
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
-        <header className="topbar">
-          <Link href="/" className="brand">
-            Opportunity Engine
-          </Link>
-          <Nav />
-          <div className="topbar-actions">
-            <form action={runScout}>
-              <SubmitButton className="primary" pendingText="Queuing…">
-                ▶ Run scout
-              </SubmitButton>
-            </form>
-            <NotificationsMenu items={notifications} markAllRead={markAllNotificationsRead} />
-            <KillSwitchButton engaged={s.killSwitch.engaged} toggle={toggleKillSwitch} />
-          </div>
-        </header>
-        {s.killSwitch.engaged && (
-          <div className="banner bad">KILL SWITCH ENGAGED — every job is paused and no agent will run until you resume.</div>
-        )}
-        {!s.killSwitch.engaged && available.length === 0 && (
-          <div className="banner warn">
-            No harness is available right now.{nextFree ? ` Next one frees up ${until(nextFree)}.` : " Check the Harnesses panel."}
-            {blocked.length > 0 && ` ${blocked.length} job(s) waiting.`}
-            <Link href="/harnesses">Harnesses →</Link>
-          </div>
-        )}
-        {isDemo() && <div className="banner info">Demo mode: fake harnesses replay recorded runs. No tokens are spent and nothing is fetched.</div>}
-        <main>{children}</main>
+        <Shell
+          banner={banner}
+          counts={{ attention: attention.length, running: running.length }}
+          harnessIssue={harnessIssue}
+          harnesses={ranked.map((h) => ({ id: h.id, label: h.label, status: h.status, busy: h.busy, until: h.until ?? null }))}
+          notifications={listNotifications(database, { limit: 25 }).map((n) => ({
+            id: n.id,
+            kind: n.kind,
+            title: n.title,
+            body: n.body ?? "",
+            link: n.link,
+            createdAt: n.createdAt,
+            readAt: n.readAt,
+          }))}
+          killSwitch={s.killSwitch.engaged}
+          demo={isDemo()}
+          opportunities={listOpportunities(database).map((o) => ({ id: o.id, title: o.title, state: o.state }))}
+          runScout={runScout}
+          toggleKillSwitch={toggleKillSwitch}
+          markAllRead={markAllNotificationsRead}
+        >
+          {children}
+        </Shell>
       </body>
     </html>
   );
