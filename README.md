@@ -1,7 +1,7 @@
 # Opportunity Engine
 
 A local-first system that finds market opportunities, verifies them adversarially, and (in later milestones) tests
-demand and builds products — with every stage run by a coding-agent CLI (Claude Code, Codex, …) through a
+demand and builds products — with every stage run by a coding-agent CLI (Claude Code, Codex, OpenCode, …) through a
 harness-agnostic runner, and everything visible in a localhost dashboard. The full spec is in [`SPEC.md`](SPEC.md);
 the handoff log is [`PROGRESS.md`](PROGRESS.md).
 
@@ -14,6 +14,10 @@ pages, distribution kit, the publish gate, Cloudflare deploy, cookieless event t
 - At least one harness CLI, logged in:
   - Claude Code: `claude auth login` (checked with `claude auth status`)
   - Codex: `brew install --cask codex`, then `codex login` (checked with `codex login status`)
+  - OpenCode Go: `brew install opencode` (OpenCode **2.x**), then `opencode auth login opencode-go` with the API key
+    from your [OpenCode Go](https://opencode.ai/console) subscription (checked with `opencode auth list`). The
+    OpenCode desktop app doesn't install the CLI. Instead of logging in you can put the key in `.env` as
+    `OPENCODE_API_KEY`.
 
 ## Setup
 
@@ -173,7 +177,8 @@ real Worker in `wrangler dev`, local D1), and put the two `edge:dev` values from
 ```
 dashboard (Next.js, 127.0.0.1) ──┐                      ┌── claude -p … (Claude Code adapter)
                                   ├── SQLite (WAL) ──── worker ── runner ──┼── codex exec … (Codex adapter)
-pnpm scripts ────────────────────┘   jobs · runs · events · opportunities  └── fake (recorded runs)
+pnpm scripts ────────────────────┘   jobs · runs · events · opportunities  ├── opencode run … (OpenCode adapter)
+                                                                            └── fake (recorded runs)
 ```
 
 - **Runner** (`packages/runner`): one `AgentRunner` interface; adapters translate a neutral permission policy to each
@@ -226,8 +231,22 @@ Ask a model to find what's wrong with an idea and it always finds something. So 
 Harnesses page → each harness card has a **Model and reasoning** panel: a default for every stage, and optional
 per-stage overrides. Claude
 Code: aliases (`opus`, `sonnet`, `haiku`, `fable`, `[1m]` variants, `opusplan`) or full ids, reasoning `low`…`max`.
-Codex: the live catalog from `codex debug models`, with each model's own levels (`low`…`ultra`). Each run records
-the model and level it used.
+Codex: the live catalog from `codex debug models`, with each model's own levels (`low`…`ultra`). OpenCode Go: the
+live OpenCode catalog for the `opencode-go` provider, each model with its own variants (`low`…`max`, or none);
+the default is `opencode-go/space-bunny-free` (free for a limited time). Each run records the model and level it
+used.
+
+## OpenCode Go
+
+The `opencode-go` harness runs `opencode run --standalone` (a private OpenCode server per run, never the shared
+background service) with its own agent and permission rules: everything is denied first, then only what the stage
+allows (web search, page fetching, writing `output.json`). Your OpenCode login is reused; your OpenCode config,
+`AGENTS.md`, plugins and MCP servers are not loaded. Web search uses TinyFish, which needs no key (set
+`opencode.websearch` in the harness definition to `exa`, `tavily`, … and put that provider's key in `.env` to use
+another). Each run's OpenCode session is deleted afterwards, so pipeline runs don't show up in your OpenCode history.
+Costs are OpenCode's list prices, recorded as notional: Go is a subscription with 5-hour, weekly and monthly limits
+(see your [console](https://opencode.ai/console)), so the harness is capped by runs and minutes per day like the
+others.
 
 ## Guardrails in M1
 
@@ -236,7 +255,8 @@ the model and level it used.
 - Least privilege, verified against the installed CLIs: Scout/Verify can search and fetch the web and write only
   their output file — no shell. Claude Code: `--restricted --safe-mode --tools … --permission-mode dontAsk` with an
   `Edit(./output.json)` rule. Codex: shell tools disabled, sandbox confined to the workdir (writes to /tmp blocked),
-  user config/plugins ignored. Where an adapter can't enforce a policy exactly, the run gets no credentials, and
+  user config/plugins ignored. OpenCode: deny-all permission rules plus `edit` on the output file only; reads outside
+  the workdir are refused, user config/plugins/MCP ignored. Where an adapter can't enforce a policy exactly, the run gets no credentials, and
   Build/Deploy refuse it.
 - Evidence rule: ≥2 sources that exist (the worker also checks each URL itself), support their claim, and were
   published within 90 days — otherwise KILLED with the reason.
@@ -247,5 +267,8 @@ the model and level it used.
 - **Job stays "queued"**: is the worker running (`pnpm dev` or `pnpm worker`)?
 - **"blocked no harness"**: every harness is disabled, cooling down, capped or logged out — the job page and the
   Harnesses page say which and until when. It resumes by itself when one becomes available.
-- **Harness "not authenticated"**: run `claude auth login` / `codex login`, then **Re-detect** on the Harnesses page.
+- **Harness "not authenticated"**: run `claude auth login` / `codex login` / `opencode auth login opencode-go`, then
+  **Re-check all** on the Harnesses page.
+- **OpenCode Go runs fail with "Model unavailable"**: the provider isn't connected, or the model id is wrong (pick one
+  from the list on the Harnesses page). The harness cools down until you fix it.
 - **Start the demo over**: stop `pnpm dev:demo` and delete `data/demo.sqlite*`.

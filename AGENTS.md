@@ -31,7 +31,7 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 
 ## Architecture
 ```
-packages/runner   Harness abstraction (SPEC 4). AgentRunner interface + adapters (claude-code, codex, fake),
+packages/runner   Harness abstraction (SPEC 4). AgentRunner interface + adapters (claude-code, codex, opencode, fake),
                   allow-listed subprocess env, error classification, redaction. No DB dependency.
 packages/core     SQLite via Drizzle (schema, migrations), zod schemas for every stage's I/O,
                   pipeline state machine, table-backed job queue, settings, budget/caps, evidence rule,
