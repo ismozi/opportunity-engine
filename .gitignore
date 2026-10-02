@@ -13,7 +13,9 @@ apps/dashboard/next-env.d.ts
 *.tsbuildinfo
 
 .DS_Store
-coverage/
+# test coverage output only (a bare "coverage/" also hid the dashboard's app/coverage route)
+/coverage/
+/*/*/coverage/
 
 # Cloudflare: account-specific config written by pnpm edge:setup, and wrangler's local state
 infra/edge/wrangler.local.jsonc
