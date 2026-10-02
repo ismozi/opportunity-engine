@@ -1,12 +1,129 @@
 # PROGRESS.md — handoff log
 
-## Current milestone: M1 — skeleton, runner, Scout, Verify, board
-Branch: `m1` (only SPEC.md is on `main`). Status: **done, awaiting review**. Do not start M2 before the review.
+## Current milestone: M2 — Concept, landing page, distribution kit, publish gate, Cloudflare deploy, event tracking, waitlist
+Branch: `m2`, on top of `m1` (worktree `../opportunity-engine-m2`; `main` still has only SPEC.md). Status: **done,
+awaiting review**, except the real pages.dev acceptance, which needs your Cloudflare account and your publish click
+(README → "M2 acceptance runbook"). Do not start M3 before the review.
 
-Verify the state yourself: `pnpm install && pnpm typecheck && pnpm test && pnpm demo:m1 && pnpm build`.
-Then follow the "M1 acceptance runbook" in README.md with real harnesses.
+Verify the state yourself: `pnpm install && pnpm typecheck && pnpm test && pnpm demo:m2 && pnpm build`.
 
 ### Checklist
+- [x] Model and reasoning level per harness, with per-stage overrides. Claude Code: aliases or full ids +
+      `--effort low…max` (claude 2.1.282). Codex: the live `codex debug models` catalog with each model's levels,
+      passed as `-c model_reasoning_effort` (codex 0.159.2). Every run records its model and level.
+- [x] Schema + migrations `0001_run_effort`, `0002_m2_tests`: concepts, asset bundles, approvals, tests, test events,
+      signups, survey answers, posts, edge cursors.
+- [x] Concept stage: 1–3 concepts with a pre-registered test plan (section 3 defaults unless stricter). The plan
+      locks when the test starts; later edits need a reason and show as "amended".
+- [x] Assets stage: landing copy + distribution kit (target threads, reply drafts that answer first and disclose,
+      SEO draft, UTM links per thread). Honesty/trademark lint errors trigger the repair run. Each version is a
+      bundle with a hash and a pending publish approval.
+- [x] Landing renderer, honest by construction: "in development" status line, fake-door disclosure, unticked
+      consent naming the operator (CASL), 3-question survey after signup, privacy page, your-data page
+      (unsubscribe/delete), strict CSP, no cookies or browser storage, A/B headline, UTM capture, escaped copy.
+- [x] Publish gate: approval bound to the bundle hash → non-agent `publish` task → deploy → test registered at the
+      edge → plan locked → ASSETS_READY→TESTING with actor "me (approval #N)". Refuses an unapproved or changed
+      bundle, lint errors, missing operator identity, third-party names in the subdomain, more than 3 tests, or no
+      edge.
+- [x] Deployers: Cloudflare Pages through the pinned wrangler 4.144.0 (allow-listed env, telemetry off), and local
+      (the dashboard serves `/sites/<testId>/`).
+- [x] Edge Worker + D1 (`infra/edge`): cookieless events (pageview, scroll, CTA, fake door) counted with a daily
+      rotating visitor hash, bot filter, signup only with `consent: true`, honeypot, 5 signups/day/visitor, survey,
+      unsubscribe, delete-my-data with tombstones, authenticated `/sync` and `/admin/tests`.
+- [x] Worker: pulls edge data every 60 s while a test is live and every 15 min while waitlist emails are stored
+      here; closes the waitlist of killed or parked opportunities. Stale-job recovery is safe with two workers
+      running (30 s heartbeat cutoff, re-checked every 30 s).
+- [x] Dashboard: Concept / Assets / Test tabs, publish gate box with the live preview, kit with UTM links, copy
+      buttons, "mark as posted" and pasted replies, plan editor, model pickers, approvals panel on the board, new
+      settings (operator identity, publish target, third-party names, stage chaining, sync interval).
+- [x] Chaining: you start Concept; Assets follow automatically (Settings → `autoChain`).
+- [x] `pnpm demo:m2`, `pnpm edge:setup`, `pnpm edge:dev`, README runbook, `.env.example`.
+- [ ] **Your** acceptance on pages.dev: operator identity → Cloudflare token → `pnpm edge:setup` → Run Concept →
+      Approve & publish → sign up on the page → Test tab.
+
+### Where each M2 criterion is proven
+| Criterion | Proof |
+| --- | --- |
+| Concepts for the seeded opportunity | `m2.test.ts` end to end; `demo:m2` check 1; the real Haiku run below |
+| Honest landing page + distribution kit | `m2.test.ts` "landing page template…" and "rejects dishonest copy and repairs it"; `lint.test.ts` (including the real Haiku output); `demo:m2` checks 2 and 5 |
+| Nothing goes live without the publish gate | `m2.test.ts` "publish refusals"; `demo:m2` check 3; clicked through in the dashboard |
+| Cloudflare deploy | **Not run against Cloudflare** (needs your account). The wrangler commands match wrangler 4.144.0's `--help`; `pnpm edge:setup --dry-run` walks every step. The local target runs end to end |
+| Event tracking + waitlist | `edge.test.ts` (15 tests); the same flows under real `wrangler dev` (workerd + local D1) on 2026-10-01 |
+| A test signup appears in the dashboard | `m2.test.ts`; `demo:m2` check 6; in the browser: page → consented signup → Sync now → Test tab shows the email, consent time, source and survey answers |
+
+### Real runs for M2 (2026-09-30, user-approved: one cheap Concept run + one Assets run)
+Claude Code 2.1.282, model `haiku` (claude-haiku-4-5-20251001), Pro subscription, through the full engine on a
+scratch DB with the seeded opportunity.
+- **Concept**: valid on the first try. 85 s, 3 turns, 40.0k input / 7.2k output tokens, $0.079 notional. It opened
+  the Garmin thread (WebFetch under the `fetch_only` policy) and returned RouteVault ($24.99 one-time) and
+  TrailBackup ($9.99).
+- **Assets** (RouteVault): valid on the first try, no repair. 108 s, 2 turns, 32.3k / 11.5k tokens, $0.092
+  notional. All three reply drafts answered first and disclosed.
+- Reading the output found what lint missed. It is now caught (commit 07b671b; both outputs are test fixtures):
+  - the FAQ promised "a public release available within the next 1-2 months" (my prompt had asked for "when you
+    expect to know more")
+  - the SEO article recommended "Wait for RouteVault" as a neutral guide, without a disclosure
+  - the test plans proposed "Direct outreach to 20-30 users…" (CASL), a "free trial conversion" and a "free
+    conversion demo", and an invented domain for the product
+- Not re-run after those prompt changes (budget). Claude's 5-hour window was at 93% afterwards.
+- Codex did not run for M2 (the agreed real-run budget covered Claude only). Its model list parser is tested on a
+  real `codex debug models` capture.
+
+### Decisions (and why)
+- **Honest by construction**: agents write plain-text copy only; the template owns structure, disclosures, consent
+  and privacy, and escapes every field. Lint is the second line.
+- **Approval bound to a hash of the exact bundle**: content can't change between your click and the deploy; a new
+  version withdraws the pending approvals of older ones.
+- **Publishing is a non-agent task** run by the worker after your click, so no agent ever holds Cloudflare
+  credentials.
+- **One Worker + one D1 for all tests** (free tier, one secret). Tests are registered through `/admin/tests`; unknown
+  or ended tests are ignored.
+- **Pull-based sync** with a bearer secret: nothing on your machine is reachable from the internet; emails live
+  only in D1 and the local DB.
+- **Visitor counting without cookies**: a hash of connection + browser + test + a secret that changes daily. IP and
+  user agent are never stored, so a visitor can't be followed across days. Country (from Cloudflare) is stored and
+  disclosed on the privacy page.
+- **CASL**: the consent text names the operator, a mailing address and an email; publishing is blocked until they
+  are set; each signup stores its consent time and a hash of the consent text it saw.
+- **Kill/Park closes the waitlist** at the edge and locally (data kept; unsubscribe/delete keep working).
+  TESTING→EVALUATED is left to M3, because the spec's "Extend N days" can keep a test running.
+- **Third-party names**: the settings list plus each opportunity's competitor names (a multi-word name adds its first
+  word only if it has 5+ letters, so "Garmin Explore" doesn't block "Explore"), checked in product names and
+  subdomains.
+- **Codex `fetch_only`** maps to live web search, because Codex can't allow opening pages without also allowing
+  search. Reported as a policy gap on each run.
+- **Demo mode** serves the edge in-process on port 8788, uses a demo operator identity and publishes locally.
+- **Pages deploys use `--commit-dirty=true`**: the rendered site directory is not a git repository.
+
+### Known issues / limitations
+- **The real Cloudflare path is unexercised** (by design: only you deploy). The first `pnpm edge:setup` and first
+  Approve & publish are its real test; the job log shows wrangler's output if anything differs.
+- **The prompt changes from the real run were not re-run** on a real model. If the next real Assets run trips the new
+  rules, the lint errors drive one repair run and are shown on the job page.
+- **The privacy page promises** that waitlist emails and survey answers are deleted within 30 days of a decision
+  not to build. Killing now closes the waitlist, but the 30-day purge is not automated yet. It is the first M3
+  item; until then, a kill means deleting that list by hand within 30 days.
+- No real pre-orders (guardrail 4 requires approval, refunds and a stated delivery date), so the plan's "5
+  pre-orders" threshold can't trigger yet. Fake-door clicks are the price-intent signal for now.
+- Not in M2 (M3: test metrics and evaluation): daily snapshots, ending a test automatically at its duration or
+  sample size, funnel and daily charts, Wilson intervals, the decision memo, the full approval inbox, and email.
+- A killed test's page stays online with a closed waitlist; taking it down is manual (Cloudflare → Pages → delete
+  the project).
+- The A/B headline is picked per page view (nothing is stored), so a returning visitor may see either variant.
+- Verify's cross-check compares harnesses only; a different model on the same harness is not counted as a
+  cross-check.
+
+### Next steps
+1. You: review M2 (`git log m1..m2`, `pnpm demo:m2`, `pnpm dev:demo`), then run the M2 acceptance runbook.
+2. After approval, M3: the 30-day waitlist purge after a kill decision, daily snapshots, test end at duration or
+   sample size, metrics with Wilson intervals, Evaluate stage + decision memo, approval inbox, notifications (email
+   via Resend behind gate (e)).
+
+## M1 — skeleton, runner, Scout, Verify, board (done, reviewed 2026-09-30)
+
+Verify: `pnpm demo:m1`. The "M1 acceptance runbook" in README.md covers the real-harness check.
+
+#### Checklist
 - [x] Tooling: pnpm 12.8.1 + codex 0.159.2 via Homebrew; git repo; workspace skeleton; AGENTS/CLAUDE/GEMINI docs
 - [x] Runner: types, allow-listed env, redaction, subprocess helper (process-group kill), error classification +
       retryAt parsing, fake adapter + recordings
@@ -22,7 +139,7 @@ Then follow the "M1 acceptance runbook" in README.md with real harnesses.
       editor, kill switch, notifications; localhost-only
 - [x] `pnpm demo:m1`, README runbook, `.env.example`, `record:run` + `fixtures:capture` tools
 
-### Where each M1 acceptance criterion is proven
+#### Where each M1 acceptance criterion is proven
 | Criterion | Proof |
 | --- | --- |
 | Click "Run scout" and watch live logs | Dashboard job page (SSE). Clicked through in a browser on fake harnesses during the build |
@@ -31,7 +148,7 @@ Then follow the "M1 acceptance runbook" in README.md with real harnesses.
 | ≥3 opportunities, each verified with dated sources or explicitly killed | `engine.test.ts` "Scout → Verify end to end"; `demo:m1` |
 | Costs, tokens or time recorded per harness | `engine.test.ts`; `demo:m1`; Budget + Harnesses pages |
 
-### Real CLI verification done on 2026-09-30 (user-approved tiny runs)
+#### Real CLI verification done on 2026-09-30 (user-approved tiny runs)
 - **Claude Code 2.1.282** (Pro subscription): 4 raw Haiku runs (~$0.09 notional) + 1 test-connection job through
   the full engine ($0.005). Findings baked into the adapter:
   - `--restricted` confines file tools to the workdir; `--permission-mode dontAsk` denies anything not allowed.
@@ -49,7 +166,7 @@ Then follow the "M1 acceptance runbook" in README.md with real harnesses.
 - Quota/rate-limit texts cannot be triggered on demand: `packages/runner/test/fixtures/errors.json` uses verbatim
   texts from public GitHub issues (URLs + dates cited). Capture real ones with `pnpm fixtures:capture`.
 
-### Decisions (and why)
+#### Decisions (and why)
 - **TypeScript pinned to 6.0.3**: 7.0 is the Go port; Next.js and drizzle-kit rely on the JS compiler API.
 - **next 16.3.7 / vitest 5.0.2**: pnpm 12's `minimumReleaseAge` blocked same-day releases; we pin versions that
   pass it instead of adding exclusions.
@@ -85,7 +202,7 @@ Then follow the "M1 acceptance runbook" in README.md with real harnesses.
   rejects non-loopback Host headers (DNS rebinding), server binds 127.0.0.1.
 - `.claude/launch.json` (used to preview the dashboard during the build) is local-only via `.git/info/exclude`.
 
-### Known issues / limitations
+#### Known issues / limitations
 - **No real Scout has run yet** (the agreed budget was tiny runs only). Your first real Scout is the true test of
   the prompt + schema with a real model. If its output fails validation, the job page shows the zod errors and the
   repair run; `pnpm record:run` can turn a good real run into a CI fixture.
@@ -99,7 +216,7 @@ Then follow the "M1 acceptance runbook" in README.md with real harnesses.
 - The scout schedule (off by default) works but has only a light test.
 - Global git config has no `user.name`; commits use the author name "Opportunity Engine" with your email.
 
-### Next steps
+#### Next steps
 1. You: review M1 (`git log main..m1`, `pnpm demo:m1`, `pnpm dev:demo`), then run the real acceptance runbook.
 2. After approval: plan M2 — Concept stage, landing page + distribution kit, publish gate (approvals table + inbox),
    Cloudflare Pages deploy, Worker + D1 events/waitlist with CASL consent, privacy page, unsubscribe/delete

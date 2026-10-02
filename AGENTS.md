@@ -19,7 +19,9 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm dev` | Worker + dashboard (http://127.0.0.1:3000) against `data/oe.sqlite` with real harnesses |
 | `pnpm dev:demo` | Same, but against `data/demo.sqlite` with two fake harnesses (no tokens) |
 | `pnpm worker` / `pnpm dashboard` | Run one process only |
-| `pnpm demo:m1` | Scripted, non-interactive M1 acceptance demo on fakes; prints PASS/FAIL per criterion |
+| `pnpm demo:m1`, `pnpm demo:m2` | Scripted, non-interactive acceptance demos on fakes; print PASS/FAIL per criterion |
+| `pnpm edge:dev` | The edge Worker in `wrangler dev` (workerd + local D1, port `OE_EDGE_PORT` or 8787) |
+| `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup on the **user's** account. Only the user runs it (it needs their token) |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / insert SPEC section 10 seed (idempotent) |
 | `pnpm db:generate` | Regenerate SQL migrations after editing `packages/core/src/db/schema.ts` |
 | `pnpm build` | Production build of the dashboard (type-checks it too) |
@@ -33,14 +35,18 @@ packages/runner   Harness abstraction (SPEC 4). AgentRunner interface + adapters
 packages/core     SQLite via Drizzle (schema, migrations), zod schemas for every stage's I/O,
                   pipeline state machine, table-backed job queue, settings, budget/caps, evidence rule,
                   dedupe, notifications, seed.
-packages/stages   One module per stage (scout, verify, test-connection) + the engine that selects a
-                  harness, runs it, streams events to the DB, validates output (zod), repairs once,
-                  fails over, and applies the state transition atomically. Never imports a specific adapter.
-apps/worker       Polls jobs and runs them through the engine. Recovers stale jobs on start.
+packages/stages   One module per stage (scout, verify, concept, assets, test-connection) + the engine that
+                  selects a harness, runs it, streams events to the DB, validates output (zod + the stage's
+                  `validate`, e.g. honesty lint), repairs once, fails over, and applies the state transition
+                  atomically. Never imports a specific adapter. Also: the landing-page renderer
+                  (`src/landing/`), the non-agent `publish` task, deployers and the edge client (`src/publish.ts`).
+apps/worker       Polls jobs and runs them through the engine. Recovers stale jobs; pulls edge data (sync).
 apps/dashboard    Next.js 16 (app router), localhost only. Reads/writes the same SQLite DB via @oe/core.
+infra/edge        Cloudflare Worker + D1: cookieless events, waitlist, survey, unsubscribe/delete, authenticated
+                  sync. `src/app.ts` runs on workerd; `src/local.ts` serves the same code on SQLite for tests/demo.
 prompts/*.md      Harness-neutral stage prompts (versioned by content hash).
 fixtures/         Fake-adapter recordings.
-scripts/          demo, db, fixture tooling.
+scripts/          demo, db, fixture and edge-setup tooling.
 ```
 Dependency direction: `runner` ← `core` ← `stages` ← `worker`/`dashboard`. Stages get runners from a registry
 passed in at runtime; only `packages/runner/src/registry.ts` and the apps know concrete adapters.
@@ -49,6 +55,9 @@ Runtime data:
 - DB: `OE_DB_PATH` (default `data/oe.sqlite`, gitignored).
 - Agent workdirs: `OE_RUNS_DIR` (default `~/.opportunity-engine/runs`). They are deliberately **outside this repo**,
   so agents never auto-load this file or `CLAUDE.md` during pipeline runs.
+- Rendered sites: `OE_SITES_DIR` (default `data/sites/<testId>`). Edge: `OE_EDGE_URL` + `OE_EDGE_SECRET` in `.env`;
+  `pnpm dev:demo` serves an in-process edge on 8788 (`data/demo-edge.sqlite`); `pnpm edge:dev` keeps its D1 state in
+  `data/edge-local`.
 
 ## Conventions
 - TypeScript strict, ESM, extensionless relative imports, `import type` for types (`verbatimModuleSyntax`).
@@ -68,7 +77,22 @@ Runtime data:
   `middleware.ts`, synchronous SQLite reads need `await connection()` — use `db()` from `apps/dashboard/lib/db.ts`).
   Read the matching guide in `apps/dashboard/node_modules/next/dist/docs/` before changing dashboard code.
   `agentRules: false` in next.config stops Next from generating a nested AGENTS.md/CLAUDE.md; keep it that way.
-- Telemetry stays off (`NEXT_TELEMETRY_DISABLED=1` in the dashboard scripts).
+- Telemetry stays off (`NEXT_TELEMETRY_DISABLED=1` in the dashboard scripts, `send_metrics: false` for wrangler).
+
+### Landing pages, publishing and the edge (M2)
+- Agent-written copy is untrusted input. Agents write plain-text fields only (`LandingCopySchema`); the page
+  structure, disclosures, consent text and privacy page come from `packages/stages/src/landing/render.ts`, which
+  escapes every field. Never let an agent produce HTML, scripts or styles for a page.
+- Honesty and trademark rules live in `packages/core/src/lint.ts` (errors trigger the repair run). When a real run
+  shows a new failure mode, add a rule there with the real output as a fixture (`packages/core/test/fixtures`).
+- Publishing is never an agent action: only the `publish` task, after a human approval bound to the bundle's hash,
+  and the TESTING transition carries the approver as actor. Don't add another path to `deployer.deploy`.
+- Visitor personal data (emails, survey answers) stays in D1 and the local DB. It never goes into a prompt, an agent
+  workdir, a log line or a notification; agents may only see aggregates and anonymized free text.
+- `infra/edge/src/app.ts` runs on workerd: Web APIs only, no Node built-ins. Check edge changes under
+  `pnpm edge:dev` as well as the tests. Edge migrations (`infra/edge/migrations`) are append-only.
+- Never deploy to, or create resources on, the user's Cloudflare account yourself (`edge:setup`, Pages deploys):
+  the user runs setup, and publishing happens through their click.
 
 ## Workflow for any agent working on this repo
 1. Read SPEC.md, PROGRESS.md, `git log`.
