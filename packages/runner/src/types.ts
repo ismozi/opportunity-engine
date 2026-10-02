@@ -8,7 +8,7 @@
  *   `code` on errors for finer classification (`max_turns`, `max_budget`, `aborted`).
  */
 
-export type AdapterKind = "claude-code" | "codex" | "fake";
+export type AdapterKind = "claude-code" | "codex" | "opencode" | "fake";
 
 export interface DetectResult {
   installed: boolean;

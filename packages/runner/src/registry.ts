@@ -1,6 +1,7 @@
 import { ClaudeCodeRunner } from "./adapters/claude-code";
 import { CodexRunner } from "./adapters/codex";
 import { FakeRunner, type FakeFault } from "./adapters/fake";
+import { OpenCodeRunner } from "./adapters/opencode";
 import type { AdapterKind, AgentRunner, Billing, ErrorPattern } from "./types";
 
 /** Serializable harness configuration (stored in settings, editable in the dashboard). */
@@ -10,7 +11,7 @@ export interface HarnessDefinition {
   label?: string;
   command?: string;
   model?: string;
-  /** Reasoning level in the adapter's vocabulary (Claude Code --effort, Codex model_reasoning_effort). */
+  /** Reasoning level in the adapter's vocabulary (Claude Code --effort, Codex model_reasoning_effort, OpenCode variant). */
   effort?: string;
   /** @deprecated M1 name for Codex's effort; read as a fallback. */
   reasoningEffort?: string;
@@ -18,6 +19,12 @@ export interface HarnessDefinition {
   /** Env var names the harness needs for its own authentication. */
   harnessEnv?: string[];
   extraArgs?: string[];
+  opencode?: {
+    /** Provider the harness uses (e.g. "opencode-go"): prefixes bare model ids, filters the model list. */
+    provider?: string;
+    /** Web search provider: exa | firecrawl | parallel | tavily | tinyfish | random. Default tinyfish (keyless). */
+    websearch?: string;
+  };
   fake?: {
     recordings: Record<string, string | string[]>;
     speed?: number;
@@ -58,6 +65,19 @@ export function createRunner(def: HarnessDefinition, ctx: RegistryContext): Agen
         extraArgs: def.extraArgs,
         parentEnv: ctx.parentEnv,
       });
+    case "opencode":
+      return new OpenCodeRunner({
+        id: def.id,
+        command: def.command,
+        model: def.model,
+        effort: def.effort,
+        provider: def.opencode?.provider,
+        websearch: def.opencode?.websearch,
+        errorPatterns: def.errorPatterns,
+        harnessEnv: def.harnessEnv,
+        extraArgs: def.extraArgs,
+        parentEnv: ctx.parentEnv,
+      });
     case "fake":
       return new FakeRunner({
         id: def.id,
@@ -79,5 +99,4 @@ export function createRunner(def: HarnessDefinition, ctx: RegistryContext): Agen
 /** Harness ids the dashboard knows about even before an adapter exists (SPEC 4.2: added in later milestones). */
 export const PLANNED_HARNESSES: Record<string, string> = {
   "gemini-cli": "Gemini CLI adapter arrives in M4",
-  opencode: "OpenCode adapter arrives in M4",
 };
