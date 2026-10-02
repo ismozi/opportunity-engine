@@ -8,6 +8,8 @@ export const getTest = (db: Tx, id: string) => db.select().from(tests).where(eq(
 export const testsFor = (db: Tx, opportunityId: number) =>
   db.select().from(tests).where(eq(tests.opportunityId, opportunityId)).orderBy(desc(tests.createdAt)).all();
 export const liveTests = (db: Tx) => db.select().from(tests).where(eq(tests.status, "live")).all();
+/** True while any waitlist email is stored locally: unsubscribe and delete requests for it must keep syncing. */
+export const hasWaitlistData = (db: Tx) => !!db.select({ id: signups.id }).from(signups).limit(1).get();
 export const testForApproval = (db: Tx, approvalId: number) => db.select().from(tests).where(eq(tests.approvalId, approvalId)).get();
 
 export function newTestId(): string {

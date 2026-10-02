@@ -9,6 +9,7 @@ import {
   configureRedaction,
   dbPath,
   getSettings,
+  hasWaitlistData,
   liveTests,
   loadRootEnv,
   resolveFromRoot,
@@ -130,9 +131,12 @@ async function main(): Promise<void> {
         killOrphans(r.pids);
       }
       scheduler.tick();
-      // Pull landing-page events and signups from the edge while any test is live.
+      // Pull landing-page events and signups from the edge while any test is live; after that, keep pulling
+      // (every 15 min) while emails are stored here, so later unsubscribe/delete requests still arrive.
       const edge = edgeFromEnv();
-      if (edge && !syncing && Date.now() - lastSync > s.edgeSyncIntervalSec * 1000 && liveTests(db).length > 0) {
+      const live = liveTests(db).length > 0;
+      const interval = (live ? s.edgeSyncIntervalSec : Math.max(s.edgeSyncIntervalSec, 900)) * 1000;
+      if (edge && !syncing && Date.now() - lastSync > interval && (live || hasWaitlistData(db))) {
         lastSync = Date.now();
         syncing = true;
         syncEdge(db, edge)

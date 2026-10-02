@@ -407,7 +407,8 @@ export function TestTab({ database, opp }: { database: DB; opp: Opportunity }) {
                 </a>
               )}
               <span className="small muted">
-                started {dateTime(t.startedAt)} · synced {ago(t.lastSyncedAt)} · test {t.id}
+                started {dateTime(t.startedAt)}
+                {t.endedAt ? ` · waitlist closed ${dateTime(t.endedAt)}` : ""} · synced {ago(t.lastSyncedAt)} · test {t.id}
               </span>
               <span className="spacer" />
               <SyncButton sync={syncNow} />
