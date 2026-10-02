@@ -8,6 +8,7 @@ import {
   enqueueJob,
   getJob,
   openTestDb,
+  reviveTarget,
   pauseAll,
   recoverStaleJobs,
   requeueJob,
@@ -63,14 +64,25 @@ describe("state machine", () => {
     expect(transition(db, { opportunityId: o.id, to, actor: HUMAN, reason: "approved" }).state).toBe(to);
   });
 
-  it("allows KILLED from any state but requires a reason, and KILLED is terminal", () => {
+  it("allows KILLED from any state but requires a reason; only you can revive, and only back where it was", () => {
     for (const s of ["DISCOVERED", "VERIFIED", "TESTING", "LIVE"] as const) {
       const o = opp(s);
       expect(() => transition(db, { opportunityId: o.id, to: "KILLED", actor: agent, reason: " " })).toThrow(/requires a reason/);
       const killed = transition(db, { opportunityId: o.id, to: "KILLED", actor: agent, reason: "fails constraint" });
       expect(killed.killReason).toBe("fails constraint");
-      expect(() => transition(db, { opportunityId: o.id, to: "VERIFIED", actor: HUMAN, reason: "revive" })).toThrow(/terminal/);
+      expect(() => transition(db, { opportunityId: o.id, to: s, actor: agent, reason: "revive" })).toThrow(/only a human can revive/);
+      expect(() => transition(db, { opportunityId: o.id, to: s, actor: HUMAN, reason: " " })).toThrow(/requires a reason/);
+      expect(() => transition(db, { opportunityId: o.id, to: s === "VERIFIED" ? "DISCOVERED" : "VERIFIED", actor: HUMAN, reason: "revive" })).toThrow(/returns it to/);
+      const revived = transition(db, { opportunityId: o.id, to: s, actor: HUMAN, reason: "the verifier was wrong" });
+      expect(revived).toMatchObject({ state: s, killReason: null });
     }
+  });
+
+  it("keeps rule kills final: the evidence rule is a guardrail", () => {
+    const o = opp("DISCOVERED");
+    transition(db, { opportunityId: o.id, to: "KILLED", actor: { type: "system", name: "system:evidence-rule" }, reason: "Evidence rule: 0 verified sources" });
+    expect(reviveTarget(db, o.id)).toMatchObject({ ok: false });
+    expect(() => transition(db, { opportunityId: o.id, to: "DISCOVERED", actor: HUMAN, reason: "please" })).toThrow(/killed by a rule/);
   });
 
   it("parks and only a human can unpark, back to the previous state", () => {

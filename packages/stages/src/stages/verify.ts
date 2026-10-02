@@ -3,6 +3,11 @@ import {
   VerifyOutputSchema,
   addSources,
   applyEvidenceRule,
+  assessKillReasons,
+  notify,
+  verifyCalibration,
+  verifyContractErrors,
+  type VerifyOutcome,
   daysBetween,
   getOpportunity,
   normalizeUrl,
@@ -49,6 +54,10 @@ export const verifyStage: StageModule<VerifyOutput> = {
     };
   },
 
+  validate(_ctx, output) {
+    return { errors: verifyContractErrors(output), warnings: [] };
+  },
+
   apply(tx, ctx, output, run) {
     const oppId = ctx.job.opportunityId!;
     const opp = getOpportunity(tx, oppId);
@@ -90,9 +99,22 @@ export const verifyStage: StageModule<VerifyOutput> = {
     });
 
     const crossCheck = run.harnessId !== opp.scoutHarness || (!!run.model && !!opp.scoutModel && run.model !== opp.scoutModel);
+    // A kill must stand on quotes that can be pointed at; anything weaker is your call, not a kill.
+    const kills = assessKillReasons(output, opp.candidate ?? { title: opp.title, one_liner: opp.oneLiner });
+    const label = (k: string) => CONSTRAINT_LABELS[k] ?? k;
+    const review: string[] = [];
+    if (rule.pass && kills.supported.length === 0) {
+      if (output.verdict === "borderline") review.push(`The verifier called it borderline: ${output.summary}`);
+      if (output.verdict === "kill") {
+        review.push("The verifier wanted to kill it, but none of its reasons was backed by a quote it could point to.");
+        for (const u of kills.unsupported) review.push(`Unsupported: “${u.reason.reason}” (${u.why.join("; ")})`);
+      }
+      if (kills.unbackedConstraints.length) review.push(`It marked ${kills.unbackedConstraints.map(label).join(", ")} as failing without quoting proof.`);
+    }
+    const needsReview = review.length > 0;
     tx.update(schema.opportunities)
       .set({
-        verification: output as unknown as Record<string, unknown>,
+        verification: { ...output, review: needsReview ? review : [], unsupportedKills: kills.unsupported } as unknown as Record<string, unknown>,
         verifiedScores: output.corrected_scores,
         overallScore: overallScore(output.corrected_scores),
         crossCheck: opp.scoutHarness ? crossCheck : null,
@@ -102,15 +124,19 @@ export const verifyStage: StageModule<VerifyOutput> = {
       .run();
 
     const agent: Actor = { type: "agent", name: `${run.harnessId}/${run.model ?? "default model"}` };
-    const failed = Object.entries(output.constraint_check).filter(([, v]) => !v.pass).map(([k]) => CONSTRAINT_LABELS[k] ?? k);
     const sameHarnessNote = opp.scoutHarness && !crossCheck ? " (verified on the same harness and model as Scout: no cross-model check)" : "";
-    let decision: { to: "VERIFIED" | "KILLED"; actor: Actor; reason: string };
+    let decision: { to: "VERIFIED" | "KILLED" | null; actor: Actor; reason: string };
+    let outcome: VerifyOutcome;
     if (!rule.pass) {
       decision = { to: "KILLED", actor: { type: "system", name: "system:evidence-rule" }, reason: rule.killReason! };
-    } else if (output.verdict === "kill") {
-      decision = { to: "KILLED", actor: agent, reason: `Verifier: ${output.kill_reasons.join("; ") || output.summary}` };
-    } else if (failed.length) {
-      decision = { to: "KILLED", actor: agent, reason: `Verifier found failed constraints: ${failed.join(", ")}` };
+      outcome = "evidence_killed";
+    } else if (kills.supported.length > 0) {
+      const ignored = kills.unsupported.length ? ` (${kills.unsupported.length} more reason${kills.unsupported.length === 1 ? "" : "s"} without a checkable quote ignored)` : "";
+      decision = { to: "KILLED", actor: agent, reason: `Verifier: ${kills.supported.map((r) => r.reason).join("; ")}${ignored}` };
+      outcome = "killed";
+    } else if (needsReview) {
+      decision = { to: null, actor: agent, reason: review[0]! };
+      outcome = "borderline";
     } else {
       const newest = rule.verdicts.filter((v) => v.counted && v.date).map((v) => daysBetween(v.date!, ctx.today));
       decision = {
@@ -118,12 +144,35 @@ export const verifyStage: StageModule<VerifyOutput> = {
         actor: agent,
         reason: `Survived adversarial review with ${rule.count} verified sources (newest ${Math.min(...newest)} days old)${sameHarnessNote}`,
       };
+      outcome = "passed";
     }
-    transition(tx, { opportunityId: oppId, to: decision.to, actor: decision.actor, reason: decision.reason, jobId: ctx.job.id, runId: run.runId });
+    if (decision.to) {
+      transition(tx, { opportunityId: oppId, to: decision.to, actor: decision.actor, reason: decision.reason, jobId: ctx.job.id, runId: run.runId });
+    } else {
+      // Borderline: it stays DISCOVERED with the verifier's case for and against, waiting for you.
+      notify(tx, {
+        kind: "approval_waiting",
+        title: `Your call: ${opp.title}`,
+        body: "Verify couldn't decide. Read its case for and against, then mark it verified or kill it.",
+        link: `/opportunities/${oppId}`,
+        dedupeKey: `review:${oppId}`,
+      });
+    }
+    // Calibration: a verifier that kills nearly everything is miscalibrated, not rigorous (counts finished jobs).
+    const cal = verifyCalibration(tx, ctx.settings).find((r) => r.harness === run.harnessId && r.model === (run.model ?? "default"));
+    if (cal?.alert) {
+      notify(tx, {
+        kind: "info",
+        title: `Verify may be too harsh on ${run.harnessId} · ${cal.model}`,
+        body: `It killed ${cal.killed} of its last ${cal.judged} judgments. Read a few kills and revive the ones it got wrong.`,
+        link: "/coverage#verify",
+        dedupeKey: `calibration:${run.harnessId}:${cal.model}`,
+      });
+    }
     let conceptJob: number | undefined;
     if (decision.to === "VERIFIED" && ctx.settings.autoChain.verifyToConcept) {
       conceptJob = enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${oppId}:auto`, opportunityId: oppId, priority: 1, maxFailures: ctx.settings.worker.maxFailures }).job.id;
     }
-    return { decision: decision.to, reason: decision.reason, evidence: { count: rule.count, verdicts: rule.verdicts }, crossCheck, conceptJob };
+    return { decision: decision.to ?? "BORDERLINE", outcome, verdict: output.verdict, reason: decision.reason, evidence: { count: rule.count, verdicts: rule.verdicts }, crossCheck, conceptJob };
   },
 };

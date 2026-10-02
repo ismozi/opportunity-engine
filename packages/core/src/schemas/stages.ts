@@ -103,7 +103,27 @@ export const VerifySourceSchema = z.object({
   quote: z.string().optional().meta({ description: "Sentence from the page that supports (or contradicts) the claim." }),
 });
 
+/** A piece of text a kill reason stands on: a quote from a page the verifier fetched, or from the opportunity itself. */
+export const KillEvidenceSchema = z.object({
+  from: z.enum(["page", "opportunity"]).meta({ description: '"page": a page you fetched (give its url). "opportunity": text quoted from the opportunity JSON above.' }),
+  url: HttpUrl.optional().meta({ description: "Required when from is \"page\": the page the quote is on. It must also appear in sources, additional_evidence or competition." }),
+  quote: z.string().min(12).meta({ description: "The exact words, copied, that prove the failure." }),
+});
+export type KillEvidence = z.infer<typeof KillEvidenceSchema>;
+
+/** A hard, checkable reason to kill. Anything softer belongs in `concerns`. */
+export const KillReasonSchema = z.object({
+  criterion: z.enum(["constraint", "already_served", "no_live_demand"]).meta({
+    description: '"constraint": it fails one of the constraints (name it in `constraint`). "already_served": a named product already does the same job for the same customer. "no_live_demand": the demand evidence does not hold.',
+  }),
+  constraint: z.enum(CONSTRAINT_KEYS).optional(),
+  reason: z.string().min(10),
+  evidence: z.array(KillEvidenceSchema).min(1),
+});
+export type KillReason = z.infer<typeof KillReasonSchema>;
+
 export const VerifyOutputSchema = z.object({
+  case_for: z.string().min(40).meta({ description: "The strongest honest case FOR this opportunity, written before you look for reasons to kill it." }),
   sources: z.array(VerifySourceSchema).min(1),
   additional_evidence: z
     .array(EvidenceSchema)
@@ -115,8 +135,9 @@ export const VerifyOutputSchema = z.object({
   competition_verdict: z.string().meta({ description: "Is the claimed gap real? Be specific." }),
   constraint_check: ConstraintCheckSchema,
   corrected_scores: ScoresSchema,
-  verdict: z.enum(["pass", "kill"]),
-  kill_reasons: z.array(z.string()).default([]),
+  verdict: z.enum(["pass", "borderline", "kill"]),
+  kill_reasons: z.array(KillReasonSchema).default([]),
+  concerns: z.array(z.string()).default([]).meta({ description: "Real but soft worries (risks, doubts). They never kill on their own." }),
   summary: z.string(),
 });
 export type VerifyOutput = z.infer<typeof VerifyOutputSchema>;

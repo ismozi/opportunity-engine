@@ -35,7 +35,7 @@ const eventsText = (db: DB, jobId: number) => listEvents(db, jobId, 0, 10_000).m
 const byTitle = (db: DB) => Object.fromEntries(listOpportunities(db).map((o) => [o.title, o]));
 
 describe("Scout → Verify end to end on fake harnesses", () => {
-  it("yields ≥3 opportunities, each verified with dated sources or explicitly killed, with costs per harness", async () => {
+  it("yields ≥3 opportunities, each verified with dated sources, killed with a reason, or left for you to decide, with costs per harness", async () => {
     const { db, scheduler } = await pipeline();
     const { job } = requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 20_000 });
@@ -44,10 +44,16 @@ describe("Scout → Verify end to end on fake harnesses", () => {
     const opps = byTitle(db);
     expect(Object.keys(opps)).toHaveLength(5);
     expect(opps[A]).toMatchObject({ state: "VERIFIED", crossCheck: true });
-    expect(opps[D]).toMatchObject({ state: "VERIFIED", crossCheck: true });
+    // D: the verifier couldn't call it, so it waits for you (no transition, a "your call" notification).
+    expect(opps[D]).toMatchObject({ state: "DISCOVERED", crossCheck: true });
+    expect((opps[D]!.verification as { verdict: string; review: string[] }).verdict).toBe("borderline");
+    expect((opps[D]!.verification as { review: string[] }).review[0]).toMatch(/borderline/);
+    expect(listNotifications(db).some((n) => n.title === `Your call: ${D}`)).toBe(true);
     expect(opps[B]!.state).toBe("KILLED");
     expect(opps[B]!.killReason).toMatch(/^Evidence rule: 0 verified sources/);
-    expect(opps[C]!.killReason).toMatch(/^Verifier: Two free, maintained converters/);
+    // C: killed on a reason backed by a quote from a page it reported; the soft worry stayed a concern.
+    expect(opps[C]!.killReason).toMatch(/^Verifier: A free, maintained converter already exports/);
+    expect((opps[C]!.verification as { concerns: string[] }).concerns).toEqual(["The audience may be too small to reach revenue within 30 days."]);
     expect(opps[E]!.killReason).toBe('On the kill list ("Weebly migration")');
 
     // Verified opportunities have ≥2 verified, dated sources; D's corrected date is stored.

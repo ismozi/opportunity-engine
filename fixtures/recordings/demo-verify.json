@@ -8,7 +8,7 @@
       "delayMs": 500,
       "event": {
         "type": "message",
-        "text": "Adversarial review: trying to kill this one."
+        "text": "Writing the case for it first, then testing every claim."
       }
     },
     {
@@ -72,6 +72,7 @@
     }
   ],
   "output": {
+    "case_for": "Offline chord transposer for volunteer church musicians: people ask for this in public, recently, and the products they can buy leave the core job undone.",
     "sources": [
       {
         "url": "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends",
@@ -158,10 +159,12 @@
     },
     "verdict": "pass",
     "kill_reasons": [],
+    "concerns": [],
     "summary": "Survives adversarial review."
   },
   "outputsByKey": {
     "Offline chord transposer for volunteer church musicians": {
+      "case_for": "Offline chord transposer for volunteer church musicians: people ask for this in public, recently, and the products they can buy leave the core job undone.",
       "sources": [
         {
           "url": "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends",
@@ -248,9 +251,11 @@
       },
       "verdict": "pass",
       "kill_reasons": [],
+      "concerns": [],
       "summary": "Survives adversarial review."
     },
     "Board-game rulebook translator for indie publishers": {
+      "case_for": "Board-game rulebook translator for indie publishers: people ask for this in public, recently, and the products they can buy leave the core job undone.",
       "sources": [
         {
           "url": "https://crowd.example.com/blog/multi-language-surveys",
@@ -290,9 +295,16 @@
           "pricing": "subscription",
           "gap": "Break complex layouts; no game glossary",
           "found_via": "search: [problem] alternative"
+        },
+        {
+          "name": "LayoutLingo (demo)",
+          "url": "https://layoutlingo.example.com",
+          "pricing": "$29/document",
+          "gap": "Claims to keep layouts; unclear for card-heavy rulebooks",
+          "found_via": "search: translate rulebook keep layout"
         }
       ],
-      "competition_verdict": "One more generic translator found; it breaks layouts. Gap is real.",
+      "competition_verdict": "One tool now claims to keep layouts. I couldn't confirm it handles rulebooks with cards and diagrams.",
       "constraint_check": {
         "capital_under_100": {
           "pass": true,
@@ -331,11 +343,16 @@
         "solo_feasibility": 3,
         "obviousness_penalty": 2
       },
-      "verdict": "pass",
+      "verdict": "borderline",
       "kill_reasons": [],
-      "summary": "Survives. The trigger date was off by 8 days; corrected."
+      "concerns": [
+        "LayoutLingo claims layout-preserving translation; if it handles rulebooks well, the gap is much smaller.",
+        "First revenue in 30 days depends on reaching publishers before their next print run."
+      ],
+      "summary": "Can't call it: the demand is real and recent, but a new competitor may already cover the core job."
     },
     "Accessible PDF form converter for small nonprofits": {
+      "case_for": "Accessible PDF form converter for small nonprofits: people ask for this in public, recently, and the products they can buy leave the core job undone.",
       "sources": [
         {
           "url": "https://news.example.com/accessibility-deadline-announced",
@@ -404,9 +421,11 @@
       },
       "verdict": "pass",
       "kill_reasons": [],
+      "concerns": [],
       "summary": "Plausible idea, but the cited evidence is stale or off-topic."
     },
     "Palm OS memo exporter for long-time PDA users": {
+      "case_for": "Palm OS memo exporter for long-time PDA users: people ask for this in public, recently, and the products they can buy leave the core job undone.",
       "sources": [
         {
           "url": "https://retro.example.org/threads/palm-emulator-drops-export",
@@ -478,8 +497,20 @@
       },
       "verdict": "kill",
       "kill_reasons": [
-        "Two free, maintained converters already do this (found via 'palm memo export tool')",
-        "Audience too small to reach revenue in 30 days"
+        {
+          "criterion": "already_served",
+          "reason": "A free, maintained converter already exports Palm OS memos to text and CSV for the same people.",
+          "evidence": [
+            {
+              "from": "page",
+              "url": "https://palmconvert.example.org",
+              "quote": "Export Palm OS memos to TXT and CSV, free, on modern Windows and macOS."
+            }
+          ]
+        }
+      ],
+      "concerns": [
+        "The audience may be too small to reach revenue within 30 days."
       ],
       "summary": "Kill: already solved for free."
     }
