@@ -78,9 +78,11 @@ It replaces `data/demo.sqlite` (stop `pnpm dev:demo` first), then run `pnpm dev:
   and the board from Discovered to Testing. Killed and parked ideas are in the archive below it. There's a table view too.
 - **Opportunity page**: a stepper showing where it is, and a next-step card that always says what to do. Tabs:
   Overview, Evidence, Concepts (with the test plan as a contract), Landing pages (preview and publish decision side by
-  side), Test (results against the plan), Runs, History. Kill and Park live in the ⋯ menu and ask for a reason.
+  side), Test (results against the plan), Runs, History. Kill and Park live in the ⋯ menu and ask for a reason;
+  so does Revive, for a kill you disagree with. When Verify can't decide, the page asks for **your call**.
 - **Jobs**: every agent run with a live log. **Harnesses**: priority, health, usage, model and reasoning level.
-  **Budget**, **Coverage** (which mechanism families have been explored), **Prompts**, **Settings** (plain forms).
+  **Budget**, **Coverage** (which mechanism families have been explored, and how Verify judges per harness and model),
+  **Prompts**, **Settings** (plain forms).
 
 Keyboard: <kbd>⌘K</kbd> or <kbd>/</kbd> opens the command palette (pages, opportunities, actions such as Run scout or
 Pause all); <kbd>⌘↵</kbd> submits a reason dialog; <kbd>⌘S</kbd> saves a prompt.
@@ -103,10 +105,11 @@ Starts the worker and the dashboard (<http://127.0.0.1:3000>, localhost only) on
    `codex` from the beginning. The log shows each step.
 4. When Scout finishes, one **Verify** job per candidate runs automatically. Verify prefers a harness other than the
    one that ran Scout (cross-model check). With `claude-code` still disabled it falls back to `codex` and flags
-   "no cross-check" — re-enable `claude-code` on the Harnesses page first if you want the cross-check.
-5. The **Board** shows ≥3 opportunities, each either VERIFIED (the **Evidence** tab shows ≥2 sources that exist,
-   support their claim and are dated within 90 days) or KILLED with a logged reason (evidence rule, verifier verdict,
-   duplicate, kill list, failed constraint).
+   "no cross-check" — re-enable `claude-code` on the Harnesses page first if you want the cross-check. (A different
+   model on the same harness also counts, when both runs name their model.)
+5. The **Board** shows ≥3 opportunities, each VERIFIED (the **Evidence** tab shows ≥2 sources that exist, support
+   their claim and are dated within 90 days), KILLED with a logged reason (evidence rule, a verifier reason with its
+   quote, duplicate, kill list, failed constraint), or waiting in Discovered for **your call** (see below).
 6. **Budget** and **Harnesses** show cost, tokens and time per harness, stage and day.
 
 Expect a real Scout to take 10–40 minutes (it researches on the web) and Verify 5–15 minutes per candidate. On a
@@ -198,6 +201,25 @@ pnpm scripts ────────────────────┘   j
   unsubscribe and delete requests made later still reach this machine.
 - **No automated posting**: the distribution kit is drafts you post yourself, with a disclosure; "Mark as posted"
   just logs it.
+
+## How Verify avoids killing everything
+
+Ask a model to find what's wrong with an idea and it always finds something. So a verifier's "kill" has to be earned:
+
+- **The case for comes first.** Verify writes the strongest honest case for the idea before it looks for problems.
+- **Every kill reason quotes its proof**: a sentence from a page it cited, or from the opportunity itself, plus which
+  rule it breaks (already served, no live demand, or a named constraint). The engine checks each quote. A reason
+  whose quote can't be checked is ignored, and it's shown under "Kill reasons that didn't hold". Competition alone
+  is not a kill, and concerns (small audience, slow start) never kill on their own.
+- **Your call.** When the verifier calls it borderline, or wanted to kill it without a checkable quote, the opportunity
+  stays in Discovered with a "Your call" item in Needs you. Mark it verified (with a reason; the evidence rule is
+  checked again), run Verify again, or kill it.
+- **Revive.** A verifier's kill or your own can be revived from the opportunity page, back to where it was killed,
+  with a reason. Kills by a rule (the evidence rule, duplicates, the kill list) and candidates Scout filtered out itself are final.
+- **Calibration.** Coverage → How Verify judges shows, per harness and model, how many it passed, sent to you, and
+  killed, and how many of its kills you revived. Above a 90% kill rate over 10 or more judgments you get a
+  notification and a Needs you item (Settings → Verify calibration). Evidence-rule kills don't count: they are facts
+  about the sources, not judgments.
 
 ## Model and reasoning level
 
