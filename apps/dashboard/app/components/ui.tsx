@@ -299,7 +299,7 @@ export function Stepper({ state, stoppedAt }: { state: string; stoppedAt?: strin
             </div>
             <span className="step-label">
               {s.label}
-              {i === at && state === "KILLED" ? " · killed" : i === at && state === "PARKED" ? " · parked" : ""}
+              {i === at && stopped && <span className="step-note">{state === "KILLED" ? "killed here" : "parked here"}</span>}
             </span>
           </li>
         );

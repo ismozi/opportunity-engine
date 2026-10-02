@@ -1,12 +1,12 @@
 import "server-only";
-import { allHarnessStatuses, getSettings, listJobs, listOpportunities, pendingApprovals, type DB, type Settings } from "@oe/core";
-import { edgeFromEnv, operatorMissing } from "@oe/stages";
+import { allHarnessStatuses, getSettings, listJobs, listOpportunities, pendingApprovals, verifyCalibration, type DB, type Settings } from "@oe/core";
+import { awaitsVerifyDecision, edgeFromEnv, operatorMissing } from "@oe/stages";
 import { until } from "./format";
 import { stageLabel } from "./meta";
 
 export interface AttentionItem {
   id: string;
-  kind: "approval" | "operator" | "edge" | "blocked" | "failed" | "harness";
+  kind: "approval" | "review" | "calibration" | "operator" | "edge" | "blocked" | "failed" | "harness";
   tone: "warn" | "crit" | "info";
   title: string;
   desc: string;
@@ -32,6 +32,30 @@ export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date
       title: product ? `Approve the “${product}” landing page?` : a.summary,
       desc: opp ? `${opp.title} · read the preview, then publish or reject` : "Read the preview, then publish or reject",
       href: a.opportunityId ? `/opportunities/${a.opportunityId}?tab=assets` : "/",
+      action: "Review",
+    });
+  }
+  for (const o of opps.values()) {
+    if (o.state !== "DISCOVERED" || !awaitsVerifyDecision(db, o.id)) continue;
+    const v = (o.verification ?? {}) as { review?: string[]; summary?: string };
+    items.push({
+      id: `review-${o.id}`,
+      kind: "review",
+      tone: "warn",
+      title: `Your call: “${o.title}”`,
+      desc: v.review?.[0] ?? v.summary ?? "Verify couldn't decide. Read its case for and against.",
+      href: `/opportunities/${o.id}`,
+      action: "Decide",
+    });
+  }
+  for (const r of verifyCalibration(db, s).filter((x) => x.alert)) {
+    items.push({
+      id: `calibration-${r.harness}-${r.model}`,
+      kind: "calibration",
+      tone: "warn",
+      title: `Verify may be too harsh on ${r.harness} · ${r.model}`,
+      desc: `It killed ${r.killed} of its last ${r.judged} judgments. Read a few kills and revive the ones it got wrong.`,
+      href: "/coverage#verify",
       action: "Review",
     });
   }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, CircleHelp, Clock, Coins, Columns3, Inbox, List, Play, ShieldCheck, Sprout, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronRight, CircleHelp, Clock, Coins, Columns3, Gauge, Inbox, List, Play, Scale, ShieldCheck, Sprout, TriangleAlert, type LucideIcon } from "lucide-react";
 import {
   PIPELINE_STATES,
   boardCards,
@@ -16,6 +16,7 @@ import {
 } from "@oe/core";
 import { AutoRefresh, Elapsed, RelTime } from "./components/client";
 import { Card, EmptyState, Meter, PageHeader, Pill, ScoreBars, SectionHead, StatePill } from "./components/ui";
+import { awaitsVerifyDecision } from "@oe/stages";
 import { attentionItems, type AttentionItem } from "../lib/attention";
 import { db } from "../lib/db";
 import { costLabel, pct, plural } from "../lib/format";
@@ -27,7 +28,7 @@ export const metadata = { title: "Pipeline" };
 const MAIN = ["DISCOVERED", "VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"] as const;
 const LATER = PIPELINE_STATES.filter((s) => !(MAIN as readonly string[]).includes(s));
 const EMPTY_HINT: Record<string, string> = {
-  DISCOVERED: "Scout's new candidates land here while Verify checks their evidence.",
+  DISCOVERED: "Scout's new candidates land here while Verify checks them. Ones it can't call wait here for you.",
   VERIFIED: "Opportunities that survive verification. Open one and run Concept.",
   CONCEPTED: "Concepts wait here while their landing pages are written.",
   ASSETS_READY: "Landing pages waiting for your approval.",
@@ -35,6 +36,8 @@ const EMPTY_HINT: Record<string, string> = {
 };
 const ATTN_ICON: Record<AttentionItem["kind"], LucideIcon> = {
   approval: ShieldCheck,
+  review: Scale,
+  calibration: Gauge,
   operator: TriangleAlert,
   edge: TriangleAlert,
   blocked: Clock,
@@ -44,6 +47,8 @@ const ATTN_ICON: Record<AttentionItem["kind"], LucideIcon> = {
 
 interface CardExtras {
   approval: boolean;
+  /** Verify left it for you (borderline), or you revived it. */
+  yourCall?: boolean;
   /** The live test with the most visitors, and how many tests are live. */
   test?: { visitors: number; signups: number; rate: number | null; goal: number; name: string; live: number };
 }
@@ -52,7 +57,7 @@ function extrasFor(database: DB, cards: BoardCard[]): Map<number, CardExtras> {
   const pending = new Set(pendingApprovals(database).map((a) => a.opportunityId));
   const out = new Map<number, CardExtras>();
   for (const c of cards) {
-    const extra: CardExtras = { approval: pending.has(c.opp.id) };
+    const extra: CardExtras = { approval: pending.has(c.opp.id), yourCall: c.opp.state === "DISCOVERED" && awaitsVerifyDecision(database, c.opp.id) };
     if (c.opp.state === "TESTING") {
       const live = testsFor(database, c.opp.id)
         .filter((t) => t.status === "live")
@@ -108,8 +113,13 @@ function OppCard({ card, extra }: { card: BoardCard; extra?: CardExtras }) {
         </div>
         </>
       )}
-      {(extra?.approval || opp.seeded || opp.crossCheck === false || opp.state === "TESTING") && (
+      {(extra?.approval || extra?.yourCall || opp.seeded || opp.crossCheck === false || opp.state === "TESTING") && (
         <div className="flags">
+          {extra?.yourCall && (
+            <Pill tone="warn" icon={Scale} title="Verify couldn't decide: open it to verify, re-run or kill">
+              Your call
+            </Pill>
+          )}
           {extra?.approval && (
             <Pill tone="warn" icon={ShieldCheck}>
               Approval waiting
@@ -322,7 +332,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
                     <div className="attn-title">{a.title}</div>
                     <div className="attn-desc clamp-2">{a.desc}</div>
                   </div>
-                  <Link href={a.href} className={`btn sm ${a.kind === "approval" ? "primary" : ""}`}>
+                  <Link href={a.href} className={`btn sm ${a.kind === "approval" || a.kind === "review" ? "primary" : ""}`}>
                     {a.action}
                     <ArrowRight aria-hidden />
                   </Link>

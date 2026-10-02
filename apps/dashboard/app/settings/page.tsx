@@ -131,6 +131,16 @@ export default async function SettingsPage() {
               { description: "Guardrail 7: anything without enough recent, verified sources is killed with a logged reason." },
             )}
             {card(
+              "Verify calibration",
+              ["verifyCalibration"],
+              [
+                { key: "verifyCalibration", path: ["maxKillRate"], label: "Flag a harness that kills more than", type: "percent", row: "vc" },
+                { key: "verifyCalibration", path: ["minSample"], label: "Once it has judged at least", type: "int", unit: "candidates", row: "vc" },
+                { key: "verifyCalibration", path: ["window"], label: "Looking at its last", type: "int", unit: "judgments", help: "Evidence-rule kills are facts about the sources and don't count. See Coverage → How Verify judges." },
+              ],
+              { description: "A verifier that kills almost everything is miscalibrated. You get a notification and a “Needs you” item when one crosses the line." },
+            )}
+            {card(
               "Scouting",
               ["killList", "dedupeThreshold", "scoutSchedule"],
               [

@@ -2282,6 +2282,15 @@ input[type="checkbox"] {
   color: var(--text);
   font-weight: 600;
 }
+.step-note {
+  display: block;
+  margin-top: 1px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.step.stopped .step-note {
+  color: var(--crit-text);
+}
 .step:last-child .step-line {
   display: none;
 }

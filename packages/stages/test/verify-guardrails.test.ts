@@ -140,6 +140,10 @@ describe("your calls", () => {
     await scheduler.runUntilIdle({ timeoutMs: 20_000 });
     expect(listJobs(db).find((j) => j.id === job.id)!.status).toBe("done");
     expect(opp(C).state).toBe("KILLED"); // same evidence, same verdict
+    // Calibration: the first kill was revived, the second (after the revive) was not.
+    const rows = verifyCalibration(db, { verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 } });
+    expect(rows.reduce((t, r) => t + r.killed, 0)).toBe(2);
+    expect(rows.reduce((t, r) => t + r.revived, 0)).toBe(1);
   });
 
   it("keeps rule kills final", async () => {

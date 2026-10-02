@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CircleCheck, CirclePause, CircleX, Clock, Coins, FlaskConical, Hourglass, Layers, Lightbulb, LoaderCircle, Radar, ShieldCheck, Sprout } from "lucide-react";
+import { ArrowRight, CircleCheck, CirclePause, CircleX, Clock, Coins, FlaskConical, Hourglass, Layers, Lightbulb, LoaderCircle, Radar, Scale, ShieldCheck, Sprout, Undo2 } from "lucide-react";
 import {
   and,
   boardCards,
@@ -13,6 +13,7 @@ import {
   inArray,
   or,
   pendingApprovals,
+  reviveTarget,
   schema,
   sourcesFor,
   testStats,
@@ -21,8 +22,8 @@ import {
   type DB,
   type Opportunity,
 } from "@oe/core";
-import { humanTransition, runConcept } from "../../actions";
-import { AutoRefresh, Elapsed, RelTime } from "../../components/client";
+import { humanTransition, markVerifiedAction, reviveAction, rerunVerify, runConcept } from "../../actions";
+import { AutoRefresh, Elapsed, ReasonButton, RelTime } from "../../components/client";
 import { Pill, ScoreBars, StatePill, Stepper, Tabs, type TabItem } from "../../components/ui";
 import { db } from "../../../lib/db";
 import { shortFamily } from "../../../lib/family";
@@ -79,6 +80,7 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
     actions = watch;
   } else if (opp.state === "KILLED") {
     const t = transitionsFor(database, opp.id).filter((x) => x.toState === "KILLED").at(-1);
+    const revive = reviveTarget(database, opp.id);
     icon = <CircleX aria-hidden />;
     tone = "crit";
     label = "Stopped";
@@ -87,8 +89,21 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
       <>
         {opp.killReason ?? t?.reason}
         {t && <span className="faint"> — {t.actorType === "human" ? "by you" : `by ${t.actor}`}</span>}
+        {!revive.ok && <span className="faint xs" style={{ display: "block", marginTop: 4 }}>Final: {revive.why}.</span>}
       </>
     );
+    actions = revive.ok ? (
+      <ReasonButton
+        action={reviveAction.bind(null, opp.id)}
+        label="Revive"
+        icon={<Undo2 aria-hidden />}
+        className="btn"
+        title={`Revive “${opp.title}”?`}
+        description={`It goes back to ${stateLabel(revive.to).toLowerCase()}. Use this when the kill was a judgment you disagree with.`}
+        placeholder="e.g. The competitor it cited stopped working on Apple Silicon"
+        confirmLabel="Revive"
+      />
+    ) : null;
   } else if (opp.state === "PARKED") {
     const t = transitionsFor(database, opp.id).filter((x) => x.toState === "PARKED").at(-1);
     icon = <CirclePause aria-hidden />;
@@ -126,7 +141,8 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
       title = live.map(({ t, st }) => `${names.get(t.conceptId) ?? t.projectName}: ${st.visitors ? `${pct(st.signupRate)} of ${st.visitors}` : "no visitors yet"}`).join("  ·  ");
       body = "Each landing page is its own experiment with its own locked plan. Compare them on the Test tab.";
     } else {
-      title = "The test is live";
+      title = "No live test";
+      body = "Its waitlist was closed. Publish a new landing page version to test again.";
     }
     actions = (
       <Link href={`/opportunities/${opp.id}?tab=test`} className="btn primary">
@@ -142,6 +158,41 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
       <RunJobButton action={runConcept.bind(null, opp.id)} title="Queue a Concept job and open its live log">
         Run Concept
       </RunJobButton>
+    );
+  } else if (opp.state === "DISCOVERED" && opp.verification) {
+    const v = opp.verification as { verdict?: string; summary?: string; review?: string[] };
+    const revived = transitionsFor(database, opp.id).at(-1)?.fromState === "KILLED";
+    icon = <Scale aria-hidden />;
+    tone = "warn";
+    label = "Your call";
+    title = revived ? "You revived this: verify it or run Verify again" : "Verify couldn't decide";
+    body = revived ? "Read the verifier's case for and against on the Overview tab, then decide." : (v.review?.[0] ?? v.summary ?? "Read the verifier's case for and against below, then decide.");
+    actions = (
+      <>
+        <ReasonButton
+          action={markVerifiedAction.bind(null, opp.id)}
+          label="Mark as verified"
+          icon={<CircleCheck aria-hidden />}
+          className="btn primary"
+          title={`Mark “${opp.title}” as verified?`}
+          description="It moves on to Concept. The evidence rule is checked again first: its sources must still be recent and verified."
+          placeholder="e.g. The competitor it found breaks layouts with cards; I checked"
+          confirmLabel="Mark as verified"
+        />
+        <RunJobButton className="btn" action={rerunVerify.bind(null, opp.id)} title="A fresh review, on whichever harness is up next">
+          Run Verify again
+        </RunJobButton>
+        <ReasonButton
+          action={humanTransition.bind(null, opp.id, "KILLED")}
+          label="Kill"
+          className="btn danger-ghost"
+          title={`Kill “${opp.title}”?`}
+          description="It stops for good. You can revive it later, since this is your judgment, not a rule."
+          placeholder="Why?"
+          confirmLabel="Kill it"
+          danger
+        />
+      </>
     );
   } else if (opp.state === "DISCOVERED") {
     const last = database.select().from(schema.jobs).where(and(eq(schema.jobs.opportunityId, opp.id), eq(schema.jobs.stage, "verify"))).orderBy(desc(schema.jobs.id)).get();
@@ -231,7 +282,8 @@ export default async function OpportunityPage({ params, searchParams }: Params) 
     { href: "#", label: "Decision memo", disabled: "M3" },
   ];
 
-  const watchFast = opp.state === "DISCOVERED" || opp.state === "CONCEPTED";
+  const watchFast = (opp.state === "DISCOVERED" && !opp.verification) || opp.state === "CONCEPTED";
+  const revivable = opp.state === "KILLED" ? reviveTarget(database, opp.id) : null;
 
   return (
     <div className="page">
@@ -252,6 +304,8 @@ export default async function OpportunityPage({ params, searchParams }: Params) 
             kill={opp.state !== "KILLED" ? humanTransition.bind(null, opp.id, "KILLED") : null}
             unpark={opp.state === "PARKED" && opp.parkedFrom ? humanTransition.bind(null, opp.id, opp.parkedFrom as "VERIFIED") : null}
             unparkTo={opp.parkedFrom}
+            revive={revivable?.ok ? reviveAction.bind(null, opp.id) : null}
+            reviveTo={revivable?.ok ? revivable.to : null}
           />
         </div>
         <p className="opp-one-liner">{opp.oneLiner}</p>
@@ -296,7 +350,7 @@ export default async function OpportunityPage({ params, searchParams }: Params) 
 
       <Tabs items={tabs} label="Opportunity sections" />
 
-      {tab === "overview" && <OverviewTab opp={opp} />}
+      {tab === "overview" && <OverviewTab opp={opp} transitions={transitions} />}
       {tab === "evidence" && <EvidenceTab sources={sources} opp={opp} minSources={s.evidence.minSources} maxAgeDays={s.evidence.maxAgeDays} />}
       {tab === "concept" && <ConceptTab database={database} opp={opp} />}
       {tab === "assets" && <AssetsTab database={database} opp={opp} />}
