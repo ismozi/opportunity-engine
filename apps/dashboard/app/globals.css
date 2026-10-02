@@ -418,6 +418,7 @@ svg {
 .sidebar {
   position: sticky;
   top: 0;
+  z-index: 30; /* its popovers (notifications) paint above page content */
   height: 100vh;
   display: flex;
   flex-direction: column;
@@ -3129,11 +3130,24 @@ dialog.dialog[open] {
   margin: 4px 2px;
 }
 
-.notif-panel {
+/* Fixed to the viewport so the sidebar's scroll container doesn't clip it. */
+.popover.notif-panel {
+  position: fixed;
+  left: calc(var(--sidebar-w) + 8px);
+  bottom: 12px;
+  top: auto;
   width: 380px;
-  max-height: 480px;
+  max-height: min(520px, calc(100vh - 24px));
   overflow-y: auto;
   padding: 0;
+}
+@media (max-width: 900px) {
+  .popover.notif-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: 64px;
+  }
 }
 .notif-head {
   display: flex;

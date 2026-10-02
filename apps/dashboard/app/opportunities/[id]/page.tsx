@@ -110,14 +110,24 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
       </Link>
     );
   } else if (opp.state === "TESTING") {
-    const live = testsFor(database, opp.id).find((t) => t.status === "live");
-    const st = live ? testStats(database, live.id) : null;
-    const goal = Number((live?.plan as { min_visitors?: number } | undefined)?.min_visitors ?? 100);
+    const names = new Map(conceptsFor(database, opp.id).map((c) => [c.id, c.name]));
+    const live = testsFor(database, opp.id)
+      .filter((t) => t.status === "live")
+      .map((t) => ({ t, st: testStats(database, t.id), goal: Number((t.plan as { min_visitors?: number }).min_visitors ?? 100) }))
+      .sort((a, b) => b.st.visitors - a.st.visitors);
     icon = <FlaskConical aria-hidden />;
     tone = "good";
-    label = "Test running";
-    title = st ? `${plural(st.visitors, "visitor")} · ${plural(st.signups, "signup")} · ${pct(st.signupRate)} signup rate` : "The test is live";
-    body = st ? (st.visitors >= goal ? "The planned sample is reached. The evaluation and decision memo arrive in M3; until then, read the numbers and decide." : `${goal - st.visitors} more visitors to reach the planned sample of ${goal}. Keep posting the replies from the kit.`) : null;
+    label = live.length > 1 ? `${live.length} tests running` : "Test running";
+    if (live.length === 1) {
+      const { st, goal } = live[0]!;
+      title = `${plural(st.visitors, "visitor")} · ${plural(st.signups, "signup")} · ${pct(st.signupRate)} signup rate`;
+      body = st.visitors >= goal ? "The planned sample is reached. The evaluation and decision memo arrive in M3; until then, read the numbers and decide." : `${goal - st.visitors} more visitors to reach the planned sample of ${goal}. Keep posting the replies from the kit.`;
+    } else if (live.length > 1) {
+      title = live.map(({ t, st }) => `${names.get(t.conceptId) ?? t.projectName}: ${st.visitors ? `${pct(st.signupRate)} of ${st.visitors}` : "no visitors yet"}`).join("  ·  ");
+      body = "Each landing page is its own experiment with its own locked plan. Compare them on the Test tab.";
+    } else {
+      title = "The test is live";
+    }
     actions = (
       <Link href={`/opportunities/${opp.id}?tab=test`} className="btn primary">
         Open the results

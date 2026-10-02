@@ -58,9 +58,32 @@ Scripted M2 acceptance demo: seed → Concept → Assets → the publish gate re
 approve → live page → a visitor joins with consent → the signup is synced into the dashboard → delete-my-data
 removes it. Fake harnesses, an in-process edge, no network.
 
-In the dashboard: `pnpm dev:demo`, open the seeded opportunity, **▶ Run Concept**, then the **Assets** tab:
-read the preview, **Approve & publish**, open the page, join the waitlist, and watch it appear on the **Test** tab.
-(If you ran `dev:demo` in M1, delete `data/demo.sqlite*` first so the demo harnesses get the new recordings.)
+In the dashboard: `pnpm dev:demo`, open the seeded opportunity, **Run Concept**, then the **Landing pages** tab:
+read the preview, **Approve and publish**, open the page, join the waitlist, and watch it appear on the **Test** tab.
+
+For a dashboard with something in every state (a scout run with failover, verified and killed ideas, a live test with
+a week of visitors, signups and survey answers, one landing page waiting for approval):
+
+```bash
+pnpm demo:data
+```
+
+It replaces `data/demo.sqlite` (stop `pnpm dev:demo` first), then run `pnpm dev:demo` as usual.
+
+## The dashboard
+
+<http://127.0.0.1:3000>, localhost only. Light and dark follow your system; the sidebar's theme button overrides it.
+
+- **Pipeline**: what needs you (approvals, missing setup, blocked or failed jobs, broken harnesses), what's running,
+  and the board from Discovered to Testing. Killed and parked ideas are in the archive below it. There's a table view too.
+- **Opportunity page**: a stepper showing where it is, and a next-step card that always says what to do. Tabs:
+  Overview, Evidence, Concepts (with the test plan as a contract), Landing pages (preview and publish decision side by
+  side), Test (results against the plan), Runs, History. Kill and Park live in the ⋯ menu and ask for a reason.
+- **Jobs**: every agent run with a live log. **Harnesses**: priority, health, usage, model and reasoning level.
+  **Budget**, **Coverage** (which mechanism families have been explored), **Prompts**, **Settings** (plain forms).
+
+Keyboard: <kbd>⌘K</kbd> or <kbd>/</kbd> opens the command palette (pages, opportunities, actions such as Run scout or
+Pause all); <kbd>⌘↵</kbd> submits a reason dialog; <kbd>⌘S</kbd> saves a prompt.
 
 ## Run it for real
 
@@ -109,19 +132,20 @@ It creates the D1 database, deploys the edge Worker, sets its secret, and writes
 ### M2 acceptance runbook
 
 1. **Settings → Operator identity**: your name, contact email and a mailing address. CASL requires them on every
-   consent request; publishing is blocked until they are set. (Optionally pick per-stage models on the
-   **Harnesses** page — e.g. a cheaper model for Concept and Assets.)
-2. Open the seeded opportunity (*Native Apple Silicon replacement for Garmin BaseCamp*, VERIFIED) → **▶ Run
-   Concept**. One to three concepts appear on the **Concept** tab with a pre-registered test plan; their landing
-   pages and distribution kits are generated automatically.
-3. **Assets** tab: read the live preview (exactly what will be published), the honesty/trademark findings, the
-   reply drafts and the SEO draft. Edit the project name (it becomes `<name>.pages.dev`; no third-party names), then
-   **Approve & publish**. The publish job deploys that exact version, starts the test and locks its plan.
+   consent request; publishing is blocked until they are set. (Optionally pick per-stage models in each harness's
+   **Model and reasoning** panel on the **Harnesses** page, e.g. a cheaper model for Concept and Assets.)
+2. Open the seeded opportunity (*Native Apple Silicon replacement for Garmin BaseCamp*, Verified) → **Run Concept**
+   in the next-step card. One to three concepts appear on the **Concepts** tab with a pre-registered test plan; their
+   landing pages and distribution kits are generated automatically.
+3. **Landing pages** tab: read the preview (exactly what will be published; switch to the phone view too), the
+   reply drafts and the SEO draft. In the **Publish decision** panel check the list, edit the project name (it becomes
+   `<name>.pages.dev`; no third-party names), then **Approve and publish**. The publish job deploys that exact
+   version, starts the test and locks its plan.
 4. Open the `*.pages.dev` URL, tick the consent box and join the waitlist (try without the box first: it refuses).
 5. **Test** tab: your signup appears after the next sync (every 60 s while a test is live, or **Sync now**), with
    the visit, its source, the survey answers and the funnel numbers.
 
-To test locally without Cloudflare: set **Settings → publish** to `{"target": "local"}`, run `pnpm edge:dev` (the
+To test locally without Cloudflare: set **Settings → Publish target** to *This dashboard*, run `pnpm edge:dev` (the
 real Worker in `wrangler dev`, local D1), and put the two `edge:dev` values from `.env.example` in `.env`.
 
 ## Commands
@@ -134,6 +158,7 @@ real Worker in `wrangler dev`, local D1), and put the two `edge:dev` values from
 | `pnpm typecheck` | TypeScript in every package |
 | `pnpm build` | Production build of the dashboard |
 | `pnpm demo:m1`, `pnpm demo:m2` | Scripted acceptance demos (no tokens, no network) |
+| `pnpm demo:data` | Fill `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` |
 | `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup: D1 + edge Worker + secret, writes `.env` |
 | `pnpm edge:dev` | The edge Worker locally (`wrangler dev`, local D1 on port 8787) |
 | `pnpm db:migrate`, `pnpm db:seed` | Apply migrations / insert the seed opportunity |
@@ -176,7 +201,8 @@ pnpm scripts ────────────────────┘   j
 
 ## Model and reasoning level
 
-Harnesses page → each harness has a default model and reasoning level, and optional overrides per stage. Claude
+Harnesses page → each harness card has a **Model and reasoning** panel: a default for every stage, and optional
+per-stage overrides. Claude
 Code: aliases (`opus`, `sonnet`, `haiku`, `fable`, `[1m]` variants, `opusplan`) or full ids, reasoning `low`…`max`.
 Codex: the live catalog from `codex debug models`, with each model's own levels (`low`…`ultra`). Each run records
 the model and level it used.

@@ -3,6 +3,7 @@ import { ArrowRight, ChevronRight, CircleHelp, Clock, Coins, Columns3, Inbox, Li
 import {
   PIPELINE_STATES,
   boardCards,
+  conceptsFor,
   familyLabel,
   getSettings,
   listJobs,
@@ -43,7 +44,8 @@ const ATTN_ICON: Record<AttentionItem["kind"], LucideIcon> = {
 
 interface CardExtras {
   approval: boolean;
-  test?: { visitors: number; signups: number; rate: number | null; goal: number };
+  /** The live test with the most visitors, and how many tests are live. */
+  test?: { visitors: number; signups: number; rate: number | null; goal: number; name: string; live: number };
 }
 
 function extrasFor(database: DB, cards: BoardCard[]): Map<number, CardExtras> {
@@ -52,10 +54,21 @@ function extrasFor(database: DB, cards: BoardCard[]): Map<number, CardExtras> {
   for (const c of cards) {
     const extra: CardExtras = { approval: pending.has(c.opp.id) };
     if (c.opp.state === "TESTING") {
-      const live = testsFor(database, c.opp.id).find((t) => t.status === "live");
-      if (live) {
-        const st = testStats(database, live.id);
-        extra.test = { visitors: st.visitors, signups: st.signups, rate: st.signupRate, goal: Number((live.plan as { min_visitors?: number }).min_visitors ?? 100) };
+      const live = testsFor(database, c.opp.id)
+        .filter((t) => t.status === "live")
+        .map((t) => ({ t, st: testStats(database, t.id) }))
+        .sort((a, b) => b.st.visitors - a.st.visitors);
+      const lead = live[0];
+      if (lead) {
+        const names = new Map(conceptsFor(database, c.opp.id).map((x) => [x.id, x.name]));
+        extra.test = {
+          visitors: lead.st.visitors,
+          signups: lead.st.signups,
+          rate: lead.st.signupRate,
+          goal: Number((lead.t.plan as { min_visitors?: number }).min_visitors ?? 100),
+          name: names.get(lead.t.conceptId) ?? lead.t.projectName,
+          live: live.length,
+        };
       }
     }
     out.set(c.opp.id, extra);
@@ -76,7 +89,9 @@ function OppCard({ card, extra }: { card: BoardCard; extra?: CardExtras }) {
       <div className="title clamp-2">{opp.title}</div>
       <div className="one-liner clamp-2">{opp.oneLiner}</div>
       {extra?.test && (
-        <div className="test-strip" title={`${extra.test.visitors} of the planned ${extra.test.goal} visitors`}>
+        <>
+        {extra.test.live > 1 && <div className="faint xs">Leading: {extra.test.name}</div>}
+        <div className="test-strip" title={`${extra.test.name}: ${extra.test.visitors} of the planned ${extra.test.goal} visitors`}>
           <div>
             <b>{extra.test.visitors}</b>
             <span>visitors</span>
@@ -91,6 +106,7 @@ function OppCard({ card, extra }: { card: BoardCard; extra?: CardExtras }) {
           </div>
           <Meter kind="goal" value={extra.test.visitors} max={extra.test.goal} label="Visitors against the planned sample" />
         </div>
+        </>
       )}
       {(extra?.approval || opp.seeded || opp.crossCheck === false || opp.state === "TESTING") && (
         <div className="flags">
@@ -102,7 +118,7 @@ function OppCard({ card, extra }: { card: BoardCard; extra?: CardExtras }) {
           {opp.state === "TESTING" && (
             <span className="pill good">
               <span className="dot live" aria-hidden />
-              Live
+              {extra?.test && extra.test.live > 1 ? `${extra.test.live} tests live` : "Live"}
             </span>
           )}
           {opp.seeded && (

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { CircleAlert, CirclePause, Clock, Coins, Copy, Cpu, LoaderCircle, Power, RotateCcw, Search, Timer, X } from "lucide-react";
+import { CircleAlert, CirclePause, Clock, Coins, Copy, Cpu, Globe, LoaderCircle, Power, RotateCcw, Search, Timer, X } from "lucide-react";
 import type { EventView, JobView, RunView } from "../../../lib/views";
 import { duration, num, time, until, usd } from "../../../lib/format";
 import { JOB_STATUS, RUN_STATUS, STATE_META, stageLabel } from "../../../lib/meta";
@@ -226,6 +226,30 @@ export function JobLive({ jobId, initialJob, initialRuns, initialEvents, opportu
           </div>
         )}
 
+        {typeof job.result?.url === "string" && (
+          <div className="callout good">
+            <Globe aria-hidden />
+            <div>
+              <div className="callout-title">Published</div>
+              Live at{" "}
+              <a href={job.result.url} target="_blank" rel="noreferrer" className="link">
+                {job.result.url.replace(/^https?:\/\//, "")}
+              </a>
+              {opportunity && (
+                <>
+                  {" · "}
+                  <Link href={`/opportunities/${opportunity.id}?tab=test`} className="link">
+                    test results
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {runs.length === 0 && job.stage === "publish" ? null : runs.length === 0 ? (
+          <p className="faint small">No agent run yet. It starts as soon as a harness is free.</p>
+        ) : (
         <div className="kpis">
           <div className="kpi">
             <div className="kpi-label">
@@ -258,6 +282,7 @@ export function JobLive({ jobId, initialJob, initialRuns, initialEvents, opportu
             <div className="kpi-sub">{totals.usdNotional > 0 && totals.usdReal === 0 ? "notional: subscription quota, not money" : totals.usdNotional > 0 ? `+ ≈${usd(totals.usdNotional, 3)} notional` : "real USD"}</div>
           </div>
         </div>
+        )}
 
         {runs.length > 0 && (
           <section>
