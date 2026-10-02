@@ -35,7 +35,7 @@ packages/runner   Harness abstraction (SPEC 4). AgentRunner interface + adapters
                   allow-listed subprocess env, error classification, redaction. No DB dependency.
 packages/core     SQLite via Drizzle (schema, migrations), zod schemas for every stage's I/O,
                   pipeline state machine, table-backed job queue, settings, budget/caps, evidence rule,
-                  dedupe, notifications, seed.
+                  Verify's kill rules and calibration, dedupe, notifications, seed.
 packages/stages   One module per stage (scout, verify, concept, assets, test-connection) + the engine that
                   selects a harness, runs it, streams events to the DB, validates output (zod + the stage's
                   `validate`, e.g. honesty lint), repairs once, fails over, and applies the state transition
@@ -70,6 +70,11 @@ Runtime data:
   subprocesses get an allow-listed environment (`packages/runner/src/env.ts`). Persisted text goes through
   `redact()`.
 - Every state change goes through `transition()` in `packages/core/src/state-machine.ts` (it logs actor + reason).
+- Verify must earn its kills: each kill reason quotes a cited page or the opportunity, and `assessKillReasons()`
+  (`packages/core/src/verify-rules.ts`) drops reasons it can't check; an unclear verdict leaves the opportunity in
+  DISCOVERED for the human ("your call"). Don't add a kill path around it, and keep the prompt's "case for first"
+  and "competition alone is not a kill". Only a human can revive, and only judgment kills: rule kills (`system:*`
+  actors, evidence rule included) stay final.
 - Stages must be idempotent: outputs are applied in one DB transaction keyed by job id.
 - Verify CLI flags against the installed CLI's `--help` before changing an adapter; record what you checked in
   PROGRESS.md.

@@ -1,8 +1,85 @@
 # PROGRESS.md — handoff log
 
-## Latest: dashboard redesign (2026-10-01, requested after M2)
-Branch: `ui-redesign`, on top of `main` (= M1 + M2; worktree `../opportunity-engine-m2`). Status: **done, awaiting
-review**. Not a milestone: the user asked for "the best UI/UX" because the dashboard looked generic and wasn't
+## Latest: Verify guardrails (2026-10-02, requested after the redesign)
+Branch: `verify-guardrails`, on top of `main` (9bf53d9 = M1 + M2 + redesign; worktree `../opportunity-engine-m2`).
+Status: **done, awaiting review**. Not a milestone; M3 has not started. The user's concern: an LLM asked to kill an
+idea will almost always find a reason, so every opportunity dies. They asked for all five proposed guardrails.
+
+Verify: `pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm demo:m1 && pnpm demo:m2`, then
+`pnpm demo:data && pnpm dev:demo`. The board-game translator waits for your call; the Palm OS exporter's kill quotes
+the competitor's page and can be revived; Coverage → How Verify judges has the calibration table.
+
+### What changed
+- [x] **Evidence-backed kills.** `kill_reasons` are structured: criterion (`already_served` | `no_live_demand` |
+      `constraint` + which one), a reason, and quotes (`from: "page"` with a URL, or `from: "opportunity"`).
+      `assessKillReasons()` (`packages/core/src/verify-rules.ts`) keeps a reason only if every quote checks out: a
+      page quote's URL must be among the pages the verifier reported (sources, additional evidence, competitors); an
+      opportunity quote must literally appear in the candidate; `already_served` needs a page. Constraints marked
+      failing without a supported reason are flagged too. Unsupported reasons are stored (`unsupportedKills`) and shown
+      as "Kill reasons that didn't hold".
+- [x] **Case for first.** `case_for` (required) is written before the attack; `concerns` hold soft worries that never
+      kill. `prompts/verify.md` rewritten: "test it hard and fairly", competition alone is not a kill, a constraint
+      fails only with a quote, verdict rules for pass / borderline / kill. The output contract line is unchanged.
+- [x] **Your call.** Verdict `borderline`, or `kill` with no supported reason, leaves the opportunity in DISCOVERED
+      with `verification.review` (why), a notification and a "Your call" item in Needs you. The opportunity page offers
+      Mark as verified (human transition, reason required, evidence rule re-checked today, chains Concept if
+      `autoChain.verifyToConcept`), Run Verify again, or Kill. The verdict shows your decision and reason afterwards.
+- [x] **Revive.** KILLED → the state it was killed from, human only, reason required (`reviveTarget()`,
+      `reviveOpportunity()`); killReason is cleared. Rule kills (`system:*`, evidence rule included), candidates Scout
+      filtered out, and kills made while parked are final, and the page says why.
+- [x] **Calibration.** `verifyCalibration()` (`packages/core/src/calibration.ts`): per harness and model, over the last
+      `window` judgments, passed / your call / killed / kill rate / kills you revived (only revivals after that job's
+      kill) / evidence-rule kills (reported apart, not counted). Above `maxKillRate` with ≥ `minSample` judgments:
+      a notification and a Needs you item. Settings → Verify calibration (default 90% over 10, window 20).
+- [x] Dashboard: the opportunity Verdict section (case for, each kill reason with its quote and link, concerns, what
+      didn't hold), "Your call" card + board pill, Revive in the next-step card and the ⋯ menu, Coverage → How Verify
+      judges, the Settings card; the stepper's "killed here" note no longer overlaps the next step.
+- [x] Demo recordings: the board-game translator is borderline; the Palm OS kill quotes the competitor's page.
+      `demo:m1`'s criterion now reads "verified with dated sources, explicitly killed, or left for your call".
+- [x] `.gitignore`: a bare `coverage/` rule (meant for test coverage output) hid `apps/dashboard/app/coverage/`, so
+      the Coverage page had **never been committed**: each checkout kept its own local copy (the main checkout still
+      had the M1 version). Now only `/coverage/` and `/*/*/coverage/` are ignored and the page is tracked. A merge
+      replaces the stale ignored copy without complaint (tried on a scratch clone).
+
+### Decisions (and why)
+- **Unsupported kills become "your call", not a repair run.** A repair run costs quota and tends to produce a better-
+  worded kill, not a better-founded one. Only contract errors (kill with no reasons, reasons without a kill) trigger
+  the repair run.
+- **"Your call" stays in DISCOVERED, not PARKED** (the earlier proposal said Parked): PARKED means "paused by you" and
+  closes waitlists; DISCOVERED with a verification and no active Verify job is unambiguous and keeps it on the board.
+- **The evidence rule stays non-negotiable** (guardrail 7): its kills can't be revived and Mark as verified re-checks
+  it. Revive is for judgments only.
+- **Calibration excludes evidence-rule kills**: they are facts about the sources, not the verifier's judgment.
+- **SPEC.md left as written** ("an adversarial prompt: try to kill this"): Verify is still adversarial, it just has to
+  prove each kill. The convention is in AGENTS.md so nobody "restores" the old prompt.
+- **Correction:** the M2 known issue said Verify's cross-check compared harnesses only. It doesn't:
+  `crossCheck = different harness OR different model` (`packages/stages/src/stages/verify.ts`), when both runs record
+  a model. Harness selection still prefers a different harness; it never switches models on its own.
+
+### Verified in the browser (worktree demo on port 3100)
+Pipeline "Your call" item and card pill; opportunity 3 (borderline): Verdict, Mark as verified dialog → toast →
+VERIFIED with "Design product concepts" next; opportunity 5 (Palm OS): kill with quote, Revive dialog → DISCOVERED
+with the your-call card → Run Verify again → killed again on the other fake harness ("Cross-checked"); Coverage
+calibration table (caught and fixed: a revival was credited to a later kill); Settings card; light and dark.
+209 tests pass, both demos pass, `pnpm build` passes.
+
+### Known issues / limitations
+- **Page quotes are checked for consistency, not re-fetched**: the URL must be one the verifier reported, but the
+  quote isn't matched against the page text, and competitor URLs aren't fetched by the worker. A verifier could still
+  invent a quote from a real page. Next step: match quotes against the worker's own fetch of each URL.
+- The calibration notification is computed when a Verify job applies, from finished jobs only, so it lags one job.
+- The prompt was not re-run on a real model (no quota spent). The first real Verify run will show whether models
+  follow the quote format; contract errors get one repair run, unsupported reasons become "your call".
+- Candidates Scout filtered out (constraint check) can't be revived; they never had a Verify run.
+
+### Next steps
+1. You: review (`git log main..verify-guardrails`), try it in `pnpm dev:demo`, merge if happy
+   (`git merge --ff-only verify-guardrails && pnpm install` in the main checkout).
+2. Optional, with your approval: one tiny real Verify run (Haiku) to see a real model follow the quote format.
+3. Then M3 as planned (see the M2 section's next steps).
+
+## Dashboard redesign (2026-10-01, requested after M2)
+Branch: `ui-redesign`, merged into `main` by you. Status: **done**. Not a milestone: the user asked for "the best UI/UX" because the dashboard looked generic and wasn't
 intuitive. No pipeline behavior changed except the stats fix below. M3 has not started.
 
 Verify: `pnpm install && pnpm typecheck && pnpm test && pnpm build`, then `pnpm demo:data && pnpm dev:demo` and click
@@ -53,7 +130,7 @@ and the mobile drawer. Console clean in a fresh tab. `pnpm build` passes; 192 te
 - Menus close on Escape and outside clicks but have no arrow-key navigation yet.
 
 ### Next steps
-1. You: review the redesign (`git log main..ui-redesign`), run `pnpm demo:data && pnpm dev:demo`, and merge if happy.
+1. Done: you merged it.
 2. Then M3 as planned (see the M2 section's next steps).
 
 ## M2 — Concept, landing page, distribution kit, publish gate, Cloudflare deploy, event tracking, waitlist
@@ -165,8 +242,8 @@ scratch DB with the seeded opportunity.
 - A killed test's page stays online with a closed waitlist; taking it down is manual (Cloudflare → Pages → delete
   the project).
 - The A/B headline is picked per page view (nothing is stored), so a returning visitor may see either variant.
-- Verify's cross-check compares harnesses only; a different model on the same harness is not counted as a
-  cross-check.
+- ~~Verify's cross-check compares harnesses only~~ — wrong: a different model on the same harness counts as a
+  cross-check when both runs record a model (corrected 2026-10-02, see Verify guardrails).
 
 ### Next steps
 1. You: review M2 (`git log m1..m2`, `pnpm demo:m2`, `pnpm dev:demo`), then run the M2 acceptance runbook.
