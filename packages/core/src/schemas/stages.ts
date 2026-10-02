@@ -58,6 +58,16 @@ export const ScoresSchema = z.object({
   obviousness_penalty: Score.meta({ description: "1 = non-obvious, 5 = the first thing anyone would think of (bad)." }),
 });
 export type Scores = z.infer<typeof ScoresSchema>;
+export const SCORE_KEYS = ["demand_visibility", "structural_reason", "why_now_strength", "competition_gap", "solo_feasibility", "obviousness_penalty"] as const;
+export type ScoreKey = (typeof SCORE_KEYS)[number];
+export const SCORE_LABELS: Record<ScoreKey, string> = {
+  demand_visibility: "Visible demand",
+  structural_reason: "Structural reason",
+  why_now_strength: "Why now",
+  competition_gap: "Competition gap",
+  solo_feasibility: "Solo feasibility",
+  obviousness_penalty: "Obviousness",
+};
 
 /** Appendix B: Candidate. */
 export const CandidateSchema = z.object({
@@ -135,7 +145,11 @@ export const VerifyOutputSchema = z.object({
   competition_verdict: z.string().meta({ description: "Is the claimed gap real? Be specific." }),
   constraint_check: ConstraintCheckSchema,
   corrected_scores: ScoresSchema,
-  verdict: z.enum(["pass", "borderline", "kill"]),
+  score_changes: z
+    .array(z.object({ score: z.enum(SCORE_KEYS), why: z.string().min(10) }))
+    .default([])
+    .meta({ description: "One entry per score you changed from the researcher's, with the evidence. A change without an entry is ignored." }),
+  verdict: z.enum(["pass", "kill"]).meta({ description: '"kill" only for a hard failure proven in kill_reasons; otherwise "pass". Weakness goes in the scores.' }),
   kill_reasons: z.array(KillReasonSchema).default([]),
   concerns: z.array(z.string()).default([]).meta({ description: "Real but soft worries (risks, doubts). They never kill on their own." }),
   summary: z.string(),

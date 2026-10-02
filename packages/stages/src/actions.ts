@@ -1,6 +1,11 @@
 import {
   HUMAN,
   applyEvidenceRule,
+  assessScoreBar,
+  belowBarReason,
+  transitionsFor,
+  type ScoreBarAssessment,
+  type Scores,
   localYmd,
   reviveTarget,
   sourcesFor,
@@ -194,6 +199,47 @@ export function markVerified(db: Tx, opportunityId: number, reason: string, now:
       conceptJob = enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${opportunityId}:auto`, opportunityId, priority: 1, maxFailures: s.worker.maxFailures }).job.id;
     }
     return { conceptJob };
+  });
+}
+
+/**
+ * Opportunities Verify called "borderline" before the score bar existed, still waiting for you (not ones you revived):
+ * what the bar would decide from the scores Verify already gave. No agent run needed.
+ */
+export function scoreBarPreview(db: Tx, opportunityId: number): ScoreBarAssessment | null {
+  const opp = getOpportunity(db, opportunityId);
+  if (!opp || !awaitsVerifyDecision(db, opportunityId)) return null;
+  const v = opp.verification as { verdict?: string; corrected_scores?: Scores; scoreBar?: unknown };
+  if (v.verdict !== "borderline" || v.scoreBar || !v.corrected_scores) return null;
+  if (transitionsFor(db, opportunityId).at(-1)?.fromState === "KILLED") return null;
+  return assessScoreBar(v.corrected_scores, opp.scoutScores, undefined, getSettings(db).verifyBar);
+}
+
+/** Decide an earlier borderline verdict with the score bar: verified at or above it, killed (revivable) below. */
+export function applyScoreBar(db: Tx, opportunityId: number, now: Date = new Date()): { to: "VERIFIED" | "KILLED"; score: number; conceptJob?: number } {
+  const bar = scoreBarPreview(db, opportunityId);
+  if (!bar) throw new Error("only an opportunity Verify called borderline before the score bar, still waiting for you, can be decided this way");
+  const opp = getOpportunity(db, opportunityId)!;
+  const s = getSettings(db);
+  if (bar.pass) {
+    const rule = applyEvidenceRule(sourcesFor(db, opportunityId), localYmd(now), s.evidence);
+    if (!rule.pass) throw new Error(`the evidence rule fails today (${rule.killReason}). Re-run Verify, or kill it`);
+  }
+  return db.transaction((tx) => {
+    tx.update(schema.opportunities)
+      .set({ verification: { ...opp.verification, scoreBar: bar }, updatedAt: nowIso() })
+      .where(eq(schema.opportunities.id, opportunityId))
+      .run();
+    if (!bar.pass) {
+      transition(tx, { opportunityId, to: "KILLED", actor: HUMAN, reason: `${belowBarReason(bar)} (score bar applied to an earlier Verify)` });
+      return { to: "KILLED" as const, score: bar.score };
+    }
+    transition(tx, { opportunityId, to: "VERIFIED", actor: HUMAN, reason: `Score bar applied to an earlier Verify: ${bar.score.toFixed(1)} (bar ${bar.bar.toFixed(1)})` });
+    let conceptJob: number | undefined;
+    if (s.autoChain.verifyToConcept) {
+      conceptJob = enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${opportunityId}:auto`, opportunityId, priority: 1, maxFailures: s.worker.maxFailures }).job.id;
+    }
+    return { to: "VERIFIED" as const, score: bar.score, conceptJob };
   });
 }
 

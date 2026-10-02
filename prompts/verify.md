@@ -14,6 +14,11 @@ The person this is for must satisfy all of these constraints:
 - No B2B sales calls, licenses, certifications, or inventory
 - Must not depend on AI models being bad or hallucinating
 
+Judge only what can be checked before a test. Whether people will pay, how many visitors convert, how much search
+traffic there is and whether the first sale lands within 30 days are unknown for every idea at this point; the
+landing-page test that follows measures exactly those. Do not lower a score or fail a constraint because they are
+unproven. Write them in `concerns` as questions for the test.
+
 Opportunity under review (JSON written by the researcher):
 
 ```json
@@ -39,18 +44,21 @@ Do all of the following, in this order:
    for an alternative is evidence of demand. It is "already served" only when a named product does the same job,
    for the same customer, at a price they accept.
 4. Constraints. Re-check each constraint with your own reasoning. Mark one as failing only when you can quote what
-   proves it; if you are unsure, mark it passing and put the doubt in `concerns`.
-5. Scores. Correct the 1–5 scores where the evidence does not support them. For `obviousness_penalty`, 1 means
-   non-obvious and 5 means it is the first thing anyone would think of.
-6. Verdict.
+   proves it; if you are unsure, mark it passing and put the doubt in `concerns`. "First revenue within 30 days"
+   fails only when something makes a sale in 30 days impossible (a long build, a certification, a seasonal window),
+   not because demand is unproven.
+5. Scores. Correct the 1–5 scores to what the evidence you checked supports, in either direction. For
+   `obviousness_penalty`, 1 means non-obvious and 5 means it is the first thing anyone would think of. The
+   pipeline averages your corrected scores (the five scores plus 6 minus `obviousness_penalty`): {score_bar} or
+   more out of 5 and the opportunity goes on to be tested; below that it is dropped, and the person can revive it.
+   So score what you found, not how cautious you feel. For every score you change, add an entry to
+   `score_changes` with the evidence behind it. A change without an entry is ignored.
+6. Verdict: "kill" or "pass". There is no middle verdict; weakness belongs in the scores.
    - "kill" only for a hard, checkable failure. Each entry in `kill_reasons` names its criterion (a constraint,
      already served, or no live demand) and quotes the proof: the exact words from a page you fetched, with its URL
      (that URL must also appear in `sources`, `additional_evidence` or `competition`), or the exact words from the
-     opportunity above. The pipeline checks every quote. A reason it cannot check is ignored, and a kill with no
-     checkable reason goes to the person to decide.
-   - "borderline" when nothing is proven fatal but the evidence is thin or mixed, or a constraint is genuinely
-     uncertain. The person decides.
-   - "pass" otherwise.
+     opportunity above. The pipeline checks every quote. A reason it cannot check is ignored.
+   - "pass" otherwise, including when the idea is weak: the scores decide that.
    Doubts, risks and "this might be hard" go in `concerns`, never in `kill_reasons`. Be direct.
 7. You may add new dated sources you found and fetched yourself under `additional_evidence`.
 

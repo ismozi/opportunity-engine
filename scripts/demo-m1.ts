@@ -86,14 +86,14 @@ function printBoard(db: DB): void {
   console.log(`\n${bold("Board")}`);
   for (const o of listOpportunities(db).reverse()) {
     const verified = sourcesFor(db, o.id).filter((s) => s.verified).length;
-    const borderline = o.state === "DISCOVERED" && (o.verification as { verdict?: string } | null)?.verdict === "borderline";
+    const yourCall = o.state === "DISCOVERED" && !!o.verification;
     const note =
       o.state === "KILLED"
         ? red(`— ${o.killReason}`)
         : o.seeded
           ? dim("(seed)")
-          : borderline
-            ? yellow(`— your call: ${(o.verification as { summary?: string }).summary ?? "Verify couldn't decide"}`)
+          : yourCall
+            ? yellow(`— your call: ${(o.verification as { review?: string[] }).review?.[0] ?? "Verify left it for you"}`)
             : green(`— ${verified} verified dated sources${o.crossCheck === false ? ", no cross-check" : ""}`);
     console.log(`  ${o.state.padEnd(10)} ★${(o.overallScore?.toFixed(1) ?? "—").padEnd(4)} ${o.title} ${note}`);
   }
@@ -130,7 +130,7 @@ async function scenarioA(): Promise<void> {
 
   const scouted = listOpportunities(db).filter((o) => o.scoutJobId === job.id);
   const datedSources = (id: number) => sourcesFor(db, id).filter((s) => s.verified && s.agentPublishedAt).length >= 2;
-  const yourCall = (o: (typeof scouted)[number]) => o.state === "DISCOVERED" && (o.verification as { verdict?: string } | null)?.verdict === "borderline";
+  const yourCall = (o: (typeof scouted)[number]) => o.state === "DISCOVERED" && !!o.verification;
   const decided = scouted.filter((o) => {
     if (o.state === "KILLED") return !!o.killReason;
     if (o.state === "VERIFIED" || yourCall(o)) return datedSources(o.id);

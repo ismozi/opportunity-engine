@@ -44,11 +44,10 @@ describe("Scout → Verify end to end on fake harnesses", () => {
     const opps = byTitle(db);
     expect(Object.keys(opps)).toHaveLength(5);
     expect(opps[A]).toMatchObject({ state: "VERIFIED", crossCheck: true });
-    // D: the verifier couldn't call it, so it waits for you (no transition, a "your call" notification).
-    expect(opps[D]).toMatchObject({ state: "DISCOVERED", crossCheck: true });
-    expect((opps[D]!.verification as { verdict: string; review: string[] }).verdict).toBe("borderline");
-    expect((opps[D]!.verification as { review: string[] }).review[0]).toMatch(/borderline/);
-    expect(listNotifications(db).some((n) => n.title === `Your call: ${D}`)).toBe(true);
+    // D: weak but not fatal, so its corrected scores decide: 2.7 is below the 3.0 bar (a judgment kill, revivable).
+    expect(opps[D]).toMatchObject({ state: "KILLED", crossCheck: true, overallScore: 2.7 });
+    expect(opps[D]!.killReason).toMatch(/^Below the bar: 2\.7 after Verify \(needs 3\.0\)\. Competition gap 4→1: LayoutLingo/);
+    expect(listNotifications(db).some((n) => n.title.startsWith("Your call"))).toBe(false);
     expect(opps[B]!.state).toBe("KILLED");
     expect(opps[B]!.killReason).toMatch(/^Evidence rule: 0 verified sources/);
     // C: killed on a reason backed by a quote from a page it reported; the soft worry stayed a concern.

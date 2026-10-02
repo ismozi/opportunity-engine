@@ -4,7 +4,7 @@
  * or a quote that is literally in the opportunity. Soft worries go to `concerns` and never kill.
  */
 import { normalizeUrl } from "./evidence";
-import type { KillReason, VerifyOutput } from "./schemas/stages";
+import { overallScore, SCORE_KEYS, SCORE_LABELS, type KillReason, type ScoreKey, type Scores, type VerifyOutput } from "./schemas/stages";
 
 export interface UnsupportedKill {
   reason: KillReason;
@@ -60,6 +60,60 @@ export function assessKillReasons(output: VerifyOutput, candidate: unknown): Kil
     .filter(([k, v]) => !v.pass && !backed.has(k as KillReason["constraint"]))
     .map(([k]) => k);
   return { supported, unsupported, unbackedConstraints };
+}
+
+export interface ScoreChange {
+  key: ScoreKey;
+  from: number;
+  to: number;
+  why: string | null;
+  /** False when the verifier gave no reason: the researcher's score is kept for the bar. */
+  counted: boolean;
+}
+
+export interface ScoreBarAssessment {
+  /** Overall score of the counted scores (what the bar is compared with). */
+  score: number;
+  bar: number;
+  pass: boolean;
+  /** Corrected scores, except changes without a reason, which keep the researcher's value. */
+  counted: Scores;
+  changes: ScoreChange[];
+}
+
+/**
+ * The score bar: weak-but-not-fatal ideas are decided by the verifier's corrected scores, not by a free-form verdict.
+ * Like a kill reason without a quote, a score change without a reason doesn't count. `reasons` undefined means an
+ * output from before score_changes existed (its changes are explained in prose and all count).
+ */
+export function assessScoreBar(corrected: Scores, scout: Partial<Record<string, number>> | null | undefined, reasons: Array<{ score: ScoreKey; why: string }> | undefined, bar: number): ScoreBarAssessment {
+  const counted = { ...corrected };
+  const changes: ScoreChange[] = [];
+  if (scout) {
+    for (const key of SCORE_KEYS) {
+      const from = scout[key];
+      if (from == null || from === corrected[key]) continue;
+      const why = reasons?.find((r) => r.score === key)?.why ?? null;
+      const ok = reasons === undefined || why !== null;
+      if (!ok) counted[key] = from;
+      changes.push({ key, from, to: corrected[key], why, counted: ok });
+    }
+  }
+  const score = overallScore(counted);
+  return { score, bar, pass: score >= bar, counted, changes };
+}
+
+/** "Below the bar: 2.3 after Verify (needs 3.0). Competition gap 2→1: …" — the counted changes that hurt most first. */
+export function belowBarReason(bar: ScoreBarAssessment): string {
+  const hurt = bar.changes
+    .filter((c) => c.counted && (c.key === "obviousness_penalty" ? c.to > c.from : c.to < c.from))
+    .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from))
+    .slice(0, 3)
+    .map((c) => {
+      const why = c.why?.trim().replace(/[.;\s]+$/, "");
+      return `${SCORE_LABELS[c.key]} ${c.from}→${c.to}${why ? `: ${why.length > 160 ? `${why.slice(0, 160)}…` : why}` : ""}`;
+    });
+  return `Below the bar: ${bar.score.toFixed(1)} after Verify (needs ${bar.bar.toFixed(1)}).${hurt.length ? ` ${hurt.join("; ")}` : ""}`;
 }
 
 /** Structural problems worth one repair run (the agent didn't follow the contract at all). */
