@@ -8,6 +8,7 @@ import {
   signupsFor,
   sourceBreakdown,
   surveyFor,
+  testPlanWarnings,
   testStats,
   testsFor,
   variantBreakdown,
@@ -63,7 +64,7 @@ function PlanTable({ plan }: { plan: TestPlan }) {
   );
 }
 
-function ConceptCard({ c, hasLiveTest }: { c: Concept; hasLiveTest: boolean }) {
+function ConceptCard({ c, hasLiveTest, adBudget }: { c: Concept; hasLiveTest: boolean; adBudget: number }) {
   const d = c.data as Json;
   const where = (d.where_customers_are ?? {}) as Json;
   const pricing = (d.pricing ?? {}) as Json;
@@ -135,6 +136,11 @@ function ConceptCard({ c, hasLiveTest }: { c: Concept; hasLiveTest: boolean }) {
           {(c.planAmendments?.length ?? 0) > 0 && <span className="badge bad">amended</span>}
         </h3>
         <PlanTable plan={plan} />
+        {testPlanWarnings(plan.channels, adBudget).map((w) => (
+          <p key={w} className="small" style={{ color: "var(--warn)" }}>
+            ⚠ {w}
+          </p>
+        ))}
         {(c.planAmendments ?? []).map((a, i) => (
           <p key={i} className="small" style={{ color: "var(--bad)" }}>
             Amended {dateTime(str(a.at))}: {str(a.reason)}
@@ -157,6 +163,7 @@ function ConceptCard({ c, hasLiveTest }: { c: Concept; hasLiveTest: boolean }) {
 export function ConceptTab({ database, opp }: { database: DB; opp: Opportunity }) {
   const concepts = conceptsFor(database, opp.id);
   const live = new Set(testsFor(database, opp.id).map((t) => t.conceptId));
+  const adBudget = getSettings(database).adBudgetMonthlyUsd;
   if (concepts.length === 0) {
     return (
       <div className="panel panel-body muted">
@@ -170,7 +177,7 @@ export function ConceptTab({ database, opp }: { database: DB; opp: Opportunity }
       {concepts
         .sort((a, b) => Number(a.status !== "active") - Number(b.status !== "active") || a.id - b.id)
         .map((c) => (
-          <ConceptCard key={c.id} c={c} hasLiveTest={live.has(c.id)} />
+          <ConceptCard key={c.id} c={c} hasLiveTest={live.has(c.id)} adBudget={adBudget} />
         ))}
     </div>
   );

@@ -1,0 +1,120 @@
+{
+  "landing": {
+    "product_name": "RouteVault",
+    "headline": "Save your BaseCamp routes to a native Mac app",
+    "headline_b": "Keep your GPS organization when switching from BaseCamp",
+    "subheadline": "A native Mac app that imports your BaseCamp library with all your folders and lists intact, so you can export to GPX without rebuilding your organization.",
+    "problem": "You've invested years organizing your routes and waypoints into folders and lists in BaseCamp. BaseCamp no longer runs natively on Apple Silicon Macs—only through Rosetta emulation—and Garmin has confirmed there's no upgrade coming. If you try to move to another tool like QMapShack or gpx.studio, they can import GPS data, but they flatten your folder structure, forcing you to manually rebuild your entire organization from scratch.",
+    "benefits": [
+      {
+        "title": "Preserve your organization",
+        "body": "Keep your folder structure and lists exactly as you organized them in BaseCamp. When you export to GPX, your organization stays intact instead of being flattened."
+      },
+      {
+        "title": "Native Mac app",
+        "body": "Built for Apple Silicon Macs with no Rosetta emulation. Get smooth, native performance without the slowdown of running older software through compatibility layers."
+      },
+      {
+        "title": "One-time cost",
+        "body": "$24.99, no subscriptions, no recurring charges. Pay once and own it."
+      },
+      {
+        "title": "Export to standard formats",
+        "body": "Save your routes and waypoints to GPX format, compatible with most GPS devices and Garmin hardware."
+      }
+    ],
+    "how_it_works": [
+      "Point RouteVault to your BaseCamp library on your Mac—it finds and reads your data automatically.",
+      "Browse your routes and waypoints organized exactly as they were, with all your folders and lists intact.",
+      "Select the items you want to export, choose a destination, and save to GPX files with your folder structure preserved."
+    ],
+    "faq": [
+      {
+        "q": "When will RouteVault be available?",
+        "a": "RouteVault is currently in development. I expect to have a public release available within the next 1-2 months. Join the waitlist to be notified as soon as it's ready."
+      },
+      {
+        "q": "Will it import my entire BaseCamp library?",
+        "a": "Yes. RouteVault will read your complete BaseCamp library, including all your routes, waypoints, folders, and lists, organized exactly as you've set them up."
+      },
+      {
+        "q": "Can I export to formats other than GPX?",
+        "a": "The first version will support GPX export. GPX is a standard format supported by most GPS devices and Garmin hardware."
+      },
+      {
+        "q": "Do I need to re-organize my data inside RouteVault?",
+        "a": "No. RouteVault preserves your folder structure during export, so your organization stays intact without any manual rework."
+      },
+      {
+        "q": "Will this work on Intel Macs?",
+        "a": "RouteVault is being built as a native Apple Silicon app. It will not run on Intel Macs, even with Rosetta."
+      },
+      {
+        "q": "What if my GPS device doesn't support GPX?",
+        "a": "GPX is the standard format for most modern GPS devices. If your device doesn't accept GPX files, RouteVault may not be the right solution for you right now."
+      }
+    ],
+    "works_with": [
+      "Reads BaseCamp libraries from your Mac",
+      "Exports to standard GPX format",
+      "Compatible with most Garmin GPS devices",
+      "Designed for Apple Silicon Macs"
+    ],
+    "price": {
+      "amount_usd": 24.99,
+      "label": "$24.99 one-time"
+    },
+    "fake_door": {
+      "enabled": true,
+      "button_label": "Reserve launch pricing"
+    },
+    "waitlist_cta": "Join the waitlist",
+    "survey": [
+      "What GPS management tool do you currently use to organize routes and waypoints?",
+      "What would make this tool a must-have instead of just nice-to-have? What's missing from your current setup?",
+      "If a Mac app could import your BaseCamp library with folder structure preserved, what would you be willing to pay for it as a one-time purchase?"
+    ],
+    "meta_description": "Import your BaseCamp library to a native Mac app and export GPS routes with folder structure preserved. Coming soon for Apple Silicon Macs."
+  },
+  "distribution": {
+    "threads": [
+      {
+        "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon",
+        "title": "BaseCamp upgrade for Apple Silicon",
+        "platform": "Garmin Forums",
+        "published_at": "2026-09-01",
+        "why_relevant": "Users actively asking why there's no native Apple Silicon version; Garmin has confirmed no further updates planned",
+        "reply_draft": "Unfortunately, Garmin has confirmed that BaseCamp for Mac will not receive an Apple Silicon native version. You're stuck with Rosetta emulation for now, which isn't ideal for long-term use.\n\nIf you want to move your data to another tool, the main challenge is preserving your folder structure and organization. Most alternatives like QMapShack or gpx.studio can import GPX files, but they won't maintain your carefully organized folder hierarchy—you'd be rebuilding everything manually.\n\nYour current options are:\n1. Keep running BaseCamp under Rosetta (works, but performance is degraded)\n2. Export to GPX and manually organize in another app\n3. Wait for a native tool that can import BaseCamp with structure intact\n\nDisclosure: I'm building exactly that kind of tool—a native Mac app that imports your BaseCamp library with all your folders and lists, then lets you export to GPX while keeping your organization. Still in development, but you can follow progress at {link}"
+      },
+      {
+        "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/434619/the-end-is-nigh-for-basecamp-mac-users/2045683",
+        "title": "The end is nigh for BaseCamp Mac users",
+        "platform": "Garmin Forums",
+        "published_at": "2026-01-01",
+        "why_relevant": "Multi-page discussion from early 2026 documenting user frustration about BaseCamp end-of-life and no migration path for Apple Silicon users",
+        "reply_draft": "The frustration here is completely valid. Garmin isn't updating BaseCamp for Mac, and relying on Rosetta as a permanent solution isn't realistic.\n\nThe migration problem most people face is that when you export your data, the folder structure you've spent years building doesn't come with it. Tools like QMapShack or Garmin's own Explore app can read waypoints, but they lose the hierarchical organization—lists within folders, custom groupings, everything.\n\nSo you're left with:\n- Keep using Rosetta (stops working eventually)\n- Move your data and manually rebuild your organization\n- Wait for a tool that can preserve your structure\n\nDisclosure: I'm building a native Mac app that solves this—import your complete BaseCamp library structure and export to GPX with your organization intact. It's coming soon, and you can see what I'm working on at {link}"
+      },
+      {
+        "url": "https://www.ukgser.com/community/threads/garmin-basecamp-and-express-end-of-life-for-apple-silicon-macs.555149/",
+        "title": "Garmin BaseCamp and Express end of life for Apple Silicon Macs",
+        "platform": "UKGSER Forum",
+        "published_at": "2026-08-21",
+        "why_relevant": "Outdoor enthusiasts and route planners discussing the practical challenges of moving away from BaseCamp with large, complex libraries",
+        "reply_draft": "The migration challenge is very real, especially if you have a large library with complex folder hierarchies. Most tools can handle individual waypoints via GPX, but they can't reconstruct the nested folder structure you had.\n\nFor a free option right now, your best bet is QMapShack—it's lightweight, native on Mac, and can import GPX files. But you'll be spending time reorganizing your routes and waypoints by hand. It's workable for a small library, painful for a large one.\n\nIf you want to keep your structure intact without manual work, that's the missing piece in the current ecosystem.\n\nDisclosure: I'm building a tool for exactly this situation—import your BaseCamp library as-is, with all your folders and lists, and export to GPX with your structure preserved. Native Mac app, currently in development. You can sign up to be notified when it's ready at {link}"
+      }
+    ],
+    "seo_article": {
+      "title": "How to Replace BaseCamp on Mac: Your Options in 2026",
+      "slug": "basecamp-replacement-mac-2026",
+      "target_queries": [
+        "BaseCamp replacement Mac",
+        "BaseCamp native app Apple Silicon",
+        "convert BaseCamp to GPX Mac",
+        "BaseCamp alternative Mac 2026",
+        "import BaseCamp library Mac"
+      ],
+      "meta_description": "Compare BaseCamp replacements for Mac, learn how to export your data to GPX, and discover your options for Apple Silicon in 2026.",
+      "markdown": "# How to Replace BaseCamp on Mac: Your Options in 2026\n\nIf you're a Mac user with a library of routes and waypoints in BaseCamp, you've probably noticed that the software is no longer being actively updated for Apple Silicon. Garmin has confirmed that BaseCamp is in maintenance mode, meaning you'll be relying on Rosetta emulation—a band-aid, not a solution.\n\nThis guide walks you through your realistic options and what's coming.\n\n## The Problem: BaseCamp End-of-Life on Mac\n\nBaseCamp is no longer receiving updates for Apple Silicon Macs. It runs under Rosetta, which adds overhead and isn't guaranteed to work indefinitely. Garmin hasn't confirmed when Rosetta support will end, but when it does, your data will be inaccessible without switching tools.\n\nThe core issue: when you move your data out of BaseCamp to another tool, you lose your folder organization. Most GPS software flattens your hierarchies—lists within folders, custom groupings, everything—forcing you to manually rebuild what you've spent years organizing.\n\n## Option 1: Export and Manually Reorganize (Free, Time-Consuming)\n\nYou can export your BaseCamp data as GPX files and import them into a new tool.\n\n**How to export from BaseCamp:**\n\n1. Open BaseCamp\n2. Select your routes or waypoints\n3. Right-click and choose \"Export\"\n4. Choose GPX as the format and save to a folder\n5. Import the GPX files into your new tool\n\nThe downside: GPX is a flat format. It doesn't preserve folder hierarchies, so your carefully organized structure is lost. You'll need to manually rebuild your folders and lists in whatever tool you switch to.\n\n## Option 2: QMapShack (Free, Open Source, Native)\n\n**QMapShack** is a solid free alternative if you're willing to manually reorganize:\n\n- Free and open-source\n- Native Mac app (no Rosetta)\n- Can import GPX files\n- Lightweight and fast\n- No cloud accounts or logins required\n\n**The tradeoff:** You'll need to rebuild your folder structure by hand. If you have a large library, this can be tedious.\n\n**For QMapShack:**\n\n1. Download QMapShack from the project website\n2. Export your BaseCamp data as GPX files\n3. Create new projects in QMapShack and import your GPX files\n4. Manually recreate your folder structure\n\n## Option 3: Garmin Explore (Free, Cloud-Based)\n\n**Garmin Explore** is Garmin's own replacement, but it's cloud-first and has limitations:\n\n- Free to use\n- Works on Mac (web and mobile apps)\n- Direct Garmin device integration\n\n**The tradeoff:** It's designed for cloud sharing and collaboration, not for offline management of large personal libraries. Importing your BaseCamp data isn't straightforward, and you'll lose your folder structure in the process.\n\n## Option 4: Other Specialized Tools\n\nTools like **gpx.studio** (web-based), **MyRoute-app**, and **TwoNav Land** can import GPX files and have useful features, but none will import your BaseCamp library structure directly—you're still rebuilding your organization.\n\n## What's Coming: Native Mac App with Folder Preservation\n\nThere's a new tool in development that solves the organization problem: **RouteVault**, a native Mac app designed specifically for users migrating from BaseCamp.\n\nInstead of flattening your data, RouteVault will import your entire BaseCamp library—folders, lists, waypoints, routes—and preserve your organization when you export to GPX. This means you can move your data without losing the structure you've built.\n\nIt's still in development, but you can follow its progress and sign up to be notified when it's available.\n\n## Our Recommendation\n\nIf your BaseCamp library is small (< 50 waypoints, simple structure):\n- **Use QMapShack.** It's free, native, and the manual reorganization won't take long.\n\nIf your BaseCamp library is large or has complex nested folders:\n- **Wait for RouteVault** (or keep using Rosetta for now while maintaining it as a backup). Manually rebuilding your structure in QMapShack or another tool will cost more time than the tool itself.\n\n## Moving Forward\n\nBaseCamp's end-of-life is inevitable. The sooner you have a backup strategy, the less risk you're taking. Whether you choose a free alternative like QMapShack or wait for a more specialized tool, the important thing is to export your data soon so you have it in a portable format.\n\nIf preserving your folder organization is important to you—and it usually is—look for tools that can import BaseCamp structure natively rather than forcing you to rebuild."
+    }
+  }
+}

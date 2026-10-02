@@ -29,7 +29,7 @@ For each concept, give:
    fine elsewhere ("imports X files"), but not in the name.
 2. The target customer, described by what they own, do, or type.
 3. Where the customers already are: exact thread URLs with their dates, the search queries they type, and the
-   marketplaces where they look. Only list thread URLs that appear in the material above or that you have opened
+   marketplaces where they look (real ones that exist today; never invent a website or domain for the product). Only list thread URLs that appear in the material above or that you have opened
    yourself. You may open those thread pages to confirm their dates and that people are still asking; do not search
    for new pages and never invent a URL.
 4. A pricing hypothesis with a rationale.
@@ -38,7 +38,11 @@ For each concept, give:
 7. A pre-registered test plan: channels, minimum number of targeted visitors, duration in days, success
    thresholds, and kill thresholds. Use these defaults unless you have a reason to be stricter: at least
    {min_visitors} targeted visitors; promising at {success_rate_pct}% signup rate or {preorders} refundable
-   pre-orders; kill if signups are under {kill_rate_pct}% after {kill_after} visitors.
+   pre-orders; kill if signups are under {kill_rate_pct}% after {kill_after} visitors. Channels are public places
+   where the developer posts by hand from their own account with a disclosure, organic search, and marketplaces.
+   No cold emails or direct messages to individuals (commercial messages need their consent first). Paid ads only
+   if the monthly ad budget allows it (currently ${ad_budget_usd}; any spend still needs approval). Offer nothing
+   that does not exist yet (no trials, demos or early access): the test has only a landing page and a waitlist.
 8. What makes it different from what already exists.
 
 Make the concepts genuinely different from each other (different customer, wedge, or business model), not three

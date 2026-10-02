@@ -24,6 +24,21 @@ const DISHONEST: Array<[RegExp, string]> = [
   [/\b(5|five)[- ]stars?\b|\brated \d(\.\d)?\b/i, "ratings"],
 ];
 
+/**
+ * A release date or timeframe next to a release word ("available within the next 1-2 months", "launching in March",
+ * "In two months it will ship"). The product is not built and the test may kill it, so any timeframe is a promise
+ * the page cannot keep. Past tense ("released in 2019") and timeframes far from a release word are not flagged.
+ */
+const RELEASE_WORD = String.raw`(?:launch(?:es|ing)?|release|releases|releasing|ships?|shipping|available|availability|ready|go(?:es)? live|coming|beta|early access)`;
+const TIMEFRAME = String.raw`(?:(?:within|in|by|before|around)\s+(?:about\s+)?(?:the\s+)?(?:next\s+)?(?:a few|a couple(?: of)?|few|several|one|two|three|four|five|six|\d+(?:\s*(?:-|–|to)\s*\d+)?)\s+(?:days?|weeks?|months?|quarters?)|(?:in|by|before|around|early|late|mid)[- ](?:january|february|march|april|may|june|july|august|september|october|november|december|q[1-4]|spring|summer|fall|autumn|winter|20\d\d)|(?:next|this) (?:week|month|quarter|year|spring|summer|fall|autumn|winter)|q[1-4] 20\d\d)`;
+/** Up to 4 words in between, within one sentence. */
+const NEAR = String.raw`(?:[^\w.!?\n]+\w+){0,4}?[^\w.!?\n]+`;
+const TIMELINE = new RegExp(String.raw`\b${RELEASE_WORD}${NEAR}${TIMEFRAME}\b|\b${TIMEFRAME}${NEAR}${RELEASE_WORD}\b`, "i");
+
+export function timelinePromise(text: string): string | undefined {
+  return TIMELINE.exec(text)?.[0];
+}
+
 /** Words that may not label the fake-door button (it must not look like a purchase). */
 const FAKE_DOOR_FORBIDDEN = /\b(buy|purchase|checkout|order|download|install|subscribe|pay)\b/i;
 
@@ -51,6 +66,15 @@ export function containsTerm(name: string, term: string): boolean {
   return tc.length >= 4 && compact.includes(tc);
 }
 
+function escapeRe(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Telling readers to hold off for a product that may never be built ("Wait for RouteVault"). */
+function waitsFor(text: string, product: string): string | undefined {
+  return product.trim() ? new RegExp(String.raw`\bwait(?:ing)?\s+(?:for|until|on)\s+${escapeRe(product.trim())}\b`, "i").exec(text)?.[0] : undefined;
+}
+
 export function trademarkHits(name: string, terms: readonly string[]): string[] {
   return [...new Set(terms.filter((t) => t.trim() && containsTerm(name, t)))];
 }
@@ -64,6 +88,26 @@ export function lintConcepts(out: ConceptOutput, trademarks: readonly string[]):
   const names = out.concepts.map((c) => c.name.toLowerCase());
   if (new Set(names).size !== names.length) errors.push("concepts: names must be distinct");
   return { errors, warnings: [] };
+}
+
+/**
+ * Advice on a concept's test-plan channels, shown next to the plan (the plan is what you follow by hand, so these
+ * are warnings, not errors): contacting people directly needs their consent, ads need a budget and your approval,
+ * and the test has nothing to offer but a landing page and a waitlist.
+ */
+const CHANNEL_CHECKS: Array<[RegExp, string]> = [
+  [/\b(cold|direct) (e-?mails?|outreach|messages?)\b|\boutreach\b|\b(dms?|direct messages?|private messages?)\b|\be-?mail (them|users|people|owners|customers|members)\b/i, "contacts people directly — commercial messages need their consent first (CASL); post publicly with a disclosure instead"],
+  [/\bfree (trials?|demos?|conversions?)\b|\b(trials?|demos?)\b|\bbeta (access|testers?)\b|\bearly access\b/i, "offers something that does not exist yet — the test has only a landing page and a waitlist"],
+];
+const ADS = /\b(paid ads?|ads? (campaign|budget|spend)|(google|facebook|meta|reddit|instagram|tiktok|linkedin|twitter|x) ads)\b/i;
+
+export function testPlanWarnings(channels: readonly string[], adBudgetMonthlyUsd: number): string[] {
+  const out: string[] = [];
+  for (const ch of channels) {
+    for (const [re, why] of CHANNEL_CHECKS) if (re.test(ch)) out.push(`“${ch}” ${why}.`);
+    if (adBudgetMonthlyUsd <= 0 && ADS.test(ch)) out.push(`“${ch}” uses paid ads, but the ad budget is $0 (Settings); ad spend also needs your approval.`);
+  }
+  return out;
 }
 
 export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): LintResult {
@@ -85,6 +129,8 @@ export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): Li
     const m = re.exec(landingText);
     if (m) errors.push(`landing: dishonest claim (${what}): "${m[0]}"`);
   }
+  const landingTimeline = timelinePromise(landingText);
+  if (landingTimeline) errors.push(`landing: release timeframe "${landingTimeline}" — the product is not built and may never be; say it is not available yet and that the waitlist hears first`);
   if (landing.fake_door.enabled && FAKE_DOOR_FORBIDDEN.test(landing.fake_door.button_label)) {
     errors.push(`landing.fake_door.button_label: "${landing.fake_door.button_label}" looks like a purchase; use wording like "Reserve launch pricing"`);
   }
@@ -99,9 +145,21 @@ export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): Li
       const m = re.exec(t.reply_draft);
       if (m) errors.push(`distribution.threads.${i}.reply_draft: dishonest claim (${what}): "${m[0]}"`);
     }
+    const timeline = timelinePromise(t.reply_draft);
+    if (timeline) errors.push(`distribution.threads.${i}.reply_draft: release timeframe "${timeline}" — the product may never be built; say it is in development`);
+    const wait = waitsFor(t.reply_draft, landing.product_name);
+    if (wait) errors.push(`distribution.threads.${i}.reply_draft: "${wait}" — never tell people to wait for a product that may never be built`);
   }
   const article = distribution.seo_article.markdown;
   if (/<[a-z!/][^>]*>/i.test(article)) errors.push("distribution.seo_article.markdown: contains HTML; use plain Markdown");
+  // The article is published by you as a neutral guide: naming the product means disclosing that you make it.
+  if (containsTerm(article, landing.product_name) && !DISCLOSURE.test(article)) {
+    errors.push(`distribution.seo_article.markdown: names ${landing.product_name} without disclosing that you are building it (add e.g. "Disclosure: I'm building ${landing.product_name}.")`);
+  }
+  const articleWait = waitsFor(article, landing.product_name);
+  if (articleWait) errors.push(`distribution.seo_article.markdown: "${articleWait}" — recommend what works today; never tell readers to wait for a product that may never be built`);
+  const articleTimeline = timelinePromise(article);
+  if (articleTimeline) warnings.push(`seo_article: possible release timeframe "${articleTimeline}" — make sure it is not about your product`);
   for (const [re, what] of DISHONEST) {
     const m = re.exec(article);
     if (m) warnings.push(`seo_article: possibly dishonest claim (${what}): "${m[0]}"`);
