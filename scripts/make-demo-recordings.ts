@@ -217,6 +217,7 @@ const scoutEvents: Ev[] = [
 ];
 
 const verified = (c: typeof A, overrides: Record<string, unknown> = {}) => ({
+  case_for: `${c.title}: people ask for this in public, recently, and the products they can buy leave the core job undone.`,
   sources: c.evidence.map((e) => ({
     url: e.url,
     exists: true,
@@ -233,6 +234,7 @@ const verified = (c: typeof A, overrides: Record<string, unknown> = {}) => ({
   corrected_scores: { ...c.scores, competition_gap: Math.max(1, c.scores.competition_gap - 1) },
   verdict: "pass",
   kill_reasons: [],
+  concerns: [],
   summary: "Survives adversarial review.",
   ...overrides,
 });
@@ -248,8 +250,17 @@ const verifyOutputs: Record<string, unknown> = {
       supports_claim: true,
       note: i === 0 ? "Real date is 8 days older than claimed; still within 90 days." : "Confirmed.",
     })),
-    competition_verdict: "One more generic translator found; it breaks layouts. Gap is real.",
-    summary: "Survives. The trigger date was off by 8 days; corrected.",
+    competition: [
+      ...D.competition.map((x) => ({ ...x, found_via: "search: [problem] alternative" })),
+      { name: "LayoutLingo (demo)", url: "https://layoutlingo.example.com", pricing: "$29/document", gap: "Claims to keep layouts; unclear for card-heavy rulebooks", found_via: "search: translate rulebook keep layout" },
+    ],
+    competition_verdict: "One tool now claims to keep layouts. I couldn't confirm it handles rulebooks with cards and diagrams.",
+    verdict: "borderline",
+    concerns: [
+      "LayoutLingo claims layout-preserving translation; if it handles rulebooks well, the gap is much smaller.",
+      "First revenue in 30 days depends on reaching publishers before their next print run.",
+    ],
+    summary: "Can't call it: the demand is real and recent, but a new competitor may already cover the core job.",
   }),
   [B.title]: verified(B, {
     sources: [
@@ -260,7 +271,14 @@ const verifyOutputs: Record<string, unknown> = {
   }),
   [C.title]: verified(C, {
     verdict: "kill",
-    kill_reasons: ["Two free, maintained converters already do this (found via 'palm memo export tool')", "Audience too small to reach revenue in 30 days"],
+    kill_reasons: [
+      {
+        criterion: "already_served",
+        reason: "A free, maintained converter already exports Palm OS memos to text and CSV for the same people.",
+        evidence: [{ from: "page", url: "https://palmconvert.example.org", quote: "Export Palm OS memos to TXT and CSV, free, on modern Windows and macOS." }],
+      },
+    ],
+    concerns: ["The audience may be too small to reach revenue within 30 days."],
     competition: [{ name: "PalmConvert (demo)", url: "https://palmconvert.example.org", pricing: "free", gap: "none", found_via: "search: palm memo export tool" }],
     competition_verdict: "Already well served by free tools.",
     summary: "Kill: already solved for free.",
@@ -268,7 +286,7 @@ const verifyOutputs: Record<string, unknown> = {
 };
 
 const verifyEvents: Ev[] = [
-  msg(500, "Adversarial review: trying to kill this one."),
+  msg(500, "Writing the case for it first, then testing every claim."),
   tool(800, "web_fetch", "fetching every cited source"),
   tool(800, "web_search", "search: [problem] app"),
   tool(700, "web_search", "search: [problem] alternative"),

@@ -59,9 +59,11 @@ export function makeScoutOutput(titles: string[]): ScoutOutput {
 
 export function makeVerifyOutput(
   candidate: CandidateInput,
-  opts: { verdict?: "pass" | "kill"; dates?: Array<string | null>; supports?: boolean[]; exists?: boolean[] } = {},
+  opts: { verdict?: "pass" | "borderline" | "kill"; dates?: Array<string | null>; supports?: boolean[]; exists?: boolean[]; killReasons?: VerifyOutput["kill_reasons"] } = {},
 ): VerifyOutput {
+  const competitor = "https://alternative.example.com/pricing";
   return {
+    case_for: "People ask for this every week in public threads, and nothing they can buy does the whole job.",
     sources: candidate.evidence.map((e, i) => ({
       url: e.url,
       exists: opts.exists?.[i] ?? true,
@@ -71,12 +73,17 @@ export function makeVerifyOutput(
       note: "checked",
     })),
     additional_evidence: [],
-    competition: [{ name: "Generic Alternative", pricing: "free", gap: "no import", found_via: "search: tool alternative" }],
+    competition: [{ name: "Generic Alternative", url: competitor, pricing: "free", gap: "no import", found_via: "search: tool alternative" }],
     competition_verdict: "The gap is real.",
     constraint_check: candidate.constraint_check,
     corrected_scores: { ...candidate.scores, competition_gap: 3 },
     verdict: opts.verdict ?? "pass",
-    kill_reasons: opts.verdict === "kill" ? ["already well served"] : [],
-    summary: opts.verdict === "kill" ? "Killed: already well served." : "Survives adversarial review.",
+    kill_reasons:
+      opts.killReasons ??
+      (opts.verdict === "kill"
+        ? [{ criterion: "already_served", reason: "A free tool already does the same job for the same people.", evidence: [{ from: "page", url: competitor, quote: "Import everything, free forever." }] }]
+        : []),
+    concerns: [],
+    summary: opts.verdict === "kill" ? "Killed: already well served." : opts.verdict === "borderline" ? "Can't tell: the demand is real but thin." : "Survives adversarial review.",
   };
 }

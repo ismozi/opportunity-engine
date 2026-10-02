@@ -1,4 +1,10 @@
 import {
+  HUMAN,
+  applyEvidenceRule,
+  localYmd,
+  reviveTarget,
+  sourcesFor,
+  transition,
   decideApproval,
   getApproval,
   getConcept,
@@ -151,3 +157,69 @@ export function approvePublish(db: Tx, approvalId: number, projectName: string):
 export function rejectApproval(db: Tx, approvalId: number, note: string): void {
   decideApproval(db, approvalId, "rejected", "me", { note: note.trim() || "rejected" });
 }
+
+// ─────────────────────────── human calls on Verify ───────────────────────────
+
+/** True when Verify left this one for you (borderline), or you revived one it killed. */
+export function awaitsVerifyDecision(db: Tx, opportunityId: number): boolean {
+  const opp = getOpportunity(db, opportunityId);
+  if (!opp || opp.state !== "DISCOVERED" || !opp.verification) return false;
+  return !activeVerify(db, opportunityId);
+}
+
+function activeVerify(db: Tx, opportunityId: number): Job | undefined {
+  return db
+    .select()
+    .from(schema.jobs)
+    .where(and(eq(schema.jobs.stage, "verify"), eq(schema.jobs.opportunityId, opportunityId), inArray(schema.jobs.status, ACTIVE)))
+    .get();
+}
+
+/**
+ * "Mark as verified": your call on a borderline (or revived) opportunity. The evidence rule still applies (guardrail
+ * 7): it is re-checked today, so sources that aged out since Verify ran block it.
+ */
+export function markVerified(db: Tx, opportunityId: number, reason: string, now: Date = new Date()): { conceptJob?: number } {
+  const opp = getOpportunity(db, opportunityId);
+  if (!opp) throw new Error(`opportunity ${opportunityId} not found`);
+  if (opp.state !== "DISCOVERED") throw new Error(`only a discovered opportunity can be marked verified (this one is ${opp.state})`);
+  if (!opp.verification && !opp.seeded) throw new Error("Verify hasn't checked its sources yet: run Verify first");
+  const s = getSettings(db);
+  const rule = applyEvidenceRule(sourcesFor(db, opportunityId), localYmd(now), s.evidence);
+  if (!rule.pass) throw new Error(`the evidence rule fails today (${rule.killReason}). Re-run Verify, or kill it`);
+  return db.transaction((tx) => {
+    transition(tx, { opportunityId, to: "VERIFIED", actor: HUMAN, reason: reason.trim() ? `Your call: ${reason.trim()}` : "" });
+    let conceptJob: number | undefined;
+    if (s.autoChain.verifyToConcept) {
+      conceptJob = enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${opportunityId}:auto`, opportunityId, priority: 1, maxFailures: s.worker.maxFailures }).job.id;
+    }
+    return { conceptJob };
+  });
+}
+
+/** "Re-run Verify" on a discovered opportunity (a fresh adversarial review, on whichever harness is up next). */
+export function requestVerify(db: Tx, opportunityId: number): { job: Job; created: boolean } {
+  const opp = getOpportunity(db, opportunityId);
+  if (!opp) throw new Error(`opportunity ${opportunityId} not found`);
+  if (opp.state !== "DISCOVERED") throw new Error(`Verify runs on discovered opportunities (this one is ${opp.state})`);
+  const existing = activeVerify(db, opportunityId);
+  if (existing) return { job: existing, created: false };
+  const res = enqueueJob(db, {
+    stage: "verify",
+    idempotencyKey: `verify:opp:${opportunityId}:${nowIso()}`,
+    opportunityId,
+    priority: 1,
+    maxFailures: getSettings(db).worker.maxFailures,
+  });
+  systemEvent(db, res.job.id, `Verify requested again for #${opportunityId} "${opp.title}".`);
+  return res;
+}
+
+/** "Revive": undo a judgment kill (the verifier's or yours). Rule kills stay final (see reviveTarget). */
+export function reviveOpportunity(db: Tx, opportunityId: number, reason: string): { to: string } {
+  const target = reviveTarget(db, opportunityId);
+  if (!target.ok) throw new Error(`It can't be revived: ${target.why}.`);
+  transition(db, { opportunityId, to: target.to, actor: HUMAN, reason: reason.trim() ? `Revived: ${reason.trim()}` : "" });
+  return { to: target.to };
+}
+

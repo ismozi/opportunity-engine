@@ -127,6 +127,11 @@ export const SettingsSchema = z.object({
   /** Stage chaining. Concept is started by hand by default; Assets follows Concept automatically. */
   autoChain: z.object({ verifyToConcept: z.boolean(), conceptToAssets: z.boolean() }),
   edgeSyncIntervalSec: z.number().int().min(10),
+  /**
+   * Alert when Verify looks miscalibrated: over its last `window` judgments on one harness + model, it killed more
+   * than `maxKillRate` of them (once at least `minSample` were judged). Evidence-rule kills don't count: they are facts.
+   */
+  verifyCalibration: z.object({ window: z.number().int().min(5), minSample: z.number().int().min(3), maxKillRate: z.number().min(0).max(1) }),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 export type SettingsKey = keyof Settings;
@@ -172,6 +177,7 @@ export const DEFAULT_SETTINGS: Settings = {
   trademarks: ["Garmin", "BaseCamp", "Apple", "macOS", "Weebly", "Google", "Microsoft", "Amazon", "Reddit"],
   autoChain: { verifyToConcept: false, conceptToAssets: true },
   edgeSyncIntervalSec: 60,
+  verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 },
 };
 
 /** Two fake harnesses replaying demo recordings (`pnpm dev:demo`, `pnpm demo:m1`). */

@@ -1,4 +1,4 @@
-import { and, count, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { nowIso, type Tx } from "./db/client";
 import { opportunities, transitions, type Opportunity } from "./db/schema";
 import { getSettings } from "./settings";
@@ -62,7 +62,12 @@ export function findEdge(from: State, to: State): Edge | undefined {
 /** Checks a transition without applying it. Returns the reason it is not allowed, or undefined. */
 export function canTransition(from: State, to: State, actor: Actor, reason: string): string | undefined {
   if (from === to) return `already ${to}`;
-  if (from === "KILLED") return "KILLED is terminal";
+  if (from === "KILLED") {
+    // Revive: only you, with a reason, back to where it was killed from (checked in transition()).
+    if (actor.type !== "human") return "only a human can revive a killed opportunity";
+    if (to === "PARKED") return "revive it first, then park it";
+    return reason.trim() ? undefined : "reviving requires a reason";
+  }
   if (to === "KILLED" || to === "PARKED") {
     if (!reason.trim()) return `moving to ${to} requires a reason`;
     if (to === "PARKED" && from === "PARKED") return "already PARKED";
@@ -97,6 +102,11 @@ export function transition(db: Tx, input: TransitionInput): Opportunity {
   if (from === "PARKED" && opp.parkedFrom && input.to !== opp.parkedFrom && input.to !== "KILLED") {
     throw new TransitionError(`unpark returns to ${opp.parkedFrom}`);
   }
+  if (from === "KILLED") {
+    const revive = reviveTarget(db, opp.id);
+    if (!revive.ok) throw new TransitionError(revive.why);
+    if (input.to !== revive.to) throw new TransitionError(`reviving returns it to ${revive.to}, where it was killed`);
+  }
   if (input.to === "TESTING") {
     const max = getSettings(db).maxConcurrentTests;
     const testing = db.select({ n: count() }).from(opportunities).where(eq(opportunities.state, "TESTING")).get()?.n ?? 0;
@@ -108,7 +118,7 @@ export function transition(db: Tx, input: TransitionInput): Opportunity {
       state: input.to,
       stateChangedAt: at,
       updatedAt: at,
-      killReason: input.to === "KILLED" ? input.reason : opp.killReason,
+      killReason: input.to === "KILLED" ? input.reason : from === "KILLED" ? null : opp.killReason,
       parkedFrom: input.to === "PARKED" ? from : from === "PARKED" ? null : opp.parkedFrom,
     })
     .where(eq(opportunities.id, opp.id))
@@ -127,6 +137,27 @@ export function transition(db: Tx, input: TransitionInput): Opportunity {
     })
     .run();
   return db.select().from(opportunities).where(eq(opportunities.id, opp.id)).get()!;
+}
+
+/**
+ * Where a killed opportunity can be revived to, and whether it can be at all. Judgments can be revived (kills by an
+ * agent such as the verifier, or by you); rule-based kills can't: the evidence rule is a non-negotiable guardrail,
+ * and duplicates and kill-list hits are decided by your own settings.
+ */
+export function reviveTarget(db: Tx, opportunityId: number): { ok: true; to: State; killedBy: string } | { ok: false; why: string } {
+  const kill = db
+    .select()
+    .from(transitions)
+    .where(and(eq(transitions.opportunityId, opportunityId), eq(transitions.toState, "KILLED")))
+    .orderBy(desc(transitions.id))
+    .get();
+  if (!kill) return { ok: false, why: "it has no recorded kill to undo" };
+  if (kill.actorType === "system") {
+    return { ok: false, why: `it was killed by a rule (${kill.actor}), not a judgment: ${kill.actor === "system:evidence-rule" ? "the evidence rule is a guardrail" : "change the setting behind it instead"}` };
+  }
+  if (!kill.fromState) return { ok: false, why: "it was created killed (a duplicate or kill-list hit)" };
+  if (kill.fromState === "PARKED" || kill.fromState === "KILLED") return { ok: false, why: "it was killed while parked; nothing to return it to" };
+  return { ok: true, to: kill.fromState as State, killedBy: kill.actor };
 }
 
 /** Logs the creation of an opportunity as a transition from nothing into its initial state. */
