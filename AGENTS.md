@@ -70,11 +70,14 @@ Runtime data:
   subprocesses get an allow-listed environment (`packages/runner/src/env.ts`). Persisted text goes through
   `redact()`.
 - Every state change goes through `transition()` in `packages/core/src/state-machine.ts` (it logs actor + reason).
-- Verify must earn its kills: each kill reason quotes a cited page or the opportunity, and `assessKillReasons()`
-  (`packages/core/src/verify-rules.ts`) drops reasons it can't check; an unclear verdict leaves the opportunity in
-  DISCOVERED for the human ("your call"). Don't add a kill path around it, and keep the prompt's "case for first"
-  and "competition alone is not a kill". Only a human can revive, and only judgment kills: rule kills (`system:*`
-  actors, evidence rule included) stay final.
+- Verify researches; rules decide (`packages/core/src/verify-rules.ts`). A hard kill quotes a cited page or the
+  opportunity (`assessKillReasons()` drops reasons it can't check). Weak-but-not-fatal ideas are decided by the score
+  bar (`assessScoreBar()`, `settings.verifyBar`): the overall of the corrected scores, where a change without a reason
+  in `score_changes` is ignored. The verdict is pass | kill: don't bring back a free-form middle verdict (it became
+  the default answer in real runs). "Your call" (DISCOVERED) is only for a kill it couldn't prove when the scores
+  clear the bar. Keep the prompt's "case for first", "competition alone is not a kill" and "willingness to pay is a
+  question for the test". Only a human can revive, and only judgment kills: rule kills (`system:*` actors, evidence
+  rule included) stay final.
 - Stages must be idempotent: outputs are applied in one DB transaction keyed by job id.
 - Verify CLI flags against the installed CLI's `--help` before changing an adapter; record what you checked in
   PROGRESS.md.

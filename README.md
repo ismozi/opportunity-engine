@@ -83,7 +83,8 @@ It replaces `data/demo.sqlite` (stop `pnpm dev:demo` first), then run `pnpm dev:
 - **Opportunity page**: a stepper showing where it is, and a next-step card that always says what to do. Tabs:
   Overview, Evidence, Concepts (with the test plan as a contract), Landing pages (preview and publish decision side by
   side), Test (results against the plan), Runs, History. Kill and Park live in the ⋯ menu and ask for a reason;
-  so does Revive, for a kill you disagree with. When Verify can't decide, the page asks for **your call**.
+  so does Revive, for a kill you disagree with. When Verify raises a problem it can't prove, the page asks for **your
+  call**.
 - **Jobs**: every agent run with a live log. **Harnesses**: priority, health, usage, model and reasoning level.
   **Budget**, **Coverage** (which mechanism families have been explored, and how Verify judges per harness and model),
   **Prompts**, **Settings** (plain forms).
@@ -113,7 +114,8 @@ Starts the worker and the dashboard (<http://127.0.0.1:3000>, localhost only) on
    model on the same harness also counts, when both runs name their model.)
 5. The **Board** shows ≥3 opportunities, each VERIFIED (the **Evidence** tab shows ≥2 sources that exist, support
    their claim and are dated within 90 days), KILLED with a logged reason (evidence rule, a verifier reason with its
-   quote, duplicate, kill list, failed constraint), or waiting in Discovered for **your call** (see below).
+   quote, below the score bar, duplicate, kill list, failed constraint), or, rarely, waiting in Discovered for **your
+   call** (see below).
 6. **Budget** and **Harnesses** show cost, tokens and time per harness, stage and day.
 
 Expect a real Scout to take 10–40 minutes (it researches on the web) and Verify 5–15 minutes per candidate. On a
@@ -207,24 +209,34 @@ pnpm scripts ────────────────────┘   j
 - **No automated posting**: the distribution kit is drafts you post yourself, with a disclosure; "Mark as posted"
   just logs it.
 
-## How Verify avoids killing everything
+## How Verify decides
 
-Ask a model to find what's wrong with an idea and it always finds something. So a verifier's "kill" has to be earned:
+Ask a model to find what's wrong with an idea and it always finds something; ask it whether an idea is good and it
+hedges. So Verify researches, and simple rules decide:
 
 - **The case for comes first.** Verify writes the strongest honest case for the idea before it looks for problems.
-- **Every kill reason quotes its proof**: a sentence from a page it cited, or from the opportunity itself, plus which
-  rule it breaks (already served, no live demand, or a named constraint). The engine checks each quote. A reason
-  whose quote can't be checked is ignored, and it's shown under "Kill reasons that didn't hold". Competition alone
-  is not a kill, and concerns (small audience, slow start) never kill on their own.
-- **Your call.** When the verifier calls it borderline, or wanted to kill it without a checkable quote, the opportunity
-  stays in Discovered with a "Your call" item in Needs you. Mark it verified (with a reason; the evidence rule is
-  checked again), run Verify again, or kill it.
-- **Revive.** A verifier's kill or your own can be revived from the opportunity page, back to where it was killed,
-  with a reason. Kills by a rule (the evidence rule, duplicates, the kill list) and candidates Scout filtered out itself are final.
-- **Calibration.** Coverage → How Verify judges shows, per harness and model, how many it passed, sent to you, and
-  killed, and how many of its kills you revived. Above a 90% kill rate over 10 or more judgments you get a
-  notification and a Needs you item (Settings → Verify calibration). Evidence-rule kills don't count: they are facts
-  about the sources, not judgments.
+- **Only what can be checked now.** Willingness to pay, conversion, traffic and a first sale within 30 days are
+  unknown for every idea before its test, and the landing-page test measures them. Verify lists them as questions
+  for the test; they don't lower a score.
+- **A hard kill quotes its proof**: a sentence from a page it cited, or from the opportunity itself, plus which rule
+  it breaks (already served, no live demand, or a named constraint). The engine checks each quote and ignores
+  reasons it can't check ("Kill reasons that didn't hold"). Competition alone is not a kill.
+- **Weak ideas fall below the score bar.** There is no "borderline" verdict. Verify corrects Scout's 1–5 scores, with
+  a reason for each change (a change without one is ignored and Scout's score stands). If the overall, the score on
+  each card, is below the bar (3.0, Settings → Verify score bar), the opportunity is killed with its weakest scores
+  as the reason: "Below the bar: 2.7 after Verify (needs 3.0). Competition gap 4→1: …".
+- **Your call** is the rare case where Verify wanted a kill it couldn't prove and the scores clear the bar: it stays
+  in Discovered with an item in Needs you. Mark it verified (with a reason; the evidence rule is checked again), run
+  Verify again, or kill it.
+- **Revive.** A kill by Verify (quoted or below the bar) or by you can be revived from the opportunity page, back to
+  where it was killed, with a reason. Kills by a rule (the evidence rule, duplicates, the kill list) and candidates
+  Scout filtered out itself are final.
+- **Calibration.** Coverage → How Verify judges shows, per harness and model, how many it passed, killed with proof,
+  and put below the bar, and how many of its kills you revived. Above a 90% kill rate over 10 or more judgments you
+  get a notification and a Needs you item (Settings → Verify calibration). Evidence-rule kills don't count: they are
+  facts about the sources, not judgments.
+- Opportunities Verify called "borderline" before the bar existed show up as one Needs you item: **Apply the bar**
+  decides them from the scores Verify already gave, without another agent run.
 
 ## Model and reasoning level
 
