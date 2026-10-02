@@ -3,7 +3,7 @@
  * something in every state. No tokens, no network. Replaces the existing demo database (stop `pnpm dev:demo` first).
  *
  * Scout on the fake harnesses (the first one hits a quota error and cools down; the job finishes on the second) →
- * Verify (some verified, some killed; one run crashes and is retried) → Concept + Assets for the seeded opportunity →
+ * Verify (one verified, one left for your call, some killed; one run crashes and is retried) → Concept + Assets for the seeded opportunity →
  * one landing page published locally with six days of visitors, signups and survey answers → the other landing page
  * left waiting for your approval.
  */
@@ -127,7 +127,7 @@ async function main(): Promise<void> {
   const opps = listOpportunities(db);
   const by = (s: string) => opps.filter((o) => o.state === s).length;
   console.log(
-    `\nDone: ${opps.length} opportunities (${by("VERIFIED")} verified, ${by("ASSETS_READY") + by("TESTING")} in test, ${by("KILLED")} killed), one live test, one approval waiting.`,
+    `\nDone: ${opps.length} opportunities (${by("VERIFIED")} verified, ${opps.filter((o) => o.state === "DISCOVERED" && o.verification).length} waiting for your call, ${by("ASSETS_READY") + by("TESTING")} in test, ${by("KILLED")} killed), one live test, one approval waiting.`,
   );
   console.log("Now run: pnpm dev:demo   (then open http://127.0.0.1:3000)");
   process.exit(0);

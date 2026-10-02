@@ -2,7 +2,7 @@
  * How Verify judges, per harness and model: a verifier that kills nearly everything is miscalibrated, not rigorous.
  * Only the verifier's own judgments count; evidence-rule kills are facts about the sources and are reported apart.
  */
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, or } from "drizzle-orm";
 import type { Tx } from "./db/client";
 import { jobs, runs, transitions } from "./db/schema";
 import type { Settings } from "./settings";
@@ -49,21 +49,28 @@ export function verifyCalibration(db: Tx, s: Pick<Settings, "verifyCalibration">
     .all()) {
     lastRun.set(r.jobId, { harness: r.harness, model: r.model ?? "default" });
   }
-  const revivedOpps = new Set(
-    db
-      .select({ opp: transitions.opportunityId })
-      .from(transitions)
-      .where(and(eq(transitions.fromState, "KILLED"), eq(transitions.actorType, "human")))
-      .all()
-      .map((t) => t.opp),
-  );
-  const groups = new Map<string, Array<{ outcome: VerifyOutcome; opp: number | null }>>();
+  // A kill counts as revived only when you revived it after that job killed it (a later verifier's kill is its own).
+  const killedAt = new Map<number, number>();
+  const revivesByOpp = new Map<number, number[]>();
+  for (const t of db
+    .select({ id: transitions.id, opp: transitions.opportunityId, from: transitions.fromState, to: transitions.toState, actorType: transitions.actorType, jobId: transitions.jobId })
+    .from(transitions)
+    .where(or(eq(transitions.toState, "KILLED"), eq(transitions.fromState, "KILLED")))
+    .all()) {
+    if (t.to === "KILLED" && t.jobId != null) killedAt.set(t.jobId, t.id);
+    if (t.from === "KILLED" && t.actorType === "human") revivesByOpp.set(t.opp, [...(revivesByOpp.get(t.opp) ?? []), t.id]);
+  }
+  const wasRevived = (jobId: number, opp: number | null) => {
+    const kill = killedAt.get(jobId);
+    return opp != null && kill != null && (revivesByOpp.get(opp) ?? []).some((id) => id > kill);
+  };
+  const groups = new Map<string, Array<{ outcome: VerifyOutcome; job: number; opp: number | null }>>();
   for (const j of done) {
     const run = lastRun.get(j.id);
     const outcome = verifyOutcome(j.result);
     if (!run || !outcome) continue;
     const key = `${run.harness}\u0000${run.model}`;
-    groups.set(key, [...(groups.get(key) ?? []), { outcome, opp: j.opportunityId }]);
+    groups.set(key, [...(groups.get(key) ?? []), { outcome, job: j.id, opp: j.opportunityId }]);
   }
   return [...groups.entries()]
     .map(([key, all]) => {
@@ -80,7 +87,7 @@ export function verifyCalibration(db: Tx, s: Pick<Settings, "verifyCalibration">
         passed: recent.filter((x) => x.outcome === "passed").length,
         borderline: recent.filter((x) => x.outcome === "borderline").length,
         killed: killed.length,
-        revived: killed.filter((x) => x.opp != null && revivedOpps.has(x.opp)).length,
+        revived: killed.filter((x) => wasRevived(x.job, x.opp)).length,
         evidenceKilled: all.filter((x) => x.outcome === "evidence_killed").length,
         killRate,
         alert: judged >= minSample && killRate != null && killRate > maxKillRate,

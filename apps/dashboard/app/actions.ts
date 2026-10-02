@@ -29,7 +29,10 @@ import {
   closeStoppedTests,
   edgeFromEnv,
   loadPrompt,
+  markVerified,
   reevaluateBlocked,
+  requestVerify,
+  reviveOpportunity,
   rejectApproval,
   requestAssets,
   requestConcept,
@@ -277,3 +280,33 @@ export async function saveReplies(postId: number, _prev: ActionResult | null, fo
   revalidatePath("/opportunities", "layout");
   return { ok: true, message: "Saved." };
 }
+
+// ─────────────────────────── your calls on Verify ───────────────────────────
+
+/** Borderline (or revived) opportunity → VERIFIED, on your reason. The evidence rule is re-checked first. */
+export async function markVerifiedAction(opportunityId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  try {
+    const { conceptJob } = markVerified(getDb(), opportunityId, String(form.get("reason") ?? ""));
+    revalidatePath("/", "layout");
+    return { ok: true, message: conceptJob ? "Marked verified. Concept is queued." : "Marked verified." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+export async function rerunVerify(opportunityId: number): Promise<void> {
+  const { job } = requestVerify(getDb(), opportunityId);
+  redirect(`/jobs/${job.id}`);
+}
+
+/** Undo a judgment kill (the verifier's or yours), back to the stage it was killed from. */
+export async function reviveAction(opportunityId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  try {
+    const { to } = reviveOpportunity(getDb(), opportunityId, String(form.get("reason") ?? ""));
+    revalidatePath("/", "layout");
+    return { ok: true, message: `Revived: back to ${to.toLowerCase().replace(/_/g, " ")}.` };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+

@@ -1,6 +1,6 @@
 /** Overview, Evidence, Runs and History tabs of an opportunity (server components). */
 import Link from "next/link";
-import { Bot, CircleCheck, CircleX, ExternalLink, FileSearch, Quote, ShieldAlert, User } from "lucide-react";
+import { Bot, ChevronRight, CircleCheck, CircleX, ExternalLink, FileSearch, Quote, Scale, ShieldAlert, User } from "lucide-react";
 import { CONSTRAINT_KEYS, type Opportunity, type Run, type Source, type Transition } from "@oe/core";
 import { CONSTRAINT_LABELS } from "@oe/stages";
 import { RelTime } from "../../components/client";
@@ -20,6 +20,126 @@ const SCORE_ROWS: Array<[string, string, string]> = [
   ["solo_feasibility", "Solo feasibility", "Buildable by one developer"],
   ["obviousness_penalty", "Obviousness", "Lower is better: how obvious it is to others"],
 ];
+
+interface KillReasonView {
+  criterion?: string;
+  constraint?: string;
+  reason?: string;
+  evidence?: Array<{ from?: string; url?: string; quote?: string }>;
+}
+const CRITERION: Record<string, string> = { already_served: "Already served", no_live_demand: "No live demand", constraint: "Fails a constraint" };
+
+function KillReasons({ reasons }: { reasons: Array<KillReasonView | string> }) {
+  return (
+    <ul className="stack" style={{ listStyle: "none", padding: 0 }}>
+      {reasons.map((r, i) =>
+        typeof r === "string" ? (
+          <li key={i} className="small">
+            {r}
+          </li>
+        ) : (
+          <li key={i} className="stack-sm">
+            <div className="small">
+              <strong>{r.criterion === "constraint" && r.constraint ? CONSTRAINT_LABELS[r.constraint] ?? r.constraint : CRITERION[r.criterion ?? ""] ?? r.criterion}</strong>
+              <span className="muted"> — {r.reason}</span>
+            </div>
+            {(r.evidence ?? []).map((e, j) => (
+              <blockquote key={j} className="draft small" style={{ margin: 0, padding: "8px 12px" }}>
+                “{e.quote}”
+                <div className="faint xs" style={{ marginTop: 4 }}>
+                  {e.from === "page" && e.url ? <OutLink href={e.url}>{e.url.replace(/^https?:\/\//, "")}</OutLink> : "quoted from the opportunity"}
+                </div>
+              </blockquote>
+            ))}
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
+
+/** The verifier's judgment: verdict, the case for, what killed it (with proof), concerns, and what didn't hold. */
+function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; transitions: Transition[] }) {
+  const verdict = str(v.verdict);
+  // Your latest decision about this verdict, if the last word on it was yours.
+  const last = transitions.filter((t) => t.fromState === "DISCOVERED" || (t.fromState === "KILLED" && t.toState === "DISCOVERED")).at(-1);
+  const yours = last?.actorType === "human" ? last : undefined;
+  const yourWord = yours ? (yours.fromState === "KILLED" ? "you revived it" : yours.toState === "VERIFIED" ? "you marked it verified" : yours.toState === "KILLED" ? "you killed it" : "you parked it") : null;
+  const evidenceKill = opp.state === "KILLED" && (opp.killReason ?? "").startsWith("Evidence rule");
+  const reasons = arr<KillReasonView | string>(v.kill_reasons);
+  const concerns = arr<string>(v.concerns);
+  // The summary is already shown; don't repeat "the verifier called it borderline: <summary>".
+  const review = arr<string>(v.review).filter((r) => !r.startsWith("The verifier called it borderline"));
+  const unsupported = arr<{ reason?: KillReasonView; why?: string[] }>(v.unsupportedKills);
+  const head = evidenceKill
+    ? { tone: "crit" as const, icon: CircleX, title: verdict === "kill" ? "Killed: the evidence rule and the reviewer both said no" : "The reviewer let it through, but the evidence rule killed it" }
+    : verdict === "pass"
+      ? { tone: "good" as const, icon: CircleCheck, title: "Passed the review" }
+      : verdict === "borderline" || arr<string>(v.review).length
+        ? { tone: "warn" as const, icon: Scale, title: yourWord ? `Borderline: ${yourWord}` : "Borderline: your call" }
+        : { tone: yours?.fromState === "KILLED" ? ("warn" as const) : ("crit" as const), icon: CircleX, title: yourWord ? `Killed by the review: ${yourWord}` : "Killed by the review" };
+  return (
+    <section className="stack">
+      <Callout tone={head.tone} icon={head.icon} title={head.title}>
+        <p style={{ marginTop: 2 }}>{str(v.summary)}</p>
+        {evidenceKill && <p className="muted" style={{ marginTop: 6 }}>{opp.killReason}</p>}
+        {review.length > 0 && !evidenceKill && !yours && (
+          <ul style={{ marginTop: 6 }}>
+            {review.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        )}
+        {yours && !evidenceKill && (
+          <p style={{ marginTop: 6 }}>
+            <strong>You, <RelTime iso={yours.createdAt} />:</strong> {yours.reason.replace(/^(Your call|Revived): /, "")}
+          </p>
+        )}
+      </Callout>
+      <div className="grid-2">
+        {str(v.case_for) && (
+          <Card title="The case for it" hint="written before looking for problems">
+            <p className="small" style={{ lineHeight: 1.6 }}>
+              {str(v.case_for)}
+            </p>
+          </Card>
+        )}
+        {(reasons.length > 0 || concerns.length > 0 || str(v.competition_verdict)) && (
+          <Card title={reasons.length ? "Why it was killed" : "Concerns"} hint={reasons.length ? "each reason with its proof" : "they never kill on their own"}>
+            <div className="stack">
+              {reasons.length > 0 && <KillReasons reasons={reasons} />}
+              {reasons.length > 0 && concerns.length > 0 && <div className="eyebrow">Concerns (they never kill on their own)</div>}
+              {concerns.length > 0 && (
+                <ul className="stack-sm small" style={{ paddingLeft: 18 }}>
+                  {concerns.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              )}
+              {str(v.competition_verdict) && <p className="small muted">Competition: {str(v.competition_verdict)}</p>}
+            </div>
+          </Card>
+        )}
+      </div>
+      {unsupported.length > 0 && (
+        <details className="archive" style={{ marginTop: 0 }}>
+          <summary>
+            <ChevronRight size={16} aria-hidden />
+            Kill reasons that didn't hold
+            <span className="faint">{unsupported.length} · ignored because their quotes couldn't be checked</span>
+          </summary>
+          <ul className="stack-sm small" style={{ marginTop: 12, paddingLeft: 18 }}>
+            {unsupported.map((u, i) => (
+              <li key={i}>
+                {u.reason?.reason} <span className="faint">({(u.why ?? []).join("; ")})</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
 
 function Rows({ rows }: { rows: Array<[string, string]> }) {
   return (
@@ -45,7 +165,7 @@ function List({ items, empty = "None listed." }: { items: string[]; empty?: stri
   );
 }
 
-export function OverviewTab({ opp }: { opp: Opportunity }) {
+export function OverviewTab({ opp, transitions }: { opp: Opportunity; transitions: Transition[] }) {
   const c = (opp.candidate ?? {}) as Json;
   const v = (opp.verification ?? null) as Json | null;
   const machine = (c.machine ?? {}) as Json;
@@ -59,7 +179,6 @@ export function OverviewTab({ opp }: { opp: Opportunity }) {
   ];
   const customers = arr<Json>(c.customers_self_identify);
   const targets = arr<Json>(c.live_targets);
-  const passed = v?.verdict === "pass";
   const why: Array<[string, string]> = (
     [
       ["Mechanism", str(c.mechanism) || str(c.mechanism_family_text)],
@@ -88,19 +207,7 @@ export function OverviewTab({ opp }: { opp: Opportunity }) {
 
   return (
     <div className="stack-lg">
-      {v && (
-        <Callout tone={passed ? "good" : "crit"} icon={passed ? CircleCheck : CircleX} title={passed ? "Passed the adversarial review" : "Failed the adversarial review"}>
-          <p style={{ marginTop: 2 }}>{str(v.summary)}</p>
-          {arr<string>(v.kill_reasons).length > 0 && (
-            <ul style={{ marginTop: 6 }}>
-              {arr<string>(v.kill_reasons).map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          )}
-          {str(v.competition_verdict) && <p className="muted" style={{ marginTop: 6 }}>Competition: {str(v.competition_verdict)}</p>}
-        </Callout>
-      )}
+      {v && <Verdict v={v} opp={opp} transitions={transitions} />}
 
       <div className="split">
         <div className="stack">
