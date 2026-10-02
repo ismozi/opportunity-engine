@@ -20,7 +20,7 @@ import {
   verifyCalibration,
   type DB,
 } from "@oe/core";
-import { awaitsVerifyDecision, markVerified, requestScout, requestVerify, reviveOpportunity } from "../src";
+import { applyScoreBar, awaitsVerifyDecision, markVerified, requestScout, requestVerify, reviveOpportunity, scoreBarPreview } from "../src";
 import { pipeline, type PipelineOptions } from "./helpers";
 
 const A = "Offline chord transposer for volunteer church musicians";
@@ -41,6 +41,16 @@ function recordingsWith(change: Record<string, (o: Out) => Out>, extra: Record<s
   return dir;
 }
 
+/** A's verifier wants to kill it but can't quote proof, and A's scores clear the bar: your call. */
+const unprovableA = () =>
+  recordingsWith({
+    [A]: (o) => ({
+      ...o,
+      verdict: "kill",
+      kill_reasons: [{ criterion: "constraint", constraint: "no_sales", reason: "It needs outreach to churches.", evidence: [{ from: "opportunity", quote: "requires door-to-door sales to churches" }] }],
+    }),
+  });
+
 async function scouted(opts: PipelineOptions = {}, before?: (db: DB) => void) {
   const p = await pipeline(opts);
   before?.(p.db);
@@ -51,15 +61,8 @@ async function scouted(opts: PipelineOptions = {}, before?: (db: DB) => void) {
 }
 
 describe("kills need quotes that can be pointed at", () => {
-  it("turns a kill whose reasons can't be checked into your call, not a kill", async () => {
-    const dir = recordingsWith({
-      [A]: (o) => ({
-        ...o,
-        verdict: "kill",
-        kill_reasons: [{ criterion: "constraint", constraint: "no_sales", reason: "It needs outreach to churches.", evidence: [{ from: "opportunity", quote: "requires door-to-door sales to churches" }] }],
-      }),
-    });
-    const { db, opp } = await scouted({ recordingsDir: dir });
+  it("turns a kill whose reasons can't be checked into your call when the scores clear the bar", async () => {
+    const { db, opp } = await scouted({ recordingsDir: unprovableA() });
     const a = opp(A);
     expect(a.state).toBe("DISCOVERED");
     const v = a.verification as { review: string[]; unsupportedKills: unknown[] };
@@ -108,15 +111,65 @@ describe("kills need quotes that can be pointed at", () => {
   });
 });
 
-describe("your calls", () => {
-  it("marks a borderline opportunity verified with your reason (and chains Concept when that's on)", async () => {
-    const { db, opp } = await scouted({}, (db) => setSetting(db, "autoChain", { verifyToConcept: true, conceptToAssets: true }));
+describe("the score bar", () => {
+  it("kills a weak opportunity below the bar as a judgment you can revive", async () => {
+    const { db, opp } = await scouted();
     const d = opp(D);
-    expect(d.state).toBe("DISCOVERED");
-    expect(() => markVerified(db, d.id, " ")).toThrow(/reason is required/);
-    const res = markVerified(db, d.id, "LayoutLingo breaks card layouts; checked by hand");
+    expect(d.state).toBe("KILLED");
+    expect(transitionsFor(db, d.id).at(-1)).toMatchObject({ toState: "KILLED", actorType: "agent", actor: "fake-b/fake-model-b" });
+    const bar = (d.verification as { scoreBar: { score: number; pass: boolean; changes: Array<{ counted: boolean }> } }).scoreBar;
+    expect(bar).toMatchObject({ score: 2.7, pass: false });
+    expect(bar.changes.every((c) => c.counted)).toBe(true);
+    expect(d.verifiedScores).toMatchObject({ competition_gap: 1, why_now_strength: 2 });
+    expect(reviveOpportunity(db, d.id, "LayoutLingo mangles card layouts; I tried it")).toEqual({ to: "DISCOVERED" });
+    expect(awaitsVerifyDecision(db, d.id)).toBe(true);
+    expect(scoreBarPreview(db, d.id)).toBeNull(); // you revived it: the bar doesn't get a second say
+  });
+
+  it("ignores score changes the verifier gave no reason for", async () => {
+    const { opp } = await scouted({ recordingsDir: recordingsWith({ [D]: (o) => ({ ...o, score_changes: [] }) }) });
+    expect(opp(D)).toMatchObject({ state: "VERIFIED", overallScore: 4 }); // Scout's scores stand
+    expect(opp(D).verifiedScores).toMatchObject({ competition_gap: 4 });
+  });
+
+  it("is a setting", async () => {
+    const { db, opp } = await scouted({}, (db) => setSetting(db, "verifyBar", 2.5));
     expect(opp(D).state).toBe("VERIFIED");
-    expect(transitionsFor(db, d.id).at(-1)).toMatchObject({ toState: "VERIFIED", actorType: "human", reason: "Your call: LayoutLingo breaks card layouts; checked by hand" });
+    expect(transitionsFor(db, opp(D).id).at(-1)!.reason).toMatch(/^Survived review: 2\.7 after Verify \(bar 2\.5\), 3 verified sources/);
+  });
+
+  it("decides an opportunity judged borderline before the bar existed, from its stored scores", async () => {
+    const { db, opp } = await scouted();
+    const legacy = (title: string, scores: Record<string, number>) => {
+      const o = opp(title);
+      const v: Record<string, unknown> = { ...(o.verification as Record<string, unknown>), verdict: "borderline", corrected_scores: scores };
+      delete v.scoreBar;
+      delete v.score_changes;
+      db.update(schema.opportunities).set({ state: "DISCOVERED", verification: v, killReason: null }).where(eq(schema.opportunities.id, o.id)).run();
+      return o.id;
+    };
+    const weak = legacy(D, { demand_visibility: 2, structural_reason: 3, why_now_strength: 2, competition_gap: 1, solo_feasibility: 3, obviousness_penalty: 3 });
+    expect(scoreBarPreview(db, weak)).toMatchObject({ score: 2.3, pass: false });
+    expect(applyScoreBar(db, weak)).toMatchObject({ to: "KILLED", score: 2.3 });
+    expect(transitionsFor(db, weak).at(-1)).toMatchObject({ actorType: "human", reason: expect.stringMatching(/^Below the bar: 2\.3 after Verify \(needs 3\.0\)\. .*\(score bar applied to an earlier Verify\)$/) });
+    expect(reviveOpportunity(db, weak, "worth a test anyway")).toEqual({ to: "DISCOVERED" });
+
+    const strong = legacy(A, opp(A).verifiedScores as Record<string, number>);
+    expect(applyScoreBar(db, strong)).toMatchObject({ to: "VERIFIED", score: 4 });
+    expect(transitionsFor(db, strong).at(-1)).toMatchObject({ actorType: "human", reason: "Score bar applied to an earlier Verify: 4.0 (bar 3.0)" });
+    expect(() => applyScoreBar(db, strong)).toThrow(/only an opportunity Verify called borderline/);
+  });
+});
+
+describe("your calls", () => {
+  it("marks a your-call opportunity verified with your reason (and chains Concept when that's on)", async () => {
+    const { db, opp } = await scouted({ recordingsDir: unprovableA() }, (db) => setSetting(db, "autoChain", { verifyToConcept: true, conceptToAssets: true }));
+    const a = opp(A);
+    expect(a.state).toBe("DISCOVERED");
+    expect(() => markVerified(db, a.id, " ")).toThrow(/reason is required/);
+    const res = markVerified(db, a.id, "Churches find it on the forum; no outreach needed");
+    expect(opp(A).state).toBe("VERIFIED");
+    expect(transitionsFor(db, a.id).at(-1)).toMatchObject({ toState: "VERIFIED", actorType: "human", reason: "Your call: Churches find it on the forum; no outreach needed" });
     expect(res.conceptJob).toBeTypeOf("number");
   });
 
@@ -156,16 +209,19 @@ describe("calibration", () => {
   it("counts the verifier's own judgments per harness and model; evidence-rule kills apart", async () => {
     const { db, opp } = await scouted();
     const [row] = verifyCalibration(db, { verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 } });
-    expect(row).toMatchObject({ harness: "fake-b", model: "fake-model-b", judged: 3, passed: 1, borderline: 1, killed: 1, evidenceKilled: 1, revived: 0, alert: false });
-    expect(row!.killRate).toBeCloseTo(1 / 3);
+    expect(row).toMatchObject({ harness: "fake-b", model: "fake-model-b", judged: 3, passed: 1, borderline: 0, killed: 1, belowBar: 1, evidenceKilled: 1, revived: 0, alert: false });
+    expect(row!.killRate).toBeCloseTo(2 / 3); // below-the-bar kills count
     reviveOpportunity(db, opp(C).id, "the verifier was wrong");
-    expect(verifyCalibration(db, { verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 } })[0]!.revived).toBe(1);
-    expect(verifyCalibration(db, { verifyCalibration: { window: 20, minSample: 3, maxKillRate: 0.3 } })[0]!.alert).toBe(true);
+    reviveOpportunity(db, opp(D).id, "weak, but worth a test");
+    expect(verifyCalibration(db, { verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 } })[0]!.revived).toBe(2);
+    expect(verifyCalibration(db, { verifyCalibration: { window: 20, minSample: 3, maxKillRate: 0.6 } })[0]!.alert).toBe(true);
   });
 
   it("notifies you when a harness kills more than the limit", async () => {
-    const { db, scheduler, opp } = await scouted({}, (db) => setSetting(db, "verifyCalibration", { window: 20, minSample: 3, maxKillRate: 0.2 }));
-    requestVerify(db, opp(D).id); // the next judgment sees 1 kill in 3
+    // The alert is computed from finished jobs when a Verify job applies; a re-verify sees A passed, C and D killed.
+    const { db, scheduler, opp } = await scouted({}, (db) => setSetting(db, "verifyCalibration", { window: 20, minSample: 3, maxKillRate: 0.5 }));
+    reviveOpportunity(db, opp(C).id, "try again");
+    requestVerify(db, opp(C).id);
     await scheduler.runUntilIdle({ timeoutMs: 20_000 });
     expect(listNotifications(db).some((n) => n.title === "Verify may be too harsh on fake-b · fake-model-b")).toBe(true);
   });

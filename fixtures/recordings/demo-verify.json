@@ -157,6 +157,12 @@
       "solo_feasibility": 5,
       "obviousness_penalty": 2
     },
+    "score_changes": [
+      {
+        "score": "competition_gap",
+        "why": "One more partial alternative turned up in search; the gap is real but narrower."
+      }
+    ],
     "verdict": "pass",
     "kill_reasons": [],
     "concerns": [],
@@ -249,6 +255,12 @@
         "solo_feasibility": 5,
         "obviousness_penalty": 2
       },
+      "score_changes": [
+        {
+          "score": "competition_gap",
+          "why": "One more partial alternative turned up in search; the gap is real but narrower."
+        }
+      ],
       "verdict": "pass",
       "kill_reasons": [],
       "concerns": [],
@@ -304,7 +316,7 @@
           "found_via": "search: translate rulebook keep layout"
         }
       ],
-      "competition_verdict": "One tool now claims to keep layouts. I couldn't confirm it handles rulebooks with cards and diagrams.",
+      "competition_verdict": "LayoutLingo now keeps layouts for $29 a document, and its showcase is a card-game rulebook. Not identical (no term glossary), but close.",
       "constraint_check": {
         "capital_under_100": {
           "pass": true,
@@ -336,20 +348,41 @@
         }
       },
       "corrected_scores": {
-        "demand_visibility": 4,
-        "structural_reason": 5,
-        "why_now_strength": 4,
-        "competition_gap": 3,
+        "demand_visibility": 3,
+        "structural_reason": 4,
+        "why_now_strength": 2,
+        "competition_gap": 1,
         "solo_feasibility": 3,
-        "obviousness_penalty": 2
+        "obviousness_penalty": 3
       },
-      "verdict": "borderline",
+      "score_changes": [
+        {
+          "score": "demand_visibility",
+          "why": "Two of the three threads are the same publisher asking twice; one independent request."
+        },
+        {
+          "score": "structural_reason",
+          "why": "Layout tools now import InDesign files directly, so re-layout is cheaper than the researcher assumed."
+        },
+        {
+          "score": "why_now_strength",
+          "why": "The backer-survey change is seven months old, outside the 90-day window."
+        },
+        {
+          "score": "competition_gap",
+          "why": "LayoutLingo does layout-preserving translation at $29 a document, showcased on a rulebook."
+        },
+        {
+          "score": "obviousness_penalty",
+          "why": "LayoutLingo and two agencies already pitch exactly this to board-game publishers."
+        }
+      ],
+      "verdict": "pass",
       "kill_reasons": [],
       "concerns": [
-        "LayoutLingo claims layout-preserving translation; if it handles rulebooks well, the gap is much smaller.",
-        "First revenue in 30 days depends on reaching publishers before their next print run."
+        "Will a publisher pay before their next print run? A question for the test, if this is revived."
       ],
-      "summary": "Can't call it: the demand is real and recent, but a new competitor may already cover the core job."
+      "summary": "Real demand, but LayoutLingo now does most of the job and the why-now is old. Weak, not fatal."
     },
     "Accessible PDF form converter for small nonprofits": {
       "case_for": "Accessible PDF form converter for small nonprofits: people ask for this in public, recently, and the products they can buy leave the core job undone.",
@@ -419,6 +452,12 @@
         "solo_feasibility": 3,
         "obviousness_penalty": 3
       },
+      "score_changes": [
+        {
+          "score": "competition_gap",
+          "why": "One more partial alternative turned up in search; the gap is real but narrower."
+        }
+      ],
       "verdict": "pass",
       "kill_reasons": [],
       "concerns": [],
@@ -495,6 +534,12 @@
         "solo_feasibility": 5,
         "obviousness_penalty": 2
       },
+      "score_changes": [
+        {
+          "score": "competition_gap",
+          "why": "One more partial alternative turned up in search; the gap is real but narrower."
+        }
+      ],
       "verdict": "kill",
       "kill_reasons": [
         {

@@ -133,6 +133,8 @@ export const SettingsSchema = z.object({
    * than `maxKillRate` of them (once at least `minSample` were judged). Evidence-rule kills don't count: they are facts.
    */
   verifyCalibration: z.object({ window: z.number().int().min(5), minSample: z.number().int().min(3), maxKillRate: z.number().min(0).max(1) }),
+  /** Overall score (1–5, from Verify's corrected scores) an opportunity needs to be verified; below it, it's killed. */
+  verifyBar: z.number().min(1).max(5),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 export type SettingsKey = keyof Settings;
@@ -187,6 +189,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoChain: { verifyToConcept: false, conceptToAssets: true },
   edgeSyncIntervalSec: 60,
   verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 },
+  verifyBar: 3,
 };
 
 /** Two fake harnesses replaying demo recordings (`pnpm dev:demo`, `pnpm demo:m1`). */

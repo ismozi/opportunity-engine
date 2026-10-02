@@ -4,6 +4,8 @@ import {
   addSources,
   applyEvidenceRule,
   assessKillReasons,
+  assessScoreBar,
+  belowBarReason,
   notify,
   verifyCalibration,
   verifyContractErrors,
@@ -12,7 +14,6 @@ import {
   getOpportunity,
   normalizeUrl,
   nowIso,
-  overallScore,
   schema,
   sourcesFor,
   transition,
@@ -50,6 +51,7 @@ export const verifyStage: StageModule<VerifyOutput> = {
       cutoff_date: cutoffDate(ctx.today, maxAgeDays),
       max_age_days: String(maxAgeDays),
       min_sources: String(minSources),
+      score_bar: ctx.settings.verifyBar.toFixed(1),
       candidate_json: JSON.stringify(opp.candidate ?? { title: opp.title, one_liner: opp.oneLiner }, null, 2),
     };
   },
@@ -99,12 +101,14 @@ export const verifyStage: StageModule<VerifyOutput> = {
     });
 
     const crossCheck = run.harnessId !== opp.scoutHarness || (!!run.model && !!opp.scoutModel && run.model !== opp.scoutModel);
-    // A kill must stand on quotes that can be pointed at; anything weaker is your call, not a kill.
+    // A kill must stand on quotes that can be pointed at. Weak-but-not-fatal is decided by the score bar, and a score
+    // change without a reason doesn't count toward it.
     const kills = assessKillReasons(output, opp.candidate ?? { title: opp.title, one_liner: opp.oneLiner });
+    const bar = assessScoreBar(output.corrected_scores, opp.scoutScores, output.score_changes, ctx.settings.verifyBar);
     const label = (k: string) => CONSTRAINT_LABELS[k] ?? k;
     const review: string[] = [];
-    if (rule.pass && kills.supported.length === 0) {
-      if (output.verdict === "borderline") review.push(`The verifier called it borderline: ${output.summary}`);
+    // Your call only when the verifier wanted a kill it couldn't prove and the scores clear the bar anyway.
+    if (rule.pass && kills.supported.length === 0 && bar.pass) {
       if (output.verdict === "kill") {
         review.push("The verifier wanted to kill it, but none of its reasons was backed by a quote it could point to.");
         for (const u of kills.unsupported) review.push(`Unsupported: “${u.reason.reason}” (${u.why.join("; ")})`);
@@ -114,9 +118,9 @@ export const verifyStage: StageModule<VerifyOutput> = {
     const needsReview = review.length > 0;
     tx.update(schema.opportunities)
       .set({
-        verification: { ...output, review: needsReview ? review : [], unsupportedKills: kills.unsupported } as unknown as Record<string, unknown>,
-        verifiedScores: output.corrected_scores,
-        overallScore: overallScore(output.corrected_scores),
+        verification: { ...output, review: needsReview ? review : [], unsupportedKills: kills.unsupported, scoreBar: bar } as unknown as Record<string, unknown>,
+        verifiedScores: bar.counted,
+        overallScore: bar.score,
         crossCheck: opp.scoutHarness ? crossCheck : null,
         updatedAt: at,
       })
@@ -134,6 +138,9 @@ export const verifyStage: StageModule<VerifyOutput> = {
       const ignored = kills.unsupported.length ? ` (${kills.unsupported.length} more reason${kills.unsupported.length === 1 ? "" : "s"} without a checkable quote ignored)` : "";
       decision = { to: "KILLED", actor: agent, reason: `Verifier: ${kills.supported.map((r) => r.reason).join("; ")}${ignored}` };
       outcome = "killed";
+    } else if (!bar.pass) {
+      decision = { to: "KILLED", actor: agent, reason: belowBarReason(bar) };
+      outcome = "below_bar";
     } else if (needsReview) {
       decision = { to: null, actor: agent, reason: review[0]! };
       outcome = "borderline";
@@ -142,18 +149,18 @@ export const verifyStage: StageModule<VerifyOutput> = {
       decision = {
         to: "VERIFIED",
         actor: agent,
-        reason: `Survived adversarial review with ${rule.count} verified sources (newest ${Math.min(...newest)} days old)${sameHarnessNote}`,
+        reason: `Survived review: ${bar.score.toFixed(1)} after Verify (bar ${bar.bar.toFixed(1)}), ${rule.count} verified sources (newest ${Math.min(...newest)} days old)${sameHarnessNote}`,
       };
       outcome = "passed";
     }
     if (decision.to) {
       transition(tx, { opportunityId: oppId, to: decision.to, actor: decision.actor, reason: decision.reason, jobId: ctx.job.id, runId: run.runId });
     } else {
-      // Borderline: it stays DISCOVERED with the verifier's case for and against, waiting for you.
+      // It stays DISCOVERED with the verifier's case for and against, waiting for you.
       notify(tx, {
         kind: "approval_waiting",
         title: `Your call: ${opp.title}`,
-        body: "Verify couldn't decide. Read its case for and against, then mark it verified or kill it.",
+        body: "Verify wanted to kill it but couldn't prove why. Read its case for and against, then mark it verified or kill it.",
         link: `/opportunities/${oppId}`,
         dedupeKey: `review:${oppId}`,
       });
@@ -164,7 +171,7 @@ export const verifyStage: StageModule<VerifyOutput> = {
       notify(tx, {
         kind: "info",
         title: `Verify may be too harsh on ${run.harnessId} · ${cal.model}`,
-        body: `It killed ${cal.killed} of its last ${cal.judged} judgments. Read a few kills and revive the ones it got wrong.`,
+        body: `It killed ${cal.killed + cal.belowBar} of its last ${cal.judged} judgments. Read a few kills and revive the ones it got wrong.`,
         link: "/coverage#verify",
         dedupeKey: `calibration:${run.harnessId}:${cal.model}`,
       });
@@ -173,6 +180,15 @@ export const verifyStage: StageModule<VerifyOutput> = {
     if (decision.to === "VERIFIED" && ctx.settings.autoChain.verifyToConcept) {
       conceptJob = enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${oppId}:auto`, opportunityId: oppId, priority: 1, maxFailures: ctx.settings.worker.maxFailures }).job.id;
     }
-    return { decision: decision.to ?? "BORDERLINE", outcome, verdict: output.verdict, reason: decision.reason, evidence: { count: rule.count, verdicts: rule.verdicts }, crossCheck, conceptJob };
+    return {
+      decision: decision.to ?? "YOUR_CALL",
+      outcome,
+      verdict: output.verdict,
+      reason: decision.reason,
+      score: { value: bar.score, bar: bar.bar, ignoredChanges: bar.changes.filter((c) => !c.counted).map((c) => c.key) },
+      evidence: { count: rule.count, verdicts: rule.verdicts },
+      crossCheck,
+      conceptJob,
+    };
   },
 };

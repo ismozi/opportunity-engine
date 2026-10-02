@@ -7,16 +7,19 @@ import type { Tx } from "./db/client";
 import { jobs, runs, transitions } from "./db/schema";
 import type { Settings } from "./settings";
 
-export type VerifyOutcome = "passed" | "borderline" | "killed" | "evidence_killed";
+export type VerifyOutcome = "passed" | "borderline" | "killed" | "below_bar" | "evidence_killed";
 
 export interface CalibrationRow {
   harness: string;
   model: string;
-  /** Judgments in the window (passed + borderline + killed). */
+  /** Judgments in the window (passed + borderline + killed + below the bar). */
   judged: number;
   passed: number;
   borderline: number;
+  /** Killed with a quoted hard failure. */
   killed: number;
+  /** Killed because its corrected score was below the bar. */
+  belowBar: number;
   /** Verifier kills you later revived (a sign it was wrong). */
   revived: number;
   /** Killed by the evidence rule before the verifier's judgment mattered (not counted in `judged`). */
@@ -30,7 +33,7 @@ export interface CalibrationRow {
 export function verifyOutcome(result: Record<string, unknown> | null | undefined): VerifyOutcome | null {
   if (!result) return null;
   const o = result.outcome;
-  if (o === "passed" || o === "borderline" || o === "killed" || o === "evidence_killed") return o;
+  if (o === "passed" || o === "borderline" || o === "killed" || o === "below_bar" || o === "evidence_killed") return o;
   if (result.decision === "VERIFIED") return "passed";
   if (result.decision === "KILLED") return String(result.reason ?? "").startsWith("Evidence rule") ? "evidence_killed" : "killed";
   return null;
@@ -77,7 +80,8 @@ export function verifyCalibration(db: Tx, s: Pick<Settings, "verifyCalibration">
       const [harness, model] = key.split("\u0000") as [string, string];
       const judgedAll = all.filter((x) => x.outcome !== "evidence_killed");
       const recent = judgedAll.slice(-window);
-      const killed = recent.filter((x) => x.outcome === "killed");
+      // Both kinds of kill count: a verifier that scores everything below the bar is as miscalibrated as one that kills.
+      const killed = recent.filter((x) => x.outcome === "killed" || x.outcome === "below_bar");
       const judged = recent.length;
       const killRate = judged ? killed.length / judged : null;
       return {
@@ -86,7 +90,8 @@ export function verifyCalibration(db: Tx, s: Pick<Settings, "verifyCalibration">
         judged,
         passed: recent.filter((x) => x.outcome === "passed").length,
         borderline: recent.filter((x) => x.outcome === "borderline").length,
-        killed: killed.length,
+        killed: killed.length - killed.filter((x) => x.outcome === "below_bar").length,
+        belowBar: killed.filter((x) => x.outcome === "below_bar").length,
         revived: killed.filter((x) => wasRevived(x.job, x.opp)).length,
         evidenceKilled: all.filter((x) => x.outcome === "evidence_killed").length,
         killRate,

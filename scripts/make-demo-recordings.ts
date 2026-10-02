@@ -1,8 +1,8 @@
 /**
  * Generates the fake-adapter demo recordings in fixtures/recordings/ (hand-authored demo data, not real runs).
  * Run: pnpm tsx scripts/make-demo-recordings.ts
- * They exercise every M1 outcome: two opportunities verified, one killed by the evidence rule, one killed by the
- * verifier, one killed by the kill list. URLs use reserved example.* domains; dates are relative placeholders.
+ * They exercise every Verify outcome: one opportunity verified, one killed by the evidence rule, one killed by the
+ * verifier with a quoted reason, one below the score bar, one killed by the kill list. URLs use reserved example.* domains; dates are relative placeholders.
  */
 import { writeFileSync } from "node:fs";
 import path from "node:path";
@@ -232,6 +232,7 @@ const verified = (c: typeof A, overrides: Record<string, unknown> = {}) => ({
   competition_verdict: "The gap holds: nobody found does exactly this.",
   constraint_check: c.constraint_check,
   corrected_scores: { ...c.scores, competition_gap: Math.max(1, c.scores.competition_gap - 1) },
+  score_changes: [{ score: "competition_gap", why: "One more partial alternative turned up in search; the gap is real but narrower." }],
   verdict: "pass",
   kill_reasons: [],
   concerns: [],
@@ -254,13 +255,17 @@ const verifyOutputs: Record<string, unknown> = {
       ...D.competition.map((x) => ({ ...x, found_via: "search: [problem] alternative" })),
       { name: "LayoutLingo (demo)", url: "https://layoutlingo.example.com", pricing: "$29/document", gap: "Claims to keep layouts; unclear for card-heavy rulebooks", found_via: "search: translate rulebook keep layout" },
     ],
-    competition_verdict: "One tool now claims to keep layouts. I couldn't confirm it handles rulebooks with cards and diagrams.",
-    verdict: "borderline",
-    concerns: [
-      "LayoutLingo claims layout-preserving translation; if it handles rulebooks well, the gap is much smaller.",
-      "First revenue in 30 days depends on reaching publishers before their next print run.",
+    competition_verdict: "LayoutLingo now keeps layouts for $29 a document, and its showcase is a card-game rulebook. Not identical (no term glossary), but close.",
+    corrected_scores: { demand_visibility: 3, structural_reason: 4, why_now_strength: 2, competition_gap: 1, solo_feasibility: 3, obviousness_penalty: 3 },
+    score_changes: [
+      { score: "demand_visibility", why: "Two of the three threads are the same publisher asking twice; one independent request." },
+      { score: "structural_reason", why: "Layout tools now import InDesign files directly, so re-layout is cheaper than the researcher assumed." },
+      { score: "why_now_strength", why: "The backer-survey change is seven months old, outside the 90-day window." },
+      { score: "competition_gap", why: "LayoutLingo does layout-preserving translation at $29 a document, showcased on a rulebook." },
+      { score: "obviousness_penalty", why: "LayoutLingo and two agencies already pitch exactly this to board-game publishers." },
     ],
-    summary: "Can't call it: the demand is real and recent, but a new competitor may already cover the core job.",
+    concerns: ["Will a publisher pay before their next print run? A question for the test, if this is revived."],
+    summary: "Real demand, but LayoutLingo now does most of the job and the why-now is old. Weak, not fatal.",
   }),
   [B.title]: verified(B, {
     sources: [
