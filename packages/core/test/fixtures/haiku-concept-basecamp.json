@@ -1,0 +1,189 @@
+{
+  "concepts": [
+    {
+      "name": "RouteVault",
+      "promise": "Import your BaseCamp library into a native Mac app and export GPX with folder structure preserved",
+      "target_customer": "Mac users with existing BaseCamp libraries of waypoints and routes who need a native replacement before Rosetta support ends",
+      "where_customers_are": {
+        "threads": [
+          {
+            "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon",
+            "title": "BaseCamp upgrade for Apple Silicon",
+            "platform": "Garmin Forums",
+            "published_at": "2026-09-01",
+            "why": "Users actively asking for Apple Silicon compatibility; Garmin confirmed no further updates planned"
+          },
+          {
+            "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/434619/the-end-is-nigh-for-basecamp-mac-users/2045683",
+            "title": "The end is nigh for BaseCamp Mac users",
+            "platform": "Garmin Forums",
+            "published_at": "2026-01-01",
+            "why": "Multi-page discussion from 2026 documenting user frustration about BaseCamp end-of-life"
+          },
+          {
+            "url": "https://www.ukgser.com/community/threads/garmin-basecamp-and-express-end-of-life-for-apple-silicon-macs.555149/",
+            "title": "Garmin BaseCamp and Express end of life for Apple Silicon Macs",
+            "platform": "UKGSER Forum",
+            "published_at": "2026-08-21",
+            "why": "Outdoor enthusiasts coordinating on BaseCamp migration needs"
+          }
+        ],
+        "search_queries": [
+          "BaseCamp replacement Mac",
+          "BaseCamp native app Apple Silicon",
+          "convert BaseCamp to GPX Mac",
+          "BaseCamp alternative Mac 2026",
+          "import BaseCamp library Mac"
+        ],
+        "marketplaces": [
+          {
+            "name": "Mac App Store",
+            "url": "https://apps.apple.com",
+            "note": "Primary distribution channel for native Mac apps; built-in discovery"
+          },
+          {
+            "name": "Gumroad",
+            "url": "https://gumroad.com",
+            "note": "Direct sales with no review process; works for indie apps"
+          }
+        ]
+      },
+      "pricing": {
+        "model": "one_time",
+        "price_usd": 24.99,
+        "rationale": "Below psychological $30 threshold for impulse purchase; yields 25% revenue per sale with Gumroad; scales to $1k MRR after 200 customers (achievable in 3 months from forum visibility)"
+      },
+      "mvp": {
+        "features": [
+          "Parse BaseCamp SQLite library from default Mac location",
+          "Display folder/list hierarchy from BaseCamp structure",
+          "Multi-select waypoints and routes",
+          "Export selected items to standard GPX format",
+          "Preserve folder structure in exported files",
+          "Save location selector for export"
+        ],
+        "out_of_scope": [
+          "Real-time Garmin device sync",
+          "Editing waypoint data",
+          "Cloud storage or backup",
+          "iOS/Android apps",
+          "Collaboration or sharing",
+          "Support for other GPS formats (KML, etc)"
+        ],
+        "dev_days": 8
+      },
+      "riskiest_assumption": {
+        "assumption": "BaseCamp library format is consistently parseable via standard SQLite queries without proprietary reverse-engineering",
+        "derisk_in_one_day": "Download 2-3 sample BaseCamp libraries (ask users in threads) or find public backups; verify SQL schema and test parser on real data; confirm export format matches Garmin's GPX specification"
+      },
+      "test_plan": {
+        "channels": [
+          "Post in existing Garmin forum threads (444467, 434619, UKGSER) linking to landing page",
+          "Post in r/Garmin with link to beta signup",
+          "Organic search traffic from 'BaseCamp replacement Mac' keywords",
+          "Direct outreach to 20-30 users from RosettaCheck.com (222 reporting Macs)"
+        ],
+        "min_visitors": 100,
+        "duration_days": 21,
+        "success": {
+          "signup_rate": 0.10,
+          "preorders": 5
+        },
+        "kill": {
+          "signup_rate_below": 0.03,
+          "after_visitors": 150
+        }
+      },
+      "differentiation": "Only native Mac app that preserves BaseCamp folder/list hierarchy on export; all competitors (QMapShack, gpx.studio, MyRoute-app) require manual re-organization or don't import BaseCamp structure at all"
+    },
+    {
+      "name": "TrailBackup",
+      "promise": "Upload your BaseCamp library to securely backup and export waypoints for any navigation app",
+      "target_customer": "Outdoor enthusiasts and hikers who use BaseCamp and want a safe backup of curated trails, plus the flexibility to use their data across multiple apps and devices",
+      "where_customers_are": {
+        "threads": [
+          {
+            "url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon",
+            "title": "BaseCamp upgrade for Apple Silicon",
+            "platform": "Garmin Forums",
+            "published_at": "2026-09-01",
+            "why": "Users concerned about losing BaseCamp data; backup is implicit in the migration problem"
+          },
+          {
+            "url": "https://www.ukgser.com/community/threads/garmin-basecamp-and-express-end-of-life-for-apple-silicon-macs.555149/",
+            "title": "Garmin BaseCamp and Express end of life for Apple Silicon Macs",
+            "platform": "UKGSER Forum",
+            "published_at": "2026-08-21",
+            "why": "Outdoor community discussing trail data preservation across platform transitions"
+          }
+        ],
+        "search_queries": [
+          "BaseCamp backup free",
+          "export BaseCamp waypoints",
+          "convert BaseCamp to KML",
+          "backup Garmin waypoints",
+          "access BaseCamp on iPhone"
+        ],
+        "marketplaces": [
+          {
+            "name": "ProductHunt",
+            "url": "https://producthunt.com",
+            "note": "Launch day visibility; reaches makers and outdoor tech enthusiasts"
+          },
+          {
+            "name": "Direct web (landing page)",
+            "url": "https://trailbackup.app",
+            "note": "Drive traffic from forum posts and search; process payments via Stripe"
+          }
+        ]
+      },
+      "pricing": {
+        "model": "one_time",
+        "price_usd": 9.99,
+        "rationale": "Low friction one-time charge for peace-of-mind backup; $9.99 is trivial impulse purchase; targets 8-10% conversion at 150 visitors = 12-15 customers/month × $9.99 = $120-150/month revenue"
+      },
+      "mvp": {
+        "features": [
+          "Web form to upload BaseCamp library ZIP file",
+          "Server-side parser for BaseCamp SQLite/XML format",
+          "Export parsed data as GPX, KML, and JSON",
+          "Email download link with all formats as ZIP",
+          "File storage for 7 days (time to download)",
+          "No account required; anonymous transactions"
+        ],
+        "out_of_scope": [
+          "User accounts or login",
+          "Cloud backup storage beyond 7 days",
+          "Mobile app to view trails",
+          "Real-time Garmin device sync",
+          "Collaboration or sharing features",
+          "Advanced editing or route planning"
+        ],
+        "dev_days": 7
+      },
+      "riskiest_assumption": {
+        "assumption": "Users will pay $9.99 for backup + format conversion rather than using free alternatives, even though parsing BaseCamp is technically commodity work",
+        "derisk_in_one_day": "Post in Garmin forums asking 'Would you pay $9.99 to safely backup and convert your BaseCamp library?' with a Google Form; need 15+ yes/definite responses from 30+ people surveyed to validate"
+      },
+      "test_plan": {
+        "channels": [
+          "Post in Garmin forums (444467) with offer: free trial conversion for first 50 users",
+          "Organic search: 'BaseCamp backup' and 'export BaseCamp' keywords",
+          "r/hiking and r/outdoors link to free conversion demo",
+          "ProductHunt launch with 'one-time backup of your trail data' angle"
+        ],
+        "min_visitors": 120,
+        "duration_days": 21,
+        "success": {
+          "signup_rate": 0.08,
+          "preorders": 5
+        },
+        "kill": {
+          "signup_rate_below": 0.04,
+          "after_visitors": 200
+        }
+      },
+      "differentiation": "Positions backup as primary value (users get peace-of-mind their curated trails aren't lost), with format flexibility as bonus; free tools only offer conversion without the security/backup angle; creates defensible niche as 'the BaseCamp archival service'"
+    }
+  ]
+}

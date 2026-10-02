@@ -60,6 +60,7 @@ export const conceptStage: StageModule<ConceptOutput> = {
       preorders: String(t.promisingPreorders),
       kill_rate_pct: String(Math.round(t.killSignupRate * 100)),
       kill_after: String(t.killAfterVisitors),
+      ad_budget_usd: String(ctx.settings.adBudgetMonthlyUsd),
     };
   },
 
