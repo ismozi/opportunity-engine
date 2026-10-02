@@ -171,7 +171,8 @@ export function openCodeCheckPolicy(policy: PermissionPolicy): PolicyReport {
     gaps.push('policy asks for web access with network "none"; web tools are disabled');
   }
   if (policy.shell) {
-    gaps.push("shell commands are not sandboxed (they run with your user's file and network access; write paths and network are not enforced for them)");
+    // Shell runs with the user's own file and network access; permission rules only filter the command text.
+    gaps.push("shell is not sandboxed (write paths and network are not enforced for shell commands)");
   }
   return { enforced: gaps.length === 0, gaps };
 }
@@ -414,13 +415,15 @@ async function readCatalog(command: string, env: Record<string, string>, cwd: st
   }
 }
 
+/** Model lists by command + provider. Module-level: the dashboard builds new runners on every page render. */
+const catalogs = new Map<string, { at: number; models: ModelChoice[] }>();
+
 export class OpenCodeRunner implements AgentRunner {
   readonly id: string;
   readonly adapter = "opencode" as const;
   private readonly command: string;
   private readonly patterns: ErrorPattern[];
   private readonly harnessEnv: string[];
-  private catalog?: { at: number; models: ModelChoice[] };
 
   constructor(private readonly opts: OpenCodeOptions = {}) {
     this.id = opts.id ?? "opencode";
@@ -486,20 +489,22 @@ export class OpenCodeRunner implements AgentRunner {
   }
 
   async modelOptions(): Promise<ModelOptions> {
-    if (!this.catalog || Date.now() - this.catalog.at > 10 * 60_000) {
+    const key = `${this.command}|${this.provider ?? ""}`;
+    let catalog = catalogs.get(key);
+    if (!catalog || Date.now() - catalog.at > 10 * 60_000) {
       const { cwd, env } = this.toolEnv();
       const body = await readCatalog(this.command, env, cwd).catch(() => undefined);
       removeBunExtracts(env.TMPDIR!);
       const models = parseOpenCodeModels(body, this.provider);
-      if (models.length) this.catalog = { at: Date.now(), models };
+      if (models.length) catalogs.set(key, (catalog = { at: Date.now(), models }));
     }
-    const models = this.catalog?.models ?? [];
+    const models = catalog?.models ?? [];
     const variants = [...new Set(models.flatMap((m) => m.efforts ?? []))];
     return {
       models,
       efforts: variants.length ? OPENCODE_EFFORTS.filter((e) => variants.includes(e)).concat(variants.filter((v) => !OPENCODE_EFFORTS.includes(v))) : OPENCODE_EFFORTS,
       allowCustom: true,
-      source: this.catalog ? "live from the opencode model catalog" : "catalog unavailable (is opencode 2 installed?)",
+      source: catalog ? "live from the opencode model catalog" : "catalog unavailable (is opencode 2 installed?)",
     };
   }
 
