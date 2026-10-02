@@ -13,6 +13,8 @@
     "@oe/core": "workspace:*",
     "@oe/runner": "workspace:*",
     "@oe/stages": "workspace:*",
+    "geist": "1.7.2",
+    "lucide-react": "1.49.0",
     "next": "16.3.7",
     "react": "19.3.0",
     "react-dom": "19.3.0",

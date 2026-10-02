@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
+import { Check, CircleCheck, CircleX, Copy, Ellipsis, Info, LoaderCircle, X, type LucideIcon } from "lucide-react";
 import type { ActionResult } from "../actions";
+import { ago, dateTimeFull, until } from "../../lib/format";
 
-/** Re-renders the server components every `ms` so the board and panels stay live. */
+/** Re-renders the server components every `ms` while the tab is visible, so boards and panels stay live. */
 export function AutoRefresh({ ms = 3000 }: { ms?: number }) {
   const router = useRouter();
   useEffect(() => {
@@ -18,132 +20,404 @@ export function AutoRefresh({ ms = 3000 }: { ms?: number }) {
   return null;
 }
 
-const LINKS = [
-  ["/", "Board"],
-  ["/jobs", "Jobs"],
-  ["/harnesses", "Harnesses"],
-  ["/budget", "Budget"],
-  ["/coverage", "Coverage"],
-  ["/prompts", "Prompts"],
-  ["/settings", "Settings"],
-] as const;
+// ─────────────────────────── toasts ───────────────────────────
 
-export function Nav() {
-  const path = usePathname();
+type ToastTone = "good" | "crit" | "info";
+interface ToastItem {
+  id: number;
+  tone: ToastTone;
+  title: string;
+  description?: string;
+}
+const toastListeners = new Set<(t: ToastItem) => void>();
+let toastSeq = 0;
+
+export function toast(t: { tone?: ToastTone; title: string; description?: string }): void {
+  const item = { id: ++toastSeq, tone: t.tone ?? "good", title: t.title, description: t.description };
+  for (const l of toastListeners) l(item);
+}
+
+const TOAST_ICON: Record<ToastTone, LucideIcon> = { good: CircleCheck, crit: CircleX, info: Info };
+
+export function Toaster() {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  useEffect(() => {
+    const add = (t: ToastItem) => {
+      setItems((xs) => [...xs.slice(-3), t]);
+      setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== t.id)), t.tone === "crit" ? 9000 : 4500);
+    };
+    toastListeners.add(add);
+    return () => {
+      toastListeners.delete(add);
+    };
+  }, []);
   return (
-    <nav className="nav">
-      {LINKS.map(([href, label]) => {
-        const active = href === "/" ? path === "/" || path.startsWith("/opportunities") : path.startsWith(href);
+    <div className="toaster" aria-live="polite" aria-atomic="false">
+      {items.map((t) => {
+        const Icon = TOAST_ICON[t.tone];
         return (
-          <Link key={href} href={href} className={active ? "active" : undefined}>
-            {label}
-          </Link>
+          <div key={t.id} className={`toast ${t.tone}`} role={t.tone === "crit" ? "alert" : "status"}>
+            <Icon aria-hidden />
+            <div>
+              <div className="t-title">{t.title}</div>
+              {t.description && <div className="t-desc">{t.description}</div>}
+            </div>
+            <button type="button" aria-label="Dismiss" onClick={() => setItems((xs) => xs.filter((x) => x.id !== t.id))}>
+              <X size={14} />
+            </button>
+          </div>
         );
       })}
-    </nav>
+    </div>
   );
 }
 
-export function SubmitButton({ children, className, pendingText }: { children: React.ReactNode; className?: string; pendingText?: string }) {
-  const { pending } = useFormStatus();
+/** Server actions that call redirect() surface as a special error the router handles; let it through. */
+function isNavigation(err: unknown): boolean {
+  const digest = (err as { digest?: unknown } | null)?.digest;
+  return typeof digest === "string" && (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_NOT_FOUND"));
+}
+
+// ─────────────────────────── time ───────────────────────────
+
+/** "5 min ago" / "in 12 min", kept fresh; the exact time is in the tooltip. */
+export function RelTime({ iso, mode = "ago", prefix }: { iso: string | null | undefined; mode?: "ago" | "until"; prefix?: string }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!iso) return <span className="faint">—</span>;
   return (
-    <button type="submit" className={className} disabled={pending}>
-      {pending ? (pendingText ?? "Working…") : children}
-    </button>
+    <time dateTime={iso} title={dateTimeFull(iso)} suppressHydrationWarning>
+      {prefix}
+      {mode === "ago" ? ago(iso) : until(iso)}
+    </time>
   );
 }
 
-/** A button that runs a server action after an optional confirm(). */
+/** Time since `since`, ticking every second (running jobs). */
+export function Elapsed({ since }: { since: string | null | undefined }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  if (!since) return <span className="faint">—</span>;
+  const s = Math.max(0, Math.round((now - Date.parse(since)) / 1000));
+  const text = s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+  return (
+    <span className="tabular" suppressHydrationWarning>
+      {text}
+    </span>
+  );
+}
+
+// ─────────────────────────── dialogs ───────────────────────────
+
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  wide,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  children?: React.ReactNode;
+  footer?: React.ReactNode;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      className={`dialog ${wide ? "wide" : ""}`}
+      aria-labelledby={title ? titleId : undefined}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose(); // click on the backdrop
+      }}
+    >
+      {open && (
+        <>
+          <div className="dialog-body">
+            {title && (
+              <h2 className="dialog-title" id={titleId}>
+                {title}
+              </h2>
+            )}
+            {description && <div className="dialog-desc">{description}</div>}
+            {children}
+          </div>
+          {footer && <div className="dialog-foot">{footer}</div>}
+        </>
+      )}
+    </dialog>
+  );
+}
+
+/**
+ * A button that runs a server action, optionally behind a confirmation dialog. An ActionResult (or `success`)
+ * becomes a toast; a redirecting action just navigates.
+ */
 export function ActionButton({
   action,
   children,
-  className,
-  confirmText,
+  className = "btn",
   title,
+  confirm,
+  success,
+  disabled,
+  icon,
 }: {
-  action: () => Promise<void>;
-  children: React.ReactNode;
+  action: () => Promise<unknown>;
+  children?: React.ReactNode;
   className?: string;
-  confirmText?: string;
   title?: string;
+  confirm?: { title: string; body?: React.ReactNode; confirmLabel?: string; danger?: boolean };
+  success?: string;
+  disabled?: boolean;
+  /** A rendered icon element (<RefreshCw />): components can't cross from server to client components. */
+  icon?: React.ReactNode;
 }) {
   const [pending, start] = useTransition();
+  const [asking, setAsking] = useState(false);
+  const run = () =>
+    start(async () => {
+      try {
+        const res = (await action()) as ActionResult | undefined | void;
+        setAsking(false);
+        if (res && typeof res === "object" && "ok" in res) {
+          if (res.ok) toast({ title: res.message ?? success ?? "Done" });
+          else toast({ tone: "crit", title: "That didn't work", description: res.error });
+        } else if (success) toast({ title: success });
+      } catch (err) {
+        if (isNavigation(err)) throw err;
+        setAsking(false);
+        toast({ tone: "crit", title: "That didn't work", description: (err as Error).message });
+      }
+    });
   return (
-    <button
-      type="button"
-      className={className}
-      title={title}
-      disabled={pending}
-      onClick={() => {
-        if (confirmText && !window.confirm(confirmText)) return;
-        start(() => action());
-      }}
-    >
-      {pending ? "…" : children}
-    </button>
+    <>
+      <button
+        type="button"
+        className={className}
+        title={title}
+        aria-label={!children ? title : undefined}
+        disabled={pending || disabled}
+        onClick={() => (confirm ? setAsking(true) : run())}
+        aria-busy={pending}
+      >
+        {pending && !confirm ? <LoaderCircle className="spin" aria-hidden /> : icon}
+        {children}
+      </button>
+      {confirm && (
+        <Dialog
+          open={asking}
+          onClose={() => !pending && setAsking(false)}
+          title={confirm.title}
+          description={confirm.body}
+          footer={
+            <>
+              <button type="button" className="btn" onClick={() => setAsking(false)} disabled={pending}>
+                Cancel
+              </button>
+              <button type="button" className={`btn ${confirm.danger ? "danger" : "primary"}`} onClick={run} disabled={pending} autoFocus>
+                {pending && <LoaderCircle className="spin" aria-hidden />}
+                {confirm.confirmLabel ?? "Confirm"}
+              </button>
+            </>
+          }
+        />
+      )}
+    </>
   );
 }
 
-export function KillSwitchButton({ engaged, toggle }: { engaged: boolean; toggle: (engaged: boolean) => Promise<void> }) {
-  const [pending, start] = useTransition();
-  return (
-    <button
-      type="button"
-      className={`killswitch${engaged ? " engaged" : ""}`}
-      disabled={pending}
-      title={engaged ? "All jobs are paused. Click to resume." : "Pause every job immediately (running agents are stopped)."}
-      onClick={() => {
-        if (!engaged && !window.confirm("Engage the kill switch? Every running agent is stopped and all jobs are paused.")) return;
-        start(() => toggle(!engaged));
-      }}
-    >
-      {pending ? "…" : engaged ? "▶ Resume all" : "■ Kill switch"}
-    </button>
-  );
-}
-
-export interface NotificationView {
-  id: number;
+/** Opens a dialog that asks for a reason, then calls a form action (Kill, Park, Unpark, Reject…). */
+export function ReasonButton({
+  action,
+  label,
+  title,
+  description,
+  placeholder,
+  confirmLabel,
+  danger,
+  required = true,
+  field = "reason",
+  className = "btn",
+  icon,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger,
+}: {
+  action: (prev: ActionResult | null, form: FormData) => Promise<ActionResult>;
+  label?: React.ReactNode;
   title: string;
-  body: string;
-  link: string | null;
-  createdAt: string;
-  readAt: string | null;
+  description?: React.ReactNode;
+  placeholder?: string;
+  confirmLabel: string;
+  danger?: boolean;
+  required?: boolean;
+  field?: string;
+  className?: string;
+  icon?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+}) {
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = (v: boolean) => (onOpenChange ? onOpenChange(v) : setLocalOpen(v));
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const submit = () => {
+    if (required && !text.trim()) {
+      setError("Please give a reason. It is logged with the change.");
+      return;
+    }
+    const fd = new FormData();
+    fd.set(field, text.trim());
+    start(async () => {
+      try {
+        const res = await action(null, fd);
+        if (res.ok) {
+          setOpen(false);
+          setText("");
+          setError(null);
+          toast({ title: res.message ?? "Done" });
+        } else setError(res.error);
+      } catch (err) {
+        if (isNavigation(err)) throw err;
+        setError((err as Error).message);
+      }
+    });
+  };
+  return (
+    <>
+      {!hideTrigger && (
+        <button type="button" className={className} onClick={() => setOpen(true)}>
+          {icon}
+          {label}
+        </button>
+      )}
+      <Dialog
+        open={open}
+        onClose={() => !pending && setOpen(false)}
+        title={title}
+        description={description}
+        footer={
+          <>
+            <button type="button" className="btn" onClick={() => setOpen(false)} disabled={pending}>
+              Cancel
+            </button>
+            <button type="button" className={`btn ${danger ? "danger" : "primary"}`} onClick={submit} disabled={pending}>
+              {pending && <LoaderCircle className="spin" aria-hidden />}
+              {confirmLabel}
+            </button>
+          </>
+        }
+      >
+        <label className="field">
+          <span className="field-label">
+            Reason {!required && <span className="opt">(optional)</span>}
+          </span>
+          <textarea
+            className="textarea"
+            rows={3}
+            value={text}
+            placeholder={placeholder}
+            onChange={(e) => {
+              setText(e.target.value);
+              setError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
+            }}
+            autoFocus
+          />
+          {error ? <span className="field-error">{error}</span> : <span className="field-help">Saved in the history with the time. ⌘↵ to submit.</span>}
+        </label>
+      </Dialog>
+    </>
+  );
 }
 
-export function NotificationsMenu({ items, markAllRead }: { items: NotificationView[]; markAllRead: () => Promise<void> }) {
+// ─────────────────────────── menus ───────────────────────────
+
+export interface MenuItem {
+  label: string;
+  icon?: LucideIcon;
+  onSelect?: () => void;
+  href?: string;
+  danger?: boolean;
+  hint?: string;
+  separatorBefore?: boolean;
+}
+
+export function Menu({ items, label = "More actions", align = "right", trigger }: { items: MenuItem[]; label?: string; align?: "right" | "left"; trigger?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const unread = items.filter((n) => !n.readAt).length;
   useEffect(() => {
+    if (!open) return;
     const close = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, []);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
   return (
-    <div className="notif" ref={ref}>
-      <button type="button" className="ghost" onClick={() => setOpen((o) => !o)} aria-label="Notifications">
-        🔔{unread > 0 && <span className="badge bad">{unread}</span>}
+    <div className="popover-anchor" ref={ref}>
+      <button type="button" className={trigger ? "btn" : "btn icon"} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {trigger ?? <Ellipsis aria-hidden />}
       </button>
       {open && (
-        <div className="panel notif-panel">
-          <div className="panel-head">
-            <strong>Notifications</strong>
-            <span className="spacer" />
-            {unread > 0 && (
-              <ActionButton className="small" action={markAllRead}>
-                Mark all read
-              </ActionButton>
-            )}
-          </div>
-          {items.length === 0 && <div className="notif-item muted">Nothing yet.</div>}
-          {items.map((n) => (
-            <div key={n.id} className={`notif-item${n.readAt ? "" : " unread"}`}>
-              <div>{n.link ? <Link href={n.link}>{n.title}</Link> : <strong>{n.title}</strong>}</div>
-              {n.body && <div className="small muted">{n.body}</div>}
-              <div className="small faint">{new Date(n.createdAt).toLocaleString("en-CA", { hour12: false })}</div>
+        <div className={`popover below ${align === "right" ? "right" : "left-edge"}`} role="menu">
+          {items.map((it) => (
+            <div key={it.label}>
+              {it.separatorBefore && <div className="menu-sep" />}
+              {it.href ? (
+                <Link href={it.href} className={`menu-item ${it.danger ? "danger" : ""}`} role="menuitem" onClick={() => setOpen(false)}>
+                  {it.icon && <it.icon aria-hidden />}
+                  {it.label}
+                  {it.hint && <span className="hint">{it.hint}</span>}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className={`menu-item ${it.danger ? "danger" : ""}`}
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    it.onSelect?.();
+                  }}
+                >
+                  {it.icon && <it.icon aria-hidden />}
+                  {it.label}
+                  {it.hint && <span className="hint">{it.hint}</span>}
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -152,24 +426,64 @@ export function NotificationsMenu({ items, markAllRead }: { items: NotificationV
   );
 }
 
-/** A form bound to a server action returning ActionResult; shows the error or success message inline. */
+// ─────────────────────────── buttons & forms ───────────────────────────
+
+export function SubmitButton({ children, className = "btn primary", pendingText }: { children: React.ReactNode; className?: string; pendingText?: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" className={className} disabled={pending} aria-busy={pending}>
+      {pending && <LoaderCircle className="spin" aria-hidden />}
+      {pending ? (pendingText ?? children) : children}
+    </button>
+  );
+}
+
+export function CopyButton({ text, label = "Copy", className = "btn sm", iconOnly }: { text: string; label?: string; className?: string; iconOnly?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const copy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      toast({ tone: "crit", title: "Couldn't copy", description: "Select the text and copy it by hand." });
+    }
+  }, [text]);
+  return (
+    <button type="button" className={`${className} ${iconOnly ? "icon" : ""}`} onClick={copy} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}>
+      {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      {!iconOnly && (copied ? "Copied" : label)}
+    </button>
+  );
+}
+
+/**
+ * A form bound to a server action that returns ActionResult. Keeps what you typed after a validation error and
+ * shows the result next to the button (or as a toast).
+ */
 export function ActionForm({
   action,
   children,
   submitLabel = "Save",
-  submitClassName = "primary small",
+  submitClassName = "btn primary",
   className,
+  footerClassName = "row",
+  toastOnSuccess,
 }: {
   action: (prev: ActionResult | null, form: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
-  submitLabel?: string;
+  submitLabel?: React.ReactNode;
   submitClassName?: string;
   className?: string;
+  footerClassName?: string;
+  toastOnSuccess?: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(async (prev: ActionResult | null, fd: FormData) => {
+    const res = await action(prev, fd);
+    if (toastOnSuccess && res.ok) toast({ title: res.message ?? "Saved" });
+    return res;
+  }, null);
   const [, start] = useTransition();
-  // Submitting through onSubmit (not <form action>) so React does not reset the fields: after a validation
-  // error you keep what you typed.
   return (
     <form
       className={className}
@@ -180,12 +494,13 @@ export function ActionForm({
       }}
     >
       {children}
-      <div className="row" style={{ marginTop: 8 }}>
-        <button type="submit" className={submitClassName} disabled={pending}>
-          {pending ? "Working…" : submitLabel}
+      <div className={footerClassName} style={{ marginTop: 12 }}>
+        <button type="submit" className={submitClassName} disabled={pending} aria-busy={pending}>
+          {pending && <LoaderCircle className="spin" aria-hidden />}
+          {submitLabel}
         </button>
-        {state && !state.ok && <span className="form-error">{state.error}</span>}
-        {state?.ok && state.message && <span className="form-ok">{state.message}</span>}
+        {state && !state.ok && <span className="form-message err">{state.error}</span>}
+        {state?.ok && state.message && !toastOnSuccess && <span className="form-message ok">{state.message}</span>}
       </div>
     </form>
   );

@@ -200,12 +200,18 @@ export interface TestStats {
   visitors: number;
   ctaClicks: number;
   fakeDoorClicks: number;
+  /** Visitors (same counting as `visitors`) who clicked the fake-door price button at least once. */
+  fakeDoorVisitors: number;
+  /** Visitors who read at least 75% of the page (counted once, even if they also reached 100%). */
   scroll75: number;
   signups: number;
   unsubscribed: number;
   surveyResponses: number;
   signupRate: number | null;
 }
+
+/** One visitor on one day (the edge's visitor hash rotates daily, so this is how visitors are counted). */
+const VISITOR_DAY = sql`coalesce(${testEvents.visitorHash}, '') || substr(${testEvents.createdAt}, 1, 10)`;
 
 export function testStats(db: Tx, testId: string): TestStats {
   const count = (type: string) =>
@@ -220,21 +226,76 @@ export function testStats(db: Tx, testId: string): TestStats {
   const survey = db.select({ n: sql<number>`count(*)` }).from(surveyAnswers).where(eq(surveyAnswers.testId, testId)).get()?.n ?? 0;
   const scroll75 =
     db
-      .select({ n: sql<number>`count(*)` })
+      .select({ n: sql<number>`count(distinct ${VISITOR_DAY})` })
       .from(testEvents)
       .where(and(eq(testEvents.testId, testId), eq(testEvents.type, "scroll"), inArray(testEvents.value, ["75", "100"])))
+      .get()?.n ?? 0;
+  const fakeDoorVisitors =
+    db
+      .select({ n: sql<number>`count(distinct ${VISITOR_DAY})` })
+      .from(testEvents)
+      .where(and(eq(testEvents.testId, testId), eq(testEvents.type, "fake_door_click")))
       .get()?.n ?? 0;
   return {
     pageviews: count("pageview"),
     visitors,
     ctaClicks: count("cta_click"),
     fakeDoorClicks: count("fake_door_click"),
+    fakeDoorVisitors,
     scroll75,
     signups: s.length,
     unsubscribed: s.filter((x) => x.unsubscribedAt).length,
     surveyResponses: survey,
     signupRate: visitors > 0 ? s.length / visitors : null,
   };
+}
+
+export interface FunnelStep {
+  key: "visitors" | "engaged" | "price" | "signups" | "survey";
+  label: string;
+  count: number;
+}
+
+/** Visitors → read 75% → clicked the price → joined the waitlist → answered the survey (each step counted once per visitor). */
+export function testFunnel(db: Tx, testId: string): FunnelStep[] {
+  const st = testStats(db, testId);
+  return [
+    { key: "visitors", label: "Visited", count: st.visitors },
+    { key: "engaged", label: "Read 75% of the page", count: st.scroll75 },
+    { key: "price", label: "Clicked the price", count: st.fakeDoorVisitors },
+    { key: "signups", label: "Joined the waitlist", count: st.signups },
+    { key: "survey", label: "Answered the survey", count: st.surveyResponses },
+  ];
+}
+
+export interface DayCount {
+  /** Local date, YYYY-MM-DD. */
+  day: string;
+  visitors: number;
+  signups: number;
+}
+
+/** Visitors and signups per local day from `from` (a date or ISO time) to `to` (default today), gaps filled with 0. */
+export function dailyTestCounts(db: Tx, testId: string, from: string, to: Date = new Date()): DayCount[] {
+  const day = sql<string>`date(${testEvents.createdAt}, 'localtime')`;
+  const visits = db
+    .select({ day, n: sql<number>`count(distinct coalesce(${testEvents.visitorHash}, ''))` })
+    .from(testEvents)
+    .where(and(eq(testEvents.testId, testId), eq(testEvents.type, "pageview")))
+    .groupBy(day)
+    .all();
+  const signupDay = sql<string>`date(${signups.createdAt}, 'localtime')`;
+  const joins = db.select({ day: signupDay, n: sql<number>`count(*)` }).from(signups).where(eq(signups.testId, testId)).groupBy(signupDay).all();
+  const v = new Map(visits.map((r) => [r.day, r.n]));
+  const j = new Map(joins.map((r) => [r.day, r.n]));
+  const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const start = new Date(/^\d{4}-\d{2}-\d{2}$/.test(from) ? `${from}T00:00:00` : from);
+  const out: DayCount[] = [];
+  for (const d = new Date(start.getFullYear(), start.getMonth(), start.getDate()); d <= to && out.length < 120; d.setDate(d.getDate() + 1)) {
+    const key = localDay(d);
+    out.push({ day: key, visitors: v.get(key) ?? 0, signups: j.get(key) ?? 0 });
+  }
+  return out;
 }
 
 export interface SourceRow {

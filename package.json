@@ -23,7 +23,8 @@
     "record:run": "tsx scripts/record-run.ts",
     "edge:dev": "pnpm --filter @oe/edge dev",
     "edge:setup": "tsx scripts/edge-setup.ts",
-    "demo:m2": "tsx scripts/demo-m2.ts"
+    "demo:m2": "tsx scripts/demo-m2.ts",
+    "demo:data": "tsx scripts/demo-data.ts"
   },
   "devDependencies": {
     "@oe/core": "workspace:*",
