@@ -144,7 +144,7 @@ async function signup(req: Request, env: Env): Promise<Response> {
   const b = await body(req);
   if (!b) return json({ ok: false, error: "bad request" }, 400);
   const testId = await liveTest(env, b.t);
-  if (!testId) return json({ ok: false, error: "this test is not running" }, 404);
+  if (!testId) return json({ ok: false, error: "This waitlist is closed." }, 404);
   if (typeof b.hp === "string" && b.hp.trim() !== "") return json({ ok: true, survey_token: null, manage_token: null }); // honeypot: pretend success
   if (b.consent !== true) return json({ ok: false, error: "Please tick the consent box: we only email you if you agree." }, 400);
   const email = str(b.email, 254)?.toLowerCase();

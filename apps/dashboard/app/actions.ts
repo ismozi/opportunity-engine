@@ -26,6 +26,7 @@ import {
 } from "@oe/core";
 import {
   approvePublish,
+  closeStoppedTests,
   edgeFromEnv,
   loadPrompt,
   reevaluateBlocked,
@@ -108,9 +109,20 @@ export async function humanTransition(opportunityId: number, to: State, _prev: A
   } catch (err) {
     return { ok: false, error: (err as Error).message };
   }
+  // A killed or parked idea stops collecting signups now; if the edge is unreachable, the worker retries each sync.
+  let note = "";
+  const edge = to === "KILLED" || to === "PARKED" ? edgeFromEnv() : null;
+  if (edge) {
+    try {
+      const closed = await closeStoppedTests(getDb(), edge);
+      if (closed.length) note = ` Closed the waitlist of ${closed.length} live test(s).`;
+    } catch (err) {
+      note = ` Its live waitlist is not closed yet (${(err as Error).message}); the worker retries at every sync.`;
+    }
+  }
   revalidatePath(`/opportunities/${opportunityId}`);
   revalidatePath("/");
-  return { ok: true, message: `Moved to ${to}.` };
+  return { ok: true, message: `Moved to ${to}.${note}` };
 }
 
 export async function markAllNotificationsRead(): Promise<void> {

@@ -16,6 +16,7 @@ import {
   getOpportunity,
   getSettings,
   insertTest,
+  liveTests,
   lockPlan,
   newTestId,
   notify,
@@ -77,7 +78,31 @@ export function edgeFromEnv(fetchImpl?: typeof fetch): EdgeClient | null {
 }
 
 /** Pulls everything new from the edge into the local DB (idempotent). */
+/**
+ * Closes the waitlist of every live test whose opportunity you killed or parked: the edge stops accepting its events
+ * and signups, the test is marked ended here, and you get a notification. Data collected so far stays, and people can
+ * still unsubscribe or delete their data. Runs before every sync, so it retries until the edge answers.
+ */
+export async function closeStoppedTests(db: DB, edge: EdgeClient): Promise<string[]> {
+  const closed: string[] = [];
+  for (const t of liveTests(db)) {
+    const opp = getOpportunity(db, t.opportunityId);
+    if (!opp || (opp.state !== "KILLED" && opp.state !== "PARKED")) continue;
+    await edge.registerTest({ id: t.id, status: "ended" });
+    updateTest(db, t.id, { status: "ended", endedAt: new Date().toISOString() });
+    notify(db, {
+      kind: "info",
+      title: `Waitlist closed: ${t.projectName}`,
+      body: `Opportunity #${opp.id} is ${opp.state}, so test ${t.id} no longer accepts signups or events. What was collected is kept.`,
+      link: `/opportunities/${opp.id}?tab=test`,
+    });
+    closed.push(t.id);
+  }
+  return closed;
+}
+
 export async function syncEdge(db: DB, edge: EdgeClient): Promise<Record<SyncStream, number>> {
+  await closeStoppedTests(db, edge);
   const total = { events: 0, signups: 0, survey: 0, unsubscribes: 0, deletions: 0 } as Record<SyncStream, number>;
   for (let batch = 0; batch < 50; batch++) {
     const payload = await edge.sync(getCursors(db));

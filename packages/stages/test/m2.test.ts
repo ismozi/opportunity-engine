@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createLocalEdge, type LocalEdge } from "@oe/edge/local";
 import {
+  HUMAN,
   approvalsFor,
   conceptsFor,
   eq,
@@ -12,7 +13,9 @@ import {
   getJob,
   getOpportunity,
   getTest,
+  hasWaitlistData,
   listNotifications,
+  liveTests,
   recordingsDir,
   schema,
   seedOpportunity,
@@ -21,6 +24,7 @@ import {
   sourceBreakdown,
   testStats,
   testsFor,
+  transition,
   transitionsFor,
   updatePlan,
   type DB,
@@ -30,6 +34,7 @@ import {
   FAKE_DOOR_DISCLOSURE,
   STATUS_LINE,
   approvePublish,
+  closeStoppedTests,
   edgeClient,
   executePublish,
   localDeployer,
@@ -236,6 +241,51 @@ describe("publish refusals", () => {
     const job = approvePublish(db, approval.id, "trailshelf");
     await scheduler.runUntilIdle({ timeoutMs: 20_000 });
     expect(getJob(db, job.id)!.lastError).toMatch(/at most 1 opportunities can be TESTING/);
+  });
+});
+
+describe("closing a test when you kill or park its opportunity", () => {
+  async function live() {
+    const p = await m2();
+    await toAssetsReady(p.db, p.scheduler, p.seed.id);
+    const approval = approvalsFor(p.db, p.seed.id).find((a) => a.summary.includes("TrailShelf"))!;
+    approvePublish(p.db, approval.id, "trailshelf");
+    await p.scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    const [test] = testsFor(p.db, p.seed.id);
+    return { ...p, test: test! };
+  }
+
+  it("stops collecting at the edge, keeps what was collected, and still syncs later deletion requests", async () => {
+    const { db, client, seed, test } = await live();
+    const v = visitor(test.id, "203.0.113.40");
+    const joined = await v.signup("kept@example.com");
+    await syncEdge(db, client);
+    expect(await closeStoppedTests(db, client)).toEqual([]); // still TESTING: nothing to close
+
+    transition(db, { opportunityId: seed.id, to: "KILLED", actor: HUMAN, reason: "no demand in the threads" });
+    await syncEdge(db, client); // closes first, then pulls
+    expect(getTest(db, test.id)).toMatchObject({ status: "ended", endedAt: expect.any(String) });
+    expect(listNotifications(db).some((n) => n.title === "Waitlist closed: trailshelf")).toBe(true);
+    expect(await v.signup("late@example.com")).toMatchObject({ ok: false, error: "This waitlist is closed." });
+    await v.view();
+    expect(signupsFor(db, test.id).map((s) => s.email)).toEqual(["kept@example.com"]);
+    // No live test any more, but the worker keeps syncing while emails are stored here…
+    expect(liveTests(db)).toEqual([]);
+    expect(hasWaitlistData(db)).toBe(true);
+    // …so a delete-my-data request made after the close still removes the email locally.
+    await v.remove(joined.manage_token);
+    await syncEdge(db, client);
+    expect(signupsFor(db, test.id)).toEqual([]);
+    expect(hasWaitlistData(db)).toBe(false);
+    expect(testStats(db, test.id).visitors).toBe(0); // the pageview after the close was refused
+  });
+
+  it("closes on park too, and leaves other opportunities' tests alone", async () => {
+    const { db, client, seed, test } = await live();
+    const other = db.insert(schema.tests).values({ ...test, id: "t_otheropp000000", opportunityId: seed.id + 1000 }).returning().get();
+    transition(db, { opportunityId: seed.id, to: "PARKED", actor: HUMAN, reason: "later" });
+    expect(await closeStoppedTests(db, client)).toEqual([test.id]);
+    expect(getTest(db, other.id)!.status).toBe("live");
   });
 });
 
