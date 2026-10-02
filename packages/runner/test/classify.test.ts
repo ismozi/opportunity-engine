@@ -1,24 +1,26 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CLAUDE_CODE_ERROR_PATTERNS, CODEX_ERROR_PATTERNS, matchErrorKind, parseRetryAt, zonedTimeToUtc } from "../src";
+import { CLAUDE_CODE_ERROR_PATTERNS, CODEX_ERROR_PATTERNS, OPENCODE_ERROR_PATTERNS, matchErrorKind, parseRetryAt, zonedTimeToUtc, type ErrorPattern } from "../src";
 
 const fixtures = JSON.parse(readFileSync(path.join(__dirname, "fixtures/errors.json"), "utf8")) as Array<{
-  adapter: "claude-code" | "codex";
+  adapter: "claude-code" | "codex" | "opencode";
   kind: string;
   source: string;
   text: string;
 }>;
 
+const PATTERNS: Record<string, ErrorPattern[]> = { "claude-code": CLAUDE_CODE_ERROR_PATTERNS, codex: CODEX_ERROR_PATTERNS, opencode: OPENCODE_ERROR_PATTERNS };
+
 describe("error classification against real error texts", () => {
   it.each(fixtures)("$adapter: $kind ← $source", (f) => {
-    const patterns = f.adapter === "claude-code" ? CLAUDE_CODE_ERROR_PATTERNS : CODEX_ERROR_PATTERNS;
-    expect(matchErrorKind(f.text, patterns)).toBe(f.kind);
+    expect(matchErrorKind(f.text, PATTERNS[f.adapter]!)).toBe(f.kind);
   });
 
   it("does not classify normal output", () => {
     expect(matchErrorKind("Created output.json with 3 candidates.", CLAUDE_CODE_ERROR_PATTERNS)).toBeUndefined();
     expect(matchErrorKind("Created output.json.", CODEX_ERROR_PATTERNS)).toBeUndefined();
+    expect(matchErrorKind("Created file successfully: output.json", OPENCODE_ERROR_PATTERNS)).toBeUndefined();
   });
 
   it("skips invalid user-edited patterns instead of throwing", () => {

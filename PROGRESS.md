@@ -1,9 +1,95 @@
 # PROGRESS.md — handoff log
 
-## Latest: Verify guardrails (2026-10-02, requested after the redesign)
-Branch: `verify-guardrails`, on top of `main` (9bf53d9 = M1 + M2 + redesign; worktree `../opportunity-engine-m2`).
-Status: **done, awaiting review**. Not a milestone; M3 has not started. The user's concern: an LLM asked to kill an
-idea will almost always find a reason, so every opportunity dies. They asked for all five proposed guardrails.
+## Latest: OpenCode Go harness (2026-10-02, requested after the Verify guardrails)
+Branch: `opencode-harness`, on top of `main` (60032f0; worktree `../opportunity-engine-m2`). Status: **done, awaiting
+review**. Not a milestone (SPEC 4.2 planned OpenCode "later"); M3 has not started. The user asked to "add opencode go
+as a harness": OpenCode with the OpenCode Go subscription (provider `opencode-go`).
+
+Verify: `pnpm install && pnpm typecheck && pnpm test && pnpm build`, then Harnesses → **Re-check all**: `opencode-go`
+shows Ready (v2.0.20, subscription, "connected to OpenCode Go (API key)") with the live model list.
+
+### What changed
+- [x] `packages/runner/src/adapters/opencode.ts`: `opencode run --standalone --format json --agent oe-run --title …
+      --model provider/model#variant`, prompt on stdin. Our agent and permissions come in through
+      `OPENCODE_CONFIG_CONTENT`: `* * deny` first, then read/glob/grep (workdir only, `.env` re-denied), `edit` on the
+      write paths, `webfetch`, `websearch`, shell or the allowed commands. Isolated `XDG_CONFIG_HOME`,
+      `OPENCODE_DISABLE_PROJECT_CONFIG=1`, `OPENCODE_DISABLE_AUTOUPDATE=1`. Steps = maxTurns; a USD stop at maxUsd.
+- [x] After each run: `opencode session export` (exact usage and model), `opencode session delete`, and Bun's unpacked
+      libraries (~15 MB per start) are removed from the run's TMPDIR.
+- [x] detect(): `opencode --version` (2.x required) + `opencode auth list --standalone --format json`. Billing:
+      opencode-go → subscription, opencode (Zen) → api, else by login method.
+- [x] Model list: a short-lived `opencode serve` on a random loopback port with a one-time password, polled until the
+      catalog loads (~1 s), cached 10 min per command + provider at module level. Each model's variants are its
+      reasoning levels.
+- [x] Default harness `opencode-go` (label "OpenCode Go", model `opencode-go/space-bunny-free` — the user's pick),
+      priority `claude-code → codex → opencode-go → gemini-cli`. New optional definition field
+      `opencode: { provider, websearch }`. Error patterns `OPENCODE_ERROR_PATTERNS`.
+- [x] Engine: runs in the canonical workdir path (`realpathSync`). Under `/var` → `/private/var` (any tmpdir on macOS)
+      OpenCode refused the output file named in the prompt as outside the workdir.
+- [x] Tests: `packages/runner/test/opencode.test.ts` (20: parser on real captures, policy mapping, catalog, auth,
+      a fake `opencode` binary for run/detect), classifier fixtures per adapter. Docs: README (requirements, OpenCode
+      Go section, guardrails, troubleshooting), `.env.example`, AGENTS.md, fixtures README.
+
+### CLI checks (opencode 2.0.20 from Homebrew, `--help` of run, models, auth, session, serve, service, debug)
+- Homebrew's local catalog said 1.18.30 but installed **2.0.20**: OpenCode 2 is a different CLI (background service,
+  `permissions` rules with action/resource/effect, `shell`/`subagent` actions, no `OPENCODE_PERMISSION`). The v2 docs
+  (opencode.ai/v2/docs, fetched as markdown) were the reference; v1 docs don't apply.
+- Without `--standalone` every command joins or starts the shared background service (its own env and config).
+  `opencode service status` stayed "stopped" throughout.
+- `opencode models --standalone` prints nothing: the catalog loads lazily and the first `/api/model` call returns []
+  (the second returns the list). Hence the `serve` approach.
+- `steps` exhaustion is a normal exit 0 ("Maximum steps reached" text), not an error.
+- The JSON stream never emits `step_finish` for the last step; `session export` has the totals. Token `input`
+  excludes cache reads (we add them, like the Claude adapter). `--title` skips the title-generation model call.
+- Web search needs a provider in v2; with no key none is configured. TinyFish has a keyless mode
+  (`X-TinyFish-Access-Mode: keyless`), confirmed in a real run.
+- Errors: `{"type":"error","error":{"type":"provider.auth"|"provider.no-route"|"provider.quota"|"provider.rate-limit"…,
+  "message","status","response":{"body"}}}`, exit 1. OpenCode retries rate limits itself.
+
+### Real runs (user-approved: 4 tiny prompts on deepseek-v4-flash + 1 test-connection job)
+- 4 raw `opencode run` calls on `opencode-go/deepseek-v4-flash` (off-peak), about $0.004 notional in total: a write,
+  web search + fetch + a refused write, shell/step limit, reads outside the workdir. All behaved as above.
+- Free captures: not connected (empty data dir), unknown model, invalid key (401).
+- One Test connection job through the full engine on `opencode-go/space-bunny-free` (free): done in 12 s, 4 turns,
+  8.0k in / 0.5k out tokens, policy enforced, session deleted afterwards. It caught the `/private/var` issue above.
+- The experiment sessions were deleted from the user's OpenCode database afterwards (by id).
+
+### Decisions (and why)
+- **Reuse the user's OpenCode login (shared data dir), isolate config.** Like the Claude and Codex adapters. A
+  separate data dir would need the Go key in `.env`; that still works (`OPENCODE_API_KEY` is forwarded) but isn't
+  required. Sessions are deleted after each run, the way `--no-session-persistence` / `--ephemeral` work elsewhere.
+- **`provider.no-route` ("Model unavailable") counts as auth**: it means the provider isn't connected or the model id
+  is wrong. Retrying on the same harness can't fix either, so it cools down and fails over.
+- **sandboxEnforcement: false** in the capability matrix: OpenCode enforces permission rules, not an OS sandbox.
+  Scout/Verify/Concept/Assets are fully enforced; shell is reported as a gap, so Build/Deploy refuse (same as Claude).
+- **Third in the priority order**, after Claude Code and Codex. Verify's cross-check gets a third, different harness.
+- **TinyFish by default** for web search: no key, no extra cost. `opencode.websearch` switches provider.
+
+### Known issues / limitations
+- **Running OpenCode 2 migrated `~/.local/share/opencode/opencode.db`** (10 v2 migrations, including
+  `clear_v1_session_permission`, applied on the first `opencode auth list`). The OpenCode **desktop app 1.18.31**
+  uses the same database. v2's docs say v1 and v2 aren't meant to be installed side by side; if the desktop app
+  misbehaves, update it to a v2 build.
+- The Go 5-hour/weekly/monthly limit error has never been seen: the quota test is synthetic (`provider.quota` type plus
+  OpenCode's own "usage limit" wording). Capture the first real one with `pnpm fixtures:capture <runId>`.
+- No real Scout/Verify/Concept/Assets has run on OpenCode Go yet (the agreed budget was tiny runs).
+- `space-bunny-free` is free "for a limited time". When it goes, runs fail with "Model unavailable" and the harness
+  cools down: pick another model on the Harnesses page.
+- Each run spends ~1.5 s after the agent finishes (export + delete), and the Harnesses page ~1 s every 10 min for the
+  model list.
+- OpenCode still discovers skills in `~/.claude/skills`; the `skill` permission is denied, so they're neither listed
+  nor loadable.
+
+### Next steps
+1. You: review (`git log main..opencode-harness`), merge if happy (`git merge --ff-only opencode-harness && pnpm
+   install` in the main checkout), then Harnesses → Re-check all and Test connection on OpenCode Go.
+2. Optional, with your approval: one real Scout or Verify on OpenCode Go to see an open model follow the prompts.
+3. Then M3 as planned (see the M2 section's next steps).
+
+## Verify guardrails (2026-10-02, requested after the redesign)
+Branch: `verify-guardrails`, merged into `main` by you (60032f0). Status: **done**. Not a milestone; M3 has not
+started. The user's concern: an LLM asked to kill an idea will almost always find a reason, so every opportunity
+dies. They asked for all five proposed guardrails.
 
 Verify: `pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm demo:m1 && pnpm demo:m2`, then
 `pnpm demo:data && pnpm dev:demo`. The board-game translator waits for your call; the Palm OS exporter's kill quotes

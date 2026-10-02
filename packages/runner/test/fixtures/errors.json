@@ -22,5 +22,9 @@
   { "adapter": "codex", "kind": "quota", "source": "https://github.com/openai/codex/issues/48042", "reported": "2026-09-25",
     "text": "Quota exceeded. Check your plan and billing details." },
   { "adapter": "codex", "kind": "auth", "source": "captured locally: codex-cli 0.159.2 with an empty CODEX_HOME",
-    "text": "unexpected status 401 Unauthorized: Missing bearer or basic authentication in header, url: https://api.openai.com/v1/responses, cf-ray: a4361ba2492cf867-YUL, request id: req_3c22439dcdcf468d8b648fe1ae672f21" }
+    "text": "unexpected status 401 Unauthorized: Missing bearer or basic authentication in header, url: https://api.openai.com/v1/responses, cf-ray: a4361ba2492cf867-YUL, request id: req_3c22439dcdcf468d8b648fe1ae672f21" },
+  { "adapter": "opencode", "kind": "auth", "source": "captured locally: opencode 2.0.20 with OPENCODE_API_KEY set to an invalid key", "reported": "2026-10-02",
+    "text": "provider.auth: Invalid API key." },
+  { "adapter": "opencode", "kind": "auth", "source": "captured locally: opencode 2.0.20 with an empty data dir (OpenCode Go not connected)", "reported": "2026-10-02",
+    "text": "provider.no-route: Model unavailable: opencode-go/deepseek-v4-flash" }
 ]

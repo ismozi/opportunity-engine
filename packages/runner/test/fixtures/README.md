@@ -15,6 +15,22 @@ Claude `system/init` event trimmed to relevant keys (skill/plugin lists removed)
 | `codex/shell-disabled-write.stdout.jsonl` | `--disable shell_tool --disable unified_exec`; before the `/tmp` exclusions a write under /tmp outside the workdir still succeeded |
 | `codex/web-search.stdout.jsonl` (+ `.stderr.txt`) | `web_search="live"` + tmp exclusions: the outside write is rejected, web search works |
 
+## Captured locally on 2026-10-02 (opencode 2.0.20, OpenCode Go)
+All `opencode run --standalone --format json --agent oe-run` with the adapter's injected config (deny-all rules plus
+explicit allows). Tool outputs of web pages are shortened in `web-tools-denied-write`.
+| File | What it shows |
+| --- | --- |
+| `opencode/success-write.stdout.jsonl` | deepseek-v4-flash writes `output.json`; note there is no `step_finish` for the last step |
+| `opencode/session-export.json` | `opencode session export` of that run, trimmed to info + per-message usage (the exact totals) |
+| `opencode/web-tools-denied-write.stdout.jsonl` | websearch (TinyFish, keyless) + webfetch; a write to `notes.txt` is refused (`Permission denied: edit`) |
+| `opencode/max-steps.stdout.jsonl` | agent `steps: 2`: the run ends with exit 0 and a summary, no output file; shell isn't offered at all |
+| `opencode/external-read-denied.stdout.jsonl` | reads of `/etc/hosts` and `../x` refused (`Permission denied: external_directory`) |
+| `opencode/not-connected.stdout.jsonl` | empty data dir (no credential): `provider.no-route`, no cost |
+| `opencode/unknown-model.stdout.jsonl` | `opencode-go/no-such-model`: the same `provider.no-route` |
+| `opencode/auth-401.stdout.jsonl` | `OPENCODE_API_KEY` set to an invalid key: `provider.auth`, HTTP 401, no cost |
+| `opencode/model-list.json` | `GET /api/model` of an `opencode serve`, trimmed (the adapter's model list source) |
+| `opencode/auth-list.json` | `opencode auth list --format json`, credential id replaced |
+
 ## Reported publicly (quota errors cannot be triggered on demand)
 `errors.json` lists verbatim error texts copied from public GitHub issues, each with its source URL and date.
 `claude-code/quota-rejected.issue-57096.stdout.jsonl` rebuilds the three stream-json lines pasted in
