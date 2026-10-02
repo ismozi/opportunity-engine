@@ -1,8 +1,81 @@
 # PROGRESS.md — handoff log
 
-## Latest: OpenCode Go harness (2026-10-02, requested after the Verify guardrails)
-Branch: `opencode-harness`, on top of `main` (60032f0; worktree `../opportunity-engine-m2`). Status: **done, awaiting
-review**. Not a milestone (SPEC 4.2 planned OpenCode "later"); M3 has not started. The user asked to "add opencode go
+## Latest: Verify score bar (2026-10-02, requested after real runs of the Verify guardrails)
+Branch: `verify-score-bar`, on top of `main` (e0423b5 = … + Verify guardrails + OpenCode Go; worktree
+`../opportunity-engine-m2`). Status: **done, awaiting review**. Not a milestone; M3 has not started.
+
+Why: on real runs (codex gpt-6.1-sol and OpenCode space-bunny-free), 5 of the 6 verifications after the guardrails
+came back "borderline" (the sixth was a quoted kill). The user: "this pass doesn't seem to add a lot of value". The
+research was good (wrong dates, unsupported claims, missed competitors, scores corrected down by 0.5–1.2), but the
+verdict wasn't: the verifier could only kill with quoted proof of a hard failure or say borderline, so every weak idea
+landed in the middle, and it counted unproven willingness to pay / 30-day revenue (unknowable before a test) as doubt.
+Options offered: rank without gating (recommended), score bar kills, bar with a gray zone, prompt fix only. The user
+chose **score bar kills**.
+
+Verify: `pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm demo:m1 && pnpm demo:m2`, then
+`pnpm demo:data && pnpm dev:demo`: the board-game translator is killed "Below the bar: 2.7 after Verify (needs 3.0)"
+with a reason per score, and can be revived.
+
+### What changed
+- [x] Verdict is `pass | kill`. `score_changes` (one reason per changed score) added to the output.
+      `assessScoreBar()` (`packages/core/src/verify-rules.ts`): overall of the corrected scores (same formula as the
+      board), a change without a reason is ignored and Scout's score stands. Outputs from before `score_changes`
+      existed count every change (their reasons are in prose).
+- [x] Decision order in `verify.apply`: evidence rule (system kill) → quoted kill reasons (agent kill) → below
+      `settings.verifyBar` (default 3.0: agent kill, reason "Below the bar: 2.7 after Verify (needs 3.0). Competition
+      gap 4→1: …", revivable) → your call only for an unprovable kill or an unbacked failing constraint when the
+      scores clear the bar → VERIFIED ("Survived review: 3.2 after Verify (bar 3.0), …"). `verifiedScores` and
+      `overallScore` store the counted scores; `verification.scoreBar` keeps the assessment.
+- [x] Prompt: "judge only what can be checked before a test" (willingness to pay, conversion, traffic and first-sale
+      timing go to `concerns` as test questions); revenue_30d fails only when a sale in 30 days is impossible; the bar
+      and the reason-per-change rule are explained; no middle verdict.
+- [x] Calibration: outcome `below_bar`, `belowBar` column, counted in the kill rate (and the alert text).
+- [x] Earlier "borderline" verdicts: `scoreBarPreview()` / `applyScoreBar()` decide them from the stored scores (no
+      agent run), with you as the actor (so kills are revivable). Not for ones you revived. Dashboard: one Needs you
+      item with a confirm dialog listing each outcome, and "Apply the score bar" on the opportunity's card.
+- [x] Dashboard: Verdict heading "Below the bar: …", a "How Verify scored it" card (each change, its reason, ignored
+      ones marked), Settings → Verify score bar, Coverage "Below bar" column; the your-call card puts its four
+      buttons on their own row.
+- [x] Demo recordings: the board-game translator is the below-the-bar case (Scout 4.0 → 2.7, five reasons).
+
+### Decisions (and why)
+- **Score bar kills** (the user's choice over ranking without a gate). The verifier's scores discriminated well in
+  real runs (2.3 to 3.2) while its verdict didn't; a number against a visible setting is easier to audit and tune
+  than a model's verdict. Kills stay revivable and count in calibration, so over-killing shows up.
+- **A score change needs a reason, or it doesn't count.** The counterpart of "a kill needs a quote": scores now
+  kill, so an unexplained drop must not. Failing open (Scout's score stands) errs toward testing, not killing.
+- **The bar applies to unprovable kills too**: below the bar it's a bar kill (the scores carry the reasoning);
+  above it, it's your call.
+- **Earlier borderline verdicts are applied by a button, not automatically**: on the user's real DB that kills 4 of 5
+  (#4 ScanCheck 3.2 → verified; #9 2.8, #5 2.7, #6 2.7, #7 2.3 → killed), so the user decides when. Checked with
+  `scoreBarPreview` on a backup copy of the real DB (deleted afterwards); the real DB was not modified.
+- **Verdict enum without "borderline"**: a model that still answers "borderline" fails validation and gets one
+  repair run. Accepted: the prompt and the schema description both say there is no middle verdict.
+
+### Verified in the browser (worktree demo on port 3100)
+Two demo opportunities rewritten as pre-bar borderline (like the user's): the Needs you item and its dialog ("2.7 →
+killed", "4.0 → verified"), Apply the score bar on the card (confirm, toast, KILLED with "by you", Revive), revive
+→ Run Verify again on the other harness → killed below the bar by the agent with five score reasons; the bulk action
+on the remaining one ("1 verified, 0 killed"); Coverage columns; Settings save (2.5 stored, reverted to 3); dark and
+light, desktop and 375 px (no horizontal scroll). Console clean. 239 tests, both demos and `pnpm build` pass.
+
+### Known issues / limitations
+- **Not re-run on a real model.** The first real Verify will show whether models fill `score_changes`. If one skips
+  it, every change is ignored and Scout's (optimistic) scores decide, so it would pass more, not kill more; the
+  "How Verify scored it" card shows the ignored changes.
+- Scout's scores run optimistic (0.5–1.2 above Verify's in real runs), so the ideas that reach the bar are the ones
+  Verify scores well. If too few pass, lower the bar in Settings rather than coaxing the verifier.
+- The page-quote and calibration-lag limitations from the Verify guardrails section still apply.
+
+### Next steps
+1. You: review (`git log main..verify-score-bar`), merge if happy (`git merge --ff-only verify-score-bar` in the main
+   checkout; no new dependencies or migrations), restart `pnpm dev`, then Pipeline → Needs you → **Apply the bar**
+   for the 5 ideas judged before it (or open each one first).
+2. Optional, with your approval: one real Verify run to see a model fill `score_changes`.
+3. Then M3 as planned (see the M2 section's next steps).
+
+## OpenCode Go harness (2026-10-02, requested after the Verify guardrails)
+Branch: `opencode-harness`, merged into `main` by you (e0423b5). Status: **done**. Not a milestone (SPEC 4.2 planned OpenCode "later"); M3 has not started. The user asked to "add opencode go
 as a harness": OpenCode with the OpenCode Go subscription (provider `opencode-go`).
 
 Verify: `pnpm install && pnpm typecheck && pnpm test && pnpm build`, then Harnesses → **Re-check all**: `opencode-go`
@@ -81,13 +154,13 @@ shows Ready (v2.0.20, subscription, "connected to OpenCode Go (API key)") with t
   nor loadable.
 
 ### Next steps
-1. You: review (`git log main..opencode-harness`), merge if happy (`git merge --ff-only opencode-harness && pnpm
-   install` in the main checkout), then Harnesses → Re-check all and Test connection on OpenCode Go.
+1. Done: you merged it.
 2. Optional, with your approval: one real Scout or Verify on OpenCode Go to see an open model follow the prompts.
 3. Then M3 as planned (see the M2 section's next steps).
 
 ## Verify guardrails (2026-10-02, requested after the redesign)
-Branch: `verify-guardrails`, merged into `main` by you (60032f0). Status: **done**. Not a milestone; M3 has not
+Branch: `verify-guardrails`, merged into `main` by you (60032f0). Status: **done**; the "borderline" outcome was
+replaced by the score bar after real runs (see Verify score bar). Not a milestone; M3 has not
 started. The user's concern: an LLM asked to kill an idea will almost always find a reason, so every opportunity
 dies. They asked for all five proposed guardrails.
 
