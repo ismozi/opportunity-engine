@@ -1,9 +1,64 @@
 # PROGRESS.md — handoff log
 
-## Current milestone: M2 — Concept, landing page, distribution kit, publish gate, Cloudflare deploy, event tracking, waitlist
-Branch: `m2`, on top of `m1` (worktree `../opportunity-engine-m2`; `main` still has only SPEC.md). Status: **done,
-awaiting review**, except the real pages.dev acceptance, which needs your Cloudflare account and your publish click
-(README → "M2 acceptance runbook"). Do not start M3 before the review.
+## Latest: dashboard redesign (2026-10-01, requested after M2)
+Branch: `ui-redesign`, on top of `main` (= M1 + M2; worktree `../opportunity-engine-m2`). Status: **done, awaiting
+review**. Not a milestone: the user asked for "the best UI/UX" because the dashboard looked generic and wasn't
+intuitive. No pipeline behavior changed except the stats fix below. M3 has not started.
+
+Verify: `pnpm install && pnpm typecheck && pnpm test && pnpm build`, then `pnpm demo:data && pnpm dev:demo` and click
+through (light and dark, desktop and phone width).
+
+### What changed
+- [x] Design system (`globals.css`): warm neutral planes, ink primary buttons, color only for meaning, light + dark
+      (system default; the sidebar button overrides it without a flash), Geist Sans/Mono bundled from the `geist`
+      package (no font requests at run time), consistent spacing, radii, focus rings and motion (reduced-motion aware).
+- [x] Shell: sidebar with live counts, harness health, notifications, theme, pause-everything; ⌘K / "/" command
+      palette; mobile drawer; toasts; 404 and error pages; page titles in the browser tab; favicon.
+- [x] Pipeline: "Needs you" and "Running now" above a board whose empty columns explain themselves; live test numbers
+      on cards (the leading test when several are live); archive for killed/parked; table view.
+- [x] Opportunity page: stepper, next-step card, ⋯ menu with reason dialogs, adaptive Overview, evidence cards, runs,
+      history timeline; Concepts with the plan as a contract and a structured plan editor; Landing pages with a framed
+      desktop/phone preview beside a sticky publish-decision panel; Test tab with KPIs, the rate against the kill and
+      promising lines, funnel, per-day charts, sources, headline test, survey answers, waitlist, posting log.
+- [x] Jobs and job page (attempt cards, terminal-style log with filters/search/copy), Harnesses (cards with usage
+      meters, quota windows, a labelled "Model and reasoning" panel), Settings (forms instead of JSON), Budget,
+      **Coverage** (new: the nav link used to 404), Prompts (editor with versions).
+- [x] core: "read 75%" and fake-door clicks count visitors once (a visitor reaching 100% counted twice);
+      `testFunnel()` and `dailyTestCounts()`; tests in `packages/core/test/stats.test.ts`.
+- [x] `pnpm demo:data`: a realistic demo database for `pnpm dev:demo`.
+
+### Decisions (and why)
+- **One sans everywhere** (Geist), including big numbers: the dataviz guidance treats display or serif faces on
+  figures as decoration. Proportional figures for big values, tabular figures in tables.
+- **Palette validated, not eyeballed** (the dataviz skill's validator): the 2-series chart palette passes CVD and
+  contrast checks in both modes; the 5-step blue ramp (funnel, pipeline stages) passes the ordinal checks on both
+  surfaces; every text token is >= 4.5:1 on every surface it sits on. Warning-yellow is below 3:1 on light surfaces,
+  so it never appears without an icon or a label.
+- **Ink, not blue, for primary buttons**: color stays free to mean something (status, data).
+- **Settings forms over the same server action**: each card builds the JSON value client-side and calls the existing
+  zod-validated `saveSetting`, so validation still lives in one place. JSON remains for harness definitions and stage
+  routing.
+- **Next-step card** derives the one thing to do from state, jobs and approvals, so the page answers "what now?".
+- **Theme script** via `next/script` `beforeInteractive` (an inline `<script>` in the layout triggers a React warning).
+
+### Verified in the browser (worktree demo on port 3100)
+Pipeline, opportunity (testing, verified, killed), every tab, Jobs, a live scout run (streaming log, Disable),
+Approve and publish (job → published), the Kill dialog, pause everything / resume, notifications, ⌘K navigation,
+settings save and revert (stored value checked in SQLite), Budget, Coverage, Prompts; light and dark; 375 px layout
+and the mobile drawer. Console clean in a fresh tab. `pnpm build` passes; 192 tests pass.
+
+### Known issues / limitations
+- Screenshots only, no automated visual or accessibility tests for the dashboard yet.
+- The board fits its five columns side by side from about 1,414 px of window width; narrower windows scroll it sideways (phones stack it).
+- Menus close on Escape and outside clicks but have no arrow-key navigation yet.
+
+### Next steps
+1. You: review the redesign (`git log main..ui-redesign`), run `pnpm demo:data && pnpm dev:demo`, and merge if happy.
+2. Then M3 as planned (see the M2 section's next steps).
+
+## M2 — Concept, landing page, distribution kit, publish gate, Cloudflare deploy, event tracking, waitlist
+Branch: `m2`, merged into `main` by you. Status: **done**, except the real pages.dev acceptance, which needs your
+Cloudflare account and your publish click (README → "M2 acceptance runbook").
 
 Verify the state yourself: `pnpm install && pnpm typecheck && pnpm test && pnpm demo:m2 && pnpm build`.
 

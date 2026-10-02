@@ -20,6 +20,7 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm dev:demo` | Same, but against `data/demo.sqlite` with two fake harnesses (no tokens) |
 | `pnpm worker` / `pnpm dashboard` | Run one process only |
 | `pnpm demo:m1`, `pnpm demo:m2` | Scripted, non-interactive acceptance demos on fakes; print PASS/FAIL per criterion |
+| `pnpm demo:data` | Replace `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` (stop it first) |
 | `pnpm edge:dev` | The edge Worker in `wrangler dev` (workerd + local D1, port `OE_EDGE_PORT` or 8787) |
 | `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup on the **user's** account. Only the user runs it (it needs their token) |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / insert SPEC section 10 seed (idempotent) |
@@ -78,6 +79,23 @@ Runtime data:
   Read the matching guide in `apps/dashboard/node_modules/next/dist/docs/` before changing dashboard code.
   `agentRules: false` in next.config stops Next from generating a nested AGENTS.md/CLAUDE.md; keep it that way.
 - Telemetry stays off (`NEXT_TELEMETRY_DISABLED=1` in the dashboard scripts, `send_metrics: false` for wrangler).
+
+### Dashboard UI
+- One design system in `apps/dashboard/app/globals.css`: tokens on `:root` (light) with dark values under both the
+  `prefers-color-scheme` query and `[data-theme="dark"]`. Components use the tokens, never raw hex colors.
+- Building blocks: `app/components/ui.tsx` (server-safe presentational pieces), `client.tsx` (dialogs, menus,
+  toasts, action buttons), `shell.tsx` (sidebar, ⌘K palette, notifications, kill switch), `charts.tsx` / `data.tsx`
+  (charts), `markdown.tsx` (agent drafts rendered as React elements, never HTML). Labels and status semantics live in
+  `lib/meta.ts`. Reuse these before writing new markup.
+- Color carries meaning only: status colors (`--good/--warn/--crit/--info`) always come with an icon or a label;
+  chart colors come only from the validated `--series-*`, `--ord-*` and `--seq-*` tokens. If you change them, re-run a
+  palette validator (CVD separation, contrast against both surfaces) and record it in PROGRESS.md.
+- Every screen answers "what do I do next?": empty states explain and offer the next action; destructive actions
+  confirm in a dialog (Kill/Park ask for the logged reason); results surface as toasts.
+- Client components ("use client") must not import runtime code from `@oe/core` (type-only imports are fine), and
+  only receive serializable props: pass rendered icons (`icon={<RefreshCw />}`), never icon components. Server
+  actions can be passed.
+- Check UI changes in a browser in light and dark, at desktop width and at 375 px, before committing.
 
 ### Landing pages, publishing and the edge (M2)
 - Agent-written copy is untrusted input. Agents write plain-text fields only (`LandingCopySchema`); the page
