@@ -2353,8 +2353,15 @@ input[type="checkbox"] {
 }
 .next-step .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+}
+.next-step.wide {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.next-step.wide > .actions {
+  grid-column: 2 / -1;
 }
 @media (max-width: 720px) {
   .next-step {

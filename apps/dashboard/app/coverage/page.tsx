@@ -126,7 +126,8 @@ export default async function CoveragePage() {
                         <th className="num">Judged</th>
                         <th className="num">Passed</th>
                         <th className="num">Your call</th>
-                        <th className="num">Killed</th>
+                        <th className="num" title="Killed with a quoted hard failure">Killed</th>
+                        <th className="num" title="Killed because the corrected score was below the bar">Below bar</th>
                         <th style={{ width: "22%" }}>Kill rate</th>
                         <th className="num">Revived by you</th>
                         <th className="num" title="Killed by the evidence rule: facts about the sources, not judgments">Evidence-rule kills</th>
@@ -147,9 +148,10 @@ export default async function CoveragePage() {
                           <td className="num">{r.passed}</td>
                           <td className="num">{r.borderline}</td>
                           <td className="num">{r.killed}</td>
+                          <td className="num">{r.belowBar}</td>
                           <td>
                             <div className="row" style={{ flexWrap: "nowrap" }}>
-                              <InlineBar value={r.killed} max={Math.max(1, r.judged)} />
+                              <InlineBar value={r.killed + r.belowBar} max={Math.max(1, r.judged)} />
                               <span className="tabular xs nowrap">{pct(r.killRate, 0)}</span>
                             </div>
                           </td>
@@ -163,8 +165,8 @@ export default async function CoveragePage() {
               )}
             </div>
             <p className="faint xs" style={{ marginTop: 8 }}>
-              A verifier that kills almost everything is miscalibrated, not rigorous. Each kill has to quote its proof; ones that can&apos;t go to you as “your call”. When it
-              gets one wrong, revive it from the opportunity&apos;s menu: revivals show up here.
+              A verifier that kills almost everything is miscalibrated, not rigorous. A hard kill has to quote its proof; weak ideas fall below the score bar, and every
+              score change needs a reason. Both kinds of kill count toward the kill rate. When it gets one wrong, revive it from the opportunity page: revivals show up here.
             </p>
           </section>
         </div>

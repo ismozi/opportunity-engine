@@ -14,7 +14,8 @@ import {
   type BoardCard,
   type DB,
 } from "@oe/core";
-import { AutoRefresh, Elapsed, RelTime } from "./components/client";
+import { ActionButton, AutoRefresh, Elapsed, RelTime } from "./components/client";
+import { applyScoreBarToAll } from "./actions";
 import { Card, EmptyState, Meter, PageHeader, Pill, ScoreBars, SectionHead, StatePill } from "./components/ui";
 import { awaitsVerifyDecision } from "@oe/stages";
 import { attentionItems, type AttentionItem } from "../lib/attention";
@@ -28,7 +29,7 @@ export const metadata = { title: "Pipeline" };
 const MAIN = ["DISCOVERED", "VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"] as const;
 const LATER = PIPELINE_STATES.filter((s) => !(MAIN as readonly string[]).includes(s));
 const EMPTY_HINT: Record<string, string> = {
-  DISCOVERED: "Scout's new candidates land here while Verify checks them. Ones it can't call wait here for you.",
+  DISCOVERED: "Scout's new candidates land here while Verify checks them. Ones you revive wait here for your call.",
   VERIFIED: "Opportunities that survive verification. Open one and run Concept.",
   CONCEPTED: "Concepts wait here while their landing pages are written.",
   ASSETS_READY: "Landing pages waiting for your approval.",
@@ -36,6 +37,7 @@ const EMPTY_HINT: Record<string, string> = {
 };
 const ATTN_ICON: Record<AttentionItem["kind"], LucideIcon> = {
   approval: ShieldCheck,
+  scorebar: Gauge,
   review: Scale,
   calibration: Gauge,
   operator: TriangleAlert,
@@ -47,7 +49,7 @@ const ATTN_ICON: Record<AttentionItem["kind"], LucideIcon> = {
 
 interface CardExtras {
   approval: boolean;
-  /** Verify left it for you (borderline), or you revived it. */
+  /** Verify left it for you, or you revived it. */
   yourCall?: boolean;
   /** The live test with the most visitors, and how many tests are live. */
   test?: { visitors: number; signups: number; rate: number | null; goal: number; name: string; live: number };
@@ -116,7 +118,7 @@ function OppCard({ card, extra }: { card: BoardCard; extra?: CardExtras }) {
       {(extra?.approval || extra?.yourCall || opp.seeded || opp.crossCheck === false || opp.state === "TESTING") && (
         <div className="flags">
           {extra?.yourCall && (
-            <Pill tone="warn" icon={Scale} title="Verify couldn't decide: open it to verify, re-run or kill">
+            <Pill tone="warn" icon={Scale} title="Waiting for your decision: open it to verify, re-run or kill">
               Your call
             </Pill>
           )}
@@ -332,10 +334,33 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
                     <div className="attn-title">{a.title}</div>
                     <div className="attn-desc clamp-2">{a.desc}</div>
                   </div>
-                  <Link href={a.href} className={`btn sm ${a.kind === "approval" || a.kind === "review" ? "primary" : ""}`}>
-                    {a.action}
-                    <ArrowRight aria-hidden />
-                  </Link>
+                  {a.kind === "scorebar" ? (
+                    <ActionButton
+                      action={applyScoreBarToAll}
+                      className="btn sm primary"
+                      confirm={{
+                        title: "Apply the score bar?",
+                        body: (
+                          <>
+                            <p>Each one is decided from the scores Verify already gave. Kills can be revived from the opportunity page.</p>
+                            <ul style={{ marginTop: 8, paddingLeft: 18 }}>
+                              {a.lines?.map((l) => (
+                                <li key={l}>{l}</li>
+                              ))}
+                            </ul>
+                          </>
+                        ),
+                        confirmLabel: "Apply the bar",
+                      }}
+                    >
+                      {a.action}
+                    </ActionButton>
+                  ) : (
+                    <Link href={a.href} className={`btn sm ${a.kind === "approval" || a.kind === "review" ? "primary" : ""}`}>
+                      {a.action}
+                      <ArrowRight aria-hidden />
+                    </Link>
+                  )}
                 </div>
               );
             })}

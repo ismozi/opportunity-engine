@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CircleCheck, CirclePause, CircleX, Clock, Coins, FlaskConical, Hourglass, Layers, Lightbulb, LoaderCircle, Radar, Scale, ShieldCheck, Sprout, Undo2 } from "lucide-react";
+import { ArrowRight, CircleCheck, CirclePause, CircleX, Clock, Coins, FlaskConical, Gauge, Hourglass, Layers, Lightbulb, LoaderCircle, Radar, Scale, ShieldCheck, Sprout, Undo2 } from "lucide-react";
+import { scoreBarPreview } from "@oe/stages";
 import {
   and,
   boardCards,
@@ -22,8 +23,8 @@ import {
   type DB,
   type Opportunity,
 } from "@oe/core";
-import { humanTransition, markVerifiedAction, reviveAction, rerunVerify, runConcept } from "../../actions";
-import { AutoRefresh, Elapsed, ReasonButton, RelTime } from "../../components/client";
+import { applyScoreBarAction, humanTransition, markVerifiedAction, reviveAction, rerunVerify, runConcept } from "../../actions";
+import { ActionButton, AutoRefresh, Elapsed, ReasonButton, RelTime } from "../../components/client";
 import { Pill, ScoreBars, StatePill, Stepper, Tabs, type TabItem } from "../../components/ui";
 import { db } from "../../../lib/db";
 import { shortFamily } from "../../../lib/family";
@@ -71,6 +72,8 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
   let title: React.ReactNode = "";
   let body: React.ReactNode = null;
   let actions: React.ReactNode = null;
+  /** Several actions: put them on their own row under the text. */
+  let wide = false;
 
   if (job) {
     icon = <LoaderCircle className="spin" aria-hidden />;
@@ -162,18 +165,38 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
   } else if (opp.state === "DISCOVERED" && opp.verification) {
     const v = opp.verification as { verdict?: string; summary?: string; review?: string[] };
     const revived = transitionsFor(database, opp.id).at(-1)?.fromState === "KILLED";
-    icon = <Scale aria-hidden />;
+    const bar = scoreBarPreview(database, opp.id);
+    wide = true;
+    icon = bar ? <Gauge aria-hidden /> : <Scale aria-hidden />;
     tone = "warn";
     label = "Your call";
-    title = revived ? "You revived this: verify it or run Verify again" : "Verify couldn't decide";
-    body = revived ? "Read the verifier's case for and against on the Overview tab, then decide." : (v.review?.[0] ?? v.summary ?? "Read the verifier's case for and against below, then decide.");
+    title = revived ? "You revived this: verify it or run Verify again" : bar ? "Judged before the score bar" : "Verify wanted to kill it but couldn't prove why";
+    body = revived
+      ? "Read the verifier's case for and against on the Overview tab, then decide."
+      : bar
+        ? `Verify called it borderline. Its corrected scores come to ${bar.score.toFixed(1)}, ${bar.pass ? "at or above" : "below"} the bar (${bar.bar.toFixed(1)}): applying the bar ${bar.pass ? "verifies it" : "kills it, and you can revive it"}.`
+        : (v.review?.[0] ?? v.summary ?? "Read the verifier's case for and against below, then decide.");
     actions = (
       <>
+        {bar && (
+          <ActionButton
+            action={applyScoreBarAction.bind(null, opp.id)}
+            className="btn primary"
+            icon={<Gauge aria-hidden />}
+            confirm={
+              bar.pass
+                ? undefined
+                : { title: `Apply the score bar to “${opp.title}”?`, body: `${bar.score.toFixed(1)} is below ${bar.bar.toFixed(1)}, so it's killed. You can revive it.`, confirmLabel: "Kill it", danger: true }
+            }
+          >
+            Apply the score bar
+          </ActionButton>
+        )}
         <ReasonButton
           action={markVerifiedAction.bind(null, opp.id)}
           label="Mark as verified"
           icon={<CircleCheck aria-hidden />}
-          className="btn primary"
+          className={bar ? "btn" : "btn primary"}
           title={`Mark “${opp.title}” as verified?`}
           description="It moves on to Concept. The evidence rule is checked again first: its sources must still be recent and verified."
           placeholder="e.g. The competitor it found breaks layouts with cards; I checked"
@@ -224,7 +247,7 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
   }
 
   return (
-    <div className="next-step">
+    <div className={`next-step${wide ? " wide" : ""}`}>
       <span className={`icon ${tone}`}>{icon}</span>
       <div style={{ minWidth: 0 }}>
         <div className="label">{label}</div>
