@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { HarnessDefinition } from "@oe/runner";
-import { CLAUDE_CODE_ERROR_PATTERNS, CODEX_ERROR_PATTERNS } from "@oe/runner";
+import { CLAUDE_CODE_ERROR_PATTERNS, CODEX_ERROR_PATTERNS, OPENCODE_ERROR_PATTERNS } from "@oe/runner";
 import { nowIso, type Tx } from "./db/client";
 import { settings as settingsTable } from "./db/schema";
 
@@ -23,7 +23,7 @@ const FakeFaultSchema = z.object({
 
 export const HarnessDefinitionSchema = z.object({
   id: z.string().min(1),
-  adapter: z.enum(["claude-code", "codex", "fake"]),
+  adapter: z.enum(["claude-code", "codex", "opencode", "fake"]),
   label: z.string().optional(),
   command: z.string().optional(),
   model: z.string().optional(),
@@ -32,6 +32,7 @@ export const HarnessDefinitionSchema = z.object({
   errorPatterns: z.array(ErrorPatternSchema).optional(),
   harnessEnv: z.array(z.string()).optional(),
   extraArgs: z.array(z.string()).optional(),
+  opencode: z.object({ provider: z.string().optional(), websearch: z.string().optional() }).optional(),
   fake: z
     .object({
       recordings: z.record(z.string(), z.union([z.string(), z.array(z.string())])),
@@ -147,11 +148,19 @@ const defaultHarness = (definition: HarnessDefinition, extra: Partial<HarnessSet
 });
 
 export const DEFAULT_SETTINGS: Settings = {
-  harnessPriority: ["claude-code", "codex", "gemini-cli"],
+  harnessPriority: ["claude-code", "codex", "opencode-go", "gemini-cli"],
   stageOverrides: { verify: { preferDifferentFromStage: "scout" } },
   harnesses: {
     "claude-code": defaultHarness({ id: "claude-code", adapter: "claude-code", label: "Claude Code", errorPatterns: CLAUDE_CODE_ERROR_PATTERNS }),
     codex: defaultHarness({ id: "codex", adapter: "codex", label: "Codex", errorPatterns: CODEX_ERROR_PATTERNS }),
+    "opencode-go": defaultHarness({
+      id: "opencode-go",
+      adapter: "opencode",
+      label: "OpenCode Go",
+      model: "opencode-go/space-bunny-free",
+      opencode: { provider: "opencode-go" },
+      errorPatterns: OPENCODE_ERROR_PATTERNS,
+    }),
   },
   spendCaps: { perRunUsd: 2, perDayUsd: 10, perMonthUsd: 60 },
   applyUsdCapsToSubscription: false,

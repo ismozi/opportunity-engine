@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   appendEvent,
@@ -255,8 +255,11 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   const job = getJob(db, ctx.job.id)!;
   const harnessId = runner.id;
   const repair = opts.repair;
-  const workdir = repair?.workdir ?? path.join(deps.runsDir, `job-${job.id}`, `attempt-${job.attempts}-${harnessId}`);
-  mkdirSync(workdir, { recursive: true });
+  const dir = repair?.workdir ?? path.join(deps.runsDir, `job-${job.id}`, `attempt-${job.attempts}-${harnessId}`);
+  mkdirSync(dir, { recursive: true });
+  // The canonical path (macOS /var → /private/var) is what the agent sees as its cwd. OpenCode compares written paths
+  // against it and refused the output file as "outside the workdir" when the prompt named the symlinked path.
+  const workdir = realpathSync(dir);
   const outputPath = path.join(workdir, OUTPUT_FILE);
   if (existsSync(outputPath) && (!repair || "missing" in repair)) rmSync(outputPath);
 

@@ -1,0 +1,89 @@
+{
+ "info": {
+  "id": "ses_f0223e2c6ffe4Wqgt2XGhNq7Vd",
+  "projectID": "fd572e43c8627dfce6797ee53bac0638e34e04c4",
+  "agent": "oe-run",
+  "model": {
+   "id": "deepseek-v4-flash",
+   "providerID": "opencode-go",
+   "variant": "default"
+  },
+  "cost": 0.000523562,
+  "tokens": {
+   "input": 3011,
+   "output": 156,
+   "reasoning": 0,
+   "cache": {
+    "read": 2304,
+    "write": 0
+   }
+  },
+  "outcome": "succeeded",
+  "time": {
+   "created": 1790965456301,
+   "updated": 1790965457885,
+   "idle": 1790965457920
+  },
+  "title": "Creating output.json with specified JSON content",
+  "location": {
+   "directory": "/work/runA"
+  }
+ },
+ "messages": [
+  {
+   "id": "msg_0fddc1db4001GHfNZwS2hE826O",
+   "type": "agent-switched",
+   "agent": "oe-run"
+  },
+  {
+   "id": "msg_0fddc1db2001hdiy7fIulVMUxz",
+   "type": "user"
+  },
+  {
+   "id": "msg_0fddc1ddd001iObvRGsU2emJ9H",
+   "type": "assistant",
+   "agent": "oe-run",
+   "model": {
+    "id": "deepseek-v4-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "finish": "tool-calls",
+   "cost": 0.00043019999999999994,
+   "tokens": {
+    "input": 2304,
+    "output": 141,
+    "reasoning": 0,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_0fddc21fb001hxN0h7TpQlmQaI",
+   "type": "assistant",
+   "agent": "oe-run",
+   "model": {
+    "id": "deepseek-v4-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "finish": "stop",
+   "cost": 3.2862000000000005e-05,
+   "tokens": {
+    "input": 157,
+    "output": 4,
+    "reasoning": 0,
+    "cache": {
+     "read": 2304,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_0fddc2400001ql689O8saF7XNx",
+   "type": "idle"
+  }
+ ]
+}

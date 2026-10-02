@@ -1,0 +1,14 @@
+[
+ {
+  "id": "opencode-go",
+  "name": "OpenCode Go",
+  "connections": [
+   {
+    "type": "credential",
+    "id": "cred_fixture",
+    "label": "API key",
+    "method": "key"
+   }
+  ]
+ }
+]
