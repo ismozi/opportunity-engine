@@ -1,7 +1,7 @@
 /** Overview, Evidence, Runs and History tabs of an opportunity (server components). */
 import Link from "next/link";
-import { Bot, ChevronRight, CircleCheck, CircleX, ExternalLink, FileSearch, Quote, Scale, ShieldAlert, User } from "lucide-react";
-import { CONSTRAINT_KEYS, type Opportunity, type Run, type Source, type Transition } from "@oe/core";
+import { Bot, ChevronRight, CircleCheck, CircleX, ExternalLink, FileSearch, Gauge, Quote, Scale, ShieldAlert, User } from "lucide-react";
+import { CONSTRAINT_KEYS, SCORE_LABELS, type Opportunity, type Run, type ScoreBarAssessment, type Source, type Transition } from "@oe/core";
 import { CONSTRAINT_LABELS } from "@oe/stages";
 import { RelTime } from "../../components/client";
 import { Callout, Card, CheckItem, EmptyState, OutLink, Pill, RunStatus, SectionHead, Status, YesNo } from "../../components/ui";
@@ -58,12 +58,32 @@ function KillReasons({ reasons }: { reasons: Array<KillReasonView | string> }) {
   );
 }
 
+/** Each score Verify changed, with its reason; changes without one were ignored by the bar. */
+function ScoreChanges({ bar }: { bar: ScoreBarAssessment }) {
+  return (
+    <ul className="stack-sm small" style={{ listStyle: "none", padding: 0 }}>
+      {bar.changes.map((c) => (
+        <li key={c.key}>
+          <strong>{SCORE_LABELS[c.key]}</strong>{" "}
+          <span className="tabular">
+            {c.from} → {c.to}
+          </span>
+          {c.why ? <span className="muted"> — {c.why}</span> : null}
+          {!c.counted && <span className="faint"> — ignored: no reason given, Scout&apos;s {c.from} stands</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The verifier's judgment: verdict, the case for, what killed it (with proof), concerns, and what didn't hold. */
 function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; transitions: Transition[] }) {
   const verdict = str(v.verdict);
-  // Your latest decision about this verdict, if the last word on it was yours.
+  const bar = v.scoreBar as ScoreBarAssessment | undefined;
+  // Your latest decision about this verdict, if the last word on it was yours (applying the score bar isn't a judgment).
   const last = transitions.filter((t) => t.fromState === "DISCOVERED" || (t.fromState === "KILLED" && t.toState === "DISCOVERED")).at(-1);
-  const yours = last?.actorType === "human" ? last : undefined;
+  const barApplied = !!last && /score bar applied to an earlier Verify/i.test(last.reason);
+  const yours = last?.actorType === "human" && !barApplied ? last : undefined;
   const yourWord = yours ? (yours.fromState === "KILLED" ? "you revived it" : yours.toState === "VERIFIED" ? "you marked it verified" : yours.toState === "KILLED" ? "you killed it" : "you parked it") : null;
   const evidenceKill = opp.state === "KILLED" && (opp.killReason ?? "").startsWith("Evidence rule");
   const reasons = arr<KillReasonView | string>(v.kill_reasons);
@@ -71,13 +91,19 @@ function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; transitio
   // The summary is already shown; don't repeat "the verifier called it borderline: <summary>".
   const review = arr<string>(v.review).filter((r) => !r.startsWith("The verifier called it borderline"));
   const unsupported = arr<{ reason?: KillReasonView; why?: string[] }>(v.unsupportedKills);
+  const revived = yours?.fromState === "KILLED";
+  const at = (b: ScoreBarAssessment) => `${b.score.toFixed(1)} after Verify (${b.pass ? "bar" : "needs"} ${b.bar.toFixed(1)})`;
   const head = evidenceKill
     ? { tone: "crit" as const, icon: CircleX, title: verdict === "kill" ? "Killed: the evidence rule and the reviewer both said no" : "The reviewer let it through, but the evidence rule killed it" }
-    : verdict === "pass"
-      ? { tone: "good" as const, icon: CircleCheck, title: "Passed the review" }
-      : verdict === "borderline" || arr<string>(v.review).length
-        ? { tone: "warn" as const, icon: Scale, title: yourWord ? `Borderline: ${yourWord}` : "Borderline: your call" }
-        : { tone: yours?.fromState === "KILLED" ? ("warn" as const) : ("crit" as const), icon: CircleX, title: yourWord ? `Killed by the review: ${yourWord}` : "Killed by the review" };
+    : bar && !bar.pass
+      ? { tone: revived ? ("warn" as const) : ("crit" as const), icon: Gauge, title: revived ? "Below the bar: you revived it" : `Below the bar: ${at(bar)}` }
+      : review.length > 0 && verdict !== "borderline"
+        ? { tone: "warn" as const, icon: Scale, title: yourWord ? `A problem Verify couldn't prove: ${yourWord}` : "Your call: Verify raised a problem it couldn't prove" }
+        : verdict === "pass" || (bar?.pass && barApplied)
+          ? { tone: "good" as const, icon: CircleCheck, title: bar ? `Passed: ${at(bar)}` : "Passed the review" }
+          : verdict === "borderline"
+            ? { tone: "warn" as const, icon: Scale, title: yourWord ? `Borderline: ${yourWord}` : "Borderline: your call" }
+            : { tone: revived ? ("warn" as const) : ("crit" as const), icon: CircleX, title: yourWord ? `Killed by the review: ${yourWord}` : "Killed by the review" };
   return (
     <section className="stack">
       <Callout tone={head.tone} icon={head.icon} title={head.title}>
@@ -97,6 +123,11 @@ function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; transitio
         )}
       </Callout>
       <div className="grid-2">
+        {bar && bar.changes.length > 0 && (
+          <Card title="How Verify scored it" hint={`${at(bar)} · ${bar.changes.some((c) => c.why) ? "each change with its reason" : "scored before reasons were required: see its summary and concerns"}`}>
+            <ScoreChanges bar={bar} />
+          </Card>
+        )}
         {str(v.case_for) && (
           <Card title="The case for it" hint="written before looking for problems">
             <p className="small" style={{ lineHeight: 1.6 }}>

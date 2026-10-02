@@ -14,6 +14,7 @@ import {
   cancelJob,
   clearCooldown,
   getSettings,
+  listOpportunities,
   markNotificationRead,
   promptsDir,
   resumePaused,
@@ -25,6 +26,7 @@ import {
   type State,
 } from "@oe/core";
 import {
+  applyScoreBar,
   approvePublish,
   closeStoppedTests,
   edgeFromEnv,
@@ -33,6 +35,7 @@ import {
   reevaluateBlocked,
   requestVerify,
   reviveOpportunity,
+  scoreBarPreview,
   rejectApproval,
   requestAssets,
   requestConcept,
@@ -297,6 +300,39 @@ export async function markVerifiedAction(opportunityId: number, _prev: ActionRes
 export async function rerunVerify(opportunityId: number): Promise<void> {
   const { job } = requestVerify(getDb(), opportunityId);
   redirect(`/jobs/${job.id}`);
+}
+
+/** Decide an opportunity judged "borderline" before the score bar existed, from the scores Verify already gave. */
+export async function applyScoreBarAction(opportunityId: number): Promise<ActionResult> {
+  try {
+    const r = applyScoreBar(getDb(), opportunityId);
+    revalidatePath("/", "layout");
+    return {
+      ok: true,
+      message: r.to === "KILLED" ? `Below the bar at ${r.score.toFixed(1)}: killed. You can revive it.` : `Verified at ${r.score.toFixed(1)}.${r.conceptJob ? " Concept is queued." : ""}`,
+    };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** The same for every opportunity still waiting under the old borderline verdict. */
+export async function applyScoreBarToAll(): Promise<ActionResult> {
+  const db = getDb();
+  let verified = 0;
+  let killed = 0;
+  const failed: string[] = [];
+  for (const o of listOpportunities(db).filter((x) => scoreBarPreview(db, x.id))) {
+    try {
+      if (applyScoreBar(db, o.id).to === "KILLED") killed++;
+      else verified++;
+    } catch (err) {
+      failed.push(`${o.title}: ${(err as Error).message}`);
+    }
+  }
+  revalidatePath("/", "layout");
+  if (verified + killed === 0 && failed.length) return { ok: false, error: failed.join(" · ") };
+  return { ok: true, message: `Score bar applied: ${verified} verified, ${killed} killed.${failed.length ? ` ${failed.length} not decided: ${failed.join(" · ")}` : ""}` };
 }
 
 /** Undo a judgment kill (the verifier's or yours), back to the stage it was killed from. */

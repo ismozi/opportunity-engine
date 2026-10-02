@@ -3,7 +3,7 @@
  * something in every state. No tokens, no network. Replaces the existing demo database (stop `pnpm dev:demo` first).
  *
  * Scout on the fake harnesses (the first one hits a quota error and cools down; the job finishes on the second) →
- * Verify (one verified, one left for your call, some killed; one run crashes and is retried) → Concept + Assets for the seeded opportunity →
+ * Verify (one verified, one below the score bar, others killed; one run crashes and is retried) → Concept + Assets for the seeded opportunity →
  * one landing page published locally with six days of visitors, signups and survey answers → the other landing page
  * left waiting for your approval.
  */

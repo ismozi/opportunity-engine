@@ -1,17 +1,19 @@
 import "server-only";
 import { allHarnessStatuses, getSettings, listJobs, listOpportunities, pendingApprovals, verifyCalibration, type DB, type Settings } from "@oe/core";
-import { awaitsVerifyDecision, edgeFromEnv, operatorMissing } from "@oe/stages";
+import { awaitsVerifyDecision, edgeFromEnv, operatorMissing, scoreBarPreview } from "@oe/stages";
 import { until } from "./format";
 import { stageLabel } from "./meta";
 
 export interface AttentionItem {
   id: string;
-  kind: "approval" | "review" | "calibration" | "operator" | "edge" | "blocked" | "failed" | "harness";
+  kind: "approval" | "scorebar" | "review" | "calibration" | "operator" | "edge" | "blocked" | "failed" | "harness";
   tone: "warn" | "crit" | "info";
   title: string;
   desc: string;
   href: string;
   action: string;
+  /** For "scorebar": what applying the bar does to each one. */
+  lines?: string[];
 }
 
 const FAILED_WINDOW_MS = 3 * 86_400_000;
@@ -35,15 +37,33 @@ export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date
       action: "Review",
     });
   }
+  // Judged "borderline" before the score bar existed: one item, decided from the scores Verify already gave.
+  const legacy = [...opps.values()].flatMap((o) => {
+    const bar = o.state === "DISCOVERED" ? scoreBarPreview(db, o.id) : null;
+    return bar ? [{ o, bar }] : [];
+  });
+  if (legacy.length) {
+    const killed = legacy.filter((x) => !x.bar.pass).length;
+    items.push({
+      id: "scorebar",
+      kind: "scorebar",
+      tone: "warn",
+      title: `${legacy.length === 1 ? "1 idea was" : `${legacy.length} ideas were`} judged before the score bar`,
+      desc: `Verify called ${legacy.length === 1 ? "it" : "them"} borderline. The bar (${s.verifyBar.toFixed(1)}) decides from the scores it gave: ${legacy.length - killed} verified, ${killed} killed, revivable. No agent runs.`,
+      href: legacy.length === 1 ? `/opportunities/${legacy[0]!.o.id}` : "/",
+      action: "Apply the bar",
+      lines: legacy.map((x) => `${x.o.title}: ${x.bar.score.toFixed(1)} → ${x.bar.pass ? "verified" : "killed"}`),
+    });
+  }
   for (const o of opps.values()) {
-    if (o.state !== "DISCOVERED" || !awaitsVerifyDecision(db, o.id)) continue;
+    if (o.state !== "DISCOVERED" || !awaitsVerifyDecision(db, o.id) || legacy.some((x) => x.o.id === o.id)) continue;
     const v = (o.verification ?? {}) as { review?: string[]; summary?: string };
     items.push({
       id: `review-${o.id}`,
       kind: "review",
       tone: "warn",
       title: `Your call: “${o.title}”`,
-      desc: v.review?.[0] ?? v.summary ?? "Verify couldn't decide. Read its case for and against.",
+      desc: v.review?.[0] ?? v.summary ?? "Read Verify's case for and against, then decide.",
       href: `/opportunities/${o.id}`,
       action: "Decide",
     });
@@ -54,7 +74,7 @@ export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date
       kind: "calibration",
       tone: "warn",
       title: `Verify may be too harsh on ${r.harness} · ${r.model}`,
-      desc: `It killed ${r.killed} of its last ${r.judged} judgments. Read a few kills and revive the ones it got wrong.`,
+      desc: `It killed ${r.killed + r.belowBar} of its last ${r.judged} judgments${r.belowBar ? ` (${r.belowBar} below the score bar)` : ""}. Read a few kills and revive the ones it got wrong.`,
       href: "/coverage#verify",
       action: "Review",
     });

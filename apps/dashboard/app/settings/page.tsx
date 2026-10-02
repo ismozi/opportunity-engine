@@ -131,6 +131,21 @@ export default async function SettingsPage() {
               { description: "Guardrail 7: anything without enough recent, verified sources is killed with a logged reason." },
             )}
             {card(
+              "Verify score bar",
+              ["verifyBar"],
+              [
+                {
+                  key: "verifyBar",
+                  path: [],
+                  label: "Verified at or above",
+                  type: "number",
+                  unit: "of 5",
+                  help: "The overall of Verify's corrected scores, the score on each card. Below it, an opportunity is killed with its weakest scores as the reason; you can revive it.",
+                },
+              ],
+              { description: "Ideas with no proven fatal flaw are decided by their corrected scores against this bar. A score change only counts with a reason." },
+            )}
+            {card(
               "Verify calibration",
               ["verifyCalibration"],
               [
