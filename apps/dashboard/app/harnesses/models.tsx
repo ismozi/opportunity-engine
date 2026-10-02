@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { ChevronDown, ChevronRight, LoaderCircle, SlidersHorizontal } from "lucide-react";
+import { toast } from "../components/client";
 
 export interface ModelChoiceView {
   id: string;
@@ -27,7 +29,7 @@ export const MODEL_STAGES = [
   ["verify", "Verify"],
   ["concept", "Concept"],
   ["assets", "Assets"],
-  ["test_connection", "Test connection"],
+  ["test_connection", "Connection test"],
 ] as const;
 
 const CUSTOM = "__custom__";
@@ -41,76 +43,81 @@ function ModelPicker({
   options,
   value,
   onChange,
-  inheritLabel,
+  inherit,
   inheritModel,
+  label,
 }: {
   options: ModelOptionsView;
   value: ModelSelection;
   onChange: (v: ModelSelection) => void;
-  /** "CLI default" for the harness default, "Same as default" for stage overrides. */
-  inheritLabel: string;
+  /** What an empty choice means: the CLI's own default, or the harness default (for stage overrides). */
+  inherit: "cli" | "default";
   inheritModel?: string;
+  label: string;
 }) {
   const known = !value.model || options.models.some((m) => m.id === value.model);
   const [custom, setCustom] = useState(!known);
   const efforts = effortsFor(options, value.model, inheritModel);
   const selected = options.models.find((m) => m.id === value.model);
   return (
-    <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+    <>
+      <div className="row" style={{ gap: 6, flexWrap: "nowrap", minWidth: 0 }}>
+        <select
+          className="select sm"
+          aria-label={`${label}: model`}
+          value={custom ? CUSTOM : (value.model ?? "")}
+          onChange={(e) => {
+            if (e.target.value === CUSTOM) {
+              setCustom(true);
+              return;
+            }
+            setCustom(false);
+            const model = e.target.value || undefined;
+            const allowed = effortsFor(options, model, inheritModel);
+            onChange({ model, effort: value.effort && allowed.includes(value.effort) ? value.effort : undefined });
+          }}
+        >
+          <option value="">{inherit === "cli" ? "The CLI's default model" : "Same as the default"}</option>
+          {options.models.map((m) => (
+            <option key={m.id} value={m.id} title={m.note}>
+              {m.label === m.id ? m.id : `${m.label} (${m.id})`}
+            </option>
+          ))}
+          {options.allowCustom && <option value={CUSTOM}>Another model id…</option>}
+        </select>
+        {custom && (
+          <input
+            className="input sm"
+            aria-label={`${label}: custom model id`}
+            placeholder="model id"
+            value={value.model ?? ""}
+            onChange={(e) => onChange({ ...value, model: e.target.value.trim() || undefined })}
+            style={{ maxWidth: 170 }}
+          />
+        )}
+      </div>
       <select
-        aria-label="Model"
-        value={custom ? CUSTOM : (value.model ?? "")}
-        onChange={(e) => {
-          if (e.target.value === CUSTOM) {
-            setCustom(true);
-            return;
-          }
-          setCustom(false);
-          const model = e.target.value || undefined;
-          const allowed = effortsFor(options, model, inheritModel);
-          onChange({ model, effort: value.effort && allowed.includes(value.effort) ? value.effort : undefined });
-        }}
-        style={{ minWidth: 190 }}
-      >
-        <option value="">{inheritLabel}</option>
-        {options.models.map((m) => (
-          <option key={m.id} value={m.id} title={m.note}>
-            {m.label === m.id ? m.id : `${m.label} — ${m.id}`}
-          </option>
-        ))}
-        {options.allowCustom && <option value={CUSTOM}>Other model id…</option>}
-      </select>
-      {custom && (
-        <input
-          type="text"
-          aria-label="Custom model id"
-          placeholder="model id"
-          value={value.model ?? ""}
-          onChange={(e) => onChange({ ...value, model: e.target.value.trim() || undefined })}
-          style={{ width: 170 }}
-        />
-      )}
-      <select
-        aria-label="Reasoning level"
+        className="select sm"
+        aria-label={`${label}: reasoning level`}
         value={value.effort ?? ""}
         onChange={(e) => onChange({ ...value, effort: e.target.value || undefined })}
         disabled={efforts.length === 0}
         title={efforts.length === 0 ? "This model has no reasoning setting" : undefined}
-        style={{ minWidth: 150 }}
       >
         <option value="">
-          {efforts.length === 0 ? "no reasoning setting" : inheritLabel === "CLI default" ? `reasoning: default${selected?.defaultEffort ? ` (${selected.defaultEffort})` : ""}` : "reasoning: same as default"}
+          {efforts.length === 0 ? "No reasoning setting" : inherit === "cli" ? `Default reasoning${selected?.defaultEffort ? ` (${selected.defaultEffort})` : ""}` : "Same reasoning as the default"}
         </option>
         {efforts.map((e) => (
           <option key={e} value={e}>
-            reasoning: {e}
+            Reasoning: {e}
           </option>
         ))}
       </select>
-    </div>
+    </>
   );
 }
 
+/** Model + reasoning level for one harness, with optional per-stage overrides. Applies to the next run. */
 export function ModelSettings({
   harnessId,
   options,
@@ -126,57 +133,62 @@ export function ModelSettings({
 }) {
   const [defaults, setDefaults] = useState<ModelSelection>(initial);
   const [stages, setStages] = useState<Record<string, ModelSelection>>(initialStages);
-  const [open, setOpen] = useState(Object.values(initialStages).some((v) => v.model || v.effort));
-  const [status, setStatus] = useState<string | null>(null);
+  const overrides = Object.values(stages).filter((v) => v.model || v.effort).length;
+  const [open, setOpen] = useState(overrides > 0);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState({ defaults: initial, stages: initialStages });
   const [pending, start] = useTransition();
-  const dirty =
-    JSON.stringify(defaults) !== JSON.stringify(initial) || JSON.stringify(stages) !== JSON.stringify(initialStages);
+  const dirty = JSON.stringify(defaults) !== JSON.stringify(saved.defaults) || JSON.stringify(stages) !== JSON.stringify(saved.stages);
 
   return (
-    <div className="model-settings">
-      <div className="row" style={{ gap: 8 }}>
-        <span className="small muted" style={{ width: 104 }}>
-          Default
+    <div className="subpanel" style={{ gridColumn: "1 / -1" }}>
+      <div className="subpanel-title">
+        <SlidersHorizontal aria-hidden />
+        Model and reasoning
+        <span className="faint" style={{ fontWeight: 400 }}>
+          · {options.source}
         </span>
-        <ModelPicker options={options} value={defaults} onChange={setDefaults} inheritLabel="CLI default" />
-        <button type="button" className="ghost small" onClick={() => setOpen((o) => !o)}>
-          {open ? "▾" : "▸"} per stage
+      </div>
+      <div className="model-row">
+        <span className="lbl">Every stage</span>
+        <ModelPicker options={options} value={defaults} onChange={setDefaults} inherit="cli" label="Default" />
+      </div>
+      <div>
+        <button type="button" className="btn ghost xs" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+          Per-stage overrides{overrides ? ` (${overrides})` : ""}
         </button>
+      </div>
+      {open &&
+        MODEL_STAGES.map(([stage, label]) => (
+          <div key={stage} className="model-row">
+            <span className="lbl" style={{ paddingLeft: 12 }}>
+              {label}
+            </span>
+            <ModelPicker options={options} value={stages[stage] ?? {}} onChange={(v) => setStages((s) => ({ ...s, [stage]: v }))} inherit="default" inheritModel={defaults.model} label={label} />
+          </div>
+        ))}
+      <div className="row" style={{ justifyContent: "flex-end" }}>
+        {error && <span className="form-message err">{error}</span>}
+        {dirty && !error && <span className="faint xs">Unsaved changes</span>}
         <button
           type="button"
-          className="primary small"
+          className="btn primary sm"
           disabled={!dirty || pending}
           onClick={() =>
             start(async () => {
               const res = await save(harnessId, defaults, stages);
-              setStatus(res.ok ? "Saved — applies to the next run." : (res.error ?? "Could not save"));
+              if (res.ok) {
+                setError(null);
+                setSaved({ defaults, stages });
+                toast({ title: "Model settings saved", description: "They apply to the next run." });
+              } else setError(res.error ?? "Could not save");
             })
           }
         >
-          {pending ? "Saving…" : "Save"}
+          {pending && <LoaderCircle className="spin" aria-hidden />}
+          Save
         </button>
-        {status && <span className={status.startsWith("Saved") ? "form-ok" : "form-error"}>{status}</span>}
-      </div>
-      {open && (
-        <div style={{ marginTop: 6 }}>
-          {MODEL_STAGES.map(([stage, label]) => (
-            <div key={stage} className="row" style={{ gap: 8, marginTop: 4 }}>
-              <span className="small muted" style={{ width: 104 }}>
-                {label}
-              </span>
-              <ModelPicker
-                options={options}
-                value={stages[stage] ?? {}}
-                onChange={(v) => setStages((s) => ({ ...s, [stage]: v }))}
-                inheritLabel="Same as default"
-                inheritModel={defaults.model}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="small faint" style={{ marginTop: 4 }}>
-        Models: {options.source}
       </div>
     </div>
   );

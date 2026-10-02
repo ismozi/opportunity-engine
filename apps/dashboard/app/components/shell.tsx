@@ -138,6 +138,8 @@ export function Shell(props: ShellProps) {
       } else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         setPaletteOpen(true);
+      } else if (e.key === "Escape") {
+        setNavOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);

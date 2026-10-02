@@ -1,57 +1,61 @@
+import Link from "next/link";
+import { CalendarDays, Coins, Megaphone, Timer } from "lucide-react";
 import { checkGlobalSpend, getSettings, spendBreakdown, startOfLocalDay, startOfLocalMonth, type SpendRow } from "@oe/core";
 import { AutoRefresh } from "../components/client";
+import { Callout, Card, EmptyState, InlineBar, Kpi, Meter, PageHeader } from "../components/ui";
 import { db } from "../../lib/db";
 import { minutes, num, usd } from "../../lib/format";
+import { stageLabel } from "../../lib/meta";
+import { BudgetChart, type DayRow } from "./chart";
 
-function Bar({ value, max }: { value: number; max: number }) {
-  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-  return (
-    <div className={`meter${pct >= 100 ? " bad" : pct >= 80 ? " warn" : ""}`}>
-      <i style={{ width: `${pct}%` }} />
-    </div>
-  );
+export const metadata = { title: "Budget" };
+
+function localDay(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function Breakdown({ title, rows, keyLabel }: { title: string; rows: SpendRow[]; keyLabel: string }) {
+function Breakdown({ title, rows, label, hint }: { title: string; rows: SpendRow[]; label: (k: string) => string; hint?: string }) {
+  const maxTime = Math.max(1e-9, ...rows.map((r) => r.minutes));
   return (
-    <div className="panel">
-      <div className="panel-head">
-        <h2>{title}</h2>
-      </div>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>{keyLabel}</th>
-              <th className="num">Runs</th>
-              <th className="num">Time</th>
-              <th className="num">Tokens</th>
-              <th className="num">Real USD</th>
-              <th className="num">Notional USD</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 && (
+    <Card title={title} hint={hint} bodyClassName="">
+      {rows.length === 0 ? (
+        <EmptyState compact title="No runs in this period" />
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
               <tr>
-                <td colSpan={6} className="muted">
-                  No runs.
-                </td>
+                <th>{title.startsWith("By stage") ? "Stage" : "Harness"}</th>
+                <th style={{ width: "26%" }}>Agent time</th>
+                <th className="num">Runs</th>
+                <th className="num">Tokens</th>
+                <th className="num">Real USD</th>
+                <th className="num">Notional</th>
               </tr>
-            )}
-            {rows.map((r) => (
-              <tr key={r.key}>
-                <td>{r.key}</td>
-                <td className="num">{r.runs}</td>
-                <td className="num">{minutes(r.minutes)}</td>
-                <td className="num">{num(r.tokens)}</td>
-                <td className="num">{usd(r.usdReal, 3)}</td>
-                <td className="num">{r.usdNotional ? usd(r.usdNotional, 3) : "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+            </thead>
+            <tbody>
+              {[...rows]
+                .sort((a, b) => b.minutes - a.minutes)
+                .map((r) => (
+                  <tr key={r.key}>
+                    <td style={{ fontWeight: 500 }}>{label(r.key)}</td>
+                    <td>
+                      <div className="row" style={{ flexWrap: "nowrap" }}>
+                        <InlineBar value={r.minutes} max={maxTime} />
+                        <span className="tabular faint xs nowrap">{minutes(r.minutes)}</span>
+                      </div>
+                    </td>
+                    <td className="num">{r.runs}</td>
+                    <td className="num">{num(r.tokens)}</td>
+                    <td className="num">{usd(r.usdReal, 2)}</td>
+                    <td className="num faint">{r.usdNotional ? `≈${usd(r.usdNotional, 2)}` : "—"}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -60,63 +64,54 @@ export default async function BudgetPage() {
   const s = getSettings(database);
   const now = new Date();
   const spend = checkGlobalSpend(database, s, now);
+  const today = spendBreakdown(database, "harness", startOfLocalDay(now));
+  const todayMinutes = today.reduce((t, r) => t + r.minutes, 0);
+  const todayRuns = today.reduce((t, r) => t + r.runs, 0);
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13);
+  const byDay = new Map(spendBreakdown(database, "day", start).map((r) => [r.key, r]));
+  const days: DayRow[] = Array.from({ length: 14 }, (_, i) => {
+    const d = localDay(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+    const r = byDay.get(d);
+    return { day: d, usdReal: r?.usdReal ?? 0, usdNotional: r?.usdNotional ?? 0, minutes: r?.minutes ?? 0, runs: r?.runs ?? 0, tokens: r?.tokens ?? 0 };
+  });
+  const anyReal = days.some((d) => d.usdReal > 0);
   const month = startOfLocalMonth(now);
-  const twoWeeks = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13);
+
   return (
-    <>
-      <AutoRefresh ms={5000} />
-      <div className="page-head">
-        <div>
-          <h1>Budget</h1>
-          <div className="subtitle">
-            Real USD comes from API-billed harnesses. Subscription harnesses report a notional USD that is not money spent; they are capped by runs and
-            time per day.
-          </div>
+    <div className="page">
+      <AutoRefresh ms={8000} />
+      <PageHeader
+        title="Budget"
+        description="Real USD comes from API-billed harnesses and counts toward the caps. Subscription harnesses report a notional price that isn't money spent; they're limited by runs and time per day instead."
+        actions={
+          <Link href="/settings#spending" className="btn">
+            Change the caps
+          </Link>
+        }
+      />
+      <div className="stack-lg">
+        {!spend.ok && (
+          <Callout tone="crit" title="A spend cap is reached">
+            {spend.reason}. API-billed harnesses are paused until it resets.
+          </Callout>
+        )}
+        <div className="kpis">
+          <Kpi label="Spent today" icon={Coins} value={usd(spend.dayUsd)} sub={`of ${usd(s.spendCaps.perDayUsd)} per day · ${usd(s.spendCaps.perRunUsd)} per run`}>
+            <Meter value={spend.dayUsd} max={s.spendCaps.perDayUsd} label="Today's spend against the daily cap" />
+          </Kpi>
+          <Kpi label="This month" icon={CalendarDays} value={usd(spend.monthUsd)} sub={`of ${usd(s.spendCaps.perMonthUsd)} per month`}>
+            <Meter value={spend.monthUsd} max={s.spendCaps.perMonthUsd} label="This month's spend against the monthly cap" />
+          </Kpi>
+          <Kpi label="Agent time today" icon={Timer} value={minutes(todayMinutes)} sub={`${todayRuns} run${todayRuns === 1 ? "" : "s"} across ${today.length} harness${today.length === 1 ? "" : "es"}`} />
+          <Kpi label="Ads this month" icon={Megaphone} value="$0.00" sub={s.adBudgetMonthlyUsd > 0 ? `of ${usd(s.adBudgetMonthlyUsd)} budget` : "Paid ads are off (budget $0)"} />
         </div>
+        <BudgetChart rows={days} initial={anyReal ? "usdReal" : "minutes"} />
+        <div className="grid-2">
+          <Breakdown title="By harness" hint="this month" rows={spendBreakdown(database, "harness", month)} label={(k) => k} />
+          <Breakdown title="By stage" hint="this month" rows={spendBreakdown(database, "stage", month)} label={(k) => stageLabel(k)} />
+        </div>
+        <p className="faint xs">Concepts must also start under $100 in total (hosting, domains and ads included). Nothing in M2 costs money: landing pages and the edge run on Cloudflare's free tier.</p>
       </div>
-      <div className="stats">
-        <div className="stat">
-          <div className="label">Agent spend today</div>
-          <div className="value">
-            {usd(spend.dayUsd)} <span className="small muted">/ {usd(s.spendCaps.perDayUsd)}</span>
-          </div>
-          <Bar value={spend.dayUsd} max={s.spendCaps.perDayUsd} />
-        </div>
-        <div className="stat">
-          <div className="label">Agent spend this month</div>
-          <div className="value">
-            {usd(spend.monthUsd)} <span className="small muted">/ {usd(s.spendCaps.perMonthUsd)}</span>
-          </div>
-          <Bar value={spend.monthUsd} max={s.spendCaps.perMonthUsd} />
-        </div>
-        <div className="stat">
-          <div className="label">Per-run cap</div>
-          <div className="value">{usd(s.spendCaps.perRunUsd)}</div>
-        </div>
-        <div className="stat">
-          <div className="label">Ad spend this month</div>
-          <div className="value">
-            $0.00 <span className="small muted">/ {usd(s.adBudgetMonthlyUsd)}</span>
-          </div>
-          <div className="small muted">Paid ads are off (M4+).</div>
-        </div>
-        <div className="stat">
-          <div className="label">Out-of-pocket cap</div>
-          <div className="value">$100</div>
-          <div className="small muted">Hosting, domains and ads count toward it (M2+).</div>
-        </div>
-      </div>
-      {!spend.ok && (
-        <p className="banner warn" style={{ marginTop: 12 }}>
-          {spend.reason} — API-billed harnesses are paused until it resets.
-        </p>
-      )}
-      <div className="grid-2" style={{ marginTop: 16 }}>
-        <Breakdown title="By harness — today" rows={spendBreakdown(database, "harness", startOfLocalDay(now))} keyLabel="Harness" />
-        <Breakdown title="By harness — this month" rows={spendBreakdown(database, "harness", month)} keyLabel="Harness" />
-        <Breakdown title="By stage — this month" rows={spendBreakdown(database, "stage", month)} keyLabel="Stage" />
-        <Breakdown title="By day — last 14 days" rows={spendBreakdown(database, "day", twoWeeks)} keyLabel="Day" />
-      </div>
-    </>
+    </div>
   );
 }

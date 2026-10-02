@@ -1,90 +1,222 @@
-import { getSettings, type Settings, type SettingsKey } from "@oe/core";
+import Link from "next/link";
+import { getSettings, type SettingsKey } from "@oe/core";
+import { edgeFromEnv, operatorMissing } from "@oe/stages";
 import { saveSetting } from "../actions";
-import { ActionForm } from "../components/client";
+import { Callout, PageHeader, Status } from "../components/ui";
 import { db } from "../../lib/db";
+import { SettingsCard, type FieldSpec } from "./form";
 
-/**
- * Every setting is one JSON value validated by the same zod schema the worker uses. JSON editing keeps this page
- * honest and small; each section explains what the value controls.
- */
-const SECTIONS: Array<{ key: SettingsKey; title: string; help: string; rows?: number }> = [
-  {
-    key: "operator",
-    title: "Operator identity (required to publish)",
-    help: "CASL: every consent request must name who is asking, a mailing address, and a way to reach you. Shown on each landing page, in the consent text and on the privacy page. brand is optional.",
-    rows: 6,
-  },
-  { key: "publish", title: "Publish target", help: '"cloudflare" deploys approved pages to Cloudflare Pages (*.pages.dev); "local" serves them from this dashboard (for testing).', rows: 3 },
-  { key: "trademarks", title: "Third-party names", help: "Never allowed in a product name or subdomain (nominative use only). Each opportunity's competitor names are added automatically.", rows: 6 },
-  { key: "autoChain", title: "Stage chaining", help: "verifyToConcept: start Concept automatically after Verify passes (default off). conceptToAssets: generate the landing page + kit right after Concept (default on).", rows: 4 },
-  { key: "edgeSyncIntervalSec", title: "Edge sync interval (seconds)", help: "How often the worker pulls events and signups from the edge while a test is live.", rows: 1 },
-  { key: "harnessPriority", title: "Harness priority", help: "Global order (also drag-and-drop on the Harnesses page). Default claude-code → codex → gemini-cli.", rows: 4 },
-  {
-    key: "stageOverrides",
-    title: "Per-stage overrides",
-    help: 'Per stage: {"priority": [...]} to use a different order, and/or {"preferDifferentFromStage": "scout"} for the Verify cross-model check.',
-    rows: 5,
-  },
-  {
-    key: "harnesses",
-    title: "Harnesses",
-    help: "Per harness: enabled, billing (auto | subscription | api), daily caps (runsPerDay, minutesPerDay, usdPerDay, tokensPerDay), cooldowns in minutes, and the adapter definition (model, command, errorPatterns regexes, harnessEnv auth variable names).",
-    rows: 24,
-  },
-  {
-    key: "spendCaps",
-    title: "Global agent spend caps (USD)",
-    help: "Applied where USD is known and real (API billing). Defaults: $2 per run, $10 per day, $60 per month.",
-    rows: 4,
-  },
-  {
-    key: "applyUsdCapsToSubscription",
-    title: "Count subscription USD toward spend caps",
-    help: "Subscription harnesses report a notional USD that is not money spent. Default false: they are capped by runs and minutes per day instead.",
-    rows: 1,
-  },
-  { key: "stageLimits", title: "Per-stage run limits", help: "maxTurns, timeoutSec and maxUsd for each stage's runs.", rows: 8 },
-  { key: "evidence", title: "Evidence rule", help: "Minimum verified sources and their maximum age in days (SPEC guardrail 7: 2 sources, 90 days).", rows: 3 },
-  { key: "killList", title: "Kill list", help: "Ideas Scout must never propose; candidates matching an entry are killed automatically.", rows: 4 },
-  { key: "dedupeThreshold", title: "Dedupe threshold", help: "Title/one-liner similarity (0–1) above which a new candidate is killed as a duplicate.", rows: 1 },
-  { key: "scoutSchedule", title: "Scout schedule", help: "Off by default. When enabled, Scout runs every intervalDays days.", rows: 3 },
-  { key: "worker", title: "Worker", help: "Concurrent jobs, concurrent jobs per harness, and failures before a job is marked failed.", rows: 4 },
-  { key: "maxConcurrentTests", title: "Max concurrent tests", help: "At most this many opportunities in TESTING at once (default 3).", rows: 1 },
-  { key: "testThresholds", title: "Default test thresholds", help: "Used by Concept test plans (M2+): 100 visitors, 10% signups or 5 pre-orders promising, <3% after 150 visitors kills.", rows: 6 },
-  { key: "adBudgetMonthlyUsd", title: "Ad budget per month (USD)", help: "Default 0. Any campaign needs explicit approval with a hard cap (M4+).", rows: 1 },
-  { key: "notifications", title: "Notifications", help: "Desktop notifications when a job is blocked or every harness is cooling down (email arrives in M3).", rows: 2 },
-];
+export const metadata = { title: "Settings" };
 
-function Section({ s, section }: { s: Settings; section: (typeof SECTIONS)[number] }) {
-  const action = saveSetting.bind(null, section.key);
-  const value = JSON.stringify(s[section.key], null, 2);
-  return (
-    <div className="panel panel-body" id={section.key}>
-      <h2 style={{ marginTop: 0 }}>{section.title}</h2>
-      <p className="small muted">{section.help}</p>
-      <ActionForm action={action}>
-        <textarea name="value" defaultValue={value} rows={Math.max(section.rows ?? 4, Math.min(value.split("\n").length + 1, 30))} spellCheck={false} />
-      </ActionForm>
-    </div>
-  );
-}
+const NAV = [
+  ["identity", "Identity and publishing"],
+  ["pipeline", "Pipeline"],
+  ["spending", "Spending and limits"],
+  ["worker", "Worker and notifications"],
+  ["advanced", "Advanced"],
+] as const;
 
 export default async function SettingsPage() {
   const database = await db();
   const s = getSettings(database);
+  const act = (...keys: SettingsKey[]) => Object.fromEntries(keys.map((k) => [k, saveSetting.bind(null, k)]));
+  const init = (...keys: SettingsKey[]) => Object.fromEntries(keys.map((k) => [k, s[k]]));
+  const missing = operatorMissing(s.operator);
+  const edge = edgeFromEnv();
+
+  const card = (title: string, keys: SettingsKey[], fields: FieldSpec[], extra: { description?: React.ReactNode; footerNote?: React.ReactNode; id?: string } = {}) => (
+    <SettingsCard title={title} fields={fields} initial={init(...keys)} actions={act(...keys)} {...extra} />
+  );
+
   return (
-    <>
-      <div className="page-head">
+    <div className="page">
+      <PageHeader title="Settings" description="Stored in the local database and read by the worker on every tick. Each card saves on its own; invalid values are refused with the reason." />
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label="Settings sections">
+          {NAV.map(([id, label]) => (
+            <a key={id} href={`#${id}`}>
+              {label}
+            </a>
+          ))}
+        </nav>
         <div>
-          <h1>Settings</h1>
-          <div className="subtitle">Stored in the database and read by the worker on every tick. Invalid values are rejected with the reason.</div>
+          <section className="settings-group" id="identity">
+            <header>
+              <h2>Identity and publishing</h2>
+              <p>Who is asking for consent on your landing pages, and where approved pages go.</p>
+            </header>
+            {missing.length > 0 && (
+              <Callout tone="warn" title="Required before you can publish">
+                CASL requires your name, a contact email and a mailing address on every consent request. Missing: {missing.join(", ")}.
+              </Callout>
+            )}
+            {card(
+              "Operator identity",
+              ["operator"],
+              [
+                { key: "operator", path: ["name"], label: "Name", type: "text", placeholder: "Your name or company", row: "who" },
+                { key: "operator", path: ["email"], label: "Contact email", type: "email", placeholder: "you@example.com", row: "who" },
+                { key: "operator", path: ["mailingAddress"], label: "Mailing address", type: "textarea", rows: 2, placeholder: "Street, city, province, postal code, country" },
+                { key: "operator", path: ["brand"], label: "Brand", type: "text", optional: true, help: "Shown instead of your name in page headers. The consent text always names you." },
+              ],
+              { description: "Shown on every landing page, in the consent text and on the privacy page." },
+            )}
+            <div id="publishing">
+              {card(
+                "Publish target",
+                ["publish"],
+                [
+                  {
+                    key: "publish",
+                    path: ["target"],
+                    label: "Where approved pages go",
+                    type: "choice",
+                    options: [
+                      { value: "cloudflare", title: "Cloudflare Pages", desc: "Live at <name>.pages.dev; visits and signups go to your edge Worker." },
+                      { value: "local", title: "This dashboard", desc: "For testing: served at /sites/… on this machine only." },
+                    ],
+                  },
+                ],
+                {
+                  footerNote: edge ? (
+                    <Status tone="good">Edge connected</Status>
+                  ) : (
+                    <span>
+                      Cloudflare isn&apos;t connected yet: add your token to <code>.env</code>, run <code>pnpm edge:setup</code>, then restart <code>pnpm dev</code>.
+                    </span>
+                  ),
+                },
+              )}
+            </div>
+            {card(
+              "Third-party names",
+              ["trademarks"],
+              [{ key: "trademarks", path: [], label: "Never in a product name or subdomain", type: "tags", placeholder: "Type a name and press Enter", help: "Nominative use only (“works with X”). Each opportunity's competitor names are added automatically." }],
+            )}
+          </section>
+
+          <section className="settings-group" id="pipeline">
+            <header>
+              <h2>Pipeline</h2>
+              <p>How opportunities move from one stage to the next, and when a test counts as promising.</p>
+            </header>
+            {card(
+              "Stage chaining",
+              ["autoChain"],
+              [
+                { key: "autoChain", path: ["verifyToConcept"], label: "Start Concept when Verify passes", type: "switch", help: "Off by default: you choose which verified opportunities get concepts." },
+                { key: "autoChain", path: ["conceptToAssets"], label: "Write landing pages right after Concept", type: "switch", help: "On by default. Pages still wait for your approval before anything is published." },
+              ],
+            )}
+            {card(
+              "Default test plan",
+              ["testThresholds", "maxConcurrentTests"],
+              [
+                { key: "testThresholds", path: ["minVisitors"], label: "Sample size", type: "int", unit: "visitors", row: "a" },
+                { key: "maxConcurrentTests", path: [], label: "Tests at once", type: "int", unit: "max", row: "a" },
+                { key: "testThresholds", path: ["promisingSignupRate"], label: "Promising at", type: "percent", row: "b" },
+                { key: "testThresholds", path: ["promisingPreorders"], label: "…or pre-orders", type: "int", unit: "orders", row: "b" },
+                { key: "testThresholds", path: ["killSignupRate"], label: "Kill below", type: "percent", row: "c" },
+                { key: "testThresholds", path: ["killAfterVisitors"], label: "…after", type: "int", unit: "visitors", row: "c" },
+              ],
+              { description: "Concept uses these unless it has a reason to be stricter. Each plan locks when its test starts." },
+            )}
+            {card(
+              "Evidence rule",
+              ["evidence"],
+              [
+                { key: "evidence", path: ["minSources"], label: "Verified sources needed", type: "int", unit: "sources", row: "e" },
+                { key: "evidence", path: ["maxAgeDays"], label: "Published within", type: "int", unit: "days", row: "e" },
+              ],
+              { description: "Guardrail 7: anything without enough recent, verified sources is killed with a logged reason." },
+            )}
+            {card(
+              "Scouting",
+              ["killList", "dedupeThreshold", "scoutSchedule"],
+              [
+                { key: "killList", path: [], label: "Kill list", type: "tags", placeholder: "An idea Scout must never propose", help: "Candidates matching an entry are killed automatically." },
+                { key: "dedupeThreshold", path: [], label: "Duplicate when similarity reaches", type: "number", unit: "0–1", help: "Title and one-liner similarity above which a new candidate counts as a duplicate (default 0.6)." },
+                { key: "scoutSchedule", path: ["enabled"], label: "Run Scout on a schedule", type: "switch" },
+                { key: "scoutSchedule", path: ["intervalDays"], label: "Every", type: "int", unit: "days" },
+              ],
+            )}
+          </section>
+
+          <section className="settings-group" id="spending">
+            <header>
+              <h2>Spending and limits</h2>
+              <p>Hard caps on agent spend and run size. Subscription harnesses are capped by runs and time per day on the Harnesses page.</p>
+            </header>
+            {card(
+              "Agent spend caps",
+              ["spendCaps", "applyUsdCapsToSubscription"],
+              [
+                { key: "spendCaps", path: ["perRunUsd"], label: "Per run", type: "currency", row: "caps" },
+                { key: "spendCaps", path: ["perDayUsd"], label: "Per day", type: "currency", row: "caps" },
+                { key: "spendCaps", path: ["perMonthUsd"], label: "Per month", type: "currency", row: "caps" },
+                {
+                  key: "applyUsdCapsToSubscription",
+                  path: [],
+                  label: "Count subscription (notional) USD toward these caps",
+                  type: "switch",
+                  help: "Off by default: a Pro or ChatGPT plan reports a notional price that isn't money you spend.",
+                },
+              ],
+              { description: "Applied to real USD from API-billed harnesses. Reaching a cap pauses those harnesses until it resets." },
+            )}
+            {card(
+              "Ad budget",
+              ["adBudgetMonthlyUsd"],
+              [{ key: "adBudgetMonthlyUsd", path: [], label: "Per month", type: "currency", help: "Paid ads are off at $0. Every campaign still needs your approval with a hard cap (M4)." }],
+            )}
+            {card(
+              "Per-stage run limits",
+              ["stageLimits"],
+              [{ key: "stageLimits", path: [], label: "Limits for each agent run", type: "stage-limits", help: "A run that hits a limit stops; the job may fail over to another harness." }],
+            )}
+          </section>
+
+          <section className="settings-group" id="worker">
+            <header>
+              <h2>Worker and notifications</h2>
+            </header>
+            {card(
+              "Worker",
+              ["worker", "edgeSyncIntervalSec"],
+              [
+                { key: "worker", path: ["concurrency"], label: "Jobs at once", type: "int", row: "w" },
+                { key: "worker", path: ["perHarnessConcurrency"], label: "Per harness", type: "int", row: "w" },
+                { key: "worker", path: ["maxFailures"], label: "Failures before giving up", type: "int", row: "w" },
+                { key: "edgeSyncIntervalSec", path: [], label: "Edge sync while a test is live", type: "seconds", help: "How often the worker pulls visits and signups from the edge (minimum 10 s)." },
+              ],
+            )}
+            {card(
+              "Notifications",
+              ["notifications"],
+              [{ key: "notifications", path: ["desktop"], label: "macOS notifications", type: "switch", help: "When a job is blocked, every harness is cooling down, or an approval is waiting. Email arrives in M3." }],
+            )}
+          </section>
+
+          <section className="settings-group" id="advanced">
+            <header>
+              <h2>Advanced</h2>
+              <p>
+                Raw JSON for the harness definitions and stage routing. The priority order and models are easier to change on the <Link href="/harnesses" className="link">Harnesses</Link> page.
+              </p>
+            </header>
+            {card(
+              "Stage routing",
+              ["stageOverrides"],
+              [{ key: "stageOverrides", path: [], label: "Per-stage priority and cross-checks", type: "json", rows: 6, help: 'Per stage: {"priority": [...]} for a different order, {"preferDifferentFromStage": "scout"} for the Verify cross-check.' }],
+            )}
+            {card(
+              "Harness definitions",
+              ["harnesses"],
+              [{ key: "harnesses", path: [], label: "Every harness", type: "json", rows: 18, help: "enabled, billing (auto | subscription | api), daily caps, cooldowns, and the adapter definition (model, command, error patterns, auth variable names)." }],
+            )}
+          </section>
         </div>
       </div>
-      <div className="grid-2">
-        {SECTIONS.map((section) => (
-          <Section key={section.key} s={s} section={section} />
-        ))}
-      </div>
-    </>
+    </div>
   );
 }

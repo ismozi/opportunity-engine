@@ -1,10 +1,14 @@
+import { ChevronRight, RefreshCw } from "lucide-react";
 import { allHarnessStatuses, desc, eq, getSettings, schema } from "@oe/core";
 import type { RateLimitInfo } from "@oe/runner";
 import { clearHarnessCooldown, redetect, reorderHarnesses, saveHarnessModels, setHarnessEnabled, testConnection } from "../actions";
 import { ActionButton, AutoRefresh } from "../components/client";
+import { PageHeader, Status } from "../components/ui";
 import { db } from "../../lib/db";
 import { CAPABILITY_ROWS, POLICY_STAGES, policyMatrix, runnersFor } from "../../lib/runners";
 import { HarnessList, type HarnessRow } from "./list";
+
+export const metadata = { title: "Harnesses" };
 
 export default async function HarnessesPage() {
   const database = await db();
@@ -21,12 +25,7 @@ export default async function HarnessesPage() {
 
   const rows: HarnessRow[] = statuses.map((h) => {
     const rl = h.rateLimit as RateLimitInfo | undefined;
-    const lastTest = database
-      .select()
-      .from(schema.jobs)
-      .where(eq(schema.jobs.pinnedHarness, h.id))
-      .orderBy(desc(schema.jobs.id))
-      .get();
+    const lastTest = database.select().from(schema.jobs).where(eq(schema.jobs.pinnedHarness, h.id)).orderBy(desc(schema.jobs.id)).get();
     return {
       id: h.id,
       label: h.label,
@@ -58,20 +57,17 @@ export default async function HarnessesPage() {
   const adapters = [...runners.entries()];
 
   return (
-    <>
-      <AutoRefresh ms={4000} />
-      <div className="page-head">
-        <div>
-          <h1>Harnesses</h1>
-          <div className="subtitle">
-            Priority order (drag to reorder). Jobs use the first available harness; Verify prefers one other than Scout's. On a quota, rate-limit or
-            auth error the harness cools down and the job restarts on the next one.
-          </div>
-        </div>
-        <ActionButton action={redetect} title="Re-run version and login checks for every harness">
-          Re-detect
-        </ActionButton>
-      </div>
+    <div className="page">
+      <AutoRefresh ms={5000} />
+      <PageHeader
+        title="Harnesses"
+        description="The coding-agent CLIs that run each stage. Jobs use the first available one in this order; on a quota, rate-limit or login error it cools down and the job restarts on the next. Verify prefers a different one than Scout used."
+        actions={
+          <ActionButton action={redetect} icon={<RefreshCw aria-hidden />} title="Re-run the version and login checks for every harness" success="Checked every harness">
+            Re-check all
+          </ActionButton>
+        }
+      />
 
       <HarnessList
         rows={rows}
@@ -82,71 +78,85 @@ export default async function HarnessesPage() {
         saveModels={saveHarnessModels}
       />
 
-      <h2>Capability matrix</h2>
-      <div className="panel table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Capability</th>
-              {adapters.map(([id]) => (
-                <th key={id}>{id}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {CAPABILITY_ROWS.map(([key, label]) => (
-              <tr key={key}>
-                <td>{label}</td>
-                {adapters.map(([id, r]) => (
-                  <td key={id}>{r.capabilities()[key] ? <span className="check">✓</span> : <span className="faint">—</span>}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <h2>Policy enforcement by stage</h2>
-      <p className="muted small">
-        Each stage declares a neutral permission policy; adapters map it to their own flags. When an adapter can only enforce part of it, the run uses an
-        isolated workdir with no credentials, and Build and Deploy refuse to run on it (guardrail 9).
-      </p>
-      <div className="panel table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Stage</th>
-              {adapters.map(([id]) => (
-                <th key={id}>{id}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {POLICY_STAGES.map((stage) => (
-              <tr key={stage}>
-                <td>{stage}</td>
-                {adapters.map(([id]) => {
-                  const p = policies[id]?.[stage];
-                  return (
-                    <td key={id} className="small">
-                      {p?.enforced ? (
-                        <span className="badge ok">enforced</span>
-                      ) : (
-                        <>
-                          <span className={`badge ${stage === "build" || stage === "deploy" ? "bad" : "warn"}`}>
-                            {stage === "build" || stage === "deploy" ? "refused" : "partial"}
-                          </span>
-                          <div className="muted">{p?.gaps.join("; ")}</div>
-                        </>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
+      <details className="archive">
+        <summary>
+          <ChevronRight size={16} aria-hidden />
+          Capabilities and permissions
+          <span className="faint">how each harness enforces each stage's permission policy</span>
+        </summary>
+        <div className="stack" style={{ marginTop: 16 }}>
+          <div className="card">
+            <div className="card-head">
+              <h3>What each adapter can do</h3>
+            </div>
+            <div className="table-wrap">
+              <table className="table matrix">
+                <thead>
+                  <tr>
+                    <th>Capability</th>
+                    {adapters.map(([id]) => (
+                      <th key={id}>{id}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {CAPABILITY_ROWS.map(([key, label]) => (
+                    <tr key={key}>
+                      <td>{label}</td>
+                      {adapters.map(([id, r]) => (
+                        <td key={id}>{r.capabilities()[key] ? <Status tone="good">Yes</Status> : <span className="faint">—</span>}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="card">
+            <div className="card-head">
+              <h3>Policy enforcement by stage</h3>
+              <span className="hint">Partial enforcement means an isolated workdir with no credentials; Build and Deploy refuse it (guardrail 9).</span>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Stage</th>
+                    {adapters.map(([id]) => (
+                      <th key={id}>{id}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {POLICY_STAGES.map((stage) => (
+                    <tr key={stage}>
+                      <td style={{ textTransform: "capitalize", fontWeight: 500 }}>{stage}</td>
+                      {adapters.map(([id]) => {
+                        const p = policies[id]?.[stage];
+                        const refused = stage === "build" || stage === "deploy";
+                        return (
+                          <td key={id} className="top">
+                            {p?.enforced ? (
+                              <Status tone="good">Enforced</Status>
+                            ) : (
+                              <>
+                                <Status tone={refused ? "crit" : "warn"}>{refused ? "Refused" : "Partial"}</Status>
+                                <div className="faint xs" style={{ marginTop: 4, maxWidth: 360 }}>
+                                  {p?.gaps.join("; ")}
+                                </div>
+                              </>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
   );
 }

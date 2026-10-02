@@ -1924,6 +1924,29 @@ input[type="checkbox"] {
   text-align: center;
   line-height: 1.45;
 }
+@media (max-width: 640px) {
+  .board {
+    flex-direction: column;
+    overflow: visible;
+    gap: 22px;
+  }
+  .board-col {
+    flex: none;
+    width: 100%;
+    max-width: none;
+  }
+  .board-empty {
+    padding: 10px 12px;
+    text-align: left;
+  }
+  .attn {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .attn > .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
 .board-later {
   display: flex;
   align-items: center;
