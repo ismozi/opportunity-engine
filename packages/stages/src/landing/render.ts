@@ -205,7 +205,7 @@ ${bodyOpen(input)}
   <ul>
     <li><strong>If you join the waitlist:</strong> your email address, the time you agreed to receive emails, and the wording you agreed to.</li>
     <li><strong>If you answer the survey:</strong> your answers.</li>
-    <li><strong>For everyone:</strong> anonymous usage events — page views, how far you scroll, which buttons you click, the site that sent you and campaign tags in the link. To count visitors without cookies, an anonymous code is derived from your connection and browser together with a secret that changes every day; your IP address and browser details are not stored, and the code cannot be traced back to you.</li>
+    <li><strong>For everyone:</strong> anonymous usage events — page views, how far you scroll, which buttons you click, the site that sent you, campaign tags in the link, and your country (from the network, never a precise location). To count visitors without cookies, an anonymous code is derived from your connection and browser together with a secret that changes every day; your IP address and browser details are not stored, and the code cannot be traced back to you.</li>
   </ul>
   <p>This site sets no cookies and uses no third-party trackers or ads.</p>
   <h2>Why</h2>
