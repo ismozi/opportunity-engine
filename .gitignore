@@ -14,3 +14,7 @@ apps/dashboard/next-env.d.ts
 
 .DS_Store
 coverage/
+
+# Cloudflare: account-specific config written by pnpm edge:setup, and wrangler's local state
+infra/edge/wrangler.local.jsonc
+infra/edge/.wrangler/
