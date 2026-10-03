@@ -16,7 +16,7 @@ Opportunity it comes from:
 {opportunity_json}
 ```
 
-## Landing page copy
+{pitch_page}## Landing page copy
 
 The page template already contains: an honest status line saying the product is in development and not available
 yet, a waitlist form with an unticked consent checkbox, an optional "fake door" price button that explains on click

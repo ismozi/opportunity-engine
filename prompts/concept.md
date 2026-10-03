@@ -23,7 +23,7 @@ Sources that were checked and counted as evidence (with the publication dates fo
 
 {verified_sources}
 
-For each concept, give:
+{pitch_section}For each concept, give:
 1. A product name and a one-line promise. The name must be original: never use a third-party company, brand or
    product name in it, not even partially (these are off limits: {trademarks}). Mentioning compatibility is
    fine elsewhere ("imports X files"), but not in the name.

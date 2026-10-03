@@ -44,7 +44,7 @@ export async function pipeline(opts: PipelineOptions = {}): Promise<Pipeline> {
   const runsDir = mkdtempSync(path.join(os.tmpdir(), "oe-engine-"));
   setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   setSetting(db, "harnesses", demoHarnesses(opts.speed ?? 0));
-  const defaults = { scout: "demo-scout", verify: "demo-verify", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design" };
+  const defaults = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design" };
   const make = (id: "fake" | "fake-b", model: string) =>
     new FakeRunner({
       id,

@@ -125,8 +125,13 @@ export const SettingsSchema = z.object({
    * nominative use only). Competitor names of the opportunity are added automatically.
    */
   trademarks: z.array(z.string()),
-  /** Stage chaining. Concept is started by hand by default; Assets follows Concept automatically. */
-  autoChain: z.object({ verifyToConcept: z.boolean(), conceptToAssets: z.boolean() }),
+  /**
+   * Stage chaining. After Verify judges an idea, a Pitch (its landing page, for your first look) is written for:
+   * every idea it judged ("judged": passed, your call, or killed by judgment; rule kills never get one), only the
+   * ones it didn't kill ("survivors"), or none ("off"). Concept starts when you choose "Go deeper" on a pitch (or
+   * by hand); Assets follows Concept automatically.
+   */
+  autoChain: z.object({ pitch: z.enum(["judged", "survivors", "off"]), verifyToConcept: z.boolean(), conceptToAssets: z.boolean() }),
   edgeSyncIntervalSec: z.number().int().min(10),
   /**
    * Alert when Verify looks miscalibrated: over its last `window` judgments on one harness + model, it killed more
@@ -178,6 +183,7 @@ export const DEFAULT_SETTINGS: Settings = {
     concept: { maxTurns: 60, timeoutSec: 20 * 60, maxUsd: 1 },
     assets: { maxTurns: 60, timeoutSec: 20 * 60, maxUsd: 1 },
     design: { maxTurns: 20, timeoutSec: 10 * 60, maxUsd: 0.5 },
+    pitch: { maxTurns: 20, timeoutSec: 10 * 60, maxUsd: 0.5 },
   },
   evidence: { minSources: 2, maxAgeDays: 90 },
   dedupeThreshold: 0.6,
@@ -187,7 +193,7 @@ export const DEFAULT_SETTINGS: Settings = {
   operator: { name: "", email: "", mailingAddress: "", brand: "" },
   publish: { target: "cloudflare" },
   trademarks: ["Garmin", "BaseCamp", "Apple", "macOS", "Weebly", "Google", "Microsoft", "Amazon", "Reddit"],
-  autoChain: { verifyToConcept: false, conceptToAssets: true },
+  autoChain: { pitch: "judged", verifyToConcept: false, conceptToAssets: true },
   edgeSyncIntervalSec: 60,
   verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 },
   verifyBar: 3,
@@ -198,6 +204,7 @@ export function demoHarnesses(speed = 1): Record<string, HarnessSettings> {
   const recordings = {
     scout: "demo-scout",
     verify: "demo-verify",
+    pitch: "demo-pitch",
     concept: "demo-concept",
     assets: "demo-assets",
     design: "demo-design",

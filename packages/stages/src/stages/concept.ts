@@ -4,6 +4,7 @@ import {
   eq,
   getOpportunity,
   insertConcepts,
+  latestPitch,
   lintConcepts,
   schema,
   sourcesFor,
@@ -11,7 +12,11 @@ import {
   transition,
   type Actor,
   type ConceptOutput,
+  type LandingInput,
   type Opportunity,
+  type Pitch,
+  type PitchDigest,
+  type Tx,
 } from "@oe/core";
 import { defaultPolicy } from "../prompt";
 import type { StageContext, StageModule } from "../types";
@@ -28,6 +33,41 @@ export function opportunityBrief(opp: Opportunity): Record<string, unknown> {
     ...pick(c, ["mechanism", "why_now", "first_principle", "machine", "competition", "customers_self_identify", "live_targets", "risks", "guardrails", "failure_modes", "competition_note"]),
     review: pick(v, ["verdict", "summary", "competition", "competition_verdict", "corrected_scores"]),
   };
+}
+
+/** The pitch a Concept run grows from: the idea's current pitch, unless you passed on it. */
+export function pitchForConcept(db: Tx, opportunityId: number): Pitch | undefined {
+  const p = latestPitch(db, opportunityId);
+  return p && p.status === "current" && p.decision !== "passed" ? p : undefined;
+}
+
+function pitchSection(p: Pitch | undefined): string {
+  if (!p) return "";
+  const l = p.landing as unknown as LandingInput;
+  const d = p.digest as unknown as PitchDigest;
+  const summary = {
+    product_name: l.product_name,
+    headline: l.headline,
+    subheadline: l.subheadline,
+    who_it_is_for: l.design?.kicker,
+    benefits: l.benefits.map((b) => b.title),
+    how_it_works: l.how_it_works,
+    planned_price: l.price.label,
+    in_one_sentence: d.tldr,
+  };
+  return [
+    "The developer looked at a pitch for this idea (the landing page it would have) and asked to go deeper:",
+    "",
+    "```json",
+    JSON.stringify(summary, null, 2),
+    "```",
+    "",
+    "Make the first concept this product: keep its name, customer and promise unless they break a rule above, and",
+    "refine its price and scope with the research. Any other concept must be genuinely different from it (another",
+    "customer, wedge or business model).",
+    "",
+    "",
+  ].join("\n");
 }
 
 function oppFor(ctx: StageContext): Opportunity {
@@ -61,6 +101,7 @@ export const conceptStage: StageModule<ConceptOutput> = {
       kill_rate_pct: String(Math.round(t.killSignupRate * 100)),
       kill_after: String(t.killAfterVisitors),
       ad_budget_usd: String(ctx.settings.adBudgetMonthlyUsd),
+      pitch_section: pitchSection(pitchForConcept(ctx.db, opp.id)),
     };
   },
 
@@ -81,6 +122,12 @@ export const conceptStage: StageModule<ConceptOutput> = {
       if (old.status === "active" && !published.has(old.id)) tx.update(schema.concepts).set({ status: "dropped" }).where(eq(schema.concepts.id, old.id)).run();
     }
     const created = insertConcepts(tx, opp, output.concepts, ctx.settings, { jobId: ctx.job.id, runId: run.runId });
+    // The first concept grows from the pitch you liked; its Assets run starts from that page.
+    const pitch = pitchForConcept(tx, opp.id);
+    if (pitch && created[0]) {
+      tx.update(schema.concepts).set({ pitchId: pitch.id }).where(eq(schema.concepts.id, created[0].id)).run();
+      created[0] = { ...created[0], pitchId: pitch.id };
+    }
     const actor: Actor = { type: "agent", name: `${run.harnessId}/${run.model ?? "default model"}` };
     if (opp.state === "VERIFIED") {
       transition(tx, { opportunityId: opp.id, to: "CONCEPTED", actor, reason: `${created.length} concept(s): ${created.map((c) => c.name).join(", ")}`, jobId: ctx.job.id, runId: run.runId });
@@ -99,6 +146,6 @@ export const conceptStage: StageModule<ConceptOutput> = {
         assetsJobs.push(job.id);
       }
     }
-    return { concepts: created.map((c) => ({ id: c.id, name: c.name })), assetsJobs };
+    return { concepts: created.map((c) => ({ id: c.id, name: c.name, ...(c.pitchId ? { fromPitch: c.pitchId } : {}) })), assetsJobs };
   },
 };

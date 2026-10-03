@@ -22,6 +22,13 @@
       "when": 1790822753575,
       "tag": "0002_m2_tests",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1791005242448,
+      "tag": "0003_pitches",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@
  * Honesty and trademark checks for generated assets (guardrails 4 and 5). Findings with severity "error" make the
  * output invalid (the engine runs one repair, then fails over); "warning"s are shown next to the approval button.
  */
-import type { AssetsOutput, ConceptOutput } from "./schemas/concept-assets";
+import type { AssetsOutput, ConceptOutput, LandingCopy } from "./schemas/concept-assets";
 import { DIRECTIONS, designPageText, isLandingIcon, type LandingDesign } from "./schemas/design";
 
 export interface LintResult {
@@ -111,11 +111,13 @@ export function testPlanWarnings(channels: readonly string[], adBudgetMonthlyUsd
   return out;
 }
 
-export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): LintResult {
+/**
+ * The landing page alone (test pages and pitches): honesty rules, trademarks in the name, the fake door, plain text,
+ * and the design's warnings.
+ */
+export function lintLanding(landing: LandingCopy, trademarks: readonly string[]): LintResult {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const { landing, distribution } = out;
-
   const nameHits = trademarkHits(landing.product_name, trademarks);
   if (nameHits.length) errors.push(`landing.product_name: contains third-party name(s) ${nameHits.join(", ")}`);
   for (const key of ["headline", "headline_b"] as const) {
@@ -138,6 +140,15 @@ export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): Li
     errors.push(`landing.fake_door.button_label: "${landing.fake_door.button_label}" looks like a purchase; use wording like "Reserve launch pricing"`);
   }
   if (/<[a-z!/][^>]*>/i.test(landingText)) errors.push("landing: contains HTML; copy must be plain text");
+  if (!landing.headline_b) warnings.push("No second headline: the page runs without an A/B headline test.");
+  if (design) warnings.push(...designWarnings(design, landing.headline, landing.headline_b, landing.benefits.length));
+  return { errors, warnings };
+}
+
+export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): LintResult {
+  const { landing, distribution } = out;
+  const { errors, warnings } = lintLanding(landing, trademarks);
+  const kitWarnings: string[] = [];
 
   for (const [i, t] of distribution.threads.entries()) {
     if (!DISCLOSURE.test(t.reply_draft)) errors.push(`distribution.threads.${i}.reply_draft: must disclose that you are building a tool (e.g. "Disclosure: I'm building …")`);
@@ -162,14 +173,12 @@ export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): Li
   const articleWait = waitsFor(article, landing.product_name);
   if (articleWait) errors.push(`distribution.seo_article.markdown: "${articleWait}" — recommend what works today; never tell readers to wait for a product that may never be built`);
   const articleTimeline = timelinePromise(article);
-  if (articleTimeline) warnings.push(`seo_article: possible release timeframe "${articleTimeline}" — make sure it is not about your product`);
+  if (articleTimeline) kitWarnings.push(`seo_article: possible release timeframe "${articleTimeline}" — make sure it is not about your product`);
   for (const [re, what] of DISHONEST) {
     const m = re.exec(article);
-    if (m) warnings.push(`seo_article: possibly dishonest claim (${what}): "${m[0]}"`);
+    if (m) kitWarnings.push(`seo_article: possibly dishonest claim (${what}): "${m[0]}"`);
   }
-  if (!landing.headline_b) warnings.push("No second headline: the page runs without an A/B headline test.");
-  if (design) warnings.push(...designWarnings(design, landing.headline, landing.headline_b, landing.benefits.length));
-  return { errors, warnings };
+  return { errors, warnings: [...warnings, ...kitWarnings] };
 }
 
 /** Design choices the renderer works around (fallback icon, default scheme, no accent phrase): worth a look, never a repair run. */
