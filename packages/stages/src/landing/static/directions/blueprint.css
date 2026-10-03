@@ -17,15 +17,15 @@
   --kicker-tracking: .04em; --kicker-size: 13px;
   --viz-radius: 6px; --viz-border: 1px solid var(--line-strong);
   --viz-shadow: 0 0 0 6px color-mix(in oklab, var(--card) 60%, transparent), 0 30px 60px -30px rgba(10, 30, 80, .35);
-  --texture-opacity: .55;
+  --texture-opacity: .65;
   --sec-rule: 1px solid var(--line-strong);
 }
 html::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--texture);
   -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image); -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
-  opacity: var(--texture-opacity);
+  opacity: calc(var(--texture-opacity) * var(--texture-strength, 1));
 }
-[data-scheme="dark"] { --texture-opacity: .38; }
+[data-scheme="dark"] { --texture-opacity: .45; }
 .hero-bg { display: none; }
 .mast { background: color-mix(in oklab, var(--paper) 90%, transparent); border-bottom-color: var(--line-strong); }
 .brand { letter-spacing: -0.03em; }

@@ -22,7 +22,7 @@
   --viz-shadow: 0 2px 0 color-mix(in oklab, var(--accent) 12%, transparent), 0 30px 60px -28px color-mix(in oklab, var(--accent) 45%, transparent);
   --stamp-radius: 999px; --stamp-rotate: 8deg;
   --sec-rule: 0;
-  --texture-opacity: .6;
+  --texture-opacity: .7;
 }
 .mast { background: color-mix(in oklab, var(--paper) 85%, transparent); border-bottom: 0; }
 .mark { transform: rotate(-6deg); }

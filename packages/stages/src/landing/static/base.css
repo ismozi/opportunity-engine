@@ -115,7 +115,7 @@ h3 { font-weight: var(--h3-weight, 650); font-size: var(--h3, 20px); line-height
   content: ""; position: absolute; inset: 0; background-color: var(--texture);
   -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image);
   -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
-  opacity: var(--texture-opacity, .4);
+  opacity: calc(var(--texture-opacity, .4) * var(--texture-strength, 1));
 }
 [data-texture="halftone"] .hero-bg::before {
   -webkit-mask-image: var(--texture-image), radial-gradient(circle at 92% 8%, #000 0, transparent 62%);
@@ -124,6 +124,11 @@ h3 { font-weight: var(--h3-weight, 650); font-size: var(--h3, 20px); line-height
   -webkit-mask-composite: source-in; mask-composite: intersect;
 }
 html[data-texture="none"]::before, [data-texture="none"] .hero-bg::before, [data-texture="none"] .offer::before { display: none; }
+/* Textures differ in density; this evens them out so any texture sits well in any direction. */
+[data-texture="grain"] { --texture-strength: .35; }
+[data-texture="grid"], [data-texture="dots"] { --texture-strength: .8; }
+[data-texture="contours"], [data-texture="lines"] { --texture-strength: .7; }
+[data-texture="scanlines"] { --texture-strength: .5; }
 .hero-grid { display: grid; gap: clamp(36px, 5vw, 64px); align-items: center; }
 @media (min-width: 960px) {
   .hero-grid { grid-template-columns: minmax(0, var(--hero-copy-fr, 1.05fr)) minmax(0, var(--hero-art-fr, .95fr)); }
@@ -205,6 +210,10 @@ html[data-texture="none"]::before, [data-texture="none"] .hero-bg::before, [data
 .b-files .fname { font-weight: 650; font-size: 13.5px; overflow-wrap: anywhere; line-height: 1.3; }
 .b-files .fmeta { font-size: 12px; color: var(--ink-2); }
 .files-arrow { color: var(--accent-ink); font-size: 20px; }
+@media (max-width: 520px) {
+  .b-files { grid-template-columns: minmax(0, 1fr); }
+  .files-arrow { justify-self: center; transform: rotate(90deg); }
+}
 .b-time { display: grid; gap: 0; }
 .b-time li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0; }
 .b-time li::before { content: ""; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: var(--line); }
