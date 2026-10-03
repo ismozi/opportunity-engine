@@ -52,9 +52,8 @@ function render(dir: string, landing: LandingCopy, label: string) {
   }
   rendered.push({ dir, landing, label });
 }
-for (const s of samples) {
-  render(s.name, s.landing, "as designed");
-  if (!all) continue;
+for (const s of samples) render(s.name, s.landing, "as designed");
+for (const s of all ? samples : []) {
   for (const direction of DIRECTION_KEYS) {
     for (const scheme of DIRECTIONS[direction].schemes) {
       if (direction === s.landing.design.direction && scheme === s.landing.design.scheme) continue;
@@ -63,15 +62,19 @@ for (const s of samples) {
   }
 }
 
+// Each card shows the top of the page live (a scaled-down frame) so directions can be compared at a glance.
 const cards = rendered
   .map(
-    (r) => `<li><a href="${esc(r.dir)}/index.html"><strong>${esc(r.landing.product_name)}</strong><span>${esc(DIRECTIONS[r.landing.design.direction].name)} · ${esc(r.landing.design.scheme)}${r.label === "as designed" ? "" : " (restyled)"}</span><em>${esc(r.landing.design.brief.concept)}</em></a></li>`,
+    (r) => `<li><a href="${esc(r.dir)}/index.html"><span class="shot"><iframe src="${esc(r.dir)}/index.html" loading="lazy" tabindex="-1" aria-hidden="true" title=""></iframe></span><strong>${esc(r.landing.product_name)}</strong><span>${esc(DIRECTIONS[r.landing.design.direction].name)} · ${esc(r.landing.design.scheme)}${r.label === "as designed" ? "" : " (restyled)"}</span><em>${esc(r.landing.design.brief.concept)}</em></a></li>`,
   )
   .join("\n");
 writeFileSync(
   path.join(out, "index.html"),
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Landing page gallery</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:32px 20px;background:#f6f5f2;color:#1b1b1d}h1{margin:0 0 6px}p{margin:0 0 24px;color:#55555c}ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}a{display:grid;gap:4px;padding:16px 18px;border-radius:12px;background:#fff;border:1px solid #e3e1db;color:inherit;text-decoration:none}a:hover{border-color:#1b1b1d}span{font-size:14px;color:#55555c}em{font-size:13.5px;color:#55555c}</style></head>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:32px 20px;background:#f6f5f2;color:#1b1b1d}h1{margin:0 0 6px}p{margin:0 0 24px;color:#55555c}ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}a{display:grid;gap:4px;padding:12px 12px 16px;border-radius:12px;background:#fff;border:1px solid #e3e1db;color:inherit;text-decoration:none}a:hover{border-color:#1b1b1d}span{font-size:14px;color:#55555c}em{font-size:13.5px;color:#55555c}
+.shot{display:block;position:relative;aspect-ratio:16/10;overflow:hidden;border-radius:8px;margin-bottom:8px;background:#eee;border:1px solid #e3e1db}.shot iframe{position:absolute;top:0;left:0;width:1440px;height:900px;border:0;transform:scale(var(--k,.25));transform-origin:0 0;pointer-events:none}
+@media (min-width:700px){ul{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}}</style>
+<script>addEventListener("DOMContentLoaded",()=>{const fit=()=>document.querySelectorAll(".shot").forEach(s=>s.style.setProperty("--k",String(s.clientWidth/1440)));fit();addEventListener("resize",fit)})</script></head>
 <body><h1>Landing page gallery</h1><p>${rendered.length} pages rendered from fixtures/landing/ with the publishing template. Nothing is sent anywhere.</p><ul>
 ${cards}
 </ul></body></html>
