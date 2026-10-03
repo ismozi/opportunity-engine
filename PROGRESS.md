@@ -1,5 +1,10 @@
 # PROGRESS.md — handoff log
 
+## Backlog note (2026-10-03)
+The user added a future idea, not scheduled and not started: **game mode** (a TikTok/X-style feed of videos, posts
+and ads for the opportunities, toggled on demand, with a "See details" exit back to normal mode). Documented in SPEC
+section 9, "Future ideas". Don't build it until the user schedules it.
+
 ## Latest: art-directed landing pages (2026-10-02, requested after the first real Concept + Assets run)
 Branch: `landing-art-direction`, on top of `main` (792ef91; worktree `../opportunity-engine-m2`). Status: **done,
 awaiting review**. Not a milestone; M3 has not started.
