@@ -163,7 +163,7 @@ describe("the score bar", () => {
 
 describe("your calls", () => {
   it("marks a your-call opportunity verified with your reason (and chains Concept when that's on)", async () => {
-    const { db, opp } = await scouted({ recordingsDir: unprovableA() }, (db) => setSetting(db, "autoChain", { verifyToConcept: true, conceptToAssets: true }));
+    const { db, opp } = await scouted({ recordingsDir: unprovableA() }, (db) => setSetting(db, "autoChain", { pitch: "judged", verifyToConcept: true, conceptToAssets: true }));
     const a = opp(A);
     expect(a.state).toBe("DISCOVERED");
     expect(() => markVerified(db, a.id, " ")).toThrow(/reason is required/);

@@ -81,11 +81,16 @@ describe("Scout → Verify end to end on fake harnesses", () => {
       expect(r.usd).toBeGreaterThan(0);
       expect(r.inputTokens).toBeGreaterThan(0);
       expect(r.durationMs).not.toBeNull();
-      expect(r.promptVersion).toMatch(/^(scout|verify)@[0-9a-f]{12}$/);
+      expect(r.promptVersion).toMatch(/^(scout|verify|pitch)@[0-9a-f]{12}$/);
       expect(r.model).toMatch(/^fake-model-/);
     }
     // The prompt text of every version used is kept.
-    expect(db.select().from(schema.promptVersions).all().map((p) => p.name).sort()).toEqual(["scout", "verify"]);
+    expect(db.select().from(schema.promptVersions).all().map((p) => p.name).sort()).toEqual(["pitch", "scout", "verify"]);
+
+    // Every idea Verify judged gets a pitch (its landing page, for your first look); rule kills never do.
+    const pitched = new Set(db.select().from(schema.pitches).all().map((p) => p.opportunityId));
+    expect([A, C, D].every((t) => pitched.has(opps[t]!.id))).toBe(true);
+    expect([B, E].some((t) => pitched.has(opps[t]!.id))).toBe(false);
   });
 
   it("is idempotent: applying the same scout output twice creates nothing new", async () => {

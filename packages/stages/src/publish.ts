@@ -10,6 +10,7 @@ import {
   finishApproval,
   getApproval,
   getBundle,
+  getPitch,
   getConcept,
   getCursors,
   getJob,
@@ -307,4 +308,11 @@ export function renderPreview(db: DB, bundleId: number): SiteFiles | undefined {
   const bundle = getBundle(db, bundleId);
   if (!bundle) return undefined;
   return renderSite({ testId: "preview", edgeUrl: null, landing: bundle.landing as unknown as LandingInput, operator: getSettings(db).operator, preview: true });
+}
+
+/** A pitch's page, for your first look: the same template as a test page, never published, nothing sent anywhere. */
+export function renderPitch(db: DB, pitchId: number): SiteFiles | undefined {
+  const pitch = getPitch(db, pitchId);
+  if (!pitch) return undefined;
+  return renderSite({ testId: "preview", edgeUrl: null, landing: pitch.landing as unknown as LandingInput, operator: getSettings(db).operator, preview: true });
 }

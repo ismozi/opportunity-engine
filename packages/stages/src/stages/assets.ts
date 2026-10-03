@@ -6,6 +6,7 @@ import {
   createBundle,
   eq,
   getConcept,
+  getPitch,
   getOpportunity,
   lintAssets,
   notify,
@@ -14,6 +15,7 @@ import {
   transition,
   type AssetsOutput,
   type Concept,
+  type Tx,
 } from "@oe/core";
 import { DIRECTION_SPECS } from "../landing/theme";
 import { defaultPolicy } from "../prompt";
@@ -28,6 +30,26 @@ export function directionGuide(): string {
       return `   - ${key} (${d.schemes.join(" or ")}): ${d.looks}. Fits ${d.fits}. Texture: ${texture} (${TEXTURES[texture]}).`;
     })
     .join("\n");
+}
+
+/** The pitch page a concept grew from, as a starting point for its test page (empty when it has none). */
+export function pitchPageSection(db: Tx, c: Concept): string {
+  const p = c.pitchId ? getPitch(db, c.pitchId) : undefined;
+  if (!p) return "";
+  return [
+    "## The page the developer liked",
+    "",
+    "This concept grew from a pitch: a landing page draft the developer looked at and asked to go deeper on. Start",
+    "from it. Keep its art direction (reuse its `design`, changing only what the concept changed, such as a name in",
+    "the kicker or a value in the sketch), its voice and its strongest lines. Rewrite what the concept changed: the",
+    "name, the price, the scope, and the answers about what it will and won't do. The rules below still apply.",
+    "",
+    "```json",
+    JSON.stringify(p.landing, null, 2),
+    "```",
+    "",
+    "",
+  ].join("\n");
 }
 
 function conceptFor(ctx: StageContext): Concept {
@@ -55,6 +77,7 @@ export const assetsStage: StageModule<AssetsOutput> = {
       price_hint: pricing.price_usd ? `the concept proposes $${pricing.price_usd} (${(pricing.model ?? "").replace(/_/g, " ")})` : "from the concept",
       design_directions: directionGuide(),
       design_icons: LANDING_ICONS.join(", "),
+      pitch_page: pitchPageSection(ctx.db, c),
     };
   },
 

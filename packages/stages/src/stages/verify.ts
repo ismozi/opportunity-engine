@@ -12,6 +12,7 @@ import {
   type VerifyOutcome,
   daysBetween,
   getOpportunity,
+  latestPitch,
   normalizeUrl,
   nowIso,
   schema,
@@ -19,6 +20,7 @@ import {
   transition,
   type Actor,
   type VerifyOutput,
+  type Settings,
   eq,
 } from "@oe/core";
 import { defaultPolicy } from "../prompt";
@@ -30,6 +32,12 @@ function cutoffDate(today: string, days: number): string {
   const d = new Date(`${today}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() - days);
   return d.toISOString().slice(0, 10);
+}
+
+/** Whether a Verify outcome gets a pitch: "judged" = all but rule kills; "survivors" = passed or your call. */
+export function pitchAfterVerify(outcome: VerifyOutcome, mode: Settings["autoChain"]["pitch"]): boolean {
+  if (mode === "off" || outcome === "evidence_killed") return false;
+  return mode === "judged" || outcome === "passed" || outcome === "borderline";
 }
 
 export const verifyStage: StageModule<VerifyOutput> = {
@@ -180,6 +188,11 @@ export const verifyStage: StageModule<VerifyOutput> = {
     if (decision.to === "VERIFIED" && ctx.settings.autoChain.verifyToConcept) {
       conceptJob = enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${oppId}:auto`, opportunityId: oppId, priority: 1, maxFailures: ctx.settings.worker.maxFailures }).job.id;
     }
+    // Your first look at an idea is its landing page: write one for what Verify judged (never for a rule kill), once.
+    let pitchJob: number | undefined;
+    if (pitchAfterVerify(outcome, ctx.settings.autoChain.pitch) && !latestPitch(tx, oppId)) {
+      pitchJob = enqueueJob(tx, { stage: "pitch", idempotencyKey: `pitch:opp:${oppId}:verify:${ctx.job.id}`, opportunityId: oppId, priority: 1, maxFailures: ctx.settings.worker.maxFailures }).job.id;
+    }
     return {
       decision: decision.to ?? "YOUR_CALL",
       outcome,
@@ -189,6 +202,7 @@ export const verifyStage: StageModule<VerifyOutput> = {
       evidence: { count: rule.count, verdicts: rule.verdicts },
       crossCheck,
       conceptJob,
+      pitchJob,
     };
   },
 };

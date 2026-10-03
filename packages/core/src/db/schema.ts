@@ -264,10 +264,41 @@ export const concepts = sqliteTable(
     planAmendments: text("plan_amendments_json", { mode: "json" }).$type<Array<Record<string, unknown>>>(),
     /** active | dropped */
     status: text("status").notNull().default("active"),
+    /** The pitch this concept grew from (you liked its page and asked to go deeper); its Assets run starts from it. */
+    pitchId: integer("pitch_id"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
   (t) => [uniqueIndex("concepts_slug").on(t.slug), index("concepts_opportunity").on(t.opportunityId)],
+);
+
+/**
+ * A pitch: the landing page an idea would have, written right after Verify judges it, so you meet every idea as the
+ * page its customers would see. Never published (it's a preview for your first look); going deeper turns it into
+ * concept 1, whose test page starts from it.
+ */
+export const pitches = sqliteTable(
+  "pitches",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    opportunityId: integer("opportunity_id").notNull().references(() => opportunities.id, { onDelete: "cascade" }),
+    jobId: integer("job_id"),
+    runId: integer("run_id"),
+    version: integer("version").notNull(),
+    /** Landing copy + design (zod LandingCopySchema), rendered by the same honest template as test pages. */
+    landing: text("landing_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** The research in five seconds (zod PitchDigestSchema): never on the page. */
+    digest: text("digest_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    lint: text("lint_json", { mode: "json" }).$type<{ errors: string[]; warnings: string[] }>().notNull(),
+    /** current | superseded */
+    status: text("status").notNull(),
+    /** Your first look: null (not decided) | interested | passed */
+    decision: text("decision"),
+    decisionNote: text("decision_note"),
+    decidedAt: text("decided_at"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("pitches_opportunity").on(t.opportunityId)],
 );
 
 export const assetBundles = sqliteTable(
@@ -417,6 +448,7 @@ export const edgeCursors = sqliteTable("edge_cursors", {
 
 export type Concept = typeof concepts.$inferSelect;
 export type AssetBundle = typeof assetBundles.$inferSelect;
+export type Pitch = typeof pitches.$inferSelect;
 export type Approval = typeof approvals.$inferSelect;
 export type TestRow = typeof tests.$inferSelect;
 export type TestEvent = typeof testEvents.$inferSelect;

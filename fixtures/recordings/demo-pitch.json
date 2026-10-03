@@ -1,0 +1,772 @@
+{
+  "version": 1,
+  "source": "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts",
+  "stage": "pitch",
+  "model": "fake-model",
+  "events": [
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "message",
+        "text": "Reading the research, the review and the sources."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "usage",
+        "inputTokens": 16000,
+        "outputTokens": 800,
+        "usd": 0.05,
+        "turns": 2
+      }
+    },
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "message",
+        "text": "Picking the product for the people in those threads, then the page and its art direction."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./output.json"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "usage",
+        "inputTokens": 17200,
+        "outputTokens": 3400,
+        "usd": 0.09,
+        "turns": 3
+      }
+    }
+  ],
+  "output": {
+    "landing": {
+      "product_name": "Capo Sheet",
+      "headline": "Change the key of a scanned chord chart in seconds",
+      "headline_b": "Stop retyping chord charts the night before rehearsal",
+      "subheadline": "Capo Sheet will read a scanned or photographed chord chart, move every chord to the key your singer needs, and give you a clean PDF to print, all on your own computer.",
+      "problem": "The worship leader sends Sunday's set on Thursday night: four scanned charts, two of them in a key nobody can sing. Transposing in your head works until the bridge. Retyping each chart into an app takes an hour you don't have, and the free site you used now wants a subscription.",
+      "benefits": [
+        {
+          "title": "Scans and photos welcome",
+          "body": "Charts would be read from the PDF or photo you were sent, with no retyping."
+        },
+        {
+          "title": "Any key, cleanly",
+          "body": "Every chord, slash chord and capo note would move together, laid out like the original."
+        },
+        {
+          "title": "Stays on your computer",
+          "body": "Charts would be processed locally, so nothing is uploaded anywhere."
+        }
+      ],
+      "how_it_works": [
+        "Drop in the scanned chart or a phone photo.",
+        "Pick the key the singer needs, or a capo position.",
+        "Print or share the clean PDF with the band."
+      ],
+      "faq": [
+        {
+          "q": "Can I use Capo Sheet today?",
+          "a": "Not yet. Capo Sheet is in development, and I'm first checking whether enough volunteer musicians want it. People on the waitlist hear first if it launches."
+        },
+        {
+          "q": "Will it read handwritten charts?",
+          "a": "The plan is printed charts first. Handwritten ones would be flagged for you to check rather than guessed."
+        },
+        {
+          "q": "What would it cost?",
+          "a": "The planned launch price is $19 once. Nothing is charged before launch; the button only reserves launch pricing."
+        }
+      ],
+      "works_with": [
+        "Opens scanned PDFs and phone photos of chord charts",
+        "Prints on Letter or A4"
+      ],
+      "price": {
+        "amount_usd": 19,
+        "label": "$19 one-time"
+      },
+      "fake_door": {
+        "enabled": true,
+        "button_label": "Reserve launch pricing"
+      },
+      "waitlist_cta": "Join the waitlist",
+      "survey": [
+        "How do you transpose charts today?",
+        "What would make Capo Sheet a must-have for your band?",
+        "What would you pay for it, one-time?"
+      ],
+      "meta_description": "Capo Sheet is in development: transpose scanned chord charts offline, without retyping them.",
+      "design": {
+        "brief": {
+          "audience": "Volunteer church musicians, from teenagers to retirees, who get charts as scans on a weeknight and need them in another key by Sunday. Practical, a little rushed, wary of anything that looks complicated or subscription-shaped.",
+          "feeling": "Oh good, this is easy, and it won't take my evening.",
+          "concept": "A friendly music-stand page: soft paper, rounded cards and a handwritten note, with the hero showing a chart before and after the key change."
+        },
+        "direction": "soft",
+        "scheme": "light",
+        "accent": "#7048e8",
+        "accent_2": "#ffd43b",
+        "texture": "lines",
+        "logo_icon": "music",
+        "kicker": "For volunteer worship musicians",
+        "highlight": "in seconds",
+        "highlight_b": "night before rehearsal",
+        "section_titles": {
+          "problem": "Thursday night, four charts, wrong key",
+          "benefits": "What Capo Sheet would do",
+          "how": "Three steps before rehearsal",
+          "faq": "Questions from musicians"
+        },
+        "benefit_icons": [
+          "scan-line",
+          "music",
+          "lock"
+        ],
+        "hero_visual": {
+          "frame": "document",
+          "title": "Here I Am to Worship.pdf",
+          "meta": "Scanned chart · 2 pages",
+          "stamp": {
+            "text": "G → E",
+            "tone": "accent"
+          },
+          "blocks": [
+            {
+              "type": "compare",
+              "left": {
+                "label": "As sent",
+                "value": "G  D/F#  Em  C"
+              },
+              "right": {
+                "label": "For Sunday",
+                "value": "E  B/D#  C#m  A"
+              },
+              "verdict": "Every chord moved, slash chords kept",
+              "tone": "good"
+            },
+            {
+              "type": "checklist",
+              "items": [
+                {
+                  "text": "Chords read from the scan",
+                  "state": "done"
+                },
+                {
+                  "text": "Capo note updated",
+                  "state": "done"
+                },
+                {
+                  "text": "One smudged chord to check",
+                  "state": "flag"
+                }
+              ]
+            }
+          ],
+          "caption": "A scanned chart moved from G to E"
+        }
+      }
+    },
+    "digest": {
+      "tldr": "An offline tool that transposes scanned chord charts for volunteer church bands, now that the free transposer site went paid.",
+      "signals": [
+        {
+          "text": "Volunteers ask how to transpose a scanned chart without retyping it, 12 days ago, still unanswered.",
+          "source_url": "https://qa.example.com/questions/transpose-scanned-chord-chart"
+        },
+        {
+          "text": "App reviews complain that every chord tool needs the chords typed in by hand.",
+          "source_url": "https://reviews.example.net/apps/chord-tools"
+        },
+        {
+          "text": "The most-used free transposer ended its free tier, leaving its users looking for a replacement.",
+          "source_url": "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends"
+        }
+      ],
+      "why_now": "The free transposer went paid this quarter, and on-device text recognition is now good enough on ordinary laptops.",
+      "catch": "Volunteers may not pay even $19, and poor scans could make the chord reading unreliable."
+    }
+  },
+  "outputsByKey": {
+    "Offline chord transposer for volunteer church musicians": {
+      "landing": {
+        "product_name": "Capo Sheet",
+        "headline": "Change the key of a scanned chord chart in seconds",
+        "headline_b": "Stop retyping chord charts the night before rehearsal",
+        "subheadline": "Capo Sheet will read a scanned or photographed chord chart, move every chord to the key your singer needs, and give you a clean PDF to print, all on your own computer.",
+        "problem": "The worship leader sends Sunday's set on Thursday night: four scanned charts, two of them in a key nobody can sing. Transposing in your head works until the bridge. Retyping each chart into an app takes an hour you don't have, and the free site you used now wants a subscription.",
+        "benefits": [
+          {
+            "title": "Scans and photos welcome",
+            "body": "Charts would be read from the PDF or photo you were sent, with no retyping."
+          },
+          {
+            "title": "Any key, cleanly",
+            "body": "Every chord, slash chord and capo note would move together, laid out like the original."
+          },
+          {
+            "title": "Stays on your computer",
+            "body": "Charts would be processed locally, so nothing is uploaded anywhere."
+          }
+        ],
+        "how_it_works": [
+          "Drop in the scanned chart or a phone photo.",
+          "Pick the key the singer needs, or a capo position.",
+          "Print or share the clean PDF with the band."
+        ],
+        "faq": [
+          {
+            "q": "Can I use Capo Sheet today?",
+            "a": "Not yet. Capo Sheet is in development, and I'm first checking whether enough volunteer musicians want it. People on the waitlist hear first if it launches."
+          },
+          {
+            "q": "Will it read handwritten charts?",
+            "a": "The plan is printed charts first. Handwritten ones would be flagged for you to check rather than guessed."
+          },
+          {
+            "q": "What would it cost?",
+            "a": "The planned launch price is $19 once. Nothing is charged before launch; the button only reserves launch pricing."
+          }
+        ],
+        "works_with": [
+          "Opens scanned PDFs and phone photos of chord charts",
+          "Prints on Letter or A4"
+        ],
+        "price": {
+          "amount_usd": 19,
+          "label": "$19 one-time"
+        },
+        "fake_door": {
+          "enabled": true,
+          "button_label": "Reserve launch pricing"
+        },
+        "waitlist_cta": "Join the waitlist",
+        "survey": [
+          "How do you transpose charts today?",
+          "What would make Capo Sheet a must-have for your band?",
+          "What would you pay for it, one-time?"
+        ],
+        "meta_description": "Capo Sheet is in development: transpose scanned chord charts offline, without retyping them.",
+        "design": {
+          "brief": {
+            "audience": "Volunteer church musicians, from teenagers to retirees, who get charts as scans on a weeknight and need them in another key by Sunday. Practical, a little rushed, wary of anything that looks complicated or subscription-shaped.",
+            "feeling": "Oh good, this is easy, and it won't take my evening.",
+            "concept": "A friendly music-stand page: soft paper, rounded cards and a handwritten note, with the hero showing a chart before and after the key change."
+          },
+          "direction": "soft",
+          "scheme": "light",
+          "accent": "#7048e8",
+          "accent_2": "#ffd43b",
+          "texture": "lines",
+          "logo_icon": "music",
+          "kicker": "For volunteer worship musicians",
+          "highlight": "in seconds",
+          "highlight_b": "night before rehearsal",
+          "section_titles": {
+            "problem": "Thursday night, four charts, wrong key",
+            "benefits": "What Capo Sheet would do",
+            "how": "Three steps before rehearsal",
+            "faq": "Questions from musicians"
+          },
+          "benefit_icons": [
+            "scan-line",
+            "music",
+            "lock"
+          ],
+          "hero_visual": {
+            "frame": "document",
+            "title": "Here I Am to Worship.pdf",
+            "meta": "Scanned chart · 2 pages",
+            "stamp": {
+              "text": "G → E",
+              "tone": "accent"
+            },
+            "blocks": [
+              {
+                "type": "compare",
+                "left": {
+                  "label": "As sent",
+                  "value": "G  D/F#  Em  C"
+                },
+                "right": {
+                  "label": "For Sunday",
+                  "value": "E  B/D#  C#m  A"
+                },
+                "verdict": "Every chord moved, slash chords kept",
+                "tone": "good"
+              },
+              {
+                "type": "checklist",
+                "items": [
+                  {
+                    "text": "Chords read from the scan",
+                    "state": "done"
+                  },
+                  {
+                    "text": "Capo note updated",
+                    "state": "done"
+                  },
+                  {
+                    "text": "One smudged chord to check",
+                    "state": "flag"
+                  }
+                ]
+              }
+            ],
+            "caption": "A scanned chart moved from G to E"
+          }
+        }
+      },
+      "digest": {
+        "tldr": "An offline tool that transposes scanned chord charts for volunteer church bands, now that the free transposer site went paid.",
+        "signals": [
+          {
+            "text": "Volunteers ask how to transpose a scanned chart without retyping it, 12 days ago, still unanswered.",
+            "source_url": "https://qa.example.com/questions/transpose-scanned-chord-chart"
+          },
+          {
+            "text": "App reviews complain that every chord tool needs the chords typed in by hand.",
+            "source_url": "https://reviews.example.net/apps/chord-tools"
+          },
+          {
+            "text": "The most-used free transposer ended its free tier, leaving its users looking for a replacement.",
+            "source_url": "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends"
+          }
+        ],
+        "why_now": "The free transposer went paid this quarter, and on-device text recognition is now good enough on ordinary laptops.",
+        "catch": "Volunteers may not pay even $19, and poor scans could make the chord reading unreliable."
+      }
+    },
+    "Board-game rulebook translator for indie publishers": {
+      "landing": {
+        "product_name": "Rulebook Relay",
+        "headline": "Translate your rulebook without redoing the layout",
+        "headline_b": "Your rulebook in six languages, same layout",
+        "subheadline": "Rulebook Relay will translate a print-ready rulebook with your game's own term glossary and pour the text back into the same pages, so you proofread instead of re-laying out.",
+        "problem": "The campaign funded and the stretch goal said French, German and Spanish. The agency quote came back per word plus layout fees, more than the print run. Generic translators break every callout box, and someone translated 'exhaust' three different ways on one page.",
+        "benefits": [
+          {
+            "title": "Same pages, new language",
+            "body": "Text would flow back into your existing layout, callouts and icon rows included."
+          },
+          {
+            "title": "Your terms, every time",
+            "body": "A glossary would keep every keyword translated the same way across the book."
+          },
+          {
+            "title": "A proof to check",
+            "body": "You would get a proof PDF with every changed line marked, ready for a native reader."
+          }
+        ],
+        "how_it_works": [
+          "Upload the print-ready rulebook and your term list.",
+          "Pick the languages your backers asked for.",
+          "Check the marked proof, then send it to print."
+        ],
+        "faq": [
+          {
+            "q": "Can I use Rulebook Relay today?",
+            "a": "Not yet. Rulebook Relay is in development, and I'm first checking whether enough publishers want it. People on the waitlist hear first if it launches."
+          },
+          {
+            "q": "Does it replace a proofreader?",
+            "a": "No. A native speaker should still read the proof; the tool would do the translation and layout so that read is the only step left."
+          },
+          {
+            "q": "Which files would it take?",
+            "a": "The plan is print-ready PDFs and layout-tool exports. Unusual layouts would be flagged rather than guessed."
+          }
+        ],
+        "works_with": [
+          "Takes print-ready PDF rulebooks",
+          "Exports print-ready PDFs per language"
+        ],
+        "price": {
+          "amount_usd": 39,
+          "label": "$39 per language"
+        },
+        "fake_door": {
+          "enabled": true,
+          "button_label": "Reserve launch pricing"
+        },
+        "waitlist_cta": "Join the waitlist",
+        "survey": [
+          "How do you translate rulebooks today?",
+          "What would make Rulebook Relay a must-have?",
+          "What would you pay per language?"
+        ],
+        "meta_description": "Rulebook Relay is in development: translate board-game rulebooks with a glossary and keep the layout.",
+        "design": {
+          "brief": {
+            "audience": "Indie board-game designers and tiny publishers, fresh from a crowdfunding campaign, who care how their rulebook looks and know exactly what a broken layout costs. Skeptical of machine translation, proud of their components.",
+            "feeling": "Someone who cares about rulebooks as much as I do made this.",
+            "concept": "An editorial page like a design-magazine feature on a beautiful rulebook, with the sketch showing a translated spread and its glossary."
+          },
+          "direction": "editorial",
+          "scheme": "light",
+          "accent": "#c2410c",
+          "texture": "grain",
+          "logo_icon": "languages",
+          "kicker": "For indie board-game publishers",
+          "highlight": "without redoing the layout",
+          "highlight_b": "same layout",
+          "section_titles": {
+            "problem": "The stretch goal that costs more than the print run",
+            "benefits": "What Rulebook Relay would do",
+            "how": "From one rulebook to six",
+            "faq": "Questions from publishers"
+          },
+          "benefit_icons": [
+            "layers",
+            "book-marked",
+            "file-check"
+          ],
+          "hero_visual": {
+            "frame": "document",
+            "title": "Rulebook · page 7 · French",
+            "meta": "From the English print PDF",
+            "blocks": [
+              {
+                "type": "fields",
+                "rows": [
+                  {
+                    "label": "exhaust",
+                    "value": "épuiser · 14 uses"
+                  },
+                  {
+                    "label": "ready",
+                    "value": "prêt · 9 uses"
+                  },
+                  {
+                    "label": "round",
+                    "value": "manche · 22 uses"
+                  }
+                ]
+              },
+              {
+                "type": "meter",
+                "label": "Layout kept",
+                "value": 96,
+                "caption": "2 callouts flagged for a look",
+                "tone": "good"
+              }
+            ],
+            "caption": "A translated page with its glossary terms held fixed"
+          }
+        }
+      },
+      "digest": {
+        "tldr": "Layout-keeping rulebook translation for indie board-game publishers who promised more languages on crowdfunding.",
+        "signals": [
+          {
+            "text": "Indie designers say translation plus re-layout costs more than their print run, 9 days ago.",
+            "source_url": "https://forum.example.org/game-designers/threads/translating-rulebooks-cost"
+          },
+          {
+            "text": "Designers ask for a tool that keeps the rulebook layout while translating.",
+            "source_url": "https://forum.example.org/game-designers/threads/localization-tools"
+          }
+        ],
+        "why_now": "Crowdfunding platforms added multi-language backer surveys, and machine translation now respects a glossary.",
+        "catch": "A competitor already keeps layouts for $29 a document, and Verify found the why-now is seven months old."
+      }
+    },
+    "Palm OS memo exporter for long-time PDA users": {
+      "landing": {
+        "product_name": "Memo Lift",
+        "headline": "Get decades of Palm memos out in one go",
+        "headline_b": "Your old Palm notes, readable again",
+        "subheadline": "Memo Lift will open an old Palm Desktop backup and export your memos, contacts and calendar as plain text, CSV and calendar files any modern app can read.",
+        "problem": "Twenty years of notes are sitting in a backup folder from your old PDA. The emulator you used dropped its export plugin last month, the desktop software won't install anymore, and the only advice in the forums is a chain of unmaintained tools.",
+        "benefits": [
+          {
+            "title": "Memos as text",
+            "body": "Every memo would come out as its own text file, categories as folders."
+          },
+          {
+            "title": "Contacts and calendar too",
+            "body": "Contacts would export as CSV and vCard, the calendar as a standard calendar file."
+          },
+          {
+            "title": "Nothing leaves your machine",
+            "body": "The backup would be read locally; nothing is uploaded."
+          }
+        ],
+        "how_it_works": [
+          "Point Memo Lift at your old backup folder.",
+          "Pick what to export.",
+          "Open the files in any notes, contacts or calendar app."
+        ],
+        "faq": [
+          {
+            "q": "Can I use Memo Lift today?",
+            "a": "Not yet. Memo Lift is in development, and I'm first checking whether enough former PDA users want it. People on the waitlist hear first if it launches."
+          },
+          {
+            "q": "Which backups would it read?",
+            "a": "The plan is standard desktop backup folders. Damaged files would be reported, not guessed."
+          },
+          {
+            "q": "What would it cost?",
+            "a": "The planned launch price is $12 once."
+          }
+        ],
+        "works_with": [
+          "Reads Palm Desktop backup folders",
+          "Exports TXT, CSV, vCard and ICS"
+        ],
+        "price": {
+          "amount_usd": 12,
+          "label": "$12 one-time"
+        },
+        "fake_door": {
+          "enabled": true,
+          "button_label": "Reserve launch pricing"
+        },
+        "waitlist_cta": "Join the waitlist",
+        "survey": [
+          "What have you tried to get your memos out?",
+          "What would make Memo Lift a must-have?",
+          "What would you pay for it, one-time?"
+        ],
+        "meta_description": "Memo Lift is in development: export memos, contacts and calendars from old Palm Desktop backups.",
+        "design": {
+          "brief": {
+            "audience": "Long-time PDA users and retro-computing fans with old backups, technical enough to find the files, tired of dead links and abandoned shareware.",
+            "feeling": "Finally, a tool that just reads the files.",
+            "concept": "A terminal page: the export shown as a command run on an old backup folder, phosphor green on black."
+          },
+          "direction": "terminal",
+          "scheme": "dark",
+          "accent": "#3fb950",
+          "texture": "scanlines",
+          "logo_icon": "archive",
+          "kicker": "For people with old Palm backups",
+          "highlight": "in one go",
+          "highlight_b": "readable again",
+          "section_titles": {
+            "problem": "The backup nothing opens",
+            "benefits": "What Memo Lift would export",
+            "how": "Three commands, figuratively",
+            "faq": "Questions"
+          },
+          "benefit_icons": [
+            "file-text",
+            "users",
+            "lock"
+          ],
+          "hero_visual": {
+            "frame": "window",
+            "title": "memo-lift ~/Backups/Palm",
+            "blocks": [
+              {
+                "type": "files",
+                "from": [
+                  {
+                    "name": "MemoDB.pdb",
+                    "meta": "1.2 MB"
+                  },
+                  {
+                    "name": "AddressDB.pdb",
+                    "meta": "340 KB"
+                  }
+                ],
+                "to": [
+                  {
+                    "name": "Memos/",
+                    "meta": "1,184 files"
+                  },
+                  {
+                    "name": "contacts.csv",
+                    "meta": "412 rows"
+                  }
+                ]
+              }
+            ],
+            "caption": "An old backup exported to everyday formats"
+          }
+        }
+      },
+      "digest": {
+        "tldr": "A converter that exports memos, contacts and calendars from old Palm Desktop backups into modern formats.",
+        "signals": [
+          {
+            "text": "The emulator people used to read their backups dropped its export plugin, 30 days ago.",
+            "source_url": "https://retro.example.org/threads/palm-emulator-drops-export"
+          },
+          {
+            "text": "Users ask how to export their Palm memos, 45 days ago.",
+            "source_url": "https://qa.example.com/questions/export-palm-memos"
+          }
+        ],
+        "why_now": "A popular emulator dropped its export plugin last month.",
+        "catch": "Verify found a free, maintained converter that already exports Palm memos to text and CSV."
+      }
+    },
+    "BaseCamp": {
+      "landing": {
+        "product_name": "TrailShelf",
+        "headline": "Keep your BaseCamp library when Rosetta goes away",
+        "headline_b": "A native Mac home for years of waypoints, routes and tracks",
+        "subheadline": "TrailShelf will import your BaseCamp library with its folders and lists intact, run natively on Apple Silicon, and send GPX to your Garmin device.",
+        "problem": "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools can open GPX files, but they flatten the folder structure you built over the years.",
+        "benefits": [
+          {
+            "title": "Your structure, kept",
+            "body": "Folders, lists and their contents are planned to come across as you organized them."
+          },
+          {
+            "title": "Native on Apple Silicon",
+            "body": "Built for current Macs, so it keeps working after Rosetta is gone."
+          },
+          {
+            "title": "Straight to your device",
+            "body": "Send routes and waypoints as GPX to a connected Garmin device."
+          }
+        ],
+        "how_it_works": [
+          "Export your library from BaseCamp while it still runs.",
+          "Open the export in TrailShelf.",
+          "Browse, tidy up, and send lists to your device or export them as GPX."
+        ],
+        "faq": [
+          {
+            "q": "Can I use it today?",
+            "a": "No. TrailShelf is in development. Join the waitlist and you will hear about it before launch."
+          },
+          {
+            "q": "Will it plan routes?",
+            "a": "Not at first. The first version focuses on keeping and moving your data."
+          },
+          {
+            "q": "Which devices will it work with?",
+            "a": "The plan is any device that accepts GPX files over USB. Specific models will be listed before launch."
+          }
+        ],
+        "works_with": [
+          "Imports libraries exported from BaseCamp",
+          "Exports standard GPX 1.1 files"
+        ],
+        "price": {
+          "amount_usd": 39,
+          "label": "$39 one-time"
+        },
+        "fake_door": {
+          "enabled": true,
+          "button_label": "Reserve launch pricing"
+        },
+        "waitlist_cta": "Join the waitlist",
+        "survey": [
+          "What do you use today, and what is missing?",
+          "What would make TrailShelf a must-have for you?",
+          "What would you pay for it, one-time?"
+        ],
+        "meta_description": "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks.",
+        "design": {
+          "brief": {
+            "audience": "Mac owners who have planned rides and hikes in BaseCamp for years: motorcyclists, hikers and overlanders, many over 50, proud of a library of folders, lists and tracks. They come from Garmin forum threads, worried that a macOS update will strand their data, and wary of subscriptions and fiddly converters.",
+            "feeling": "Your years of trips are safe, and they will feel at home.",
+            "concept": "A field guide and trail map: contour lines, park-sign lettering, a trail-sign kicker, and the three steps as waypoints on a dashed trail."
+          },
+          "direction": "topo",
+          "scheme": "light",
+          "accent": "#2d6a4f",
+          "accent_2": "#e8590c",
+          "texture": "contours",
+          "logo_icon": "map",
+          "kicker": "For BaseCamp users on Apple Silicon Macs",
+          "highlight": "BaseCamp library",
+          "highlight_b": "years of waypoints",
+          "section_titles": {
+            "problem": "The trail ends at macOS 27",
+            "benefits": "What TrailShelf would carry over",
+            "how": "Three waypoints to a native library",
+            "faq": "Before you pack up"
+          },
+          "benefit_icons": [
+            "folder-tree",
+            "laptop",
+            "navigation"
+          ],
+          "hero_visual": {
+            "frame": "window",
+            "title": "TrailShelf — Library",
+            "blocks": [
+              {
+                "type": "tree",
+                "items": [
+                  {
+                    "label": "Alps 2024",
+                    "depth": 0,
+                    "meta": "3 lists"
+                  },
+                  {
+                    "label": "Day 1 · Stelvio loop",
+                    "depth": 1,
+                    "icon": "route",
+                    "meta": "142 km"
+                  },
+                  {
+                    "label": "Fuel and passes",
+                    "depth": 1,
+                    "icon": "map-pin",
+                    "meta": "38 points"
+                  },
+                  {
+                    "label": "Scotland NC500",
+                    "depth": 0,
+                    "meta": "5 lists"
+                  },
+                  {
+                    "label": "Applecross pass",
+                    "depth": 1,
+                    "icon": "route",
+                    "meta": "61 km"
+                  },
+                  {
+                    "label": "Local trails",
+                    "depth": 0,
+                    "meta": "12 lists"
+                  }
+                ]
+              },
+              {
+                "type": "note",
+                "text": "Folders and lists come across the way you built them."
+              }
+            ],
+            "caption": "Your library as TrailShelf would show it"
+          }
+        }
+      },
+      "digest": {
+        "tldr": "A native Apple Silicon Mac app that keeps a BaseCamp library, folders and all, before macOS drops Rosetta.",
+        "signals": [
+          {
+            "text": "A Garmin rep says no further BaseCamp versions are planned; users ask what to do with their libraries.",
+            "source_url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/444467/basecamp-upgrade-for-apple-silicon"
+          },
+          {
+            "text": "A multi-page thread of Mac users looking for a replacement that keeps their folder structure.",
+            "source_url": "https://forums.garmin.com/apps-software/mac-windows-software/f/basecamp-mac/434619/the-end-is-nigh-for-basecamp-mac-users/2045683"
+          },
+          {
+            "text": "Adventure riders planning routes on Macs ask for alternatives.",
+            "source_url": "https://www.ukgser.com/community/threads/garmin-basecamp-and-express-end-of-life-for-apple-silicon-macs.555149/"
+          }
+        ],
+        "why_now": "Apple says macOS 27 is the last release with Rosetta, and BaseCamp for Mac depends on it.",
+        "catch": "Free tools already open GPX files, so it only wins if people care about keeping their folder structure."
+      }
+    }
+  }
+}
