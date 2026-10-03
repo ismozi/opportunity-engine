@@ -5,7 +5,41 @@ The user added a future idea, not scheduled and not started: **game mode** (a Ti
 and ads for the opportunities, toggled on demand, with a "See details" exit back to normal mode). Documented in SPEC
 section 9, "Future ideas". Don't build it until the user schedules it.
 
-## Latest: pitch-first review (2026-10-03, requested after the Verify score bar and art direction)
+## Dashboard on your phone (2026-10-03, requested: "make this possible to open from my phone on the same network")
+Status: **done**. Opt-in: `OE_DASHBOARD_LAN=1` in `.env`, restart `pnpm dev`, scan the printed QR code once.
+
+### What changed
+- [x] `apps/dashboard/scripts/serve.ts` now starts `next dev` / `next start` (the package scripts call it). Default
+      unchanged: 127.0.0.1. With LAN on it binds 0.0.0.0, passes `OE_DASHBOARD_TOKEN` (from the env/.env, else
+      `data/dashboard-token`, 24 random bytes, mode 600, created once) to Next only, and prints a QR code + pairing
+      link per private IPv4 address (`qrcode` 1.5.4, new dependency). It also reads `OE_DASHBOARD_PORT` from `.env`
+      now (the old shell script only saw the shell env).
+- [x] `apps/dashboard/lib/lan.ts` + `proxy.ts`: loopback always allowed; other hosts only when LAN is on, only private
+      IPv4 literals or `*.local` names (blocks DNS rebinding), and only with the `oe_pair` cookie (httpOnly, Lax, 400
+      days), set by `?pair=<token>` which then redirects to the same URL without the token. Timing-safe compare.
+- [x] `next.config.ts`: `allowedDevOrigins` = the LAN addresses + `*.local` when LAN is on (Next 16 blocks dev assets
+      and HMR from other origins). Server actions need nothing: Origin and Host match.
+- [x] Tests: `apps/dashboard/test/lan.test.ts` (added to vitest's include).
+
+### Decisions (and why)
+- Opt-in plus pairing instead of just binding 0.0.0.0: the dashboard has no login and can approve publishing and
+  spend harness quota (guardrail 1), so on a shared network anyone could otherwise click those gates. SPEC section 5
+  says "localhost only"; this keeps it the default and the user asked for the exception.
+- Token in `data/` (gitignored) rather than written into `.env`: no edits to the user's secrets file; `.env` can still
+  override. It is printed only in the terminal that runs `pnpm dev`, never in the UI, logs, DB or agent env.
+
+### Verified
+- Worktree copy on port 3101 (the user's `pnpm dev` held the main checkout): via `http://192.168.0.152:3101` unpaired
+  → 401, bad link → 403, pairing → 307 + cookie, then 200; `Host: evil.example.com` with the cookie → 403;
+  localhost → 200. In the browser at 375 px over the LAN address: styled page, no console errors, "Mark all read"
+  (server action) → POST 200. The user's running server on :3000 still refuses the LAN address.
+- `pnpm build` not run (it shares `.next` with the user's running dev server); typecheck passes.
+
+### Known issues / next steps
+- Plain HTTP: the cookie can be sniffed on an untrusted Wi-Fi. Fine for home; HTTPS would need a local CA.
+- A DHCP address change needs a restart of `pnpm dev` (allowedDevOrigins and the printed link are computed at start).
+
+## Pitch-first review (2026-10-03, requested after the Verify score bar and art direction)
 Branch: `pitch-first`, on top of `main` (01b4fa2; worktree `../opportunity-engine-m2`). Status: **done, awaiting
 review**. Not a milestone; M3 has not started.
 
