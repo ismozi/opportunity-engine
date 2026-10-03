@@ -1,5 +1,8 @@
 import {
   AssetsOutputSchema,
+  DIRECTIONS,
+  LANDING_ICONS,
+  TEXTURES,
   createBundle,
   eq,
   getConcept,
@@ -12,9 +15,20 @@ import {
   type AssetsOutput,
   type Concept,
 } from "@oe/core";
+import { DIRECTION_SPECS } from "../landing/theme";
 import { defaultPolicy } from "../prompt";
 import type { StageContext, StageModule } from "../types";
 import { opportunityBrief } from "./concept";
+
+/** The art directions the template implements, as a list for the prompt (one source of truth with the renderer). */
+export function directionGuide(): string {
+  return Object.entries(DIRECTIONS)
+    .map(([key, d]) => {
+      const texture = DIRECTION_SPECS[key as keyof typeof DIRECTIONS].texture;
+      return `   - ${key} (${d.schemes.join(" or ")}): ${d.looks}. Fits ${d.fits}. Texture: ${texture} (${TEXTURES[texture]}).`;
+    })
+    .join("\n");
+}
 
 function conceptFor(ctx: StageContext): Concept {
   const id = Number(ctx.job.payload?.conceptId);
@@ -39,6 +53,8 @@ export const assetsStage: StageModule<AssetsOutput> = {
       opportunity_json: JSON.stringify(opportunityBrief(opp), null, 2),
       trademarks: trademarkTermsFor(ctx.settings, opp).join(", "),
       price_hint: pricing.price_usd ? `the concept proposes $${pricing.price_usd} (${(pricing.model ?? "").replace(/_/g, " ")})` : "from the concept",
+      design_directions: directionGuide(),
+      design_icons: LANDING_ICONS.join(", "),
     };
   },
 

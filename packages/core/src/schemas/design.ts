@@ -17,7 +17,7 @@ export const DIRECTIONS = {
   },
   blueprint: {
     name: "Blueprint",
-    looks: "a technical spec sheet: graph-paper grid, monospace labels, crop marks, numbered callouts",
+    looks: "a technical spec sheet: graph-paper grid, monospace labels in brackets, crop marks, rulers and figure tags",
     fits: "developers, engineers, makers, file-format and data tools, GPS and hardware hobbyists who trust precision",
     schemes: ["light", "dark"],
   },
