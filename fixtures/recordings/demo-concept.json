@@ -207,5 +207,80 @@
         "differentiation": "Narrow, cheap, and done in minutes; no new app to learn."
       }
     ]
+  },
+  "outputsByKey": {
+    "Offline chord transposer for volunteer church musicians": {
+      "concepts": [
+        {
+          "name": "Capo Sheet",
+          "promise": "Change the key of a scanned chord chart in seconds, offline, without retyping it.",
+          "target_customer": "Volunteer church musicians who get chord charts as scans or photos and need them in another key by Sunday.",
+          "where_customers_are": {
+            "threads": [
+              {
+                "url": "https://qa.example.com/questions/transpose-scanned-chord-chart",
+                "title": "Transpose a scanned chord chart without retyping?",
+                "platform": "Q&A site",
+                "published_at": "{{today-12d}}",
+                "why": "Volunteers asking exactly this, still unanswered."
+              },
+              {
+                "url": "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends",
+                "title": "Free transposer ends free tier",
+                "platform": "Worship-tech forum",
+                "published_at": "{{today-35d}}",
+                "why": "Users of the free site looking for a replacement."
+              }
+            ],
+            "search_queries": [
+              "transpose chord chart pdf",
+              "transpose scanned chords",
+              "change key of chord sheet"
+            ],
+            "marketplaces": []
+          },
+          "pricing": {
+            "model": "one_time",
+            "price_usd": 19,
+            "rationale": "Volunteers buy once; $19 is below a year of the subscription transposers."
+          },
+          "mvp": {
+            "features": [
+              "Read printed chord charts from PDF or photo",
+              "Transpose to any key or capo position",
+              "Export a clean PDF"
+            ],
+            "out_of_scope": [
+              "Handwritten charts",
+              "Lyrics editing",
+              "Mobile app"
+            ],
+            "dev_days": 8
+          },
+          "riskiest_assumption": {
+            "assumption": "Chord symbols can be read reliably from typical church scans.",
+            "derisk_in_one_day": "Run on-device text recognition on 20 real scans and count misread chords."
+          },
+          "test_plan": {
+            "channels": [
+              "Q&A thread on transposing scans",
+              "Worship-tech forum",
+              "search: transpose chord chart pdf"
+            ],
+            "min_visitors": 100,
+            "duration_days": 14,
+            "success": {
+              "signup_rate": 0.1,
+              "preorders": 5
+            },
+            "kill": {
+              "signup_rate_below": 0.03,
+              "after_visitors": 150
+            }
+          },
+          "differentiation": "Reads the scan you were sent; the others need the chords typed in."
+        }
+      ]
+    }
   }
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CircleCheck, CirclePause, CircleX, Clock, Coins, FlaskConical, Gauge, Hourglass, Layers, Lightbulb, LoaderCircle, Radar, Scale, ShieldCheck, Sprout, Undo2 } from "lucide-react";
-import { scoreBarPreview } from "@oe/stages";
+import { ArrowRight, CircleCheck, CirclePause, CircleX, Clock, Coins, FlaskConical, Gauge, Hourglass, Layers, Lightbulb, LoaderCircle, Megaphone, Radar, Scale, ShieldCheck, Sparkles, Sprout, Undo2 } from "lucide-react";
+import { cannotPitch, scoreBarPreview } from "@oe/stages";
 import {
   and,
   boardCards,
@@ -12,6 +12,7 @@ import {
   getOpportunity,
   getSettings,
   inArray,
+  latestPitch,
   or,
   pendingApprovals,
   reviveTarget,
@@ -23,7 +24,7 @@ import {
   type DB,
   type Opportunity,
 } from "@oe/core";
-import { applyScoreBarAction, humanTransition, markVerifiedAction, reviveAction, rerunVerify, runConcept } from "../../actions";
+import { applyScoreBarAction, humanTransition, markVerifiedAction, reviveAction, rerunVerify, runConcept, writePitchAction } from "../../actions";
 import { ActionButton, AutoRefresh, Elapsed, ReasonButton, RelTime } from "../../components/client";
 import { Pill, ScoreBars, StatePill, Stepper, Tabs, type TabItem } from "../../components/ui";
 import { db } from "../../../lib/db";
@@ -53,6 +54,13 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
     .all();
   const approvals = pendingApprovals(database).filter((a) => a.opportunityId === opp.id);
   const job = active[0];
+  const pitch = latestPitch(database, opp.id);
+  const openPitch = pitch && (
+    <Link href={`/pitches/${opp.id}`} className="btn">
+      <Megaphone aria-hidden />
+      Open its pitch
+    </Link>
+  );
   const watch = job && (
     <Link href={`/jobs/${job.id}`} className="btn">
       Watch live
@@ -78,7 +86,7 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
   if (job) {
     icon = <LoaderCircle className="spin" aria-hidden />;
     label = "In progress";
-    title = job.stage === "verify" ? "Verifying the evidence" : job.stage === "concept" ? "Designing product concepts" : job.stage === "assets" ? "Writing the landing page and distribution kit" : job.stage === "publish" ? "Publishing the landing page" : `${stageLabel(job.stage)} is running`;
+    title = job.stage === "verify" ? "Verifying the evidence" : job.stage === "pitch" ? "Writing its pitch page" : job.stage === "concept" ? "Designing product concepts" : job.stage === "assets" ? "Writing the landing page and distribution kit" : job.stage === "publish" ? "Publishing the landing page" : `${stageLabel(job.stage)} is running`;
     body = runningLine(stageLabel(job.stage));
     actions = watch;
   } else if (opp.state === "KILLED") {
@@ -96,6 +104,8 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
       </>
     );
     actions = revive.ok ? (
+      <>
+      {openPitch}
       <ReasonButton
         action={reviveAction.bind(null, opp.id)}
         label="Revive"
@@ -106,6 +116,7 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
         placeholder="e.g. The competitor it cited stopped working on Apple Silicon"
         confirmLabel="Revive"
       />
+      </>
     ) : null;
   } else if (opp.state === "PARKED") {
     const t = transitionsFor(database, opp.id).filter((x) => x.toState === "PARKED").at(-1);
@@ -153,14 +164,35 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
         <ArrowRight aria-hidden />
       </Link>
     );
+  } else if (opp.state === "VERIFIED" && pitch && !pitch.decision) {
+    icon = <Megaphone aria-hidden />;
+    tone = "warn";
+    label = "Your first look";
+    title = "Look at its pitch";
+    body = "The landing page this idea would have, with the brief beside it. Go deeper from there: Concept designs products from the page you liked.";
+    actions = (
+      <Link href={`/pitches/${opp.id}`} className="btn primary">
+        Open its pitch
+        <ArrowRight aria-hidden />
+      </Link>
+    );
   } else if (opp.state === "VERIFIED") {
     icon = <Layers aria-hidden />;
     title = "Design product concepts";
-    body = "Concept turns this into 1–3 concrete products, each with a pre-registered test plan. Their landing pages and distribution kits are written right after. Uses agent quota.";
+    body = `Concept turns this into 1–3 concrete products, each with a pre-registered test plan${pitch ? ", the first one from its pitch" : ""}. Their landing pages and distribution kits are written right after. Uses agent quota.`;
+    wide = !pitch && !cannotPitch(database, opp);
     actions = (
-      <RunJobButton action={runConcept.bind(null, opp.id)} title="Queue a Concept job and open its live log">
-        Run Concept
-      </RunJobButton>
+      <>
+        {!pitch && !cannotPitch(database, opp) && (
+          <ActionButton action={writePitchAction.bind(null, opp.id)} className="btn" icon={<Sparkles aria-hidden />} title="See it as the landing page it would have first (a short run, no web access)">
+            Write its pitch first
+          </ActionButton>
+        )}
+        {openPitch}
+        <RunJobButton action={runConcept.bind(null, opp.id)} title="Queue a Concept job and open its live log">
+          Run Concept
+        </RunJobButton>
+      </>
     );
   } else if (opp.state === "DISCOVERED" && opp.verification) {
     const v = opp.verification as { verdict?: string; summary?: string; review?: string[] };
@@ -178,6 +210,7 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
         : (v.review?.[0] ?? v.summary ?? "Read the verifier's case for and against below, then decide.");
     actions = (
       <>
+        {openPitch}
         {bar && (
           <ActionButton
             action={applyScoreBarAction.bind(null, opp.id)}
@@ -273,6 +306,7 @@ export default async function OpportunityPage({ params, searchParams }: Params) 
   const concepts = conceptsFor(database, opp.id);
   const tests = testsFor(database, opp.id);
   const pending = pendingApprovals(database).filter((a) => a.opportunityId === opp.id);
+  const pitchOf = latestPitch(database, opp.id);
   const jobIds = database
     .select({ id: schema.jobs.id })
     .from(schema.jobs)
@@ -344,6 +378,12 @@ export default async function OpportunityPage({ params, searchParams }: Params) 
             <Coins aria-hidden />
             {cost.text === "—" ? "No agent cost yet" : `${cost.text} so far`}
           </span>
+          {pitchOf && (
+            <Link href={`/pitches/${opp.id}`} className="pill plain" title="The landing page this idea would have, with the brief beside it">
+              <Megaphone aria-hidden />
+              Its pitch
+            </Link>
+          )}
           {opp.seeded && (
             <Pill tone="plain" icon={Sprout} title="Entered by hand from the spec (section 10)">
               Seed

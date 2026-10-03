@@ -7,6 +7,7 @@ import { CirclePause, TriangleAlert } from "lucide-react";
 import { allHarnessStatuses, getSettings, listJobs, listNotifications, listOpportunities } from "@oe/core";
 import { markAllNotificationsRead, runScout, toggleKillSwitch } from "./actions";
 import { ResumeButton, Shell } from "./components/shell";
+import { firstLookQueue } from "@oe/stages";
 import { attentionItems } from "../lib/attention";
 import { db, isDemo } from "../lib/db";
 import { until } from "../lib/format";
@@ -58,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Script id="oe-theme" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <Shell
           banner={banner}
-          counts={{ attention: attention.length, running: running.length }}
+          counts={{ attention: attention.length, running: running.length, pitches: firstLookQueue(database).length }}
           harnessIssue={harnessIssue}
           harnesses={ranked.map((h) => ({ id: h.id, label: h.label, status: h.status, busy: h.busy, until: h.until ?? null }))}
           notifications={listNotifications(database, { limit: 25 }).map((n) => ({

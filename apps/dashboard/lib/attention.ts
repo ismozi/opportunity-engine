@@ -1,12 +1,12 @@
 import "server-only";
 import { allHarnessStatuses, getSettings, listJobs, listOpportunities, pendingApprovals, verifyCalibration, type DB, type Settings } from "@oe/core";
-import { awaitsVerifyDecision, edgeFromEnv, operatorMissing, scoreBarPreview } from "@oe/stages";
+import { awaitsVerifyDecision, edgeFromEnv, firstLookQueue, operatorMissing, scoreBarPreview } from "@oe/stages";
 import { until } from "./format";
 import { stageLabel } from "./meta";
 
 export interface AttentionItem {
   id: string;
-  kind: "approval" | "scorebar" | "review" | "calibration" | "operator" | "edge" | "blocked" | "failed" | "harness";
+  kind: "approval" | "pitches" | "scorebar" | "review" | "calibration" | "operator" | "edge" | "blocked" | "failed" | "harness";
   tone: "warn" | "crit" | "info";
   title: string;
   desc: string;
@@ -37,6 +37,21 @@ export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date
       action: "Review",
     });
   }
+  // Pitches waiting for your first look: one item for the whole queue (the Pitches page walks through them).
+  const queue = firstLookQueue(db);
+  if (queue.length) {
+    const names = queue.slice(0, 3).map((i) => `“${(i.pitch.landing as { product_name?: string }).product_name ?? i.opp.title}”`);
+    items.push({
+      id: "pitches",
+      kind: "pitches",
+      tone: "info",
+      title: queue.length === 1 ? `A pitch waits for your first look: ${names[0]}` : `${queue.length} pitches wait for your first look`,
+      desc: queue.length === 1 ? "Read the page the way its customers would, then go deeper or pass." : `${names.join(", ")}${queue.length > 3 ? ` and ${queue.length - 3} more` : ""}. Read each page first; the research is one click away.`,
+      href: `/pitches/${queue[0]!.opp.id}`,
+      action: "Look",
+    });
+  }
+  const pitched = new Set(queue.map((i) => i.opp.id));
   // Judged "borderline" before the score bar existed: one item, decided from the scores Verify already gave.
   const legacy = [...opps.values()].flatMap((o) => {
     const bar = o.state === "DISCOVERED" ? scoreBarPreview(db, o.id) : null;
@@ -56,7 +71,8 @@ export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date
     });
   }
   for (const o of opps.values()) {
-    if (o.state !== "DISCOVERED" || !awaitsVerifyDecision(db, o.id) || legacy.some((x) => x.o.id === o.id)) continue;
+    // A your-call idea with a pitch is decided from the pitch (it's in the first-look queue).
+    if (o.state !== "DISCOVERED" || !awaitsVerifyDecision(db, o.id) || legacy.some((x) => x.o.id === o.id) || pitched.has(o.id)) continue;
     const v = (o.verification ?? {}) as { review?: string[]; summary?: string };
     items.push({
       id: `review-${o.id}`,

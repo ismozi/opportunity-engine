@@ -134,18 +134,22 @@ describe("your first look", () => {
     expect(vars.pitch_section).toContain((pitch.landing as { product_name: string }).product_name);
 
     await scheduler.runUntilIdle({ timeoutMs: 20_000 });
-    const concepts = conceptsFor(db, opp(A).id);
-    expect(concepts).toHaveLength(2);
-    expect(concepts[0]!.pitchId).toBe(pitch.id);
-    expect(concepts[1]!.pitchId).toBeNull();
+    const [capo] = conceptsFor(db, opp(A).id);
+    expect(capo).toMatchObject({ name: "Capo Sheet", pitchId: pitch.id });
     expect(opp(A).state).toBe("ASSETS_READY");
 
-    // Assets for concept 1 starts from the page you liked; concept 2 starts fresh.
-    const assetsJobs = listJobs(db, {}).filter((j) => j.stage === "assets");
-    const sectionFor = (conceptId: number) => assetsStage.promptVars(ctxFor(db, assetsJobs.find((j) => Number(j.payload?.conceptId) === conceptId)!.id)).pitch_page;
-    expect(sectionFor(concepts[0]!.id)).toContain("The page the developer liked");
-    expect(sectionFor(concepts[0]!.id)).toContain('"direction"');
-    expect(sectionFor(concepts[1]!.id)).toBe("");
+    // Assets for concept 1 starts from the page you liked; any other concept starts fresh.
+    const assetsJob = (conceptId: number) => listJobs(db, {}).find((j) => j.stage === "assets" && Number(j.payload?.conceptId) === conceptId)!;
+    const capoSection = assetsStage.promptVars(ctxFor(db, assetsJob(capo!.id).id)).pitch_page;
+    expect(capoSection).toContain("The page the developer liked");
+    expect(capoSection).toContain('"direction"');
+
+    goDeeper(db, opp(D).id, "LayoutLingo can't handle card-heavy rulebooks");
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    const [first, second] = conceptsFor(db, opp(D).id);
+    expect(first!.pitchId).toBe(latestPitch(db, opp(D).id)!.id);
+    expect(second!.pitchId).toBeNull();
+    expect(assetsStage.promptVars(ctxFor(db, assetsJob(second!.id).id)).pitch_page).toBe("");
   });
 
   it("Go deeper on an idea Verify killed needs your reason, revives it and re-checks the evidence rule", async () => {

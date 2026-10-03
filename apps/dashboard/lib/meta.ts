@@ -6,7 +6,7 @@ export type Tone = "good" | "warn" | "crit" | "info" | "muted";
  * PARKED step out of the sequence. Labels always accompany the color. */
 export const STATE_META: Record<string, { label: string; desc: string; color: string }> = {
   DISCOVERED: { label: "Discovered", desc: "Found by Scout, waiting for Verify. Ones Verify couldn't settle, and ones you revive, wait here for your call.", color: "var(--ord-1)" },
-  VERIFIED: { label: "Verified", desc: "Survived the evidence rule and an adversarial review. Ready for concepts.", color: "var(--ord-2)" },
+  VERIFIED: { label: "Verified", desc: "Survived the evidence rule and an adversarial review. Look at its pitch, then Go deeper to design concepts.", color: "var(--ord-2)" },
   CONCEPTED: { label: "Concepted", desc: "Has product concepts; landing pages and kits are being written.", color: "var(--ord-3)" },
   ASSETS_READY: { label: "Assets ready", desc: "A landing page and distribution kit are waiting for your approval.", color: "var(--ord-3)" },
   TESTING: { label: "Testing", desc: "A landing page is live and collecting signups.", color: "var(--ord-4)" },
@@ -39,6 +39,7 @@ export const stepIndex = (state: string | null | undefined) => (state ? STEPS.fi
 export const STAGE_LABEL: Record<string, string> = {
   scout: "Scout",
   verify: "Verify",
+  pitch: "Pitch",
   concept: "Concept",
   assets: "Assets",
   design: "Design",

@@ -3,7 +3,9 @@
  * something in every state. No tokens, no network. Replaces the existing demo database (stop `pnpm dev:demo` first).
  *
  * Scout on the fake harnesses (the first one hits a quota error and cools down; the job finishes on the second) →
- * Verify (one verified, one below the score bar, others killed; one run crashes and is retried) → Concept + Assets for the seeded opportunity →
+ * Verify (one verified, one below the score bar, others killed; one run crashes and is retried) → a pitch page for every
+ * idea Verify judged (three wait for your first look) → the seeded opportunity's pitch, and Go deeper from it (Concept +
+ * Assets) →
  * one landing page published locally with six days of visitors, signups and survey answers → the other landing page
  * left waiting for your approval.
  */
@@ -28,7 +30,7 @@ import {
 } from "@oe/core";
 import { createLocalEdge } from "@oe/edge/local";
 import { FakeRunner, type AgentRunner, type FakeFault } from "@oe/runner";
-import { Scheduler, approvePublish, demoFetch, edgeClient, localDeployer, requestConcept, requestScout } from "@oe/stages";
+import { Scheduler, approvePublish, demoFetch, edgeClient, firstLookQueue, goDeeper, localDeployer, requestPitch, requestScout } from "@oe/stages";
 
 const SPEED = 0.02; // replay 50× faster than the recorded pacing; the stored settings keep normal speed for dev:demo
 const EDGE_SECRET = "demo-edge-secret-0123456789"; // same as `pnpm dev:demo`
@@ -67,7 +69,7 @@ async function main(): Promise<void> {
   setSetting(db, "operator", { name: "Demo Operator", email: "demo@example.com", mailingAddress: "1 Demo Street, Montreal QC H0H 0H0, Canada", brand: "" });
   const seed = seedOpportunity(db).opportunity;
 
-  const recordings = { scout: "demo-scout", verify: "demo-verify", concept: "demo-concept", assets: "demo-assets", test_connection: "demo-test-connection" };
+  const recordings = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", concept: "demo-concept", assets: "demo-assets", test_connection: "demo-test-connection" };
   const faults: Record<string, FakeFault[]> = {
     fake: [{ stage: "scout", afterEvents: 6, kind: "quota", raw: "You've hit your usage limit. Your limit resets in 45 minutes.", retryAt: "+45m" }],
     "fake-b": [{ stage: "verify", afterEvents: 3, kind: "crash", raw: "agent process exited with code 134 (SIGABRT)", times: 1 }],
@@ -97,8 +99,10 @@ async function main(): Promise<void> {
   requestScout(db, "manual");
   await scheduler.runUntilIdle({ timeoutMs: 180_000, pollMs: 50 });
 
-  step("Concept + Assets for the seeded opportunity");
-  requestConcept(db, seed.id);
+  step("A pitch page for the seeded opportunity; you go deeper from it (Concept + Assets follow)");
+  requestPitch(db, seed.id);
+  await scheduler.runUntilIdle({ timeoutMs: 180_000, pollMs: 50 });
+  goDeeper(db, seed.id, "The page reads like the BaseCamp threads: people would recognise their problem");
   await scheduler.runUntilIdle({ timeoutMs: 180_000, pollMs: 50 });
 
   step("Publish one landing page locally (the other stays waiting for your approval)");
@@ -127,7 +131,7 @@ async function main(): Promise<void> {
   const opps = listOpportunities(db);
   const by = (s: string) => opps.filter((o) => o.state === s).length;
   console.log(
-    `\nDone: ${opps.length} opportunities (${by("VERIFIED")} verified, ${opps.filter((o) => o.state === "DISCOVERED" && o.verification).length} waiting for your call, ${by("ASSETS_READY") + by("TESTING")} in test, ${by("KILLED")} killed), one live test, one approval waiting.`,
+    `\nDone: ${opps.length} opportunities (${by("VERIFIED")} verified, ${opps.filter((o) => o.state === "DISCOVERED" && o.verification).length} waiting for your call, ${by("ASSETS_READY") + by("TESTING")} in test, ${by("KILLED")} killed), ${firstLookQueue(db).length} pitches waiting for your first look, one live test, one approval waiting.`,
   );
   console.log("Now run: pnpm dev:demo   (then open http://127.0.0.1:3000)");
   process.exit(0);

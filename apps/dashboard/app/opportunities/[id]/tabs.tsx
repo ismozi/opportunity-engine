@@ -77,7 +77,7 @@ function ScoreChanges({ bar }: { bar: ScoreBarAssessment }) {
 }
 
 /** The verifier's judgment: verdict, the case for, what killed it (with proof), concerns, and what didn't hold. */
-function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; transitions: Transition[] }) {
+export function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; transitions: Transition[] }) {
   const verdict = str(v.verdict);
   const bar = v.scoreBar as ScoreBarAssessment | undefined;
   // Your latest decision about this verdict, if the last word on it was yours (applying the score bar isn't a judgment).
@@ -196,18 +196,115 @@ function List({ items, empty = "None listed." }: { items: string[]; empty?: stri
   );
 }
 
+/** Scout's competition and the verifier's, with who found each. */
+export function competitionOf(opp: Opportunity): Array<Json & { by: string }> {
+  const c = (opp.candidate ?? {}) as Json;
+  const v = (opp.verification ?? null) as Json | null;
+  return [...arr<Json>(c.competition).map((x) => ({ ...x, by: "Scout" })), ...arr<Json>(v?.competition).map((x) => ({ ...x, by: "Verifier" }))];
+}
+
+export function CompetitionTable({ competition }: { competition: Array<Json & { by: string }> }) {
+  return (
+    <div className="card">
+      {competition.length === 0 ? (
+        <EmptyState compact icon={FileSearch} title="No competition listed" />
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Pricing</th>
+                <th>Gap it leaves</th>
+                <th>Found by</th>
+              </tr>
+            </thead>
+            <tbody>
+              {competition.map((x, i) => (
+                <tr key={i}>
+                  <td style={{ fontWeight: 500 }}>{str(x.url) ? <OutLink href={str(x.url)}>{str(x.name)}</OutLink> : str(x.name)}</td>
+                  <td className="small">{str(x.pricing) || "—"}</td>
+                  <td className="small muted" style={{ maxWidth: 460 }}>
+                    {str(x.gap) || "—"}
+                  </td>
+                  <td className="faint small">{x.by}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The six scores after Verify, with Scout's in brackets where Verify changed them. */
+export function ScoresCard({ opp }: { opp: Opportunity }) {
+  const scout = (opp.scoutScores ?? null) as Json | null;
+  const verified = (opp.verifiedScores ?? null) as Json | null;
+  return (
+    <Card title="Scores" hint="1–5 · verified, with Scout's in brackets">
+      {!scout && !verified ? (
+        <p className="faint small">{opp.seeded ? "Not scored: it was entered by hand, not scouted." : "No scores yet."}</p>
+      ) : (
+        <div className="scores">
+          {SCORE_ROWS.map(([key, label, help]) => {
+            const val = Number(verified?.[key] ?? scout?.[key] ?? 0);
+            const s = scout?.[key];
+            const changed = verified && s != null && Number(s) !== Number(verified[key]);
+            return (
+              <div key={key} className="score-row" title={help}>
+                <span>{label}</span>
+                <span className="tabular">
+                  <strong>{val || "—"}</strong>
+                  {changed && <span className="faint"> ({String(s)})</span>}
+                </span>
+                <span className="score-scale" aria-hidden>
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <i key={i} className={i <= val ? "on" : ""} />
+                  ))}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Your constraints, as the verifier checked them (or Scout, before Verify). */
+export function ConstraintsCard({ opp }: { opp: Opportunity }) {
+  const c = (opp.candidate ?? {}) as Json;
+  const v = (opp.verification ?? null) as Json | null;
+  const scoutChecks = (c.constraint_check ?? {}) as Record<string, { pass: boolean; note: string }>;
+  const verifyChecks = (v?.constraint_check ?? {}) as Record<string, { pass: boolean; note: string }>;
+  const anyChecks = Object.keys(verifyChecks).length + Object.keys(scoutChecks).length > 0;
+  return (
+    <Card title="Constraints" hint={anyChecks ? (v ? "as checked by the verifier" : "as checked by Scout") : undefined}>
+      {!anyChecks ? (
+        <p className="faint small">Not checked{opp.seeded ? ": entered by hand" : " yet"}.</p>
+      ) : (
+      <ul className="checklist">
+        {CONSTRAINT_KEYS.map((k) => {
+          const check = verifyChecks[k] ?? scoutChecks[k];
+          return (
+            <CheckItem key={k} ok={check?.pass} note={check?.note}>
+              {CONSTRAINT_LABELS[k]}
+            </CheckItem>
+          );
+        })}
+      </ul>
+      )}
+    </Card>
+  );
+}
+
 export function OverviewTab({ opp, transitions }: { opp: Opportunity; transitions: Transition[] }) {
   const c = (opp.candidate ?? {}) as Json;
   const v = (opp.verification ?? null) as Json | null;
   const machine = (c.machine ?? {}) as Json;
-  const scout = (opp.scoutScores ?? null) as Json | null;
-  const verified = (opp.verifiedScores ?? null) as Json | null;
-  const scoutChecks = (c.constraint_check ?? {}) as Record<string, { pass: boolean; note: string }>;
-  const verifyChecks = (v?.constraint_check ?? {}) as Record<string, { pass: boolean; note: string }>;
-  const competition: Array<Json & { by: string }> = [
-    ...arr<Json>(c.competition).map((x) => ({ ...x, by: "Scout" })),
-    ...arr<Json>(v?.competition).map((x) => ({ ...x, by: "Verifier" })),
-  ];
+  const competition = competitionOf(opp);
   const customers = arr<Json>(c.customers_self_identify);
   const targets = arr<Json>(c.live_targets);
   const why: Array<[string, string]> = (
@@ -234,7 +331,6 @@ export function OverviewTab({ opp, transitions }: { opp: Opportunity; transition
       ["Failure modes", arr<string>(c.failure_modes)],
     ] as Array<[string, string[]]>
   ).filter(([, items]) => items.length > 0);
-  const anyChecks = Object.keys(verifyChecks).length + Object.keys(scoutChecks).length > 0;
 
   return (
     <div className="stack-lg">
@@ -269,84 +365,14 @@ export function OverviewTab({ opp, transitions }: { opp: Opportunity; transition
         </div>
 
         <div className="stack">
-          <Card title="Scores" hint="1–5 · verified, with Scout's in brackets">
-            {!scout && !verified ? (
-              <p className="faint small">{opp.seeded ? "Not scored: it was entered by hand, not scouted." : "No scores yet."}</p>
-            ) : (
-              <div className="scores">
-                {SCORE_ROWS.map(([key, label, help]) => {
-                  const val = Number(verified?.[key] ?? scout?.[key] ?? 0);
-                  const s = scout?.[key];
-                  const changed = verified && s != null && Number(s) !== Number(verified[key]);
-                  return (
-                    <div key={key} className="score-row" title={help}>
-                      <span>{label}</span>
-                      <span className="tabular">
-                        <strong>{val || "—"}</strong>
-                        {changed && <span className="faint"> ({String(s)})</span>}
-                      </span>
-                      <span className="score-scale" aria-hidden>
-                        {[1, 2, 3, 4, 5].map((i) => (
-                          <i key={i} className={i <= val ? "on" : ""} />
-                        ))}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </Card>
-          <Card title="Constraints" hint={anyChecks ? (v ? "as checked by the verifier" : "as checked by Scout") : undefined}>
-            {!anyChecks ? (
-              <p className="faint small">Not checked{opp.seeded ? ": entered by hand" : " yet"}.</p>
-            ) : (
-            <ul className="checklist">
-              {CONSTRAINT_KEYS.map((k) => {
-                const check = verifyChecks[k] ?? scoutChecks[k];
-                return (
-                  <CheckItem key={k} ok={check?.pass} note={check?.note}>
-                    {CONSTRAINT_LABELS[k]}
-                  </CheckItem>
-                );
-              })}
-            </ul>
-            )}
-          </Card>
+          <ScoresCard opp={opp} />
+          <ConstraintsCard opp={opp} />
         </div>
       </div>
 
       <section>
         <SectionHead title="What already exists" hint={str(c.competition_note) || (competition.length ? `${competition.length} found` : undefined)} />
-        <div className="card">
-          {competition.length === 0 ? (
-            <EmptyState compact icon={FileSearch} title="No competition listed" />
-          ) : (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th>Pricing</th>
-                    <th>Gap it leaves</th>
-                    <th>Found by</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {competition.map((x, i) => (
-                    <tr key={i}>
-                      <td style={{ fontWeight: 500 }}>{str(x.url) ? <OutLink href={str(x.url)}>{str(x.name)}</OutLink> : str(x.name)}</td>
-                      <td className="small">{str(x.pricing) || "—"}</td>
-                      <td className="small muted" style={{ maxWidth: 460 }}>
-                        {str(x.gap) || "—"}
-                      </td>
-                      <td className="faint small">{x.by}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        <CompetitionTable competition={competition} />
       </section>
 
       {(customers.length > 0 || targets.length > 0) && (

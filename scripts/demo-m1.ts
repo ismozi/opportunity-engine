@@ -51,7 +51,7 @@ async function setup(label: string, faults: Partial<Record<"fake" | "fake-b", Fa
   setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   setSetting(db, "harnesses", demoHarnesses(SPEED));
   seedOpportunity(db);
-  const recordings = { scout: "demo-scout", verify: "demo-verify", test_connection: "demo-test-connection" };
+  const recordings = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", test_connection: "demo-test-connection" };
   const runners = new Map<string, AgentRunner>(
     (["fake", "fake-b"] as const).map((id) => [
       id,

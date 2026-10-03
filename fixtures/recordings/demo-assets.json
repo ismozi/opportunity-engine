@@ -232,6 +232,158 @@
     }
   },
   "outputsByKey": {
+    "\"name\": \"Capo Sheet\"": {
+      "landing": {
+        "product_name": "Capo Sheet",
+        "headline": "Change the key of a scanned chord chart in seconds",
+        "headline_b": "Stop retyping chord charts the night before rehearsal",
+        "subheadline": "Capo Sheet will read a scanned or photographed chord chart, move every chord to the key your singer needs, and give you a clean PDF to print, all on your own computer.",
+        "problem": "The worship leader sends Sunday's set on Thursday night: four scanned charts, two of them in a key nobody can sing. Transposing in your head works until the bridge. Retyping each chart into an app takes an hour you don't have, and the free site you used now wants a subscription.",
+        "benefits": [
+          {
+            "title": "Scans and photos welcome",
+            "body": "Charts would be read from the PDF or photo you were sent, with no retyping."
+          },
+          {
+            "title": "Any key, cleanly",
+            "body": "Every chord, slash chord and capo note would move together, laid out like the original."
+          },
+          {
+            "title": "Stays on your computer",
+            "body": "Charts would be processed locally, so nothing is uploaded anywhere."
+          }
+        ],
+        "how_it_works": [
+          "Drop in the scanned chart or a phone photo.",
+          "Pick the key the singer needs, or a capo position.",
+          "Print or share the clean PDF with the band."
+        ],
+        "faq": [
+          {
+            "q": "Can I use Capo Sheet today?",
+            "a": "Not yet. Capo Sheet is in development, and I'm first checking whether enough volunteer musicians want it. People on the waitlist hear first if it launches."
+          },
+          {
+            "q": "Will it read handwritten charts?",
+            "a": "The plan is printed charts first. Handwritten ones would be flagged for you to check rather than guessed."
+          },
+          {
+            "q": "What would it cost?",
+            "a": "The planned launch price is $19 once. Nothing is charged before launch; the button only reserves launch pricing."
+          }
+        ],
+        "works_with": [
+          "Opens scanned PDFs and phone photos of chord charts",
+          "Prints on Letter or A4"
+        ],
+        "price": {
+          "amount_usd": 19,
+          "label": "$19 one-time"
+        },
+        "fake_door": {
+          "enabled": true,
+          "button_label": "Reserve launch pricing"
+        },
+        "waitlist_cta": "Join the waitlist",
+        "survey": [
+          "How do you transpose charts today?",
+          "What would make Capo Sheet a must-have for your band?",
+          "What would you pay for it, one-time?"
+        ],
+        "meta_description": "Capo Sheet is in development: transpose scanned chord charts offline, without retyping them.",
+        "design": {
+          "brief": {
+            "audience": "Volunteer church musicians, from teenagers to retirees, who get charts as scans on a weeknight and need them in another key by Sunday. Practical, a little rushed, wary of anything that looks complicated or subscription-shaped.",
+            "feeling": "Oh good, this is easy, and it won't take my evening.",
+            "concept": "A friendly music-stand page: soft paper, rounded cards and a handwritten note, with the hero showing a chart before and after the key change."
+          },
+          "direction": "soft",
+          "scheme": "light",
+          "accent": "#7048e8",
+          "accent_2": "#ffd43b",
+          "texture": "lines",
+          "logo_icon": "music",
+          "kicker": "For volunteer worship musicians",
+          "highlight": "in seconds",
+          "highlight_b": "night before rehearsal",
+          "section_titles": {
+            "problem": "Thursday night, four charts, wrong key",
+            "benefits": "What Capo Sheet would do",
+            "how": "Three steps before rehearsal",
+            "faq": "Questions from musicians"
+          },
+          "benefit_icons": [
+            "scan-line",
+            "music",
+            "lock"
+          ],
+          "hero_visual": {
+            "frame": "document",
+            "title": "Here I Am to Worship.pdf",
+            "meta": "Scanned chart · 2 pages",
+            "stamp": {
+              "text": "G → E",
+              "tone": "accent"
+            },
+            "blocks": [
+              {
+                "type": "compare",
+                "left": {
+                  "label": "As sent",
+                  "value": "G  D/F#  Em  C"
+                },
+                "right": {
+                  "label": "For Sunday",
+                  "value": "E  B/D#  C#m  A"
+                },
+                "verdict": "Every chord moved, slash chords kept",
+                "tone": "good"
+              },
+              {
+                "type": "checklist",
+                "items": [
+                  {
+                    "text": "Chords read from the scan",
+                    "state": "done"
+                  },
+                  {
+                    "text": "Capo note updated",
+                    "state": "done"
+                  },
+                  {
+                    "text": "One smudged chord to check",
+                    "state": "flag"
+                  }
+                ]
+              }
+            ],
+            "caption": "A scanned chart moved from G to E"
+          }
+        }
+      },
+      "distribution": {
+        "threads": [
+          {
+            "url": "https://qa.example.com/questions/transpose-scanned-chord-chart",
+            "title": "Transpose a scanned chord chart without retyping?",
+            "platform": "Q&A site",
+            "published_at": "{{today-12d}}",
+            "why_relevant": "The exact question, still unanswered.",
+            "reply_draft": "If the scan is clean, a free OCR tool can turn it into text you paste into a transposer, but expect to fix slash chords by hand. A capo is the zero-effort answer when the new key is a few semitones up.\n\nDisclosure: I'm building a small offline tool that transposes scanned charts directly. It isn't available yet; there's a waitlist if it helps: {link}"
+          }
+        ],
+        "seo_article": {
+          "title": "How to transpose a scanned chord chart without retyping it",
+          "slug": "transpose-scanned-chord-chart",
+          "target_queries": [
+            "transpose chord chart pdf",
+            "transpose scanned chords"
+          ],
+          "meta_description": "Three ways to change the key of a scanned chord chart, from a capo to OCR, and what each one costs you in time.",
+          "markdown": "# How to transpose a scanned chord chart\n\n## Use a capo\n\nIf the new key is higher, a capo keeps the shapes you know.\n\n## OCR, then a transposer\n\nFree OCR tools can turn a clean scan into text. Paste it into any free transposer and fix the slash chords by hand.\n\n## Retype it\n\nSlow, but reliable for one chart.\n\nDisclosure: I'm building Capo Sheet, a small offline tool for this. It is in development and not available yet.\n"
+        }
+      }
+    },
     "\"name\": \"Waypoint Ferry\"": {
       "landing": {
         "product_name": "Waypoint Ferry",

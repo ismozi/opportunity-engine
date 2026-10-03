@@ -27,8 +27,10 @@ export interface ModelSelection {
 export const MODEL_STAGES = [
   ["scout", "Scout"],
   ["verify", "Verify"],
+  ["pitch", "Pitch"],
   ["concept", "Concept"],
   ["assets", "Assets"],
+  ["design", "Design"],
   ["test_connection", "Connection test"],
 ] as const;
 

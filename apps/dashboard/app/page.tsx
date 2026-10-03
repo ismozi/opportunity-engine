@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, CircleHelp, Clock, Coins, Columns3, Gauge, Inbox, List, Play, Scale, ShieldCheck, Sprout, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronRight, CircleHelp, Clock, Coins, Columns3, Gauge, Inbox, List, Megaphone, Play, Scale, ShieldCheck, Sprout, TriangleAlert, type LucideIcon } from "lucide-react";
 import {
   PIPELINE_STATES,
   boardCards,
@@ -30,13 +30,14 @@ const MAIN = ["DISCOVERED", "VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"] 
 const LATER = PIPELINE_STATES.filter((s) => !(MAIN as readonly string[]).includes(s));
 const EMPTY_HINT: Record<string, string> = {
   DISCOVERED: "Scout's new candidates land here while Verify checks them. Ones you revive wait here for your call.",
-  VERIFIED: "Opportunities that survive verification. Open one and run Concept.",
+  VERIFIED: "Ideas that survive Verify. Look at their pitch, then go deeper to design concepts.",
   CONCEPTED: "Concepts wait here while their landing pages are written.",
   ASSETS_READY: "Landing pages waiting for your approval.",
   TESTING: "Live landing pages collecting signups.",
 };
 const ATTN_ICON: Record<AttentionItem["kind"], LucideIcon> = {
   approval: ShieldCheck,
+  pitches: Megaphone,
   scorebar: Gauge,
   review: Scale,
   calibration: Gauge,
@@ -356,7 +357,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
                       {a.action}
                     </ActionButton>
                   ) : (
-                    <Link href={a.href} className={`btn sm ${a.kind === "approval" || a.kind === "review" ? "primary" : ""}`}>
+                    <Link href={a.href} className={`btn sm ${a.kind === "approval" || a.kind === "review" || a.kind === "pitches" ? "primary" : ""}`}>
                       {a.action}
                       <ArrowRight aria-hidden />
                     </Link>
