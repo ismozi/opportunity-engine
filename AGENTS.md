@@ -37,7 +37,7 @@ packages/runner   Harness abstraction (SPEC 4). AgentRunner interface + adapters
 packages/core     SQLite via Drizzle (schema, migrations), zod schemas for every stage's I/O,
                   pipeline state machine, table-backed job queue, settings, budget/caps, evidence rule,
                   Verify's kill rules and calibration, dedupe, notifications, seed.
-packages/stages   One module per stage (scout, verify, concept, assets, test-connection) + the engine that
+packages/stages   One module per stage (scout, verify, pitch, concept, assets, design, test-connection) + the engine that
                   selects a harness, runs it, streams events to the DB, validates output (zod + the stage's
                   `validate`, e.g. honesty lint), repairs once, fails over, and applies the state transition
                   atomically. Never imports a specific adapter. Also: the landing-page renderer
@@ -106,6 +106,25 @@ Runtime data:
   only receive serializable props: pass rendered icons (`icon={<RefreshCw />}`), never icon components. Server
   actions can be passed.
 - Check UI changes in a browser in light and dark, at desktop width and at 375 px, before committing.
+
+### Pitches: the first look
+- The user meets every idea as its landing page first. After Verify judges an idea, a Pitch job writes the page it
+  would have plus a digest (`prompts/pitch.md`, `packages/stages/src/stages/pitch.ts`, table `pitches`), for what
+  `settings.autoChain.pitch` selects ("judged" by default: passed, your call and judgment kills). Never for rule kills
+  (evidence rule, kill list, duplicates, Scout's filter): `cannotPitch()` / `firstLookStatus()` in
+  `packages/stages/src/first-look.ts` decide, and a pitch is written once per Verify (re-runs only on request).
+- A pitch is a preview: never published, no approval, no deployer path. It uses the test page's `LandingCopySchema`,
+  `lintLanding()` and renderer (`renderPitch()`), and its policy has no web access. Don't add a way to publish a
+  pitch: a test page is always a concept's bundle behind the publish gate.
+- `prompts/pitch.md` and `prompts/assets.md` share the "Landing page copy" and "Art direction" sections: change
+  them together.
+- The digest (`PitchDigestSchema`) is for the user, never on the page. Its signals must cite one of the idea's
+  source URLs; `checkDigest()` drops any other with a warning (no repair run). The brief beside a pitch
+  (`apps/dashboard/lib/first-look.ts`) is derived from stored data: viewing never runs an agent.
+- Decisions go through `goDeeper()` / `passOnIdea()` (human actor, logged on the pitch and as transitions). Going
+  deeper on a judgment kill is a revive and needs a reason; the evidence rule is re-checked whenever it leaves
+  DISCOVERED. Concept 1 of the next Concept run gets `pitchId` and its Assets prompt starts from the pitch page
+  (`{pitch_page}`); Concept's prompt gets `{pitch_section}`.
 
 ### Landing pages, publishing and the edge (M2)
 - Agent-written copy is untrusted input. Agents write plain-text fields only (`LandingCopySchema`); the page

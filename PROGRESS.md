@@ -5,9 +5,101 @@ The user added a future idea, not scheduled and not started: **game mode** (a Ti
 and ads for the opportunities, toggled on demand, with a "See details" exit back to normal mode). Documented in SPEC
 section 9, "Future ideas". Don't build it until the user schedules it.
 
-## Latest: art-directed landing pages (2026-10-02, requested after the first real Concept + Assets run)
-Branch: `landing-art-direction`, on top of `main` (792ef91; worktree `../opportunity-engine-m2`). Status: **done,
-awaiting review**. Not a milestone; M3 has not started.
+## Latest: pitch-first review (2026-10-03, requested after the Verify score bar and art direction)
+Branch: `pitch-first`, on top of `main` (01b4fa2; worktree `../opportunity-engine-m2`). Status: **done, awaiting
+review**. Not a milestone; M3 has not started.
+
+Why: the user wants the tedious parts automated so they can understand and control the pipeline at a high level, and
+said nothing judges an idea better than its landing page: "the details are important for me to know, but only if I
+see something interesting on first sight". Landing pages came last (after Verify, your Concept click and Assets), so
+in their real DB 8 of 9 ideas died as text (6 by judgment: the verifier or the score bar) and only ScanCheck ever had
+a page. They also asked for the details as a quick brief first, then full but not verbose.
+
+Verify: `pnpm install && pnpm db:migrate && pnpm typecheck && pnpm test && pnpm build && pnpm demo:m1 && pnpm demo:m2`,
+then `pnpm demo:data && pnpm dev:demo` → **Pitches** (three waiting) → Start your first look → <kbd>D</kbd> on Capo
+Sheet → its concept "Capo Sheet" and a test page built from the pitch appear on its Landing pages tab.
+
+### What changed
+- [x] **Pitch stage** (`prompts/pitch.md`, `packages/stages/src/stages/pitch.ts`): after Verify judges an idea it writes
+      the landing page the idea would have (`LandingCopySchema` incl. art direction) plus a digest (`PitchDigestSchema`:
+      tldr, 1–4 signals each citing a source URL, why now, the catch). No web access (default "none" policy); ~12k
+      input tokens on the demo (mostly the JSON schema), one turn. Same lint (`lintLanding()`, split out of
+      `lintAssets()`) and renderer (`renderPitch()`). Signals citing anything but the idea's sources are dropped with
+      a warning. Table `pitches` (versioned, `current | superseded`, your decision + note), migration `0003_pitches`
+      (also `concepts.pitch_id`).
+- [x] **Chaining**: `settings.autoChain.pitch` = `judged` (default: passed, your call, judgment kills) | `survivors` |
+      `off`; never for rule kills; once per idea (later versions on request). `pitchAfterVerify()` in verify.ts.
+- [x] **First look** (`packages/stages/src/first-look.ts`): `firstLookStatus()` (verified / your_call / killed /
+      final / beyond / unjudged), `firstLookQueue()` (survivors, then your calls, then kills; best score first),
+      `goDeeper()` (your call → VERIFIED; judgment kill → revive with your reason → VERIFIED; evidence rule re-checked;
+      then Concept), `passOnIdea()` (kill with your reason, revivable; on a kill it only records that you agree),
+      `requestPitch()`, `pitchBacklog()` / `requestBacklogPitches()` for ideas judged without a pitch.
+- [x] **Concept and Assets grow from the pitch**: Concept's prompt gets `{pitch_section}` (concept 1 = the pitched
+      product); concept 1 gets `pitchId`; its Assets prompt gets `{pitch_page}` (keep the art direction and voice,
+      rewrite what the concept changed). Other concepts start fresh.
+- [x] **Dashboard**: **Pitches** in the sidebar (count of waiting first looks): live thumbnails, the backlog offer
+      ("6 ideas were judged without a pitch page · Write all 6", with a confirm), pitches being written, the ones you
+      decided. **First-look screen** (`/pitches/[id]`): the page large (desktop/phone toggle), the brief beside it
+      (verdict chip, six tiles: score vs bar, evidence, demand, competition, constraints, planned price; why people
+      need it; in their words: quotes from the sources; why now; the catch), **Go deeper** / **Not for me** (reason
+      chips), keys D / X / J / K, auto-advance to the next pitch. Below: **The full picture**, one collapsed row per
+      question with its answer in one line (reuses the Overview's verdict, scores, constraints and competition, now
+      exported from `tabs.tsx`). Needs you has one "pitches wait for your first look" item (your-call items with a
+      pitch fold into it); the opportunity page's next step and header link to the pitch; Settings → Stage chaining
+      has the pitch choice; Harnesses' per-stage models list Pitch (and Design, which was missing).
+- [x] Demo: `demo-pitch` recording (Capo Sheet, Rulebook Relay, Memo Lift, and TrailShelf for the seed); the demo
+      data goes deeper from the seed's pitch; going deeper on Capo Sheet yields a Capo Sheet concept and test page.
+- [x] Tests (+13, 310 total): `packages/stages/test/pitch.test.ts` (who gets a pitch, settings, no web access, lint
+      and render, digest citations, queue order, go deeper from verified / killed / passed, the pitch reaching Concept
+      and Assets prompts, not for me, backlog, recordings lint clean); the end-to-end Scout → Verify test now checks
+      pitches.
+
+### Decisions (and why)
+- **After Verify, not after Scout.** Rule kills get no pitch (no tokens on ideas that can't move), and the page can
+  answer the review's concerns. The delay doesn't matter: the user reviews asynchronously.
+- **Judgment kills get a pitch by default.** The point is that the user's eyes get the last word; their DB showed the
+  verifier and the score bar killing 6 of 9 by judgment. `survivors` halves the runs if that's too many.
+- **No new state.** VERIFIED / your call / killed already say where an idea stands; the decision lives on the pitch,
+  and every state change is a `transition()` with you as the actor. SPEC.md section 6 is unchanged (the state
+  machine is the same; Pitch is a stage between Verify and Concept, documented here and in AGENTS.md).
+- **Go deeper = Concept, with continuity.** The page you liked becomes concept 1 and the start of its test page, so
+  you don't meet a different product after saying yes. Concept still offers up to two different alternatives.
+- **Not for me = kill (revivable), not park.** A pass is a judgment; Park means "paused by you" and stays as it was.
+- **The brief is derived; the digest is written.** Numbers and quotes come from stored data (no runs on view); the
+  digest compresses the research in plain words and must cite sources, so it can't invent demand.
+- **No web access for pitches.** Cheap and fast; the research already happened.
+
+### Verified in the browser (worktree demo on port 3100)
+Pitches inbox (dark and light, 1440 px and 375 px, no horizontal scroll); first-look screen in both themes and on a
+phone; Go deeper by button and by <kbd>D</kbd> (toast, next pitch, sidebar count), Let it go by <kbd>X</kbd> with a reason
+chip (no new transition), Go deeper anyway refusing an empty reason; the full picture's sections; the opportunity
+page's "Open its pitch"; Needs you; Settings; Capo Sheet going from pitch to concept to a test page waiting for
+approval. Console clean in a fresh tab. Also, on a migrated **copy** of the user's real DB (scratchpad, dashboard
+only, no worker; deleted afterwards; the real DB was not modified): Pitches offers the 6 judgment kills (#1, 5, 6, 7,
+8, 9; #2 and #3 are rule kills, #4 ScanCheck is past the first look), and the brief shows real quotes from their
+sources. `pnpm build`, both demos and 310 tests pass.
+
+### Known issues / limitations
+- **No real model has run the Pitch prompt.** The first real run shows whether models write good pages and cite
+  sources in the digest; schema or honesty errors get the usual one repair run, bad citations are dropped.
+- Each scout now costs one extra short run per judged idea (typically 3–5).
+- `prompts/pitch.md` duplicates the copy and art-direction sections of `prompts/assets.md` (prompts are versioned
+  files the user can edit; a shared partial wouldn't be captured by the prompt version).
+- The demo's concept recording is keyed by title: going deeper on Rulebook Relay (demo only) yields the BaseCamp
+  concepts.
+- Thumbnails are live iframes (lazy-loaded): fine for tens of pitches, heavy for hundreds.
+- The pitch's price is the agent's guess; Concept refines it, and the test checks it.
+
+### Next steps
+1. You: review (`git log main..pitch-first`, `pnpm demo:data && pnpm dev:demo`), merge if happy
+   (`git merge --ff-only pitch-first && pnpm install` in the main checkout; `pnpm dev` applies migration 0003).
+2. On **Pitches**, **Write all 6** for the ideas judged before pitches (six short runs on your harness), or ask me to
+   run one first on the cheapest model to see a real model follow the prompt.
+3. Then M3 as planned (see the M2 section's next steps).
+
+## Art-directed landing pages (2026-10-02, requested after the first real Concept + Assets run)
+Branch: `landing-art-direction`, merged into `main` by you (faf6530). Status: **done**. Not a milestone; M3 has not
+started.
 
 Why: the user's first real pages (Dent Docket, Claim Clock: bundles 1 and 2 in their DB) were "very bland and
 boring". The copy was good; the template was one 720 px column of system font with a green accent, the same for every
