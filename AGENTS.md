@@ -88,7 +88,10 @@ Runtime data:
   `middleware.ts`, synchronous SQLite reads need `await connection()` — use `db()` from `apps/dashboard/lib/db.ts`).
   Read the matching guide in `apps/dashboard/node_modules/next/dist/docs/` before changing dashboard code.
   `agentRules: false` in next.config stops Next from generating a nested AGENTS.md/CLAUDE.md; keep it that way.
-- Telemetry stays off (`NEXT_TELEMETRY_DISABLED=1` in the dashboard scripts, `send_metrics: false` for wrangler).
+- The dashboard is localhost-only unless the user opts in with `OE_DASHBOARD_LAN=1`: then `scripts/serve.ts` binds
+  0.0.0.0 and `proxy.ts` lets in private-network hosts only with the pairing cookie (`lib/lan.ts`, tested in
+  `apps/dashboard/test`). Keep loopback the default, keep the token check, and never accept a non-private Host.
+- Telemetry stays off (`NEXT_TELEMETRY_DISABLED=1` in `apps/dashboard/scripts/serve.ts` and the build script, `send_metrics: false` for wrangler).
 
 ### Dashboard UI
 - One design system in `apps/dashboard/app/globals.css`: tokens on `:root` (light) with dark values under both the

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseEnv } from "node:util";
 import type { NextConfig } from "next";
+import { lanAddresses } from "./lib/lan";
 
 // The dashboard only needs the app's own OE_* settings from the repo-root .env — never secrets.
 const rootEnv = path.resolve(process.cwd(), "../../.env");
@@ -20,6 +21,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // Landing pages are served under /preview/<bundle>/ and /sites/<test>/ with relative asset paths.
   skipTrailingSlashRedirect: true,
+  // LAN access (scripts/serve.ts sets the token only when it is on): let phones load dev assets and HMR.
+  ...(process.env.OE_DASHBOARD_TOKEN ? { allowedDevOrigins: [...lanAddresses(), "*.local"] } : {}),
 };
 
 export default nextConfig;

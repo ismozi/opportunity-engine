@@ -80,6 +80,12 @@ It replaces `data/demo.sqlite` (stop `pnpm dev:demo` first), then run `pnpm dev:
 
 <http://127.0.0.1:3000>, localhost only. Light and dark follow your system; the sidebar's theme button overrides it.
 
+**On your phone** (same Wi-Fi): put `OE_DASHBOARD_LAN=1` in `.env` and restart `pnpm dev`. It prints a QR code;
+scan it once to pair the phone (a cookie, valid 400 days), then use the `http://<your-mac-ip>:3000` address it
+shows. Unpaired devices get a 401, and nothing outside your private network gets in. To unpair every device, delete
+`data/dashboard-token`. macOS may ask once whether `node` may accept incoming connections: allow it. The traffic is
+plain HTTP, so only turn this on for networks you trust (home, not a café).
+
 - **Pitches**: every idea Verify judged, as the landing page it would have (see below). The sidebar counts the ones
   waiting for your first look.
 - **Pipeline**: what needs you (pitches to look at, approvals, missing setup, blocked or failed jobs, broken
