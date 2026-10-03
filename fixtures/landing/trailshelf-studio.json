@@ -1,0 +1,134 @@
+{
+  "product_name": "TrailShelf",
+  "headline": "Keep your BaseCamp library when Rosetta goes away",
+  "headline_b": "A native Mac home for years of waypoints, routes and tracks",
+  "subheadline": "TrailShelf will import your BaseCamp library with its folders and lists intact, run natively on Apple Silicon, and send GPX to your Garmin device.",
+  "problem": "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools can open GPX files, but they flatten the folder structure you built over the years.",
+  "benefits": [
+    {
+      "title": "Your structure, kept",
+      "body": "Folders, lists and their contents are planned to come across as you organized them."
+    },
+    {
+      "title": "Native on Apple Silicon",
+      "body": "Built for current Macs, so it keeps working after Rosetta is gone."
+    },
+    {
+      "title": "Straight to your device",
+      "body": "Send routes and waypoints as GPX to a connected Garmin device."
+    }
+  ],
+  "how_it_works": [
+    "Export your library from BaseCamp while it still runs.",
+    "Open the export in TrailShelf.",
+    "Browse, tidy up, and send lists to your device or export them as GPX."
+  ],
+  "faq": [
+    {
+      "q": "Can I use it today?",
+      "a": "No. TrailShelf is in development. Join the waitlist and you will hear about it before launch."
+    },
+    {
+      "q": "Will it plan routes?",
+      "a": "Not at first. The first version focuses on keeping and moving your data."
+    },
+    {
+      "q": "Which devices will it work with?",
+      "a": "The plan is any device that accepts GPX files over USB. Specific models will be listed before launch."
+    }
+  ],
+  "works_with": [
+    "Imports libraries exported from BaseCamp",
+    "Exports standard GPX 1.1 files"
+  ],
+  "price": {
+    "amount_usd": 39,
+    "label": "$39 one-time"
+  },
+  "fake_door": {
+    "enabled": true,
+    "button_label": "Reserve launch pricing"
+  },
+  "waitlist_cta": "Join the waitlist",
+  "survey": [
+    "What do you use today, and what is missing?",
+    "What would make TrailShelf a must-have for you?",
+    "What would you pay for it, one-time?"
+  ],
+  "meta_description": "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks.",
+  "design": {
+    "brief": {
+      "audience": "Mac owners who planned rides and hikes in BaseCamp for years and care about their Mac feeling modern. They notice when an app is native, they pay for well-made Mac software, and they are tired of BaseCamp's dated look.",
+      "feeling": "Finally, a Mac app worthy of my trips.",
+      "concept": "A premium Mac app launch: a dark canvas, a soft glow in trail orange, and the library window as the hero."
+    },
+    "direction": "studio",
+    "scheme": "dark",
+    "accent": "#ff8a3d",
+    "texture": "grain",
+    "logo_icon": "map",
+    "kicker": "A native Mac app for BaseCamp libraries",
+    "highlight": "BaseCamp library",
+    "highlight_b": "years of waypoints",
+    "section_titles": {
+      "problem": "The trail ends at macOS 27",
+      "benefits": "What TrailShelf would carry over",
+      "how": "Three waypoints to a native library",
+      "faq": "Before you pack up"
+    },
+    "benefit_icons": [
+      "folder-tree",
+      "laptop",
+      "navigation"
+    ],
+    "hero_visual": {
+      "frame": "window",
+      "title": "TrailShelf — Library",
+      "blocks": [
+        {
+          "type": "tree",
+          "items": [
+            {
+              "label": "Alps 2024",
+              "depth": 0,
+              "meta": "3 lists"
+            },
+            {
+              "label": "Day 1 · Stelvio loop",
+              "depth": 1,
+              "icon": "route",
+              "meta": "142 km"
+            },
+            {
+              "label": "Fuel and passes",
+              "depth": 1,
+              "icon": "map-pin",
+              "meta": "38 points"
+            },
+            {
+              "label": "Scotland NC500",
+              "depth": 0,
+              "meta": "5 lists"
+            },
+            {
+              "label": "Applecross pass",
+              "depth": 1,
+              "icon": "route",
+              "meta": "61 km"
+            },
+            {
+              "label": "Local trails",
+              "depth": 0,
+              "meta": "12 lists"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Folders and lists come across the way you built them."
+        }
+      ],
+      "caption": "Your library as TrailShelf would show it"
+    }
+  }
+}

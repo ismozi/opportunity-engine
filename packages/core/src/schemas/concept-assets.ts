@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LandingDesignSchema, type LandingDesign } from "./design";
 import { IsoDate } from "./stages";
 
 const HttpUrl = z.url({ protocol: /^https?$/ });
@@ -69,8 +70,11 @@ export const LandingCopySchema = z.object({
   waitlist_cta: z.string().max(40),
   survey: z.tuple([z.string().max(200), z.string().max(200), z.string().max(200)]).meta({ description: "Exactly 3 questions shown after signup." }),
   meta_description: z.string().max(170),
+  design: LandingDesignSchema.meta({ description: "Art direction: how the template should look for this audience and product." }),
 });
 export type LandingCopy = z.infer<typeof LandingCopySchema>;
+/** A stored bundle's landing copy: bundles written before art direction existed have no `design`. */
+export type LandingInput = Omit<LandingCopy, "design"> & { design?: LandingDesign | null };
 
 export const KitThreadSchema = z.object({
   url: HttpUrl,

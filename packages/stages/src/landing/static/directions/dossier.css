@@ -1,0 +1,122 @@
+/* Case file: an evidence folder. Manila paper, typewriter labels, a condensed bold headline, rubber stamps and
+   exhibit tabs. The highlight is circled in pen; the hero sketch is a paper-clipped exhibit. */
+:root {
+  --wrap: 1200px;
+  --display-weight: 850;
+  --display-stretch: 64%;
+  --display-tracking: -0.005em;
+  --display-leading: .9;
+  --display-case: uppercase;
+  --h1-s: clamp(56px, 7.6vw, 112px);
+  --h1-m: clamp(46px, 5.5vw, 80px);
+  --h1-l: clamp(40px, 4.6vw, 68px);
+  --h1-xl: clamp(36px, 4vw, 58px);
+  --hero-pad-top: clamp(36px, 5vw, 72px);
+  --hero-copy-fr: 1.12fr; --hero-art-fr: .88fr;
+  --h2: clamp(38px, 4.8vw, 66px);
+  --h2-leading: .94;
+  --h3: 23px; --h3-weight: 800; --h3-case: uppercase; --h3-stretch: 82%; --h3-tracking: .005em;
+  --radius: 3px; --radius-lg: 3px; --chip-radius: 3px; --input-radius: 3px; --mark-radius: 3px; --card-ic-radius: 50%;
+  --btn-radius: 3px; --btn-font: var(--font-label); --btn-weight: 700; --btn-case: uppercase; --btn-tracking: .06em; --btn-border-w: 2px;
+  --btn-shadow: 4px 4px 0 var(--accent-2);
+  --brand-case: uppercase; --brand-weight: 850; --brand-tracking: .01em;
+  --kicker-tracking: .04em; --kicker-size: 14px;
+  --status-font: var(--font-label);
+  --stamp-font: var(--font-display); --stamp-radius: 4px; --stamp-rotate: -9deg;
+  --viz-radius: 2px; --viz-title-case: uppercase; --viz-title-size: 22px;
+  --viz-shadow: 0 1px 0 var(--line), 0 26px 50px -26px rgba(60, 40, 0, .55);
+  --sec-rule: 3px double var(--line);
+  --ghost-bg: var(--card); --ghost-border: var(--ink);
+  --texture-opacity: .22;
+}
+html::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--texture);
+  -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image); -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
+  opacity: var(--texture-opacity);
+}
+.hero-bg { display: none; }
+.brand-name { font-stretch: 78%; font-size: 22px; }
+.mark { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+.mast { border-bottom: 3px double var(--ink); background: color-mix(in oklab, var(--paper) 92%, transparent); }
+.mast-status, .sec-n, .viz-tag, .price-label, .compat-h { font-family: var(--font-label); }
+.mast-cta { border-radius: 3px; font-family: var(--font-label); text-transform: uppercase; letter-spacing: .05em; }
+
+.kicker { padding: 7px 12px; background: var(--card); border: 1.5px solid var(--ink); color: var(--ink); font-weight: 700; box-shadow: 3px 3px 0 var(--line); }
+.kicker-mark { background: var(--accent-2); border-radius: 50%; }
+.hl { color: inherit; border: .07em solid var(--accent-2); border-radius: 999px; padding: 0 .16em; margin: 0 -.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sub { font-size: clamp(18px, 1.5vw, 20px); color: var(--ink); max-width: 34em; }
+.btn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn-primary:hover { box-shadow: 6px 6px 0 var(--accent-2); transform: translate(-2px, -2px); }
+.btn-ghost .btn-price { color: var(--ink-2); border-color: var(--line-strong); }
+
+/* The exhibit: a paper-clipped sheet, slightly askew. */
+.hero-art { padding: 18px 8px 0; }
+.viz-frame { transform: rotate(-1.4deg); border: 1px solid var(--line); }
+.viz::before, .viz::after { content: ""; position: absolute; z-index: 4; border: 3px solid #868b93; border-radius: 12px; pointer-events: none; }
+.viz::before { top: -18px; left: calc(46% - 10px); width: 20px; height: 62px; transform: rotate(-6deg); }
+.viz::after { top: -10px; left: calc(46% - 5px); width: 11px; height: 44px; border-width: 2.5px; transform: rotate(-6deg); }
+.viz-head { padding-top: 6px; }
+.viz-head::before { content: "Exhibit A"; justify-self: start; margin-bottom: 8px; padding: 2px 9px; background: var(--ink); color: var(--card); font-family: var(--font-label); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.viz-title { font-stretch: 78%; letter-spacing: .01em; }
+.viz-meta { font-size: 13px; }
+.b-fields dt { font-family: var(--font-label); font-size: 13px; color: var(--ink-2); }
+.b-fields .row { border-bottom: 1px dotted var(--ink-2); padding: 8px 0; }
+.b-fields dd { font-family: var(--font-label); font-weight: 700; }
+.b-compare .side { border-radius: 2px; background: var(--paper); border-style: dashed; border-color: var(--ink-2); }
+.b-compare .s-value { font-family: var(--font-display); font-stretch: 80%; font-size: 20px; text-transform: uppercase; }
+.b-compare .verdict { border-radius: 2px; font-family: var(--font-label); text-transform: uppercase; letter-spacing: .03em; border-width: 2px; }
+.b-excerpt { --excerpt-font: var(--font-label); border-left-color: var(--accent-2); }
+.b-note { border-radius: 2px; background: color-mix(in oklab, #ffe66b 55%, var(--card)); font-family: var(--font-label); font-weight: 700; transform: rotate(.6deg); }
+.b-note .ic { color: var(--ink); }
+.b-check .box { border-radius: 2px; border-color: var(--ink); }
+.b-files li, .b-meter .m-track { border-radius: 2px; }
+.viz-frame { --stamp-room: 205px; }
+.viz-stamp { font-stretch: 75%; font-size: 24px; font-weight: 900; letter-spacing: .04em; padding: 6px 14px 4px; border-width: 4px; outline: 2px solid var(--tone); outline-offset: 3px; background: transparent; mix-blend-mode: multiply; top: 30px; right: 22px; opacity: .92; }
+.viz-cap { padding-left: 4px; font-family: var(--font-label); }
+.viz-head::before { white-space: nowrap; }
+@media (max-width: 560px) {
+  .viz-stamp { font-size: 17px; padding: 4px 10px 3px; border-width: 3px; top: 22px; right: 14px; }
+  .kicker { font-size: 12.5px; }
+  .btn { letter-spacing: .03em; }
+  .brand-name { font-size: 19px; font-stretch: 68%; }
+  .mast-cta { font-size: 12px; letter-spacing: .02em; }
+}
+
+/* Sections: numbered file sections; the problem is a typed statement. */
+.sec-n { padding: 3px 8px; border: 1.5px solid var(--ink); color: var(--ink); background: var(--card); font-size: 12px; letter-spacing: .06em; }
+.sec-n::before { content: "§ "; }
+.problem-body { position: relative; padding: clamp(24px, 3vw, 40px) clamp(22px, 3vw, 40px) clamp(24px, 3vw, 40px) clamp(48px, 5vw, 76px); background: var(--card); border: 1px solid var(--line); box-shadow: 5px 6px 0 color-mix(in oklab, var(--line) 70%, transparent);
+  background-image: linear-gradient(90deg, transparent calc(clamp(48px, 5vw, 76px) - 18px), color-mix(in oklab, var(--accent-2) 55%, transparent) calc(clamp(48px, 5vw, 76px) - 18px), color-mix(in oklab, var(--accent-2) 55%, transparent) calc(clamp(48px, 5vw, 76px) - 16px), transparent calc(clamp(48px, 5vw, 76px) - 16px)); }
+.problem-body p { font-family: var(--font-label); font-size: clamp(17px, 1.45vw, 19.5px); line-height: 1.75; }
+
+.cards { --cards-gap: 30px 22px; padding-top: 14px; }
+.card { border-radius: 2px; box-shadow: 4px 5px 0 color-mix(in oklab, var(--line) 75%, transparent); }
+.card::before { content: "Exhibit " attr(data-letter); position: absolute; top: -13px; left: 20px; padding: 3px 10px; background: var(--accent-2); color: var(--on-accent-2); font-family: var(--font-label); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.card-ic { background: transparent; border: 2px solid var(--ink); color: var(--ink); }
+.card p { color: var(--ink); opacity: 1; }
+
+.step-n { border-radius: 2px; background: var(--card); color: var(--ink); border: 2px solid var(--ink); font-family: var(--font-label); }
+.step::before { background: none; border-left: 2px dashed var(--ink-2); width: 0; }
+@media (min-width: 960px) { .step::before { border-left: 0; border-top: 2px dashed var(--ink-2); height: 0; width: auto; } }
+.step p { font-size: 17px; }
+
+.chips li { border-radius: 2px; border-color: var(--ink-2); font-family: var(--font-label); font-size: 14px; }
+.chips .ic { color: var(--ink); }
+
+.offer { --offer-bg: var(--paper-2); border-top: 3px double var(--line); }
+.price-card { --price-bg: var(--card); --price-ink: var(--ink); border: 2px solid var(--ink); border-radius: 2px; box-shadow: 6px 6px 0 var(--ink); position: relative; }
+.price-card::after { content: "Planned"; position: absolute; top: 18px; right: 18px; padding: 3px 10px; border: 3px solid var(--accent-2); color: var(--accent-2-ink); font-family: var(--font-display); font-stretch: 75%; font-weight: 900; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; transform: rotate(8deg); }
+.price { font-stretch: 72%; margin-top: 14px; }
+.price-label { padding-right: 120px; }
+.join h2 { --h2: clamp(36px, 4vw, 54px); }
+input[type="email"], textarea { border-radius: 2px; border-color: var(--ink-2); background: var(--card); font-family: var(--font-label); }
+
+.qa summary { font-family: var(--font-display); font-stretch: 85%; font-weight: 800; font-size: 20px; letter-spacing: .005em; }
+.qa summary .q::before { content: "Q. "; font-family: var(--font-label); color: var(--accent-2-ink); font-weight: 700; }
+.qa .a p::before { content: "A. "; font-family: var(--font-label); font-weight: 700; color: var(--ink); }
+.qa .a p { color: var(--ink); }
+.qa { border-bottom: 1.5px dotted var(--ink-2); }
+.qa:first-child { border-top: 1.5px dotted var(--ink-2); }
+
+.foot { border-top: 3px double var(--line); font-family: var(--font-label); font-size: 13.5px; }
+.doc h2 { --h2-case: uppercase; }

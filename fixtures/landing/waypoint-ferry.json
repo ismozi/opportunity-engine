@@ -1,0 +1,121 @@
+{
+  "product_name": "Waypoint Ferry",
+  "headline": "Move years of BaseCamp data into tidy GPX folders",
+  "subheadline": "Waypoint Ferry will turn a BaseCamp library export into GPX files that mirror your folders and lists, so any planner or device can open them.",
+  "problem": "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Exporting list by list by hand takes an evening per trip, and one big export loses the folder structure you built over the years.",
+  "benefits": [
+    {
+      "title": "Folders mirrored",
+      "body": "One GPX file per list, in folders that match your library, with the same names."
+    },
+    {
+      "title": "Opens anywhere",
+      "body": "Standard GPX 1.1 that most planners, phones and devices can read."
+    },
+    {
+      "title": "Done once",
+      "body": "A small tool for a one-time move, not another app to learn or subscribe to."
+    }
+  ],
+  "how_it_works": [
+    "Export your whole library from BaseCamp while it still runs.",
+    "Drop the export on Waypoint Ferry.",
+    "Get a folder of GPX files that mirrors your library."
+  ],
+  "faq": [
+    {
+      "q": "Can I use it today?",
+      "a": "No. Waypoint Ferry is in development. Join the waitlist and you will hear about it first if it launches."
+    },
+    {
+      "q": "Does it keep tracks and routes apart?",
+      "a": "Yes, that is the plan: routes, tracks and waypoints stay separate inside each GPX file."
+    },
+    {
+      "q": "Will my data leave my Mac?",
+      "a": "The plan is a desktop tool that works offline, so your library never leaves your computer."
+    }
+  ],
+  "works_with": [
+    "Imports libraries exported from BaseCamp",
+    "Writes standard GPX 1.1 files"
+  ],
+  "price": {
+    "amount_usd": 15,
+    "label": "$15 one-time"
+  },
+  "fake_door": {
+    "enabled": true,
+    "button_label": "Reserve launch pricing"
+  },
+  "waitlist_cta": "Join the waitlist",
+  "survey": [
+    "Which planner did you move to, or will you?",
+    "How many lists or folders do you have in BaseCamp?",
+    "What would you pay to move them in one go?"
+  ],
+  "meta_description": "Waypoint Ferry: a tool in development to move a BaseCamp library into GPX files that mirror your folders.",
+  "design": {
+    "brief": {
+      "audience": "Detail-minded GPS users with large BaseCamp libraries who already know what GPX is. They want a precise, predictable conversion, and they trust specifications and exact numbers more than adjectives.",
+      "feeling": "Precise and predictable: I know exactly what I will get.",
+      "concept": "A technical spec sheet: graph paper, monospace labels and a conversion drawn like an engineering diagram."
+    },
+    "direction": "blueprint",
+    "scheme": "light",
+    "accent": "#e8590c",
+    "accent_2": "#1c7ed6",
+    "texture": "grid",
+    "logo_icon": "replace",
+    "kicker": "For BaseCamp libraries leaving the Mac",
+    "highlight": "tidy GPX folders",
+    "section_titles": {
+      "problem": "Why the move is hard by hand",
+      "benefits": "Specification",
+      "how": "Procedure",
+      "faq": "Questions"
+    },
+    "benefit_icons": [
+      "folder-tree",
+      "file-output",
+      "check-check"
+    ],
+    "hero_visual": {
+      "frame": "window",
+      "title": "Waypoint Ferry",
+      "blocks": [
+        {
+          "type": "files",
+          "from": [
+            {
+              "name": "Library export.gdb",
+              "meta": "412 MB"
+            }
+          ],
+          "to": [
+            {
+              "name": "Alps 2024/",
+              "meta": "3 GPX files"
+            },
+            {
+              "name": "Scotland NC500/",
+              "meta": "5 GPX files"
+            },
+            {
+              "name": "Local trails/",
+              "meta": "12 GPX files"
+            }
+          ]
+        },
+        {
+          "type": "meter",
+          "label": "Lists mirrored",
+          "value": 100,
+          "caption": "20 of 20 lists, folder names kept",
+          "tone": "good"
+        }
+      ],
+      "caption": "One export in, one folder per list out"
+    }
+  }
+}

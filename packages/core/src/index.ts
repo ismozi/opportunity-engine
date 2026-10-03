@@ -22,6 +22,7 @@ export type {
 export * from "./schemas/families";
 export * from "./schemas/stages";
 export * from "./schemas/concept-assets";
+export * from "./schemas/design";
 export * from "./lint";
 export * from "./concepts";
 export * from "./experiments";

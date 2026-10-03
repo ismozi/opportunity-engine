@@ -335,7 +335,7 @@ describe("landing page template (honest by construction)", () => {
   it("escapes every piece of agent copy", () => {
     expect(files["index.html"]).not.toContain("<script>alert");
     expect(files["index.html"]).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
-    expect(files["index.html"]!.match(/<script/g)).toHaveLength(1); // only our own app.js
+    expect(String(files["index.html"]).match(/<script/g)).toHaveLength(1); // only our own app.js
   });
 
   it("always shows the status line, an unticked consent box with the sender's identity, and the fake-door disclosure", () => {
@@ -366,7 +366,18 @@ describe("landing page template (honest by construction)", () => {
   });
 
   it("keeps the published file list small and static", () => {
-    expect(Object.keys(files).sort()).toEqual(["_headers", "assets/app.js", "assets/style.css", "index.html", "privacy.html", "robots.txt", "your-data.html"]);
+    // A bundle from before art direction renders with the plain Swiss direction: one bundled font, no texture.
+    expect(Object.keys(files).sort()).toEqual([
+      "_headers",
+      "assets/app.js",
+      "assets/fonts/instrument-sans-latin-standard-normal.woff2",
+      "assets/icon.svg",
+      "assets/style.css",
+      "index.html",
+      "privacy.html",
+      "robots.txt",
+      "your-data.html",
+    ]);
     expect(existsSync(sites)).toBe(true);
   });
 });

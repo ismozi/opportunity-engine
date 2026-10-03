@@ -86,7 +86,83 @@
         "What would make TrailShelf a must-have for you?",
         "What would you pay for it, one-time?"
       ],
-      "meta_description": "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks."
+      "meta_description": "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks.",
+      "design": {
+        "brief": {
+          "audience": "Mac owners who have planned rides and hikes in BaseCamp for years: motorcyclists, hikers and overlanders, many over 50, proud of a library of folders, lists and tracks. They come from Garmin forum threads, worried that a macOS update will strand their data, and wary of subscriptions and fiddly converters.",
+          "feeling": "Your years of trips are safe, and they will feel at home.",
+          "concept": "A field guide and trail map: contour lines, park-sign lettering, a trail-sign kicker, and the three steps as waypoints on a dashed trail."
+        },
+        "direction": "topo",
+        "scheme": "light",
+        "accent": "#2d6a4f",
+        "accent_2": "#e8590c",
+        "texture": "contours",
+        "logo_icon": "map",
+        "kicker": "For BaseCamp users on Apple Silicon Macs",
+        "highlight": "BaseCamp library",
+        "highlight_b": "years of waypoints",
+        "section_titles": {
+          "problem": "The trail ends at macOS 27",
+          "benefits": "What TrailShelf would carry over",
+          "how": "Three waypoints to a native library",
+          "faq": "Before you pack up"
+        },
+        "benefit_icons": [
+          "folder-tree",
+          "laptop",
+          "navigation"
+        ],
+        "hero_visual": {
+          "frame": "window",
+          "title": "TrailShelf — Library",
+          "blocks": [
+            {
+              "type": "tree",
+              "items": [
+                {
+                  "label": "Alps 2024",
+                  "depth": 0,
+                  "meta": "3 lists"
+                },
+                {
+                  "label": "Day 1 · Stelvio loop",
+                  "depth": 1,
+                  "icon": "route",
+                  "meta": "142 km"
+                },
+                {
+                  "label": "Fuel and passes",
+                  "depth": 1,
+                  "icon": "map-pin",
+                  "meta": "38 points"
+                },
+                {
+                  "label": "Scotland NC500",
+                  "depth": 0,
+                  "meta": "5 lists"
+                },
+                {
+                  "label": "Applecross pass",
+                  "depth": 1,
+                  "icon": "route",
+                  "meta": "61 km"
+                },
+                {
+                  "label": "Local trails",
+                  "depth": 0,
+                  "meta": "12 lists"
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Folders and lists come across the way you built them."
+            }
+          ],
+          "caption": "Your library as TrailShelf would show it"
+        }
+      }
     },
     "distribution": {
       "threads": [

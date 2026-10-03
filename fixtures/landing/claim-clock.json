@@ -1,0 +1,171 @@
+{
+  "product_name": "Claim Clock",
+  "headline": "Let your card's rental benefit pay the damage bill",
+  "headline_b": "Turn a rental damage invoice into a claim that gets paid",
+  "subheadline": "Holding a rental damage invoice you may actually owe? Claim Clock is being built to do one job: the exact document list your card's benefit asks for, the letters that get those documents released, and both deadlines kept in front of you.",
+  "problem": "You returned the car, flew home, and a fortnight later a damage invoice lands: repair, plus loss of use, plus an admin fee, maybe diminished value. Some of it you may genuinely owe. If you paid with a card that carries rental collision damage coverage, that benefit is likely the cheapest way out. But the administrator wants specific papers: an itemized repair invoice, not an estimate, dated photos, both condition reports, and for a loss-of-use charge a fleet utilization log showing when the car was off the road. Miss the notice deadline, or send an estimate where an invoice was wanted, and the claim is denied on a formality while the rental company still wants its money.",
+  "benefits": [
+    {
+      "title": "The document list for your card, not a generic one",
+      "body": "Card programs ask for different things. Many want an itemized repair invoice rather than an estimate, dated photographs, and proof the whole rental was charged to the card. Some want confirmation that you declined the counter's collision damage waiver. Claim Clock would be built from each program's own published guide to benefits, so you see that list instead of a one-size-fits-all checklist."
+    },
+    {
+      "title": "Two deadlines, both visible, with reminders before each",
+      "body": "Most rental damage benefits have two clocks: a notice deadline, often around 30 days from the invoice or return date, and a longer deadline for filing the paperwork itself. Claim Clock would work both out from your dates and email you before each one, so a technicality does not decide the outcome."
+    },
+    {
+      "title": "Letters that get the missing documents released",
+      "body": "The document that decides most loss-of-use charges is the fleet utilization log, showing which days the vehicle was actually off the road. Rental companies rarely send it unless a letter names it. Claim Clock would draft a plain, factual request to the damage-recovery or billing unit, listing each document and the fee it supports."
+    },
+    {
+      "title": "It works even when the damage is real",
+      "body": "This is not a dispute tool and it will not tell you to argue about a scratch you caused. It assumes the damage may well be legitimate and concentrates on getting the benefit to pay the covered part, including flagging which fee lines the guide treats as excluded or as needing extra documentation."
+    },
+    {
+      "title": "Know which lines are worth chasing",
+      "body": "Paste the claim email text and Claim Clock would highlight the fee lines the selected benefit guide flags as excluded or as needing extra proof, so you know before spending a week on a loss-of-use reimbursement your card will not pay."
+    }
+  ],
+  "how_it_works": [
+    "Pick your card program by network, tier and issuer. Claim Clock would show the published guide to benefits each entry was built from, with a link and the date it was captured.",
+    "Enter your rental return date and the invoice date. It would work out the notice deadline and the document filing deadline your program uses.",
+    "Get your checklist: every document that program asks for, what each one has to show, and where to submit the claim.",
+    "Send the generated letters to the rental company to request the missing pieces, including the fleet utilization log behind a loss-of-use charge.",
+    "Review and send everything yourself. Claim Clock would file nothing on your behalf and would not make statements in your name."
+  ],
+  "faq": [
+    {
+      "q": "Is this built yet?",
+      "a": "No. Claim Clock does not exist yet. I am one developer, and the first thing I am doing is checking whether enough people actually want this before I build it. If enough of you do, the people on the waitlist hear first. If it never gets built, I will say so in the waitlist email rather than leaving you waiting on a page that goes quiet. Nothing here can be bought, downloaded or logged into today."
+    },
+    {
+      "q": "Will my card cover the loss-of-use and admin fees too?",
+      "a": "Usually not in full, and this is where people get disappointed. Most rental damage benefits reimburse the cost of repairing damage to the vehicle. Loss-of-use charges, admin and processing fees, and diminished value are commonly excluded, or payable only if the rental company can document them. That is precisely why the fleet utilization log matters: without evidence of how many days the vehicle was genuinely unavailable, a loss-of-use charge is very hard for an administrator to approve. Your card's guide to benefits is the authority, not this page."
+    },
+    {
+      "q": "Do I have to claim the damage was not my fault?",
+      "a": "No. This is aimed at the renter who may genuinely owe the money and wants coverage to pay it, not at the renter disputing a scanner charge. Nothing in it asks you to make a statement that is not true, and it is not a substitute for a dispute if the damage never happened."
+    },
+    {
+      "q": "Which cards does it cover, and is any of it free?",
+      "a": "Card programs whose guide to benefits is publicly available: most major Visa, Mastercard and Amex travel and premium card tiers. Eligibility rules differ, and many require you to pay the entire rental with the card and to decline the counter's collision damage waiver. A free part would list the generic document set for your network. It would not cover personal auto insurance claims, or programs with no published guide."
+    },
+    {
+      "q": "Does it file the claim for me?",
+      "a": "No, and it is not designed to. You assemble, review and send everything yourself, which keeps this a self-help document tool rather than something purporting to represent you."
+    },
+    {
+      "q": "What if I am already past the notice deadline?",
+      "a": "Notify the administrator anyway, in writing, with the dates, and ask how they want to handle a late notice. Some programs will still take the claim and some will not. It is a conversation worth having early rather than one to keep avoiding."
+    }
+  ],
+  "works_with": [
+    "Card programs with a public guide to benefits: most major Visa, Mastercard and Amex travel and premium card tiers.",
+    "Rental damage invoices, repair estimates and claim emails from any rental company, in any country.",
+    "The card statement line and the rental agreement or receipt you already have.",
+    "Independent tool: no affiliation or connection to any card network, issuer, rental company or administrator.",
+    "Does not cover personal auto insurance claims, or card programs with no published guide to benefits."
+  ],
+  "price": {
+    "amount_usd": 19,
+    "label": "$19 one-time"
+  },
+  "fake_door": {
+    "enabled": true,
+    "button_label": "Reserve launch pricing"
+  },
+  "waitlist_cta": "Join the waitlist",
+  "survey": [
+    "Right now, when a rental damage bill lands, what do you do? Pay it, dispute it with the rental company, or use your credit card's coverage?",
+    "What would make this a must-have: the exact document list for your card, letters requesting missing documents, deadline reminders, or something else?",
+    "What would you pay once for a personalized document list, request letters and deadline reminders for a single claim?"
+  ],
+  "meta_description": "Claim Clock is in development: the document list your card's rental benefit needs, letters to request missing paperwork, and deadline reminders.",
+  "design": {
+    "brief": {
+      "audience": "Renters who may genuinely owe a damage bill and paid with a card that includes rental collision coverage. They arrive from search or a forum thread a week or two after the invoice, anxious about paperwork and deadlines, not looking for a fight. They distrust anything that sounds like a dispute scheme or legal hype.",
+      "feeling": "Calm and in control: this is manageable, and no deadline will slip.",
+      "concept": "A precise claim organizer: a Swiss grid, one calm blue, and a timeline with the two deadlines that decide the claim."
+    },
+    "direction": "swiss",
+    "scheme": "light",
+    "accent": "#1f4fd1",
+    "texture": "none",
+    "logo_icon": "calendar-clock",
+    "kicker": "For a rental damage bill your card may cover",
+    "highlight": "pay the damage bill",
+    "highlight_b": "gets paid",
+    "section_titles": {
+      "problem": "Why good claims get denied",
+      "benefits": "What Claim Clock would handle",
+      "how": "Five steps, both deadlines kept",
+      "faq": "Questions about card coverage"
+    },
+    "benefit_icons": [
+      "clipboard-list",
+      "calendar-clock",
+      "mail",
+      "shield-check",
+      "receipt"
+    ],
+    "hero_visual": {
+      "frame": "card",
+      "title": "Rental damage claim",
+      "meta": "Card rental benefit · Invoice dated Sep 18",
+      "blocks": [
+        {
+          "type": "timeline",
+          "events": [
+            {
+              "label": "Car returned",
+              "when": "Sep 14",
+              "state": "past"
+            },
+            {
+              "label": "Invoice received",
+              "when": "Sep 18",
+              "state": "past"
+            },
+            {
+              "label": "Today",
+              "when": "Oct 2",
+              "state": "now"
+            },
+            {
+              "label": "Notice deadline",
+              "when": "Oct 18",
+              "state": "deadline"
+            },
+            {
+              "label": "Documents due",
+              "when": "Dec 17",
+              "state": "next"
+            }
+          ]
+        },
+        {
+          "type": "checklist",
+          "items": [
+            {
+              "text": "Itemized repair invoice",
+              "state": "done"
+            },
+            {
+              "text": "Rental agreement and receipt",
+              "state": "done"
+            },
+            {
+              "text": "Fleet utilization log",
+              "state": "flag"
+            },
+            {
+              "text": "Damage report with photos",
+              "state": "todo"
+            }
+          ]
+        }
+      ],
+      "caption": "An example claim: two deadlines and the papers that decide it"
+    }
+  }
+}
