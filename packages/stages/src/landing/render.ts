@@ -96,7 +96,7 @@ export function resolveDesign(l: LandingInput): ResolvedDesign {
 }
 
 /** The headline with the highlighted phrase (if it is really in the headline) wrapped for the accent style. */
-function headlineHtml(text: string, phrase: string | undefined): string {
+function headlineHtml(text: string, phrase: string | null | undefined): string {
   const at = phrase ? text.indexOf(phrase) : -1;
   if (!phrase || at < 0) return esc(text);
   return `${esc(text.slice(0, at))}<em class="hl">${esc(phrase)}</em>${esc(text.slice(at + phrase.length))}`;

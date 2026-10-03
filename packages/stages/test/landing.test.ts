@@ -216,6 +216,32 @@ describe("headlines", () => {
   });
 });
 
+describe("model habits that shouldn't cost a repair run", () => {
+  it("accepts null for every optional design field and renders it like an omitted one", () => {
+    const base = sample("dent-docket");
+    const design = LandingDesignSchema.parse({
+      ...base.design,
+      accent_2: null,
+      highlight: null,
+      highlight_b: null,
+      hero_visual: {
+        ...base.design.hero_visual,
+        meta: null,
+        stamp: null,
+        caption: null,
+        blocks: [
+          { type: "compare", left: { label: "A", value: "B", note: null }, right: { label: "C", value: "D" }, verdict: null, tone: null },
+          { type: "tree", items: [{ label: "x", depth: 0, icon: null, meta: null }, { label: "y", depth: 1 }] },
+        ],
+      },
+    });
+    const html = text(renderSite({ testId: "t", edgeUrl: null, landing: { ...base, design }, operator: OPERATOR })["index.html"]);
+    expect(html).not.toContain("null");
+    expect(html).not.toContain('class="hl"');
+    expect(html).not.toContain("viz-stamp");
+  });
+});
+
 describe("bundles written before art direction", () => {
   it("render with the plain Swiss direction and the planned features as open checkboxes", () => {
     const { design: _d, ...legacy } = sample("claim-clock");

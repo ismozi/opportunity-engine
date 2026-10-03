@@ -140,16 +140,17 @@ const HexColor = z
   .regex(/^#(?:[0-9a-fA-F]{3}){1,2}$/, "must be a hex color like #1f6feb")
   .transform(normalizeHex);
 
-/** Unknown names don't fail the run: the renderer draws a fallback icon and lint warns. */
+/** Unknown names don't fail the run: the renderer draws a fallback icon and lint warns. Optional fields below accept
+ *  null as well: models often write null for "not set", and that shouldn't cost a repair run. */
 const IconName = z.string().trim().min(1).max(40).meta({ description: "An icon name from the icon list in the instructions." });
 const Tone = z.enum(TONES);
 
-const FileRef = z.object({ name: text(32, 'A file name with its extension, e.g. "Alps 2024.gpx".'), meta: text(20).optional() });
-const Side = z.object({ label: text(22), value: text(28), note: text(44).optional() });
+const FileRef = z.object({ name: text(32, 'A file name with its extension, e.g. "Alps 2024.gpx".'), meta: text(20).nullish() });
+const Side = z.object({ label: text(22), value: text(28), note: text(44).nullish() });
 
 export const VisualBlockSchema = z.discriminatedUnion("type", [
   z
-    .object({ type: z.literal("fields"), rows: z.array(z.object({ label: text(24), value: text(36), tone: Tone.optional() })).min(1).max(5) })
+    .object({ type: z.literal("fields"), rows: z.array(z.object({ label: text(24), value: text(36), tone: Tone.nullish() })).min(1).max(5) })
     .meta({ description: "Label/value rows, like a report or a form." }),
   z
     .object({ type: z.literal("checklist"), items: z.array(z.object({ text: text(60), state: z.enum(["done", "todo", "flag"]) })).min(2).max(5) })
@@ -164,18 +165,18 @@ export const VisualBlockSchema = z.discriminatedUnion("type", [
     })
     .meta({ description: "Dates or steps in order, with today and deadlines marked." }),
   z
-    .object({ type: z.literal("compare"), left: Side, right: Side, verdict: text(60).optional(), tone: Tone.optional() })
+    .object({ type: z.literal("compare"), left: Side, right: Side, verdict: text(60).nullish(), tone: Tone.nullish() })
     .meta({ description: "Two things side by side (before/after, claimed/measured), with an optional verdict." }),
   z
-    .object({ type: z.literal("meter"), label: text(30), value: z.number().min(0).max(100), caption: text(48).optional(), tone: Tone.optional() })
+    .object({ type: z.literal("meter"), label: text(30), value: z.number().min(0).max(100), caption: text(48).nullish(), tone: Tone.nullish() })
     .meta({ description: "A bar filled to `value` percent, with its meaning in the caption." }),
   z
     .object({
       type: z.literal("tree"),
-      items: z.array(z.object({ label: text(32), depth: z.number().int().min(0).max(3), icon: IconName.optional(), meta: text(16).optional() })).min(2).max(8),
+      items: z.array(z.object({ label: text(32), depth: z.number().int().min(0).max(3), icon: IconName.nullish(), meta: text(16).nullish() })).min(2).max(8),
     })
     .meta({ description: "A nested list, like folders or a library." }),
-  z.object({ type: z.literal("excerpt"), label: text(28).optional(), text: text(180) }).meta({ description: "A few lines of a document the product would produce, like the start of a letter." }),
+  z.object({ type: z.literal("excerpt"), label: text(28).nullish(), text: text(180) }).meta({ description: "A few lines of a document the product would produce, like the start of a letter." }),
   z.object({ type: z.literal("note"), text: text(110) }).meta({ description: "A short annotation pointing out what matters." }),
 ]);
 export type VisualBlock = z.infer<typeof VisualBlockSchema>;
@@ -184,10 +185,10 @@ export const HeroVisualSchema = z
   .object({
     frame: z.enum(["document", "window", "card", "phone"]).meta({ description: "What the sketch is drawn as: a paper document, a desktop window, a card, or a phone screen." }),
     title: text(44),
-    meta: text(56).optional().meta({ description: "A small line under the title, e.g. a file name or a date." }),
-    stamp: z.object({ text: text(18), tone: Tone }).optional().meta({ description: "An optional stamp or badge across the sketch, e.g. a verdict." }),
+    meta: text(56).nullish().meta({ description: "A small line under the title, e.g. a file name or a date." }),
+    stamp: z.object({ text: text(18), tone: Tone }).nullish().meta({ description: "An optional stamp or badge across the sketch, e.g. a verdict." }),
     blocks: z.array(VisualBlockSchema).min(1).max(3),
-    caption: text(100).optional().meta({ description: "One line under the sketch saying what it shows." }),
+    caption: text(100).nullish().meta({ description: "One line under the sketch saying what it shows." }),
   })
   .meta({
     description:
@@ -206,12 +207,12 @@ export const LandingDesignSchema = z.object({
   direction: z.enum(DIRECTION_KEYS),
   scheme: z.enum(["light", "dark"]),
   accent: HexColor.meta({ description: "Brand color from the product's world, as #rrggbb. Contrast is corrected automatically." }),
-  accent_2: HexColor.optional().meta({ description: "Optional second color for highlights, stamps and markers, as #rrggbb." }),
+  accent_2: HexColor.nullish().meta({ description: "Optional second color for highlights, stamps and markers, as #rrggbb." }),
   texture: z.enum(TEXTURE_KEYS),
   logo_icon: IconName,
   kicker: text(48, 'Eyebrow above the headline naming who it is for, e.g. "For renters with a scanner damage bill".'),
-  highlight: text(40).optional().meta({ description: "A short phrase copied exactly from the headline, set in the accent style." }),
-  highlight_b: text(40).optional().meta({ description: "The same for the second headline, if there is one." }),
+  highlight: text(40).nullish().meta({ description: "A short phrase copied exactly from the headline, set in the accent style." }),
+  highlight_b: text(40).nullish().meta({ description: "The same for the second headline, if there is one." }),
   section_titles: z
     .object({ problem: text(60), benefits: text(60), how: text(60), faq: text(60) })
     .meta({ description: 'Section headings in the visitor\'s language, e.g. "What happened at the return lane".' }),

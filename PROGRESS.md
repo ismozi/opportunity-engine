@@ -38,7 +38,7 @@ Verify: `pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm demo:
 - [x] `fixtures/landing/`: nine samples, one per direction (your Dent Docket and Claim Clock copy with a tighter
       headline and an art direction; TrailShelf as Field guide and as Studio; five others). `pnpm landing:gallery`.
       Demo recordings: TrailShelf (Field guide) and Waypoint Ferry (Blueprint), `demo-design` (Studio / Swiss).
-- [x] Tests (+57, 296 total): palettes readable for 65 brand colors in all 15 direction/scheme pairs (ink ≥ 7:1,
+- [x] Tests (+58, 297 total): palettes readable for 65 brand colors in all 15 direction/scheme pairs (ink ≥ 7:1,
       text ≥ 4.5:1, buttons ≥ 4.5:1, field borders ≥ 3:1); every direction keeps the status line, unticked consent,
       fake-door disclosure, sketch label and privacy link, with no inline styles or handlers; agent text in every
       design field stays escaped and out of the CSS; hex-only colors; highlights; legacy bundles; the Design run
@@ -54,7 +54,8 @@ Verify: `pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm demo:
   passes on every surface. A tested property, not a review step.
 - **Self-hosted fonts**: Google Fonts would send visitor IPs to a third party, contradicting the privacy page.
 - **`design` is required** in Assets output (models skip optional fields), but lenient where a slip shouldn't cost a
-  repair run: unknown icons and unoffered schemes fall back with a warning; 3-digit hex is accepted.
+  repair run: unknown icons and unoffered schemes fall back with a warning; 3-digit hex and null for optional
+  fields are accepted.
 - **A design-only stage** so existing pages (yours included) can get art direction without regenerating copy and kit.
 - **Old bundles render with a plain Swiss fallback** whose sketch lists the planned features as open checkboxes.
 - **The sketch is honest by label**: the template says "Concept sketch · example data"; the prompt forbids people,
