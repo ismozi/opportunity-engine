@@ -68,3 +68,12 @@ export function lanAddresses(): string[] {
   }
   return out;
 }
+
+/**
+ * Hosts Next's dev server accepts for its own scripts and HMR websocket (`allowedDevOrigins`). Next only allows
+ * localhost and the hostname it was started on by default, so with LAN access on (bound to 0.0.0.0) a page opened at
+ * 127.0.0.1 got no HMR connection and never hydrated: no button on the dashboard worked. Loopback is always listed.
+ */
+export function devOrigins(token: string | undefined): string[] {
+  return ["127.0.0.1", "[::1]", ...(token ? [...lanAddresses(), "*.local"] : [])];
+}
