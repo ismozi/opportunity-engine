@@ -1,8 +1,96 @@
 # PROGRESS.md — handoff log
 
-## Latest: Verify score bar (2026-10-02, requested after real runs of the Verify guardrails)
-Branch: `verify-score-bar`, on top of `main` (e0423b5 = … + Verify guardrails + OpenCode Go; worktree
-`../opportunity-engine-m2`). Status: **done, awaiting review**. Not a milestone; M3 has not started.
+## Latest: art-directed landing pages (2026-10-02, requested after the first real Concept + Assets run)
+Branch: `landing-art-direction`, on top of `main` (792ef91; worktree `../opportunity-engine-m2`). Status: **done,
+awaiting review**. Not a milestone; M3 has not started.
+
+Why: the user's first real pages (Dent Docket, Claim Clock: bundles 1 and 2 in their DB) were "very bland and
+boring". The copy was good; the template was one 720 px column of system font with a green accent, the same for every
+product. They asked for pages that are eye-catching, crafted for the audience and the product, "with solid art
+direction".
+
+Verify: `pnpm install && pnpm typecheck && pnpm test && pnpm build && pnpm demo:m1 && pnpm demo:m2`, then
+`pnpm landing:gallery --all-directions --serve` (every sample in every direction on http://127.0.0.1:3300), and
+`pnpm demo:data && pnpm dev:demo` → seeded opportunity → Landing pages: the Art direction card, New design.
+
+### What changed
+- [x] `landing.design` (`packages/core/src/schemas/design.ts`): the agent is the art director but only chooses — a
+      direction (`DIRECTIONS`: editorial, blueprint, dossier "Case file", topo "Field guide", soft "Friendly",
+      poster, swiss, terminal, studio), a scheme the direction offers, an accent and optional second color (hex),
+      a texture, icons from `LANDING_ICONS`, a kicker, a highlight phrase (per headline), section headings, and a
+      hero "concept sketch" of typed blocks (fields, checklist, files, timeline, compare, meter, tree, excerpt,
+      note). `brief` (audience, feeling, concept) is the reasoning shown to you, never on the page.
+- [x] Renderer (`packages/stages/src/landing/`): `theme.ts` (fonts, paper/ink recipes per direction and scheme,
+      `palette()` in OKLCH with WCAG contrast enforced), `color.ts`, `visual.ts` (the sketch, labelled "Concept
+      sketch · example data" by the template), `icons.ts` (generated Lucide subset), `static/base.css` +
+      `static/directions/*.css`, texture SVG masks, favicon, Open Graph tags, both A/B headlines rendered and escaped
+      server-side (`app.js` only toggles which shows). Fonts are bundled OFL files (`@fontsource`, latin subset;
+      CSP `font-src 'self'`; the privacy page now says fonts are served from the site). SiteFiles carry bytes.
+- [x] Prompts: `assets.md` gained an art-direction section (read the audience, pick the world, a brand color from
+      the product's world, the sketch rules); the direction catalog and icon list are injected from code
+      (`{design_directions}`, `{design_icons}`). New `design.md` + Design stage: a new art direction (and tighter
+      headlines when they run long) for a concept's latest page, as a new bundle version with its own approval;
+      copy and kit unchanged; skipped if a newer version appeared meanwhile.
+- [x] Lint: the design's page text is held to the honesty rules; the brief and enum values are not linted.
+      Warnings (no repair run) for unknown icons, unoffered schemes, a highlight not in the headline, icon count.
+- [x] Dashboard: Art direction card beside the preview (direction, reasoning, palette, type, texture) with **New
+      design**; old pages say they predate art direction. Stage label "Design". The preview route serves font bytes.
+- [x] `fixtures/landing/`: nine samples, one per direction (your Dent Docket and Claim Clock copy with a tighter
+      headline and an art direction; TrailShelf as Field guide and as Studio; five others). `pnpm landing:gallery`.
+      Demo recordings: TrailShelf (Field guide) and Waypoint Ferry (Blueprint), `demo-design` (Studio / Swiss).
+- [x] Tests (+57, 296 total): palettes readable for 65 brand colors in all 15 direction/scheme pairs (ink ≥ 7:1,
+      text ≥ 4.5:1, buttons ≥ 4.5:1, field borders ≥ 3:1); every direction keeps the status line, unticked consent,
+      fake-door disclosure, sketch label and privacy link, with no inline styles or handlers; agent text in every
+      design field stays escaped and out of the CSS; hex-only colors; highlights; legacy bundles; the Design run
+      end to end; every sample validates and lints clean.
+
+### Decisions (and why)
+- **Choices, not code.** Guardrail: agents never write HTML/CSS/scripts. Nine hand-built directions plus
+  agent-chosen color, texture, icons, words and sketch give each product a distinct page without that risk.
+- **Directions picked for the audiences the pipeline finds**: disputes and claims (Case file), outdoor/GPS (Field
+  guide), crafts and beginners (Friendly), authors (Editorial), developers (Terminal, Blueprint), Mac buyers (Studio),
+  paperwork (Swiss), fed-up online consumers (Poster).
+- **Contrast is code's job**: agents pick colors by meaning; `palette()` moves lightness until every text color
+  passes on every surface. A tested property, not a review step.
+- **Self-hosted fonts**: Google Fonts would send visitor IPs to a third party, contradicting the privacy page.
+- **`design` is required** in Assets output (models skip optional fields), but lenient where a slip shouldn't cost a
+  repair run: unknown icons and unoffered schemes fall back with a warning; 3-digit hex is accepted.
+- **A design-only stage** so existing pages (yours included) can get art direction without regenerating copy and kit.
+- **Old bundles render with a plain Swiss fallback** whose sketch lists the planned features as open checkboxes.
+- **The sketch is honest by label**: the template says "Concept sketch · example data"; the prompt forbids people,
+  ratings, counts, buy/use buttons and logos in it; lint checks its text.
+
+### Verified in the browser
+Gallery (port 3300): all nine directions at 1440 px and 375 px, every dark/light variant, cross-pairings (135
+pages); fixed what the review found (oversized headlines, a stamp over the sketch title, step alignment, dotted FAQ
+borders, Poster hero placement and highlight overlap, a texture-less hero turning grey, file names wrapping on
+phones, grain too heavy outside Case file, the hero disclosure fading in). Worktree demo (port 3100): Art direction
+card in dark, light and at 375 px; New design → fake Design run → Waypoint Ferry v2 in Swiss, v1 superseded, new
+pending approval; a locally published page loads its fonts and texture with no CSP errors, the fake door discloses,
+and a test signup + survey work.
+
+### Known issues / limitations
+- **No real model has run the new prompts.** The first real Assets or Design run shows whether models fill `design`
+  well (sketch quality, icon names, headline length). Fallbacks and warnings cover small slips; schema errors get the
+  usual one repair run.
+- The Assets prompt is longer (output schema ~31 KB, design ~20 KB of it): a few thousand more input tokens per run.
+- Pages weigh more: 2–3 font files (60–270 KB) plus a texture (contours 41 KB), cached long-term on Pages.
+- No social preview image yet (Open Graph title/description only): generating PNGs is M4 (creatives).
+- Approval binds the bundle's content (copy + design), not the template: a template change after approval changes
+  the rendered page, as before.
+- Your two existing pages render with the Swiss fallback until you click **New design** (a real, small run each).
+
+### Next steps
+1. You: review (`git log main..landing-art-direction`, `pnpm landing:gallery --all-directions --serve`), merge if
+   happy (`git merge --ff-only landing-art-direction && pnpm install` in the main checkout: new font packages, no
+   migrations), restart `pnpm dev`.
+2. On Landing pages, **New design** for Dent Docket and Claim Clock (a small Design run each on your harness), or
+   ask me to run one first on the cheapest model.
+3. Then M3 as planned (see the M2 section's next steps).
+
+## Verify score bar (2026-10-02, requested after real runs of the Verify guardrails)
+Branch: `verify-score-bar`, merged into `main` by you (792ef91). Status: **done**. Not a milestone; M3 has not
+started.
 
 Why: on real runs (codex gpt-6.1-sol and OpenCode space-bunny-free), 5 of the 6 verifications after the guardrails
 came back "borderline" (the sixth was a quoted kill). The user: "this pass doesn't seem to add a lot of value". The
