@@ -92,6 +92,35 @@ It replaces `data/demo.sqlite` (stop `pnpm dev:demo` first), then run `pnpm dev:
 Keyboard: <kbd>⌘K</kbd> or <kbd>/</kbd> opens the command palette (pages, opportunities, actions such as Run scout or
 Pause all); <kbd>⌘↵</kbd> submits a reason dialog; <kbd>⌘S</kbd> saves a prompt.
 
+## Landing pages: art direction
+
+Each landing page is art-directed for its audience. The Assets agent reads who is in the threads (where they come
+from, what state they're in, what would make them leave) and picks how the page should look; it never writes HTML,
+CSS or scripts, only choices the template implements:
+
+- a **direction**: Editorial (magazine feature), Blueprint (spec sheet), Case file (evidence folder: disputes and
+  claims), Field guide (trail map), Friendly (warm and rounded), Poster (loud and graphic), Swiss (calm precision),
+  Terminal (command line) or Studio (premium app launch), each light or dark where it offers both;
+- a **brand color** from the product's world (contrast is corrected automatically), a second color, a texture,
+  icons, a kicker, a highlighted phrase in the headline and section headings in the visitor's words;
+- a **concept sketch** beside the headline: what the product would produce for a realistic case (a verdict, a
+  checklist, a converted folder, a timeline with deadlines), labelled "Concept sketch · example data" by the
+  template.
+
+The **Landing pages** tab shows the agent's reasoning next to the preview (**Art direction**: audience, feeling,
+concept, palette, type). **New design** asks for another art direction for the same copy and distribution kit
+(a short Design run); it becomes a new version to approve. Pages written before art direction render with a plain
+default until you ask for one.
+
+To see every direction without running anything:
+
+```bash
+pnpm landing:gallery --all-directions --serve
+```
+
+It renders the samples in `fixtures/landing/` (your two real pages from the first run, the demo's, and one per
+direction) with the publishing template into `data/landing-gallery/`, and serves them on <http://127.0.0.1:3300>.
+
 ## Run it for real
 
 ```bash
@@ -168,6 +197,7 @@ real Worker in `wrangler dev`, local D1), and put the two `edge:dev` values from
 | `pnpm build` | Production build of the dashboard |
 | `pnpm demo:m1`, `pnpm demo:m2` | Scripted acceptance demos (no tokens, no network) |
 | `pnpm demo:data` | Fill `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` |
+| `pnpm landing:gallery [--all-directions] [--serve]` | Render the sample landing pages; `--serve` shows them on <http://127.0.0.1:3300> |
 | `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup: D1 + edge Worker + secret, writes `.env` |
 | `pnpm edge:dev` | The edge Worker locally (`wrangler dev`, local D1 on port 8787) |
 | `pnpm db:migrate`, `pnpm db:seed` | Apply migrations / insert the seed opportunity |

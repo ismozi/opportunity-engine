@@ -21,6 +21,7 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm worker` / `pnpm dashboard` | Run one process only |
 | `pnpm demo:m1`, `pnpm demo:m2` | Scripted, non-interactive acceptance demos on fakes; print PASS/FAIL per criterion |
 | `pnpm demo:data` | Replace `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` (stop it first) |
+| `pnpm landing:gallery [--all-directions] [--serve]` | Render the sample landing pages (`fixtures/landing/`) into `data/landing-gallery/`; `--serve` on :3300 |
 | `pnpm edge:dev` | The edge Worker in `wrangler dev` (workerd + local D1, port `OE_EDGE_PORT` or 8787) |
 | `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup on the **user's** account. Only the user runs it (it needs their token) |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / insert SPEC section 10 seed (idempotent) |
@@ -40,7 +41,8 @@ packages/stages   One module per stage (scout, verify, concept, assets, test-con
                   selects a harness, runs it, streams events to the DB, validates output (zod + the stage's
                   `validate`, e.g. honesty lint), repairs once, fails over, and applies the state transition
                   atomically. Never imports a specific adapter. Also: the landing-page renderer
-                  (`src/landing/`), the non-agent `publish` task, deployers and the edge client (`src/publish.ts`).
+                  (`src/landing/`: art directions, palettes, fonts, the hero sketch), the non-agent `publish` task, deployers and
+                  the edge client (`src/publish.ts`).
 apps/worker       Polls jobs and runs them through the engine. Recovers stale jobs; pulls edge data (sync).
 apps/dashboard    Next.js 16 (app router), localhost only. Reads/writes the same SQLite DB via @oe/core.
 infra/edge        Cloudflare Worker + D1: cookieless events, waitlist, survey, unsubscribe/delete, authenticated
@@ -111,6 +113,24 @@ Runtime data:
   escapes every field. Never let an agent produce HTML, scripts or styles for a page.
 - Honesty and trademark rules live in `packages/core/src/lint.ts` (errors trigger the repair run). When a real run
   shows a new failure mode, add a rule there with the real output as a fixture (`packages/core/test/fixtures`).
+- Pages are art-directed, but agents only choose (`landing.design`, `packages/core/src/schemas/design.ts`): a
+  direction from `DIRECTIONS`, a scheme the direction offers, hex colors, a texture, icons from `LANDING_ICONS`, a
+  few short texts, and a hero "concept sketch" from typed blocks. The template owns everything else, including the
+  "Concept sketch · example data" label. Unknown icons and unoffered schemes fall back with a lint warning instead
+  of a repair run. The design's page text is linted like copy; `design.brief` is the agent's reasoning for you and
+  is not on the page or linted. The Design stage (`prompts/design.md`) re-art-directs an existing page as a new
+  version; bundles from before art direction render with a plain Swiss fallback.
+- A direction is three things kept in sync: its entry in `DIRECTIONS` (what the prompt says it looks like and fits),
+  its recipe in `DIRECTION_SPECS` (`packages/stages/src/landing/theme.ts`: fonts, paper/ink per scheme, default
+  second accent, texture) and `static/directions/<name>.css` on top of `static/base.css`. Add a sample to
+  `fixtures/landing/` for it; the tests render every direction and scheme.
+- Colors come from `palette()`: agents pick a brand color by meaning and the code moves lightness until text
+  reaches WCAG AA (ink AAA) on every surface. Direction CSS uses the tokens, never colors of its own (bezel and
+  paperclip greys aside). Pages load nothing from third parties: fonts are bundled OFL files from `@fontsource`
+  (latin subset, `font-src 'self'`), icons are inlined (Lucide, ISC; `scripts/make-landing-icons.ts`), textures are
+  local SVG masks (`scripts/make-landing-textures.ts`). The CSP forbids inline styles, so nothing may need them.
+- Check landing changes with `pnpm landing:gallery --all-directions --serve`: every direction, light and dark, at
+  desktop width and at 375 px.
 - Publishing is never an agent action: only the `publish` task, after a human approval bound to the bundle's hash,
   and the TESTING transition carries the approver as actor. Don't add another path to `deployer.deploy`.
 - Visitor personal data (emails, survey answers) stays in D1 and the local DB. It never goes into a prompt, an agent
