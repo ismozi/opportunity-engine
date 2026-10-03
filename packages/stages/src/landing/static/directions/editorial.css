@@ -1,0 +1,99 @@
+/* Editorial: a magazine feature. A high-contrast serif headline that turns italic for the highlight, a deck and the
+   buttons set beside it, a drop cap, hairline and double rules, and the sketch as a captioned figure. */
+:root {
+  --wrap: 1180px;
+  --display-weight: 420;
+  --display-tracking: -0.028em;
+  --display-leading: .98;
+  --h1-s: clamp(54px, 8.6vw, 132px);
+  --h1-m: clamp(46px, 6.8vw, 108px);
+  --h1-l: clamp(40px, 5.4vw, 86px);
+  --h1-xl: clamp(36px, 4.6vw, 72px);
+  --h2: clamp(34px, 4.2vw, 58px);
+  --h2-weight: 420;
+  --h3: 25px; --h3-weight: 500; --h3-tracking: -0.015em;
+  --body-size: 18px; --body-leading: 1.65;
+  --hl-style: italic; --hl-font: var(--font-display);
+  --radius: 2px; --radius-lg: 4px; --btn-radius: 999px; --input-radius: 2px; --chip-radius: 999px; --mark-radius: 50%; --card-ic-radius: 50%;
+  --btn-weight: 600; --btn-font: var(--font-body);
+  --brand-weight: 600; --brand-tracking: -0.02em;
+  --kicker-tracking: .16em; --kicker-size: 13px;
+  --viz-radius: 3px; --viz-title-font: var(--font-display); --viz-title-weight: 500; --viz-title-size: 24px;
+  --viz-shadow: 0 1px 0 var(--line), 0 40px 70px -40px rgba(40, 25, 10, .45), 0 18px 30px -24px rgba(40, 25, 10, .25);
+  --excerpt-font: var(--font-display);
+  --sec-rule: 1px solid var(--ink);
+  --texture-opacity: .16;
+}
+html::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--texture);
+  -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image); -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
+  opacity: var(--texture-opacity);
+}
+.hero-bg { display: none; }
+.mast { border-bottom: 0; box-shadow: 0 1px 0 var(--ink), 0 4px 0 -2px var(--paper), 0 5px 0 -2px var(--ink); background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.brand { font-size: 23px; }
+.mark { background: transparent; color: var(--accent-ink); border: 1px solid var(--ink); }
+.mast-status { font-family: var(--font-body); font-style: italic; border: 0; font-size: 14px; }
+.mast-cta { border-radius: 999px; background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+
+/* The deck: headline across the page, the dek and the buttons side by side under it, the figure below. */
+.hero { --hero-pad-top: clamp(40px, 6vw, 88px); }
+.hero-grid { display: block; }
+.hero-copy { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 64px; align-items: end; }
+.kicker { color: var(--ink-2); font-weight: 600; margin-bottom: 26px; justify-self: start; }
+.kicker-mark { width: 26px; height: 1px; border-radius: 0; background: var(--ink); }
+.hero-copy h1 { max-width: 15ch; }
+.sub { font-size: clamp(19px, 1.7vw, 23px); line-height: 1.5; color: var(--ink); margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
+.ctas { margin-top: 28px; }
+@media (min-width: 960px) {
+  .hero-copy { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .hero-copy > .kicker, .hero-copy > h1, .hero-copy > .fakedoor-note { grid-column: 1 / -1; }
+  .hero-copy > .sub { grid-column: 1; }
+  .hero-copy > .ctas { grid-column: 2; justify-content: flex-end; align-self: end; margin-bottom: 4px; }
+}
+.hero-art { margin-top: clamp(48px, 7vw, 96px); }
+.viz { --viz-max: 720px; }
+.viz-head { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.viz-meta { font-family: var(--font-body); font-style: italic; font-size: 15px; }
+.b-excerpt { border-left: 0; padding: 4px 0; }
+.b-excerpt .x-text { font-size: clamp(19px, 2vw, 24px); line-height: 1.45; font-weight: 380; }
+.b-excerpt .x-text::first-letter { float: left; font-size: 3.3em; line-height: .82; padding: .06em .1em 0 0; color: var(--accent-ink); font-weight: 500; }
+.b-excerpt .x-label { font-family: var(--font-body); font-style: italic; letter-spacing: 0; text-transform: none; font-size: 14px; }
+.viz-cap { justify-content: center; text-align: center; font-family: var(--font-body); font-style: italic; font-size: 15px; }
+.viz-tag { font-style: normal; font-family: var(--font-body); letter-spacing: .06em; }
+.viz-tag::before { content: "Fig. 1 —"; width: auto; height: auto; border: 0; border-radius: 0; font-weight: 700; letter-spacing: .04em; }
+
+.btn-primary { box-shadow: none; }
+.btn-ghost { border-color: var(--ink); }
+
+.sec-n { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 18px; letter-spacing: 0; color: var(--accent-ink); }
+.sec-n::before { content: "No. "; }
+.sec-head h2 { max-width: 18ch; }
+.problem-body p { font-size: clamp(19px, 1.75vw, 22px); line-height: 1.62; }
+.problem-body p::first-letter { float: left; font-family: var(--font-display); font-size: 4.6em; line-height: .78; padding: .07em .12em 0 0; color: var(--accent-ink); font-weight: 500; }
+@media (min-width: 1100px) { .problem-body p { column-count: 2; column-gap: 40px; } }
+
+.cards { --cards-gap: 48px 40px; }
+.card { background: transparent; border: 0; border-top: 1px solid var(--ink); border-radius: 0; padding: 22px 0 0; }
+.card::before { content: attr(data-n); font-family: var(--font-display); font-style: italic; font-size: 17px; color: var(--accent-ink); }
+.card-ic { display: none; }
+.card h3 { font-size: 26px; line-height: 1.15; }
+.card p { font-size: 17px; color: var(--ink-2); }
+
+.step-n { background: transparent; color: var(--accent-ink); font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 44px; width: 44px; height: 52px; place-items: start; line-height: 1; }
+.step::before { background: var(--line); }
+.step p { font-size: 18px; }
+@media (min-width: 960px) { .step::before { top: 26px; } }
+
+.chips li { background: transparent; border-color: var(--ink); font-size: 15px; }
+.offer { --offer-bg: var(--paper-2); }
+.price-card { --price-bg: transparent; --price-ink: var(--ink); border: 1px solid var(--ink); border-radius: 0; box-shadow: 6px 6px 0 -1px var(--paper-2), 6px 6px 0 0 var(--ink); }
+.price-label { font-family: var(--font-body); font-style: italic; letter-spacing: 0; text-transform: none; font-size: 16px; font-weight: 500; }
+.price { font-weight: 450; font-size: clamp(36px, 4.4vw, 58px); }
+.join h2 { --h2: clamp(36px, 3.8vw, 52px); }
+input[type="email"], textarea { background: var(--card); border-color: var(--ink-2); }
+.qa summary { font-family: var(--font-display); font-weight: 450; font-size: 23px; letter-spacing: -0.01em; }
+.qa .a p { font-size: 17.5px; }
+.qa, .qa:first-child { border-color: var(--ink); }
+.foot { border-top: 1px solid var(--ink); }
+.doc h1 { font-weight: 420; }

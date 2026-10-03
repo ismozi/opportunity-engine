@@ -1,0 +1,133 @@
+{
+  "product_name": "NoticeCheck",
+  "headline": "Got a camera-lot parking charge? Check it first",
+  "headline_b": "Don't pay that parking charge until you check it",
+  "subheadline": "NoticeCheck will compare the notice against the rules private parking operators have to follow, list what is missing or wrong, and draft an appeal you send yourself.",
+  "problem": "Eleven minutes in a supermarket car park, and three weeks later a letter demands £100, or £60 if you pay fast. The cameras logged your plate on the way in and out, and the letter is written to make paying feel like the only option. You don't know if the grace period was applied, if the notice came in time, or if it even says what it must.",
+  "benefits": [
+    {
+      "title": "The rules, checked",
+      "body": "Dates, grace periods and the details a notice must include, checked one by one against the code operators sign up to."
+    },
+    {
+      "title": "What is missing, listed",
+      "body": "A plain list of what the notice gets wrong or leaves out, with where the rule comes from."
+    },
+    {
+      "title": "An appeal you send",
+      "body": "A draft appeal built from those points, which you edit and send yourself."
+    },
+    {
+      "title": "Honest when it's fair",
+      "body": "If the notice looks correct, it would say so, so you can decide quickly."
+    }
+  ],
+  "how_it_works": [
+    "Photograph the notice.",
+    "Answer a few questions about your visit.",
+    "Get the checklist, and an appeal draft if there is something to appeal."
+  ],
+  "faq": [
+    {
+      "q": "Can I use NoticeCheck today?",
+      "a": "No. It is in development, and I'm checking whether enough people want it before building it. The waitlist hears first if it launches."
+    },
+    {
+      "q": "Is this legal advice?",
+      "a": "No. It is a self-help checklist and letter drafting tool. You decide what to send."
+    },
+    {
+      "q": "Which countries?",
+      "a": "The first version would cover private parking charges in the UK."
+    }
+  ],
+  "works_with": [
+    "Reads photos of paper notices and PDF letters",
+    "UK private parking charges"
+  ],
+  "price": {
+    "amount_usd": 9,
+    "label": "£7 per notice"
+  },
+  "fake_door": {
+    "enabled": true,
+    "button_label": "Reserve launch pricing"
+  },
+  "waitlist_cta": "Join the waitlist",
+  "survey": [
+    "What do you use today, and what is missing?",
+    "What would make NoticeCheck a must-have for you?",
+    "What would you pay for it, one-time?"
+  ],
+  "meta_description": "NoticeCheck is in development: check a private parking charge against the rules before you pay it.",
+  "design": {
+    "brief": {
+      "audience": "UK drivers aged 20 to 45 who just got a private parking charge from a camera-run car park. They arrive from Reddit and consumer forums, irritated and defiant, scrolling on a phone, and they tune out anything that looks like a law firm advert.",
+      "feeling": "Hold on, I don't have to just pay this.",
+      "concept": "A loud protest poster: giant condensed capitals, a ticker band, the highlight slapped on a yellow block, a phone showing the checklist."
+    },
+    "direction": "poster",
+    "scheme": "dark",
+    "accent": "#ffd43b",
+    "accent_2": "#ff4d6d",
+    "texture": "halftone",
+    "logo_icon": "scan-eye",
+    "kicker": "Camera-lot parking charges",
+    "highlight": "Check it first",
+    "highlight_b": "check it",
+    "section_titles": {
+      "problem": "Eleven minutes, £100",
+      "benefits": "What NoticeCheck would check",
+      "how": "Three steps",
+      "faq": "Fair questions"
+    },
+    "benefit_icons": [
+      "list-checks",
+      "triangle-alert",
+      "file-pen",
+      "scale"
+    ],
+    "hero_visual": {
+      "frame": "phone",
+      "title": "Parking charge check",
+      "meta": "Notice dated 21 Sep · £100",
+      "stamp": {
+        "text": "2 issues",
+        "tone": "warn"
+      },
+      "blocks": [
+        {
+          "type": "checklist",
+          "items": [
+            {
+              "text": "Notice arrived within 14 days",
+              "state": "flag"
+            },
+            {
+              "text": "Entry and exit photos match",
+              "state": "done"
+            },
+            {
+              "text": "Grace period applied",
+              "state": "flag"
+            }
+          ]
+        },
+        {
+          "type": "fields",
+          "rows": [
+            {
+              "label": "Time on site",
+              "value": "11 min"
+            },
+            {
+              "label": "Grace period",
+              "value": "10 min at least"
+            }
+          ]
+        }
+      ],
+      "caption": "What a check would flag on a typical notice"
+    }
+  }
+}

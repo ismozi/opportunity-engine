@@ -3,6 +3,7 @@
  * output invalid (the engine runs one repair, then fails over); "warning"s are shown next to the approval button.
  */
 import type { AssetsOutput, ConceptOutput } from "./schemas/concept-assets";
+import { DIRECTIONS, designPageText, isLandingIcon, type LandingDesign } from "./schemas/design";
 
 export interface LintResult {
   errors: string[];
@@ -124,7 +125,9 @@ export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): Li
     }
   }
 
-  const landingText = textOf(landing).join("\n");
+  // The design's page text (kicker, headings, the hero sketch) is copy too; its brief and enum values are not.
+  const { design, ...copy } = landing;
+  const landingText = [...textOf(copy), ...(design ? designPageText(design) : [])].join("\n");
   for (const [re, what] of DISHONEST) {
     const m = re.exec(landingText);
     if (m) errors.push(`landing: dishonest claim (${what}): "${m[0]}"`);
@@ -165,5 +168,19 @@ export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): Li
     if (m) warnings.push(`seo_article: possibly dishonest claim (${what}): "${m[0]}"`);
   }
   if (!landing.headline_b) warnings.push("No second headline: the page runs without an A/B headline test.");
+  if (design) warnings.push(...designWarnings(design, landing.headline, landing.headline_b, landing.benefits.length));
   return { errors, warnings };
+}
+
+/** Design choices the renderer works around (fallback icon, default scheme, no accent phrase): worth a look, never a repair run. */
+export function designWarnings(d: LandingDesign, headline: string, headlineB: string | undefined, benefits: number): string[] {
+  const out: string[] = [];
+  const unknown = [d.logo_icon, ...d.benefit_icons, ...d.hero_visual.blocks.flatMap((b) => (b.type === "tree" ? b.items.flatMap((i) => (i.icon ? [i.icon] : [])) : []))].filter((n) => !isLandingIcon(n));
+  if (unknown.length) out.push(`design: unknown icon name(s) ${[...new Set(unknown)].join(", ")} — a generic icon is drawn instead`);
+  const schemes: readonly string[] = DIRECTIONS[d.direction].schemes;
+  if (!schemes.includes(d.scheme)) out.push(`design: the ${DIRECTIONS[d.direction].name} direction has no ${d.scheme} scheme — the page uses ${schemes[0]}`);
+  if (d.highlight && !headline.includes(d.highlight)) out.push(`design.highlight: "${d.highlight}" is not in the headline, so nothing is highlighted`);
+  if (d.highlight_b && headlineB && !headlineB.includes(d.highlight_b)) out.push(`design.highlight_b: "${d.highlight_b}" is not in the second headline, so nothing is highlighted`);
+  if (d.benefit_icons.length !== benefits) out.push(`design.benefit_icons: ${d.benefit_icons.length} icon(s) for ${benefits} benefits`);
+  return out;
 }

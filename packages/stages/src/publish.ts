@@ -31,13 +31,13 @@ import {
   transition,
   updateTest,
   type DB,
-  type LandingCopy,
+  type LandingInput,
   type SyncPayload,
   type SyncStream,
 } from "@oe/core";
 import { buildAgentEnv, spawnLines } from "@oe/runner";
 import type { JobOutcome } from "./engine";
-import { operatorMissing, renderSite } from "./landing/render";
+import { operatorMissing, renderSite, type SiteFiles } from "./landing/render";
 
 // ─────────────────────────── edge client ───────────────────────────
 
@@ -185,7 +185,7 @@ export interface PublishDeps {
   now?: () => Date;
 }
 
-function writeSite(dir: string, files: Record<string, string>): void {
+function writeSite(dir: string, files: SiteFiles): void {
   if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });
   for (const [rel, content] of Object.entries(files)) {
     const file = path.join(dir, rel);
@@ -269,7 +269,7 @@ export async function executePublish(deps: PublishDeps, jobId: number, signal?: 
     if (signal?.aborted) return fail("publishing was stopped");
 
     const dir = path.join(sitesDir(), test.id);
-    writeSite(dir, renderSite({ testId: test.id, edgeUrl: edge.url, landing: bundle.landing as unknown as LandingCopy, operator: s.operator }, deps.now?.()));
+    writeSite(dir, renderSite({ testId: test.id, edgeUrl: edge.url, landing: bundle.landing as unknown as LandingInput, operator: s.operator }, deps.now?.()));
     log(`Rendered the site into ${dir}`);
     const { url } = await deployer.deploy(dir, projectName, (line) => log(line), signal);
     await edge.registerTest({ id: test.id, status: "live", projectName, url });
@@ -303,8 +303,8 @@ export async function executePublish(deps: PublishDeps, jobId: number, signal?: 
 }
 
 /** UI preview bundle: same template, nothing is sent anywhere. */
-export function renderPreview(db: DB, bundleId: number): Record<string, string> | undefined {
+export function renderPreview(db: DB, bundleId: number): SiteFiles | undefined {
   const bundle = getBundle(db, bundleId);
   if (!bundle) return undefined;
-  return renderSite({ testId: "preview", edgeUrl: null, landing: bundle.landing as unknown as LandingCopy, operator: getSettings(db).operator, preview: true });
+  return renderSite({ testId: "preview", edgeUrl: null, landing: bundle.landing as unknown as LandingInput, operator: getSettings(db).operator, preview: true });
 }

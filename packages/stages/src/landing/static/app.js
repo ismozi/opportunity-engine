@@ -5,17 +5,19 @@
   var body = document.body;
   var TEST = body.getAttribute("data-test") || "";
   var EDGE = (body.getAttribute("data-edge") || "").replace(/\/+$/, "");
-  var HEADLINE_B = body.getAttribute("data-headline-b") || "";
   var CONSENT_HASH = body.getAttribute("data-consent-hash") || "";
   var PREVIEW = !EDGE;
   var FAKE_DOOR_TEXT = "Not available yet. Join the waitlist and get launch pricing.";
 
-  // A/B headline: chosen per page view (nothing is stored, so a returning visitor may see either).
+  // A/B headline: both are in the page (escaped by the template); one is chosen per page view (nothing is stored, so
+  // a returning visitor may see either).
   var variant = "a";
-  if (HEADLINE_B && Math.random() < 0.5) {
+  var headlineB = document.querySelector('#headline [data-variant="b"]');
+  if (headlineB && Math.random() < 0.5) {
     variant = "b";
-    var h1 = document.getElementById("headline");
-    if (h1) h1.textContent = HEADLINE_B;
+    var headlineA = document.querySelector('#headline [data-variant="a"]');
+    if (headlineA) headlineA.hidden = true;
+    headlineB.hidden = false;
   }
 
   var utm = {};

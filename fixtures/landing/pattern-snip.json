@@ -1,0 +1,113 @@
+{
+  "product_name": "Pattern Snip",
+  "headline": "Print just your size from any sewing pattern PDF",
+  "headline_b": "No more tracing your size through twelve nested lines",
+  "subheadline": "Pattern Snip will take a layered-or-not sewing PDF and give you a clean copy with only the size you want, or two sizes blended at the waist.",
+  "problem": "You bought a lovely PDF pattern, and every piece shows all sixteen sizes on top of each other. The designer did not add layers, so you can't hide the others. You end up tracing your size with a highlighter, squinting where the lines cross, and printing forty pages you mostly don't need.",
+  "benefits": [
+    {
+      "title": "Only your size",
+      "body": "Pick a size and the other lines disappear, so cutting is calm and clear."
+    },
+    {
+      "title": "Blend two sizes",
+      "body": "Choose one size at the bust and another at the hip, and the lines would be blended smoothly between them."
+    },
+    {
+      "title": "Fewer pages",
+      "body": "Pages with nothing of your size are left out, so you print less and tape less."
+    }
+  ],
+  "how_it_works": [
+    "Open the PDF pattern you bought.",
+    "Pick your size, or two sizes to blend.",
+    "Print the clean copy at home or at a copy shop."
+  ],
+  "faq": [
+    {
+      "q": "Can I use Pattern Snip today?",
+      "a": "Not yet. It is in development, and I'm first checking whether enough sewists want it. People on the waitlist hear first if it launches."
+    },
+    {
+      "q": "Will it work with any pattern?",
+      "a": "The plan is PDF patterns where each size is drawn as its own line. Very unusual patterns would be flagged rather than guessed."
+    },
+    {
+      "q": "Is it allowed to edit a pattern I bought?",
+      "a": "It would only change your own copy, for your personal use, like tracing does. It does not share or sell patterns."
+    }
+  ],
+  "works_with": [
+    "Opens sewing pattern PDFs you have bought",
+    "Prints at home on A4 or US Letter, or at copy-shop size"
+  ],
+  "price": {
+    "amount_usd": 6,
+    "label": "$6 per month"
+  },
+  "fake_door": {
+    "enabled": true,
+    "button_label": "Reserve launch pricing"
+  },
+  "waitlist_cta": "Join the waitlist",
+  "survey": [
+    "What do you use today, and what is missing?",
+    "What would make Pattern Snip a must-have for you?",
+    "What would you pay for it, one-time?"
+  ],
+  "meta_description": "Pattern Snip is in development: print just your size from sewing pattern PDFs, or blend two sizes.",
+  "design": {
+    "brief": {
+      "audience": "Home sewists, mostly women from 25 to 65, who buy indie PDF patterns and swap tips in sewing groups. They are skilled with fabric but not with software, a little intimidated by tech, and they love tools that feel warm and made for them.",
+      "feeling": "Oh, that is lovely, and so easy.",
+      "concept": "A friendly sewing-room page: soft pastels, rounded type, sticker icons and a handwritten note like a pattern annotation."
+    },
+    "direction": "soft",
+    "scheme": "light",
+    "accent": "#d6336c",
+    "accent_2": "#ffd43b",
+    "texture": "dots",
+    "logo_icon": "scissors",
+    "kicker": "For sewists tired of tracing",
+    "highlight": "just your size",
+    "highlight_b": "twelve nested lines",
+    "section_titles": {
+      "problem": "Sixteen sizes, one of them yours",
+      "benefits": "What Pattern Snip would do",
+      "how": "Three calm steps",
+      "faq": "Questions from sewists"
+    },
+    "benefit_icons": [
+      "scissors",
+      "spline",
+      "printer"
+    ],
+    "hero_visual": {
+      "frame": "card",
+      "title": "Wrap dress · PDF pattern",
+      "meta": "Sizes 0 to 30 · 42 pages",
+      "blocks": [
+        {
+          "type": "compare",
+          "left": {
+            "label": "Before",
+            "value": "All 16 sizes",
+            "note": "42 pages"
+          },
+          "right": {
+            "label": "After",
+            "value": "Size 14 only",
+            "note": "29 pages"
+          },
+          "verdict": "Clean lines, nothing to trace",
+          "tone": "good"
+        },
+        {
+          "type": "note",
+          "text": "Size 14 at the bust, 16 at the hips: blended at the waist"
+        }
+      ],
+      "caption": "A pattern before and after, as it would look"
+    }
+  }
+}

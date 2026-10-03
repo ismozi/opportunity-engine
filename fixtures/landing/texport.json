@@ -1,0 +1,133 @@
+{
+  "product_name": "TeXport",
+  "headline": "Your LaTeX paper, in the journal's Word template",
+  "headline_b": "Submit LaTeX papers to Word-only journals",
+  "subheadline": "TeXport will convert a LaTeX manuscript into the journal's own Word template, with equations as editable Word math, and an audit of everything that changed.",
+  "problem": "The journal you picked only takes Word. Your paper is 48 pages of LaTeX with 200 citations, cross-references and equations. Pandoc gets you most of the way, then you spend two days fixing equation numbering, broken references and styles that don't match the template, and you still worry something silently went wrong.",
+  "benefits": [
+    {
+      "title": "The journal's own template",
+      "body": "Your content poured into the journal's Word template, with its styles applied, not a lookalike."
+    },
+    {
+      "title": "Equations you can edit",
+      "body": "Equations converted to native Word math, numbered and cross-referenced."
+    },
+    {
+      "title": "Citations kept live",
+      "body": "Your BibTeX turned into the journal's citation style, with every reference checked."
+    },
+    {
+      "title": "An audit, not a hope",
+      "body": "A list of every element that changed or needs a look, so nothing goes wrong silently."
+    }
+  ],
+  "how_it_works": [
+    "Upload your .tex files and .bib.",
+    "Pick the journal template, or upload it.",
+    "Review the audit and download the .docx."
+  ],
+  "faq": [
+    {
+      "q": "Can I use TeXport today?",
+      "a": "No. It is in development. I'm checking whether enough researchers want it before building it; the waitlist hears first if it launches."
+    },
+    {
+      "q": "Which LaTeX features?",
+      "a": "The plan covers standard article classes, amsmath, BibTeX and common packages. Custom macros would be listed in the audit."
+    },
+    {
+      "q": "Is my manuscript kept?",
+      "a": "Files would be deleted after conversion. Unpublished work stays yours."
+    }
+  ],
+  "works_with": [
+    "Reads .tex and .bib files",
+    "Writes .docx using a journal's Word template"
+  ],
+  "price": {
+    "amount_usd": 29,
+    "label": "$29 per paper"
+  },
+  "fake_door": {
+    "enabled": true,
+    "button_label": "Reserve launch pricing"
+  },
+  "waitlist_cta": "Join the waitlist",
+  "survey": [
+    "What do you use today, and what is missing?",
+    "What would make TeXport a must-have for you?",
+    "What would you pay for it, one-time?"
+  ],
+  "meta_description": "TeXport is in development: LaTeX manuscripts into a journal's Word template, with editable equations and an audit.",
+  "design": {
+    "brief": {
+      "audience": "Researchers and PhD students who write in LaTeX and live in terminals and editors. They come from Stack Exchange and academic forums, skeptical of converters that mangle math, and they respect tools that show their work.",
+      "feeling": "This one speaks my language, and it will show me exactly what it did.",
+      "concept": "A terminal session: the conversion as a command with a readable log and an audit, in phosphor green on black."
+    },
+    "direction": "terminal",
+    "scheme": "dark",
+    "accent": "#51cf66",
+    "texture": "scanlines",
+    "logo_icon": "braces",
+    "kicker": "For LaTeX papers going to Word journals",
+    "highlight": "Word template",
+    "highlight_b": "Word-only journals",
+    "section_titles": {
+      "problem": "Why the last 10% takes two days",
+      "benefits": "What TeXport would do",
+      "how": "Usage",
+      "faq": "FAQ"
+    },
+    "benefit_icons": [
+      "file-text",
+      "binary",
+      "library",
+      "list-checks"
+    ],
+    "hero_visual": {
+      "frame": "window",
+      "title": "texport manuscript.tex",
+      "blocks": [
+        {
+          "type": "files",
+          "from": [
+            {
+              "name": "manuscript.tex",
+              "meta": "48 pages"
+            },
+            {
+              "name": "refs.bib",
+              "meta": "212 entries"
+            }
+          ],
+          "to": [
+            {
+              "name": "submission.docx",
+              "meta": "journal template"
+            }
+          ]
+        },
+        {
+          "type": "checklist",
+          "items": [
+            {
+              "text": "212 citations converted",
+              "state": "done"
+            },
+            {
+              "text": "38 equations as Word math",
+              "state": "done"
+            },
+            {
+              "text": "2 tables need a look",
+              "state": "flag"
+            }
+          ]
+        }
+      ],
+      "caption": "A conversion as it would run, with its audit"
+    }
+  }
+}

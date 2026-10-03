@@ -1,0 +1,158 @@
+{
+  "product_name": "Dent Docket",
+  "headline": "Was that dent already there at pickup?",
+  "headline_b": "Does your scanner bill even meet their own size rule?",
+  "subheadline": "Dent Docket will put the rental company's pickup and return scan photos side by side, measure the damage against a real reference, and check it against the brand's published size rule. Free check; $29 dispute letter if you need one.",
+  "problem": "I returned the car, drove through the scanner, and a few days later got an email: $544 for a ding I can barely see, plus admin and processing fees, and a discount if I pay right away. I didn't take my own photos at pickup. Their scan photos are attached, but there are dozens of them, I can't tell which pickup shot matches which return shot, and I have no idea whether this spot is even big enough to be chargeable under their own rules. Disputing it feels like a second job. Paying it feels like getting robbed.",
+  "benefits": [
+    {
+      "title": "Pickup and return, side by side",
+      "body": "Tag each scan image as pickup or return and by panel, and Dent Docket will line up the matching shots so you can zoom into the claimed spot and see whether it was already there when you drove off."
+    },
+    {
+      "title": "A measurement, not an opinion",
+      "body": "Click across a known reference in the same photo, like a 12 x 6 inch US license plate, then across the damage. You'll get an estimated size with an explicit error margin, so you know how solid the number is."
+    },
+    {
+      "title": "Checked against the company's own rule",
+      "body": "Where a brand publishes a size threshold (Hertz has published that it charges for dents over one inch and scratches a credit card can't cover), the check will cite the source and the date it was captured. If no published rule is found, it will say so instead of guessing."
+    },
+    {
+      "title": "Every fee line questioned",
+      "body": "Admin, processing, loss-of-use and diminished-value charges each get a checklist of the documentation you can ask for, such as the repair invoice and fleet utilization records."
+    },
+    {
+      "title": "A letter you review and send yourself",
+      "body": "For $29, you'll be able to generate a dispute letter to the damage-recovery unit with an evidence appendix of paired crops and measurements. You edit it and send it; nothing goes out on your behalf. If the evidence says the damage is real and over the threshold, it will tell you that too."
+    }
+  ],
+  "how_it_works": [
+    "Download the damage claim email or PDF and the scan images from the rental company's message or portal.",
+    "Upload them and tag each image as pickup or return and by panel (front bumper, rear door, and so on).",
+    "Compare matching shots side by side, then measure the claimed spot by clicking a reference such as the license plate.",
+    "Get a free verdict: visible at pickup yes, no or unclear, and under or over the brand's published threshold.",
+    "If it's worth disputing, get the $29 letter and evidence appendix, review and edit it, and send it yourself."
+  ],
+  "faq": [
+    {
+      "q": "Can I use Dent Docket today?",
+      "a": "No. Dent Docket is not built yet. I'm a solo developer, and I'm first checking whether enough people want it before I build it. If you join the waitlist, you'll hear first if it launches, and I'll also tell you if it doesn't. In the meantime, ask the rental company in writing for every pickup and return scan image of your car and the repair documentation behind the bill. That costs nothing and helps whatever you decide to do."
+    },
+    {
+      "q": "What if my claim only came with return photos?",
+      "a": "Then the 'already there at pickup' comparison can't work, and the check will say so rather than guess. You can ask the damage-recovery unit in writing for the pickup scan images. The size check and fee review would still work on return images, as long as a reference like the license plate or a wheel is in the frame."
+    },
+    {
+      "q": "Is this legal advice or a lawyer service?",
+      "a": "No. It will be a self-help document generator. It doesn't promise any outcome, doesn't contact the rental company, and doesn't handle your case. You review everything and decide whether and what to send. For a large claim or a lawsuit, talk to a licensed attorney."
+    },
+    {
+      "q": "Will it tell me if the charge looks legitimate?",
+      "a": "Yes. If the spot isn't visible in the pickup images and measures over the published threshold, the verdict will say so plainly, and the letter would be limited to asking for documentation of the fee lines."
+    },
+    {
+      "q": "Which rental companies will it cover?",
+      "a": "The plan is US rentals billed after drive-through damage scanners at Hertz, Dollar, Thrifty and Sixt. Dent Docket is independent and not affiliated with or endorsed by any rental company or scanner vendor. Rentals outside the US are not covered."
+    },
+    {
+      "q": "What would happen to my files?",
+      "a": "Uploads would be encrypted at rest and deleted automatically after 30 days, and never used to train a model without your opt-in. Only the claim and the scan images would be needed, so you could black out license numbers and card details before uploading."
+    }
+  ],
+  "works_with": [
+    "Designed for damage claim emails and PDFs from Hertz, Dollar, Thrifty and Sixt damage-recovery units (US rentals)",
+    "Will read JPG, PNG and PDF scan images that you download yourself from the claim email or portal",
+    "Size references: standard US license plates (12 x 6 in) and common wheel diameters",
+    "Threshold check only where a brand publishes a size rule, with source link and capture date",
+    "Never logs into rental-company portals and never sends anything on your behalf"
+  ],
+  "price": {
+    "amount_usd": 29,
+    "label": "Free check, $29 per dispute packet (planned)"
+  },
+  "fake_door": {
+    "enabled": true,
+    "button_label": "Reserve the $29 dispute packet"
+  },
+  "waitlist_cta": "Join the waitlist",
+  "survey": [
+    "How are you handling your scanner damage bill right now: paying it, disputing it yourself, a card dispute, insurance, an advocate, or something else?",
+    "What would this tool have to do for you to rely on it instead of what you're doing now?",
+    "How much is your bill, and what's the most you'd pay for the letter plus evidence packet: $0, $15, $29, $49, or more?"
+  ],
+  "meta_description": "Rental car AI-scanner damage bill? Dent Docket will compare the company's pickup and return photos and check its size rule. In development; join the waitlist.",
+  "design": {
+    "brief": {
+      "audience": "US renters who drove through an automated damage scanner at return and, days later, got an emailed bill for a mark they can barely see, plus admin fees and a pay-now discount. They come from forum threads and searches, angry and rushed, suspicious of being scammed twice, and allergic to slick marketing. They want proof, not promises.",
+      "feeling": "Someone finally laid the evidence on the table: factual, calm, on my side.",
+      "concept": "A case file: the rental company's own scan photos become Exhibit A. Manila paper, typewriter labels, ballpoint blue and a red stamp turn their evidence into the renter's."
+    },
+    "direction": "dossier",
+    "scheme": "light",
+    "accent": "#1d3a8a",
+    "accent_2": "#c62828",
+    "texture": "grain",
+    "logo_icon": "scan-search",
+    "kicker": "For renters with a scanner damage bill",
+    "highlight": "already there",
+    "highlight_b": "their own size rule",
+    "section_titles": {
+      "problem": "What happened at the return lane",
+      "benefits": "What the check would put on the table",
+      "how": "From claim email to a letter you send",
+      "faq": "Before you decide"
+    },
+    "benefit_icons": [
+      "images",
+      "ruler",
+      "scale",
+      "receipt",
+      "file-pen"
+    ],
+    "hero_visual": {
+      "frame": "document",
+      "title": "Damage claim review",
+      "meta": "Claim R-48213 · Rear bumper · Return lane scan",
+      "stamp": {
+        "text": "Already there",
+        "tone": "bad"
+      },
+      "blocks": [
+        {
+          "type": "compare",
+          "left": {
+            "label": "Pickup scan",
+            "value": "Mark visible",
+            "note": "09:12, bay 4"
+          },
+          "right": {
+            "label": "Return scan",
+            "value": "Same mark",
+            "note": "17:46, bay 2"
+          },
+          "verdict": "Present before you drove off",
+          "tone": "good"
+        },
+        {
+          "type": "fields",
+          "rows": [
+            {
+              "label": "Measured size",
+              "value": "0.8 in ± 0.2"
+            },
+            {
+              "label": "Published rule",
+              "value": "Charged over 1 in"
+            },
+            {
+              "label": "Billed",
+              "value": "$544 + $95 fees",
+              "tone": "bad"
+            }
+          ]
+        }
+      ],
+      "caption": "What a check of a typical bill would show"
+    }
+  }
+}

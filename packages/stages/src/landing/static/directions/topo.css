@@ -1,0 +1,82 @@
+/* Field guide: a trail map. Condensed signage capitals, contour lines, a trail-sign kicker, steps as waypoints on a
+   dashed trail, and a map card with a scale bar for the sketch. */
+:root {
+  --wrap: 1200px;
+  --display-weight: 800;
+  --display-tracking: .002em;
+  --display-leading: .9;
+  --display-case: uppercase;
+  --h1-s: clamp(58px, 8.6vw, 124px);
+  --h1-m: clamp(50px, 6.2vw, 90px);
+  --h1-l: clamp(44px, 5.2vw, 76px);
+  --h1-xl: clamp(40px, 4.4vw, 64px);
+  --hero-copy-fr: 1.15fr; --hero-art-fr: .85fr;
+  --h2: clamp(40px, 5vw, 70px);
+  --h2-leading: .92;
+  --h3: 25px; --h3-weight: 800; --h3-case: uppercase; --h3-tracking: .01em;
+  --radius: 10px; --radius-lg: 16px; --btn-radius: 8px; --input-radius: 8px; --chip-radius: 99px; --mark-radius: 50%; --card-ic-radius: 50%;
+  --btn-font: var(--font-display); --btn-weight: 800; --btn-case: uppercase; --btn-tracking: .04em;
+  --brand-case: uppercase; --brand-weight: 800; --brand-tracking: .02em;
+  --kicker-tracking: .08em; --kicker-size: 14px;
+  --viz-radius: 12px; --viz-title-case: uppercase; --viz-title-size: 24px;
+  --viz-border: 2px solid var(--ink);
+  --viz-shadow: 8px 8px 0 color-mix(in oklab, var(--ink) 16%, transparent);
+  --texture-opacity: .55;
+}
+.btn { font-size: 19px; min-height: 54px; }
+.brand { font-size: 23px; }
+.mast-cta { font-family: var(--font-display); font-size: 17px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Trail-sign kicker. */
+.kicker {
+  padding: 8px 26px 8px 14px; background: var(--accent); color: var(--on-accent); font-family: var(--font-display); font-size: 17px; font-weight: 800;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+}
+.kicker-mark { display: none; }
+.hl { color: var(--accent-ink); text-decoration: underline dashed var(--accent-2); text-decoration-thickness: .06em; text-underline-offset: .1em; }
+.sub { color: var(--ink); }
+.btn-primary { box-shadow: 4px 4px 0 var(--ink); border-color: var(--ink); }
+.btn-primary:hover { box-shadow: 6px 6px 0 var(--ink); transform: translate(-1px, -2px); }
+.btn-ghost { border: 2px solid var(--ink); background: var(--card); }
+
+.hero-bg::before { -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size); }
+.hero-bg::after { content: ""; position: absolute; inset: auto 0 0 0; height: 140px; background: linear-gradient(transparent, var(--paper)); }
+
+/* Map card with a scale bar. */
+.viz-frame::after {
+  content: ""; display: block; height: 30px; margin: 0 clamp(18px, 2.6vw, 28px) 18px; border-top: 1px solid var(--line);
+  background:
+    linear-gradient(90deg, var(--ink) 0 25%, transparent 25% 50%, var(--ink) 50% 75%, transparent 75%) left 0 bottom 6px / 120px 6px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) left 0 bottom 6px / 120px 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) left 0 bottom 12px / 120px 1px no-repeat;
+}
+.viz-title { letter-spacing: .02em; }
+.viz-stamp { font-family: var(--font-display); font-size: 18px; font-weight: 800; border-radius: 99px; --stamp-rotate: -4deg; border-width: 2.5px; padding: 6px 14px 5px; }
+.b-tree .is-parent .ic { color: var(--accent-2-ink); }
+.b-files .ext { background: var(--ink); }
+
+/* Section heads as waypoint markers. */
+.sec-n { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-2); color: var(--on-accent-2); font-family: var(--font-display); font-size: 16px; letter-spacing: 0; box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--accent-2); }
+.sec-head { align-items: center; }
+@media (min-width: 960px) { .sec-grid .sec-head { align-items: flex-start; } }
+.problem-body p { font-size: clamp(19px, 1.8vw, 23px); }
+
+.card { border: 1.5px solid var(--line); background: var(--card); }
+.card-ic { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--accent); }
+
+/* Steps: waypoints on a dashed trail. */
+.step-n { background: var(--accent-2); color: var(--on-accent-2); font-family: var(--font-display); font-size: 20px; box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--accent-2); }
+.step::before { background: none; width: 0; border-left: 3px dashed var(--accent-2); left: 20px; }
+@media (min-width: 960px) { .step::before { border-left: 0; border-top: 3px dashed var(--accent-2); height: 0; width: auto; } }
+.step p { font-size: 17.5px; }
+
+.offer { position: relative; isolation: isolate; overflow: hidden; }
+.offer::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background-color: var(--texture);
+  -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image); -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
+  opacity: calc(var(--texture-opacity) * .6);
+}
+.price-card { border-radius: 16px; }
+.price { font-size: clamp(40px, 4.6vw, 62px); }
+.join h2 { --h2: clamp(40px, 4.4vw, 60px); }
+.qa summary { font-family: var(--font-display); font-weight: 800; font-size: 23px; text-transform: uppercase; letter-spacing: .01em; }

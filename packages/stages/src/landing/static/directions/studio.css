@@ -1,0 +1,96 @@
+/* Studio: a premium app launch. A centered headline whose highlight turns into a serif italic, a soft glow in the
+   accent behind a large app window, glass cards, fine 1px borders. */
+:root {
+  --wrap: 1180px;
+  --display-weight: 620;
+  --display-tracking: -0.05em;
+  --display-leading: 1;
+  --h1-s: clamp(48px, 7.6vw, 108px);
+  --h1-m: clamp(42px, 6.2vw, 88px);
+  --h1-l: clamp(38px, 5vw, 72px);
+  --h1-xl: clamp(34px, 4.2vw, 60px);
+  --h2: clamp(34px, 4.4vw, 60px);
+  --h2-weight: 600;
+  --h3: 20px; --h3-weight: 600; --h3-tracking: -0.02em;
+  --hl-font: var(--font-accent); --hl-style: italic;
+  --radius: 14px; --radius-lg: 22px; --btn-radius: 999px; --input-radius: 14px; --chip-radius: 999px; --mark-radius: 9px; --card-ic-radius: 12px;
+  --btn-weight: 600;
+  --kicker-case: none; --kicker-tracking: 0; --kicker-size: 14px;
+  --viz-max: 860px; --viz-radius: 16px; --viz-border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+  --viz-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 5%, transparent), 0 50px 100px -40px rgba(0, 0, 0, .6);
+  --sec-rule: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+  --texture-opacity: .07;
+}
+html::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--texture);
+  -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image); -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
+  opacity: var(--texture-opacity);
+}
+.status { background: color-mix(in oklab, var(--accent) 16%, var(--paper)); color: var(--ink); font-weight: 500; border-bottom: 1px solid color-mix(in oklab, var(--accent) 25%, transparent); }
+.mast { background: color-mix(in oklab, var(--paper) 72%, transparent); border-bottom-color: color-mix(in oklab, var(--ink) 8%, transparent); }
+.brand { font-weight: 600; letter-spacing: -0.03em; }
+.mark { background: linear-gradient(145deg, color-mix(in oklab, var(--accent) 80%, #fff), var(--accent)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 14px -4px color-mix(in oklab, var(--accent) 70%, transparent); }
+.mast-status { border-color: color-mix(in oklab, var(--ink) 14%, transparent); }
+.mast-cta { background: var(--ink); color: var(--paper); }
+
+/* Centered hero; the glow sits behind the window. */
+.hero { --hero-pad-top: clamp(56px, 8vw, 120px); overflow: hidden; }
+.hero-bg::before { display: none; }
+.hero-art { isolation: isolate; }
+.hero-art::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 46%; width: min(1300px, 150vw); height: 160%; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--accent) 50%, transparent), color-mix(in oklab, var(--accent-2) 20%, transparent) 50%, transparent 78%);
+  filter: blur(24px); opacity: .85; pointer-events: none;
+}
+[data-scheme="light"] .hero-art::before { opacity: .5; }
+.hero-grid { display: block; text-align: center; }
+.hero-copy { max-width: 940px; margin-inline: auto; }
+.kicker { padding: 7px 14px 7px 8px; border-radius: 999px; background: color-mix(in oklab, var(--card) 70%, transparent); border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); color: var(--ink); font-weight: 500; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.kicker-mark { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+.hl { font-weight: 400; letter-spacing: -0.02em; padding-right: .04em; color: var(--accent-ink); }
+.sub { margin-inline: auto; max-width: 34em; color: var(--ink-2); }
+.ctas { justify-content: center; }
+.btn-primary { background: var(--ink); color: var(--paper); box-shadow: 0 10px 30px -10px color-mix(in oklab, var(--accent) 70%, transparent); }
+.btn-ghost { background: color-mix(in oklab, var(--card) 60%, transparent); border-color: color-mix(in oklab, var(--ink) 16%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.btn-price { border-color: color-mix(in oklab, var(--ink) 18%, transparent); }
+.fakedoor-note { text-align: left; }
+.hero-art { margin-top: clamp(48px, 7vw, 88px); text-align: left; }
+.viz-frame { background: color-mix(in oklab, var(--card) 88%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.viz-bar { background: color-mix(in oklab, var(--paper-2) 80%, transparent); border-bottom-color: color-mix(in oklab, var(--ink) 10%, transparent); height: 44px; }
+.viz-body { padding: clamp(18px, 3vw, 34px); }
+.b-tree { font-size: 15px; }
+.b-tree li { padding: 8px 10px; }
+.b-tree .is-parent { background: color-mix(in oklab, var(--accent) 10%, transparent); }
+.b-note { background: color-mix(in oklab, var(--accent) 12%, transparent); }
+.b-note .ic { color: var(--accent-ink); }
+.viz-cap { justify-content: center; }
+
+.sec-n { color: var(--accent-ink); }
+.sec-head { flex-direction: column; gap: 14px; }
+.sec-head h2 { max-width: 20ch; }
+.problem-body p { font-size: clamp(20px, 2vw, 26px); line-height: 1.5; letter-spacing: -0.015em; color: var(--ink); }
+
+.card { background: linear-gradient(180deg, color-mix(in oklab, var(--card) 92%, transparent), color-mix(in oklab, var(--card) 60%, transparent)); border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--ink) 8%, transparent); }
+.card-ic { background: color-mix(in oklab, var(--accent) 16%, transparent); color: var(--accent-ink); border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent); }
+@media (min-width: 1040px) {
+  .cards-3 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cards-3 .card:first-child { grid-column: span 6; grid-template-columns: auto minmax(0, 1fr); column-gap: 22px; align-items: start; }
+  .cards-3 .card:first-child .card-ic { grid-row: span 2; margin: 0; }
+  .cards-3 .card:nth-child(n + 2) { grid-column: span 3; }
+}
+
+.step-n { background: color-mix(in oklab, var(--card) 80%, transparent); color: var(--ink); border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent); font-family: var(--font-display); font-weight: 600; }
+.step:first-child .step-n { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.step::before { background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 60%, transparent), color-mix(in oklab, var(--ink) 10%, transparent)); }
+
+.chips li { background: color-mix(in oklab, var(--card) 70%, transparent); border-color: color-mix(in oklab, var(--ink) 12%, transparent); }
+.chips .ic { color: var(--accent-ink); }
+.offer { --offer-bg: transparent; position: relative; overflow: hidden; isolation: isolate; }
+.offer::after { content: ""; position: absolute; z-index: -1; left: 10%; top: 10%; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--accent) 28%, transparent), transparent); filter: blur(30px); }
+.price-card { --price-bg: color-mix(in oklab, var(--card) 85%, transparent); --price-ink: var(--ink); border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.price-label { color: var(--accent-ink); }
+.price { font-size: clamp(38px, 4.4vw, 58px); letter-spacing: -0.05em; }
+input[type="email"], textarea { background: color-mix(in oklab, var(--card) 80%, transparent); }
+.qa, .qa:first-child { border-color: color-mix(in oklab, var(--ink) 10%, transparent); }
+.qa summary { font-weight: 600; letter-spacing: -0.015em; font-size: 19px; }
+.foot { border-top-color: color-mix(in oklab, var(--ink) 10%, transparent); }

@@ -24,7 +24,8 @@
     "edge:dev": "pnpm --filter @oe/edge dev",
     "edge:setup": "tsx scripts/edge-setup.ts",
     "demo:m2": "tsx scripts/demo-m2.ts",
-    "demo:data": "tsx scripts/demo-data.ts"
+    "demo:data": "tsx scripts/demo-data.ts",
+    "landing:gallery": "tsx scripts/landing-gallery.ts"
   },
   "devDependencies": {
     "@oe/core": "workspace:*",

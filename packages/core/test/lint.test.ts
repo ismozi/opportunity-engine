@@ -6,7 +6,22 @@ import { AssetsOutputSchema, ConceptOutputSchema, lintAssets, lintConcepts, test
 // Real outputs from the one approved M2 run (claude-code 2.1.282, claude-haiku-4-5, seeded BaseCamp opportunity,
 // 2026-09-30). Both passed schema validation and the M2 linter as it was then; reading them showed what it missed.
 const fixture = (name: string) => JSON.parse(readFileSync(path.join(__dirname, "fixtures", name), "utf8")) as unknown;
-const realAssets = AssetsOutputSchema.parse(fixture("haiku-assets-routevault.json"));
+// The capture predates art direction (landing.design); a neutral design is added so it parses with today's schema.
+type Captured = { landing: { benefits: unknown[] } & Record<string, unknown> } & Record<string, unknown>;
+const withDesign = (o: Captured) => ({ ...o, landing: { ...o.landing, design: neutralDesign(o.landing.benefits.length) } });
+const neutralDesign = (benefits: number) => ({
+  brief: { audience: "Mac users with a BaseCamp library.", feeling: "Calm.", concept: "A plain page." },
+  direction: "swiss",
+  scheme: "light",
+  accent: "#1f5f4a",
+  texture: "none",
+  logo_icon: "map",
+  kicker: "For BaseCamp users",
+  section_titles: { problem: "The problem", benefits: "What it will do", how: "How it will work", faq: "Questions" },
+  benefit_icons: Array.from({ length: benefits }, () => "circle-check"),
+  hero_visual: { frame: "card", title: "Library", blocks: [{ type: "note", text: "Folders kept." }] },
+});
+const realAssets = AssetsOutputSchema.parse(withDesign(fixture("haiku-assets-routevault.json") as Captured));
 const realConcepts = ConceptOutputSchema.parse(fixture("haiku-concept-basecamp.json"));
 const TRADEMARKS = ["Garmin", "BaseCamp", "Apple"];
 const clone = (o: AssetsOutput): AssetsOutput => structuredClone(o);

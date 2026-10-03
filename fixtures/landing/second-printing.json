@@ -1,0 +1,125 @@
+{
+  "product_name": "Second Printing",
+  "headline": "Your out-of-print book, ready to publish again",
+  "headline_b": "Rights reverted? Put your book back on the shelf",
+  "subheadline": "Second Printing will turn a printed copy of your book into proofread text, an EPUB that passes store checks and a print-ready PDF, so you can republish your backlist yourself.",
+  "problem": "The rights to your novel came back to you, but the publisher kept the files. All you have is a shelf of printed copies and a Word draft from before the copyedits. Retyping three hundred pages is out of the question, and the scans you have tried come back full of broken hyphens, lost italics and quotation marks turned into gibberish, which you would have to catch line by line.",
+  "benefits": [
+    {
+      "title": "From paper to proofed text",
+      "body": "Photograph or scan the pages; the text would come back with italics, small caps and scene breaks kept, and every uncertain word flagged for you instead of guessed."
+    },
+    {
+      "title": "An EPUB the stores accept",
+      "body": "A clean EPUB 3 with a real table of contents, checked against the same validator the major stores use before you upload it."
+    },
+    {
+      "title": "A print PDF at your trim size",
+      "body": "Interior pages set for common trim sizes with proper margins, widows and orphans handled, ready for print-on-demand."
+    },
+    {
+      "title": "Every change listed",
+      "body": "A short report of each correction and each spot that needs your eye, so you approve the text instead of hunting for errors."
+    }
+  ],
+  "how_it_works": [
+    "Scan or photograph the printed book, or upload the PDF you have.",
+    "Review the flagged words and the corrections, chapter by chapter.",
+    "Download the EPUB and the print PDF, and publish them under your own account."
+  ],
+  "faq": [
+    {
+      "q": "Can I use Second Printing today?",
+      "a": "Not yet. It is in development, and I am first checking whether enough authors want it before building it. People on the waitlist hear first if it launches."
+    },
+    {
+      "q": "Do I need the rights back first?",
+      "a": "Yes. It is meant for authors who hold the rights to their own books, for example after a reversion. It does not check rights for you."
+    },
+    {
+      "q": "Will it redesign my cover?",
+      "a": "No. It handles the interior text and files. You would bring or commission your own cover."
+    },
+    {
+      "q": "What about images and tables?",
+      "a": "Books that are mostly text are the focus. Pages with images would be kept as images, and complex tables flagged for you."
+    }
+  ],
+  "works_with": [
+    "Exports EPUB 3 files",
+    "Print PDFs at common trim sizes",
+    "Reads scans and phone photos of printed pages"
+  ],
+  "price": {
+    "amount_usd": 79,
+    "label": "$79 per book"
+  },
+  "fake_door": {
+    "enabled": true,
+    "button_label": "Reserve launch pricing"
+  },
+  "waitlist_cta": "Join the waitlist",
+  "survey": [
+    "What do you use today, and what is missing?",
+    "What would make Second Printing a must-have for you?",
+    "What would you pay for it, one-time?"
+  ],
+  "meta_description": "Second Printing is in development: printed book to proofread EPUB and print PDF, for authors republishing their backlist.",
+  "design": {
+    "brief": {
+      "audience": "Mid-career and veteran authors whose rights have reverted. They come from writers' forums and newsletters, they read carefully, they care about typography and fidelity to their text, and they distrust tech that promises magic and delivers sloppy files.",
+      "feeling": "My book will be treated with the care it deserves.",
+      "concept": "A literary magazine feature: a high-contrast serif headline with an italic turn, a drop cap, and a page of the book as the figure."
+    },
+    "direction": "editorial",
+    "scheme": "light",
+    "accent": "#8b1e2d",
+    "texture": "grain",
+    "logo_icon": "book-open",
+    "kicker": "For authors with reverted rights",
+    "highlight": "ready to publish again",
+    "highlight_b": "back on the shelf",
+    "section_titles": {
+      "problem": "The files stayed with the publisher",
+      "benefits": "What Second Printing would do",
+      "how": "Three steps back to print",
+      "faq": "Questions from authors"
+    },
+    "benefit_icons": [
+      "scan-line",
+      "book-marked",
+      "printer",
+      "list-checks"
+    ],
+    "hero_visual": {
+      "frame": "document",
+      "title": "The Lighthouse Keeper",
+      "meta": "Chapter 3 · page 41 of 286",
+      "blocks": [
+        {
+          "type": "excerpt",
+          "label": "Proofed text",
+          "text": "She had kept the lamp lit for eleven winters, and in all that time no ship had come close enough to need it."
+        },
+        {
+          "type": "checklist",
+          "items": [
+            {
+              "text": "286 pages read, italics kept",
+              "state": "done"
+            },
+            {
+              "text": "14 words to confirm",
+              "state": "flag"
+            },
+            {
+              "text": "EPUB check",
+              "state": "todo"
+            }
+          ]
+        }
+      ],
+      "caption": "A page as it would look after the proofing pass"
+    }
+  }
+}

@@ -4,10 +4,12 @@
  * They exercise every Verify outcome: one opportunity verified, one killed by the evidence rule, one killed by the
  * verifier with a quoted reason, one below the score bar, one killed by the kill list. URLs use reserved example.* domains; dates are relative placeholders.
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const dir = path.join(import.meta.dirname, "..", "fixtures", "recordings");
+/** The demo landing pages use the art direction of the matching gallery samples in fixtures/landing/. */
+const designOf = (sample: string) => (JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "landing", `${sample}.json`), "utf8")) as { design: unknown }).design;
 const SOURCE = "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts";
 
 const pass = (note: string) => ({ pass: true, note });
@@ -405,6 +407,7 @@ const landingTrailShelf = {
   waitlist_cta: "Join the waitlist",
   survey: ["What do you use today, and what is missing?", "What would make TrailShelf a must-have for you?", "What would you pay for it, one-time?"],
   meta_description: "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks.",
+  design: designOf("trailshelf"),
 };
 
 const kitTrailShelf = {
@@ -450,6 +453,7 @@ const landingWaypointFerry = {
   price: { amount_usd: 15, label: "$15 one-time" },
   survey: ["Which planner did you move to?", "How many lists or folders do you have in BaseCamp?", "What would you pay to move them in one go?"],
   meta_description: "Waypoint Ferry: a tool in development to move a BaseCamp library into GPX files that mirror your folders.",
+  design: designOf("waypoint-ferry"),
 };
 
 const kitWaypointFerry = { ...kitTrailShelf, threads: [kitTrailShelf.threads[0]!] };
