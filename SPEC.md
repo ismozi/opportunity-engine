@@ -339,6 +339,28 @@ Build these in order. Stop after each one for my review. Each must include tests
 - **M4: Creatives** (images, Remotion video, interactive demo), plus Gemini CLI and generic `command` adapters.
 - **M5: Build and deploy stages,** including resuming a partially built product on a different harness.
 
+### Future ideas (not scheduled)
+
+Documented for later; not part of any milestone yet. Don't build these until I schedule them.
+
+- **Game mode: a feed instead of a board.** Make reviewing ideas something I *want* to do (gamified, dopamine-driven
+  UX). A toggle in the dashboard turns game mode on or off whenever I feel like it. In game mode, opportunities come
+  as an endless vertical feed, one item per screen, swiped or scrolled:
+  - a TikTok-style vertical video pitching the product;
+  - an X/Twitter-style post about the product, sometimes with a link card to its landing page;
+  - sometimes just an X-style ad for the product.
+  
+  Every item always has a "See details" action. It leaves game mode and opens the opportunity in normal mode, where I
+  read the details and judge whether it goes (further) into the pipeline.
+  - Guardrails still apply: the feed is a private mock inside the localhost dashboard; nothing is ever posted
+    (guardrail 2). Pipeline decisions stay in normal mode through `transition()`; game-mode reactions (like, skip, …)
+    are at most lightweight signals.
+  - Content would reuse what stages already produce (landing copy, distribution kit, M4 creatives such as Remotion
+    videos), so it fits after M4, though a text-only feed (posts and ads) could come earlier. Generating feed items
+    costs agent runs, so it goes through the usual caps.
+  - Open questions: which reactions and rewards (streaks, progress, sounds?), whether reactions influence scoring, and
+    whether ads may also be for *other* products (e.g. a competitor's ad as context).
+
 ---
 
 ## 10. Seed data
