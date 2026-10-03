@@ -6,7 +6,8 @@ harness-agnostic runner, and everything visible in a localhost dashboard. The fu
 the handoff log is [`PROGRESS.md`](PROGRESS.md).
 
 **Status: Milestone 2** — M1 (runner with Claude Code / Codex / fake, Scout, Verify, board) plus Concept, landing
-pages, distribution kit, the publish gate, Cloudflare deploy, cookieless event tracking and the waitlist.
+pages, distribution kit, the publish gate, Cloudflare deploy, cookieless event tracking and the waitlist. You meet
+every idea as its landing page first (**Pitches**), and dig into the research only when the page grabs you.
 
 ## Requirements
 
@@ -65,8 +66,9 @@ removes it. Fake harnesses, an in-process edge, no network.
 In the dashboard: `pnpm dev:demo`, open the seeded opportunity, **Run Concept**, then the **Landing pages** tab:
 read the preview, **Approve and publish**, open the page, join the waitlist, and watch it appear on the **Test** tab.
 
-For a dashboard with something in every state (a scout run with failover, verified and killed ideas, a live test with
-a week of visitors, signups and survey answers, one landing page waiting for approval):
+For a dashboard with something in every state (a scout run with failover, verified and killed ideas, three pitches
+waiting for your first look, a live test with a week of visitors, signups and survey answers, one landing page waiting
+for approval):
 
 ```bash
 pnpm demo:data
@@ -78,8 +80,10 @@ It replaces `data/demo.sqlite` (stop `pnpm dev:demo` first), then run `pnpm dev:
 
 <http://127.0.0.1:3000>, localhost only. Light and dark follow your system; the sidebar's theme button overrides it.
 
-- **Pipeline**: what needs you (approvals, missing setup, blocked or failed jobs, broken harnesses), what's running,
-  and the board from Discovered to Testing. Killed and parked ideas are in the archive below it. There's a table view too.
+- **Pitches**: every idea Verify judged, as the landing page it would have (see below). The sidebar counts the ones
+  waiting for your first look.
+- **Pipeline**: what needs you (pitches to look at, approvals, missing setup, blocked or failed jobs, broken
+  harnesses), what's running, and the board from Discovered to Testing. Killed and parked ideas are in the archive below it. There's a table view too.
 - **Opportunity page**: a stepper showing where it is, and a next-step card that always says what to do. Tabs:
   Overview, Evidence, Concepts (with the test plan as a contract), Landing pages (preview and publish decision side by
   side), Test (results against the plan), Runs, History. Kill and Park live in the ⋯ menu and ask for a reason;
@@ -90,7 +94,38 @@ It replaces `data/demo.sqlite` (stop `pnpm dev:demo` first), then run `pnpm dev:
   **Prompts**, **Settings** (plain forms).
 
 Keyboard: <kbd>⌘K</kbd> or <kbd>/</kbd> opens the command palette (pages, opportunities, actions such as Run scout or
-Pause all); <kbd>⌘↵</kbd> submits a reason dialog; <kbd>⌘S</kbd> saves a prompt.
+Pause all); <kbd>⌘↵</kbd> submits a reason dialog; <kbd>⌘S</kbd> saves a prompt. On a pitch: <kbd>D</kbd> go deeper,
+<kbd>X</kbd> not for me, <kbd>J</kbd>/<kbd>K</kbd> next and previous.
+
+## Pitches: your first look
+
+Research tells you whether an idea holds up; a landing page tells you whether you'd want it, and whether its
+customers would. So right after Verify judges an idea, a short **Pitch** run writes the page it would have: same
+honest template, same honesty lint and art direction as a test page, from the research and the review only (no web
+access, about 12k input tokens). It is never published.
+
+**Pitches** shows them as live thumbnails, Verify's survivors first, then its kills. Open one and the page fills the
+screen, with the brief beside it:
+
+- what Verify made of it in one chip (passed 3.4, your call, below the bar 2.7, killed: already served);
+- six numbers: the score against the bar, verified evidence and how fresh it is, sources of people asking,
+  competitors found, your constraints, and the planned price (a guess the test would check);
+- **Why people need it**: the strongest signals, each citing one of the idea's sources (a signal citing anything
+  else is dropped); **In their words**: quotes from those sources; **Why now** and **The catch**.
+
+Then decide. **Go deeper** verifies it if needed and starts Concept: concept 1 is the product you just saw, and its
+test page starts from that page (same art direction and voice, adjusted to the concept); its landing pages and kits
+follow and wait for your approval as before. On an idea Verify killed it says **Go deeper anyway**, asks what Verify
+missed, revives it and checks the evidence rule again. **Not for me** kills it with your reason (one click on a
+common one); you can revive it later. Rule kills (evidence rule, kill list, duplicates) never get a pitch.
+
+Below the page, **The full picture** answers one question per row (the idea, evidence, what already exists, Verify's
+review, scores and constraints, customers and money, risks, about this pitch), each with its answer in one line;
+open the ones you want to check.
+
+Ideas judged before pitches existed are offered in one click on the Pitches page. **Settings → Stage chaining**
+chooses which ideas get one: every idea Verify judged (default), only the ones it didn't kill, or none. Each
+harness's **Model and reasoning** panel can put Pitch on a cheaper model.
 
 ## Landing pages: art direction
 
@@ -137,14 +172,15 @@ Starts the worker and the dashboard (<http://127.0.0.1:3000>, localhost only) on
    version, messages, web searches/fetches, and token/cost updates.
 3. While it runs, click **Disable claude-code**. The agent is stopped, the job is requeued, and it restarts on
    `codex` from the beginning. The log shows each step.
-4. When Scout finishes, one **Verify** job per candidate runs automatically. Verify prefers a harness other than the
+4. When Scout finishes, one **Verify** job per candidate runs automatically, and a **Pitch** after each one Verify
+   judged (see Pitches above). Verify prefers a harness other than the
    one that ran Scout (cross-model check). With `claude-code` still disabled it falls back to `codex` and flags
    "no cross-check" — re-enable `claude-code` on the Harnesses page first if you want the cross-check. (A different
    model on the same harness also counts, when both runs name their model.)
 5. The **Board** shows ≥3 opportunities, each VERIFIED (the **Evidence** tab shows ≥2 sources that exist, support
    their claim and are dated within 90 days), KILLED with a logged reason (evidence rule, a verifier reason with its
    quote, below the score bar, duplicate, kill list, failed constraint), or, rarely, waiting in Discovered for **your
-   call** (see below).
+   call** (see below). **Pitches** shows each judged idea as its landing page.
 6. **Budget** and **Harnesses** show cost, tokens and time per harness, stage and day.
 
 Expect a real Scout to take 10–40 minutes (it researches on the web) and Verify 5–15 minutes per candidate. On a
@@ -173,7 +209,7 @@ It creates the D1 database, deploys the edge Worker, sets its secret, and writes
    consent request; publishing is blocked until they are set. (Optionally pick per-stage models in each harness's
    **Model and reasoning** panel on the **Harnesses** page, e.g. a cheaper model for Concept and Assets.)
 2. Open the seeded opportunity (*Native Apple Silicon replacement for Garmin BaseCamp*, Verified) → **Run Concept**
-   in the next-step card. One to three concepts appear on the **Concepts** tab with a pre-registered test plan; their
+   in the next-step card (or **Write its pitch first**, then **Go deeper** from the pitch). One to three concepts appear on the **Concepts** tab with a pre-registered test plan; their
    landing pages and distribution kits are generated automatically.
 3. **Landing pages** tab: read the preview (exactly what will be published; switch to the phone view too), the
    reply drafts and the SEO draft. In the **Publish decision** panel check the list, edit the project name (it becomes
@@ -238,6 +274,8 @@ pnpm scripts ────────────────────┘   j
   unsubscribe and delete requests made later still reach this machine.
 - **No automated posting**: the distribution kit is drafts you post yourself, with a disclosure; "Mark as posted"
   just logs it.
+- **Pitches are previews**: never published, no web access for the agent, held to the same honesty lint as test
+  pages. Going deeper doesn't publish anything either: the test page it leads to still waits for your approval.
 
 ## How Verify decides
 
@@ -260,7 +298,8 @@ hedges. So Verify researches, and simple rules decide:
   Verify again, or kill it.
 - **Revive.** A kill by Verify (quoted or below the bar) or by you can be revived from the opportunity page, back to
   where it was killed, with a reason. Kills by a rule (the evidence rule, duplicates, the kill list) and candidates
-  Scout filtered out itself are final.
+  Scout filtered out itself are final. Verify's judgment kills still get a pitch, so you see the page before you
+  agree: **Go deeper anyway** on the pitch is a revive with your reason.
 - **Calibration.** Coverage → How Verify judges shows, per harness and model, how many it passed, killed with proof,
   and put below the bar, and how many of its kills you revived. Above a 90% kill rate over 10 or more judgments you
   get a notification and a Needs you item (Settings → Verify calibration). Evidence-rule kills don't count: they are
