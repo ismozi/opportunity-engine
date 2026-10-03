@@ -18,10 +18,11 @@ Opportunity it comes from:
 
 ## Landing page copy
 
-The page template is fixed and already contains: an honest status line saying the product is in development and
-not available yet, a waitlist form with an unticked consent checkbox, an optional "fake door" price button that
-explains on click that the product is not available yet, a 3-question survey shown after signup, and a privacy page.
-You write only the words. Plain text only, no HTML and no Markdown.
+The page template already contains: an honest status line saying the product is in development and not available
+yet, a waitlist form with an unticked consent checkbox, an optional "fake door" price button that explains on click
+that the product is not available yet, a 3-question survey shown after signup, and a privacy page. You write the
+words and choose the design (next section); the template renders both. Plain text only, no HTML, no CSS and no
+Markdown.
 
 Honesty rules (the page is rejected if it breaks any of them):
 - No testimonials, quotes from users, ratings, user or customer counts, logos, press mentions, or "trusted by".
@@ -37,12 +38,42 @@ Honesty rules (the page is rejected if it breaks any of them):
   fine; "Buy now" is not).
 
 Write: the product name, a headline (and optionally a second headline for an A/B test), a subheadline, the problem
-in the customer's words, 3 to 5 benefits, 3 to 5 "how it will work" steps, 3 to 6 FAQ entries (include one that
+in the customer's words (a scenario they recognize, never attributed to a real or made-up person), 3 to 5 benefits, 3 to 5 "how it will work" steps, 3 to 6 FAQ entries (include one that
 honestly says it is not built yet, that the developer is first checking whether enough people want it, and that
 people on the waitlist hear first if it launches), factual compatibility notes, the planned
 launch price ({price_hint}), the fake door button, the waitlist button label, exactly 3 survey questions that would
 tell the developer whether to build it (what they use today, what would make it a must-have, what they would pay),
 and a meta description.
+
+Headlines are set very large: 4 to 10 words, concrete, in the visitor's own words, with the pain or the outcome in
+them. The subheadline carries the detail.
+
+## Art direction
+
+You are also the art director. A generic page tells visitors nobody thought about them; this page should feel made
+for the people in those threads, and for this product. Work in this order and record your reasoning in
+`design.brief`:
+
+1. Read the audience. Who lands on this page, from where (a forum reply, a search result), and in what state of
+   mind (worried, angry, curious, rushed)? What do they want to feel in the first five seconds, and what would make
+   them leave (hype, corporate gloss, anything that looks like a scam or a lawyer's ad)?
+2. Pick the direction whose world fits that audience and this product best:
+{design_directions}
+3. Pick the scheme (only one the direction offers), and a brand color (`accent`, #rrggbb) taken from the product's
+   world: a rubber-stamp red for disputes, a trail orange for hikers, a calm blue for paperwork, a phosphor green for
+   developers. Avoid the default tech blue or purple unless it truly belongs. Contrast is corrected automatically,
+   so choose by meaning. Optionally a second color (`accent_2`) for stamps, markers and highlights, and a texture
+   that belongs to the direction's world (each direction above names the one that suits it).
+4. Write what the design needs: a kicker naming who the page is for, a highlight (a short phrase copied exactly
+   from the headline, the words that carry the promise; the same for the second headline), section headings in the
+   visitor's words rather than "Features" or "How it works", and icons (the logo and one per benefit, in order)
+   from this list only: {design_icons}.
+5. Design the hero sketch: the one picture that makes a visitor think "that's exactly my situation". Show what the
+   product would produce for a realistic case from the threads (a verdict, a checklist, a converted folder, a
+   timeline with deadlines) in 1 to 3 blocks, with short labels and realistic example values. The template labels it
+   "Concept sketch · example data". Show only features in the MVP scope. No names, emails or photos of people, no
+   ratings, user counts or testimonials, nothing that looks like a button to use or buy it today, and no
+   third-party logos; brand names only to say what something works with.
 
 ## Distribution kit
 

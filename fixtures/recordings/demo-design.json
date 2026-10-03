@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "source": "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts",
+  "stage": "design",
+  "model": "fake-model",
+  "events": [
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "message",
+        "text": "Reading the page copy, the concept and who is in the threads."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "usage",
+        "inputTokens": 18000,
+        "outputTokens": 900,
+        "usd": 0.06,
+        "turns": 2
+      }
+    },
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "message",
+        "text": "Mac owners proud of their libraries: a premium native-app feel fits better than a field guide."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./output.json"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "usage",
+        "inputTokens": 19400,
+        "outputTokens": 2300,
+        "usd": 0.08,
+        "turns": 3
+      }
+    }
+  ],
+  "output": {
+    "design": {
+      "brief": {
+        "audience": "Mac owners who planned rides and hikes in BaseCamp for years and care about their Mac feeling modern. They notice when an app is native, they pay for well-made Mac software, and they are tired of BaseCamp's dated look.",
+        "feeling": "Finally, a Mac app worthy of my trips.",
+        "concept": "A premium Mac app launch: a dark canvas, a soft glow in trail orange, and the library window as the hero."
+      },
+      "direction": "studio",
+      "scheme": "dark",
+      "accent": "#ff8a3d",
+      "texture": "grain",
+      "logo_icon": "map",
+      "kicker": "A native Mac app for BaseCamp libraries",
+      "highlight": "BaseCamp library",
+      "highlight_b": "years of waypoints",
+      "section_titles": {
+        "problem": "The trail ends at macOS 27",
+        "benefits": "What TrailShelf would carry over",
+        "how": "Three waypoints to a native library",
+        "faq": "Before you pack up"
+      },
+      "benefit_icons": [
+        "folder-tree",
+        "laptop",
+        "navigation"
+      ],
+      "hero_visual": {
+        "frame": "window",
+        "title": "TrailShelf — Library",
+        "blocks": [
+          {
+            "type": "tree",
+            "items": [
+              {
+                "label": "Alps 2024",
+                "depth": 0,
+                "meta": "3 lists"
+              },
+              {
+                "label": "Day 1 · Stelvio loop",
+                "depth": 1,
+                "icon": "route",
+                "meta": "142 km"
+              },
+              {
+                "label": "Fuel and passes",
+                "depth": 1,
+                "icon": "map-pin",
+                "meta": "38 points"
+              },
+              {
+                "label": "Scotland NC500",
+                "depth": 0,
+                "meta": "5 lists"
+              },
+              {
+                "label": "Applecross pass",
+                "depth": 1,
+                "icon": "route",
+                "meta": "61 km"
+              },
+              {
+                "label": "Local trails",
+                "depth": 0,
+                "meta": "12 lists"
+              }
+            ]
+          },
+          {
+            "type": "note",
+            "text": "Folders and lists come across the way you built them."
+          }
+        ],
+        "caption": "Your library as TrailShelf would show it"
+      }
+    }
+  },
+  "outputsByKey": {
+    "\"product_name\": \"Waypoint Ferry\"": {
+      "design": {
+        "brief": {
+          "audience": "Detail-minded BaseCamp users who just want their data out in one clean move. They come from Garmin forum threads, a little tired of the topic, and they want to see exactly what they will get, with no fuss.",
+          "feeling": "Calm and precise: one move, nothing lost.",
+          "concept": "A Swiss-style spec page: a strict grid, one teal accent, and the conversion shown as a clean before and after."
+        },
+        "direction": "swiss",
+        "scheme": "light",
+        "accent": "#0b7285",
+        "texture": "none",
+        "logo_icon": "replace",
+        "kicker": "For BaseCamp libraries leaving the Mac",
+        "highlight": "tidy GPX folders",
+        "section_titles": {
+          "problem": "Why the move is hard by hand",
+          "benefits": "What Waypoint Ferry would do",
+          "how": "One export, one folder",
+          "faq": "Questions"
+        },
+        "benefit_icons": [
+          "folder-tree",
+          "file-output",
+          "check-check"
+        ],
+        "hero_visual": {
+          "frame": "card",
+          "title": "Library export",
+          "meta": "412 MB · 20 lists in 3 folders",
+          "blocks": [
+            {
+              "type": "files",
+              "from": [
+                {
+                  "name": "Library export.gdb",
+                  "meta": "412 MB"
+                }
+              ],
+              "to": [
+                {
+                  "name": "Alps 2024/",
+                  "meta": "3 GPX files"
+                },
+                {
+                  "name": "Scotland NC500/",
+                  "meta": "5 GPX files"
+                },
+                {
+                  "name": "Local trails/",
+                  "meta": "12 GPX files"
+                }
+              ]
+            },
+            {
+              "type": "meter",
+              "label": "Lists mirrored",
+              "value": 100,
+              "caption": "20 of 20 lists, folder names kept",
+              "tone": "good"
+            }
+          ],
+          "caption": "One export in, one folder per list out"
+        }
+      }
+    },
+    "\"product_name\": \"TrailShelf\"": {
+      "design": {
+        "brief": {
+          "audience": "Mac owners who planned rides and hikes in BaseCamp for years and care about their Mac feeling modern. They notice when an app is native, they pay for well-made Mac software, and they are tired of BaseCamp's dated look.",
+          "feeling": "Finally, a Mac app worthy of my trips.",
+          "concept": "A premium Mac app launch: a dark canvas, a soft glow in trail orange, and the library window as the hero."
+        },
+        "direction": "studio",
+        "scheme": "dark",
+        "accent": "#ff8a3d",
+        "texture": "grain",
+        "logo_icon": "map",
+        "kicker": "A native Mac app for BaseCamp libraries",
+        "highlight": "BaseCamp library",
+        "highlight_b": "years of waypoints",
+        "section_titles": {
+          "problem": "The trail ends at macOS 27",
+          "benefits": "What TrailShelf would carry over",
+          "how": "Three waypoints to a native library",
+          "faq": "Before you pack up"
+        },
+        "benefit_icons": [
+          "folder-tree",
+          "laptop",
+          "navigation"
+        ],
+        "hero_visual": {
+          "frame": "window",
+          "title": "TrailShelf — Library",
+          "blocks": [
+            {
+              "type": "tree",
+              "items": [
+                {
+                  "label": "Alps 2024",
+                  "depth": 0,
+                  "meta": "3 lists"
+                },
+                {
+                  "label": "Day 1 · Stelvio loop",
+                  "depth": 1,
+                  "icon": "route",
+                  "meta": "142 km"
+                },
+                {
+                  "label": "Fuel and passes",
+                  "depth": 1,
+                  "icon": "map-pin",
+                  "meta": "38 points"
+                },
+                {
+                  "label": "Scotland NC500",
+                  "depth": 0,
+                  "meta": "5 lists"
+                },
+                {
+                  "label": "Applecross pass",
+                  "depth": 1,
+                  "icon": "route",
+                  "meta": "61 km"
+                },
+                {
+                  "label": "Local trails",
+                  "depth": 0,
+                  "meta": "12 lists"
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Folders and lists come across the way you built them."
+            }
+          ],
+          "caption": "Your library as TrailShelf would show it"
+        }
+      }
+    }
+  }
+}

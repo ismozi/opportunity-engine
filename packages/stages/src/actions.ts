@@ -14,6 +14,7 @@ import {
   getApproval,
   getConcept,
   getOpportunity,
+  latestBundle,
   trademarkTermsFor,
   enqueueJob,
   getJob,
@@ -139,6 +140,31 @@ export function requestAssets(db: Tx, conceptId: number): { job: Job; created: b
     maxFailures: getSettings(db).worker.maxFailures,
   });
   systemEvent(db, res.job.id, `Assets requested for concept "${c.name}".`);
+  return res;
+}
+
+/** A new art direction for a concept's latest landing page (same copy and kit; a new version to approve). */
+export function requestDesign(db: Tx, conceptId: number): { job: Job; created: boolean } {
+  const c = getConcept(db, conceptId);
+  if (!c || c.status !== "active") throw new Error(`concept ${conceptId} is not active`);
+  const bundle = latestBundle(db, conceptId);
+  if (!bundle) throw new Error(`concept "${c.name}" has no landing page yet: write one first`);
+  const existing = db
+    .select()
+    .from(schema.jobs)
+    .where(and(inArray(schema.jobs.stage, ["assets", "design"]), eq(schema.jobs.opportunityId, c.opportunityId), inArray(schema.jobs.status, ACTIVE)))
+    .all()
+    .find((j) => Number(j.payload?.conceptId) === conceptId);
+  if (existing) return { job: existing, created: false };
+  const res = enqueueJob(db, {
+    stage: "design",
+    idempotencyKey: `design:bundle:${bundle.id}:${nowIso()}`,
+    opportunityId: c.opportunityId,
+    payload: { conceptId, bundleId: bundle.id },
+    priority: 1,
+    maxFailures: getSettings(db).worker.maxFailures,
+  });
+  systemEvent(db, res.job.id, `New design requested for "${c.name}" (landing page v${bundle.version}).`);
   return res;
 }
 

@@ -496,6 +496,51 @@ write("demo-assets", {
     '"name": "TrailShelf"': { landing: landingTrailShelf, distribution: kitTrailShelf },
   },
 });
+const designWaypointFerry = {
+  brief: {
+    audience: "Detail-minded BaseCamp users who just want their data out in one clean move. They come from Garmin forum threads, a little tired of the topic, and they want to see exactly what they will get, with no fuss.",
+    feeling: "Calm and precise: one move, nothing lost.",
+    concept: "A Swiss-style spec page: a strict grid, one teal accent, and the conversion shown as a clean before and after.",
+  },
+  direction: "swiss",
+  scheme: "light",
+  accent: "#0b7285",
+  texture: "none",
+  logo_icon: "replace",
+  kicker: "For BaseCamp libraries leaving the Mac",
+  highlight: "tidy GPX folders",
+  section_titles: { problem: "Why the move is hard by hand", benefits: "What Waypoint Ferry would do", how: "One export, one folder", faq: "Questions" },
+  benefit_icons: ["folder-tree", "file-output", "check-check"],
+  hero_visual: {
+    frame: "card",
+    title: "Library export",
+    meta: "412 MB · 20 lists in 3 folders",
+    blocks: [
+      { type: "files", from: [{ name: "Library export.gdb", meta: "412 MB" }], to: [{ name: "Alps 2024/", meta: "3 GPX files" }, { name: "Scotland NC500/", meta: "5 GPX files" }, { name: "Local trails/", meta: "12 GPX files" }] },
+      { type: "meter", label: "Lists mirrored", value: 100, caption: "20 of 20 lists, folder names kept", tone: "good" },
+    ],
+    caption: "One export in, one folder per list out",
+  },
+};
+
+write("demo-design", {
+  version: 1,
+  source: SOURCE,
+  stage: "design",
+  model: "fake-model",
+  events: [
+    msg(400, "Reading the page copy, the concept and who is in the threads."),
+    usage(300, 18_000, 900, 0.06, 2),
+    msg(500, "Mac owners proud of their libraries: a premium native-app feel fits better than a field guide."),
+    tool(300, "file_write", "./output.json"),
+    usage(200, 19_400, 2_300, 0.08, 3),
+  ],
+  output: { design: designOf("trailshelf-studio") },
+  outputsByKey: {
+    '"product_name": "Waypoint Ferry"': { design: designWaypointFerry },
+    '"product_name": "TrailShelf"': { design: designOf("trailshelf-studio") },
+  },
+});
 write("demo-assets-dishonest", {
   version: 1,
   source: SOURCE,
