@@ -182,7 +182,7 @@ export type Palette = Record<string, string>;
  * Turns the agent's colors into the page's tokens. Every text color reaches WCAG AA on every surface it sits on (ink
  * reaches AAA), buttons get the readable one of dark and light text, and form-field borders reach 3:1.
  */
-export function palette(direction: Direction, schemeIn: Scheme, accentHex: string, accent2Hex?: string): Palette {
+export function palette(direction: Direction, schemeIn: Scheme, accentHex: string, accent2Hex?: string | null): Palette {
   const scheme = schemeFor(direction, schemeIn);
   const spec = DIRECTION_SPECS[direction];
   const a = toOklch(accentHex);

@@ -10,7 +10,7 @@ export function esc(value: unknown): string {
 }
 
 /** An inline icon. The name is only a lookup key (never written out); unknown names draw `fallback`. */
-export function icon(name: string | undefined, fallback = "sparkles", cls = "ic"): string {
+export function icon(name: string | null | undefined, fallback = "sparkles", cls = "ic"): string {
   const body = (name && ICON_SVG[name]) || ICON_SVG[fallback] || "";
   return `<svg class="${cls}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
 }

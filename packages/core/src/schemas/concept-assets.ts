@@ -106,8 +106,8 @@ export type AssetsOutput = z.infer<typeof AssetsOutputSchema>;
 
 /** A design-only run on an existing landing page: new art direction, and optionally tighter headlines. */
 export const DesignOutputSchema = z.object({
-  headline: z.string().min(5).max(110).optional().meta({ description: "Only if the current headline is longer than about 10 words: a tighter one in the same voice. Omit to keep it." }),
-  headline_b: z.string().min(5).max(110).optional().meta({ description: "The same for the second headline. Omit to keep it." }),
+  headline: z.string().min(5).max(110).nullish().meta({ description: "Only if the current headline is longer than about 10 words: a tighter one in the same voice. Omit to keep it." }),
+  headline_b: z.string().min(5).max(110).nullish().meta({ description: "The same for the second headline. Omit to keep it." }),
   design: LandingDesignSchema,
 });
 export type DesignOutput = z.infer<typeof DesignOutputSchema>;
