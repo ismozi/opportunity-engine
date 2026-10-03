@@ -21,7 +21,7 @@
   --viz-radius: 12px; --viz-title-case: uppercase; --viz-title-size: 24px;
   --viz-border: 2px solid var(--ink);
   --viz-shadow: 8px 8px 0 color-mix(in oklab, var(--ink) 16%, transparent);
-  --texture-opacity: .55;
+  --texture-opacity: .7;
 }
 .btn { font-size: 19px; min-height: 54px; }
 .brand { font-size: 23px; }
@@ -74,7 +74,7 @@
 .offer::before {
   content: ""; position: absolute; inset: 0; z-index: -1; background-color: var(--texture);
   -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image); -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
-  opacity: calc(var(--texture-opacity) * .6);
+  opacity: calc(var(--texture-opacity) * var(--texture-strength, 1) * .6);
 }
 .price-card { border-radius: 16px; }
 .price { font-size: clamp(40px, 4.6vw, 62px); }

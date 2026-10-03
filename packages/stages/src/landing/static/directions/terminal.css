@@ -19,12 +19,12 @@
   --viz-radius: 10px; --viz-border: 1px solid var(--line);
   --viz-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 18%, transparent), 0 30px 80px -30px color-mix(in oklab, var(--accent) 35%, transparent);
   --sub-size: clamp(16px, 1.3vw, 18px);
-  --texture-opacity: .22;
+  --texture-opacity: .44;
 }
 html::after {
   content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none; background-color: var(--texture);
   -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image); -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
-  opacity: var(--texture-opacity);
+  opacity: calc(var(--texture-opacity) * var(--texture-strength, 1));
 }
 html[data-texture="none"]::after { display: none; }
 .hero-bg { display: none; }

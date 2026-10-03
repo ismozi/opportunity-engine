@@ -27,12 +27,12 @@
   --viz-shadow: 0 1px 0 var(--line), 0 26px 50px -26px rgba(60, 40, 0, .55);
   --sec-rule: 3px double var(--line);
   --ghost-bg: var(--card); --ghost-border: var(--ink);
-  --texture-opacity: .22;
+  --texture-opacity: .6;
 }
 html::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--texture);
   -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image); -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
-  opacity: var(--texture-opacity);
+  opacity: calc(var(--texture-opacity) * var(--texture-strength, 1));
 }
 .hero-bg { display: none; }
 .brand-name { font-stretch: 78%; font-size: 22px; }

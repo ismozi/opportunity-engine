@@ -22,12 +22,12 @@
   --viz-shadow: 0 1px 0 var(--line), 0 40px 70px -40px rgba(40, 25, 10, .45), 0 18px 30px -24px rgba(40, 25, 10, .25);
   --excerpt-font: var(--font-display);
   --sec-rule: 1px solid var(--ink);
-  --texture-opacity: .16;
+  --texture-opacity: .45;
 }
 html::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--texture);
   -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image); -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
-  opacity: var(--texture-opacity);
+  opacity: calc(var(--texture-opacity) * var(--texture-strength, 1));
 }
 .hero-bg { display: none; }
 .mast { border-bottom: 0; box-shadow: 0 1px 0 var(--ink), 0 4px 0 -2px var(--paper), 0 5px 0 -2px var(--ink); background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }

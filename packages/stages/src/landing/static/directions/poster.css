@@ -34,7 +34,7 @@
 .status-dot { background: var(--on-accent-2); box-shadow: none; }
 
 /* The headline spans the page; the rest sits under it beside the sketch. */
-.hero-bg::before { opacity: calc(var(--texture-opacity) * .5); }
+.hero-bg::before { opacity: calc(var(--texture-opacity) * var(--texture-strength, 1) * .5); }
 .hero-copy { display: contents; }
 @media (min-width: 960px) {
   .hero-grid { grid-template-columns: minmax(0, var(--hero-copy-fr)) minmax(0, var(--hero-art-fr)); column-gap: 56px; row-gap: 0; align-items: start; }
@@ -45,7 +45,8 @@
 .kicker { display: inline-flex; width: fit-content; padding: 8px 14px; background: var(--ink); color: var(--paper); font-weight: 800; }
 .kicker-mark { background: var(--accent); border-radius: 50%; }
 h1 { margin-bottom: 10px; }
-.hl { color: var(--on-accent); background: linear-gradient(transparent .1em, var(--accent) .1em, var(--accent) calc(100% - .02em), transparent calc(100% - .02em)); padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* Anton's glyph box is taller than the .88 line: keep the block inside the caps so it never covers the line above. */
+.hl { color: var(--on-accent); background: linear-gradient(transparent .2em, var(--accent) .2em, var(--accent) calc(100% - .12em), transparent calc(100% - .12em)); padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .sub { font-size: clamp(19px, 1.7vw, 23px); color: var(--ink); font-weight: 500; margin-top: 28px; max-width: 30em; }
 .btn { border-color: var(--ink); min-height: 58px; font-size: 17px; }
 .btn-primary:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink); }

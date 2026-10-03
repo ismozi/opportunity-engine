@@ -19,12 +19,12 @@
   --viz-max: 860px; --viz-radius: 16px; --viz-border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
   --viz-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 5%, transparent), 0 50px 100px -40px rgba(0, 0, 0, .6);
   --sec-rule: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
-  --texture-opacity: .07;
+  --texture-opacity: .2;
 }
 html::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--texture);
   -webkit-mask-image: var(--texture-image); mask-image: var(--texture-image); -webkit-mask-size: var(--texture-size); mask-size: var(--texture-size);
-  opacity: var(--texture-opacity);
+  opacity: calc(var(--texture-opacity) * var(--texture-strength, 1));
 }
 .status { background: color-mix(in oklab, var(--accent) 16%, var(--paper)); color: var(--ink); font-weight: 500; border-bottom: 1px solid color-mix(in oklab, var(--accent) 25%, transparent); }
 .mast { background: color-mix(in oklab, var(--paper) 72%, transparent); border-bottom-color: color-mix(in oklab, var(--ink) 8%, transparent); }
