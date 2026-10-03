@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideAccess, hostKind } from "../lib/lan";
+import { decideAccess, devOrigins, hostKind } from "../lib/lan";
 
 const TOKEN = "t".repeat(32);
 
@@ -34,5 +34,14 @@ describe("decideAccess", () => {
     expect(decideAccess({ host }, TOKEN)).toMatchObject({ kind: "deny", status: 401 });
     expect(decideAccess({ host, cookie: "t".repeat(31) + "x" }, TOKEN)).toMatchObject({ kind: "deny", status: 401 });
     expect(decideAccess({ host, cookie: TOKEN }, TOKEN)).toEqual({ kind: "allow" });
+  });
+});
+
+describe("devOrigins", () => {
+  it("always accepts loopback, so pages opened at 127.0.0.1 hydrate when the server binds 0.0.0.0", () => {
+    expect(devOrigins(undefined)).toEqual(["127.0.0.1", "[::1]"]);
+    const lan = devOrigins(TOKEN);
+    expect(lan.slice(0, 2)).toEqual(["127.0.0.1", "[::1]"]);
+    expect(lan).toContain("*.local");
   });
 });
