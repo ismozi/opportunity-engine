@@ -17,12 +17,15 @@ import {
   Users,
 } from "lucide-react";
 import {
+  DIRECTIONS,
+  TEXTURES,
   approvalsFor,
   bundlesForConcept,
   conceptsFor,
   dailyTestCounts,
   getBundle,
   getSettings,
+  listJobs,
   postsFor,
   signupsFor,
   sourceBreakdown,
@@ -38,12 +41,13 @@ import {
   type DB,
   type DistributionKit,
   type LandingCopy,
+  type LandingInput,
   type Opportunity,
   type TestPlan,
   type TestRow,
 } from "@oe/core";
-import { edgeFromEnv, operatorMissing, utmLink } from "@oe/stages";
-import { approvePublishAction, markPosted, regenerateAssets, rejectPublishAction, savePlan, saveReplies, syncNow } from "../../actions";
+import { FONTS, designOf, edgeFromEnv, operatorMissing, utmLink } from "@oe/stages";
+import { approvePublishAction, markPosted, redesignLanding, regenerateAssets, rejectPublishAction, savePlan, saveReplies, syncNow } from "../../actions";
 import { ColumnChart } from "../../components/charts";
 import { ActionButton, ActionForm, CopyButton, RelTime, ReasonButton } from "../../components/client";
 import { Bullet, Funnel } from "../../components/data";
@@ -304,6 +308,59 @@ function PublishCard({ approval, bundle, problems, target, missingOperator, edge
   );
 }
 
+/** How the page is art-directed: the agent's reasoning, the direction, colors and type, and a way to ask for another. */
+function ArtDirectionCard({ concept, landing, busy }: { concept: Concept; landing: LandingInput; busy: boolean }) {
+  const { design: d, palette: p, fonts } = designOf(landing);
+  const dir = DIRECTIONS[d.direction];
+  const swatches: Array<[string, string]> = [
+    ["Brand", p.accent!],
+    ["Second", p["accent-2"]!],
+    ["Paper", p.paper!],
+    ["Ink", p.ink!],
+  ];
+  const redesign = concept.status === "active" && (
+    <RunJobButton className="btn sm" action={redesignLanding.bind(null, concept.id)} title="Ask an agent for a new art direction for this page. The copy and the distribution kit stay the same; it becomes a new version to approve.">
+      {busy ? "Design running" : "New design"}
+    </RunJobButton>
+  );
+  if (d.legacy) {
+    return (
+      <Card title="Art direction" actions={redesign}>
+        <p className="small muted">
+          This version was written before pages were art-directed, so it uses the plain default style. <strong>New design</strong> asks an agent to design it for this audience; the copy and the distribution kit stay the same.
+        </p>
+      </Card>
+    );
+  }
+  return (
+    <Card title="Art direction" hint={`${dir.name} · ${d.scheme}`} actions={redesign}>
+      <div className="stack">
+        <p className="small" style={{ fontWeight: 500 }}>
+          {d.brief.concept}
+        </p>
+        <div className="row" style={{ gap: 12 }}>
+          {swatches.map(([label, hex]) => (
+            <span key={label} className="row xs muted" style={{ gap: 6 }} title={`${label} ${hex}`}>
+              <span aria-hidden style={{ width: 18, height: 18, borderRadius: 5, background: hex, boxShadow: "inset 0 0 0 1px var(--line-3)" }} />
+              {label}
+            </span>
+          ))}
+        </div>
+        <dl className="dl" style={{ gridTemplateColumns: "max-content minmax(0,1fr)", gap: "6px 14px", fontSize: 13 }}>
+          <dt>Audience</dt>
+          <dd>{d.brief.audience}</dd>
+          <dt>Feeling</dt>
+          <dd>{d.brief.feeling}</dd>
+          <dt>Type</dt>
+          <dd>{fonts.map((f) => FONTS[f as keyof typeof FONTS].family).join(", ")}</dd>
+          <dt>Texture</dt>
+          <dd>{TEXTURES[d.texture]}</dd>
+        </dl>
+      </div>
+    </Card>
+  );
+}
+
 function Kit({ concept, kit, test, posted }: { concept: Concept; kit: DistributionKit; test: TestRow | undefined; posted: Set<string> }) {
   return (
     <section className="stack">
@@ -367,6 +424,11 @@ export function AssetsTab({ database, opp }: { database: DB; opp: Opportunity })
   const concepts = conceptsFor(database, opp.id).filter((c) => c.status === "active");
   const approvals = approvalsFor(database, opp.id);
   const tests = testsFor(database, opp.id);
+  const designBusy = new Set(
+    listJobs(database, { statuses: ["queued", "running", "blocked_no_harness", "paused"] })
+      .filter((j) => j.stage === "design" && j.opportunityId === opp.id)
+      .map((j) => Number(j.payload?.conceptId)),
+  );
   const missingOperator = operatorMissing(s.operator);
   const edgeOk = !!edgeFromEnv();
   if (concepts.length === 0) {
@@ -421,6 +483,7 @@ export function AssetsTab({ database, opp }: { database: DB; opp: Opportunity })
               </div>
               <aside className="sticky-rail">
                 <PublishCard approval={approval} bundle={bundle} problems={bundle.lint.errors} target={s.publish.target} missingOperator={missingOperator} edgeOk={edgeOk} />
+                <ArtDirectionCard concept={c} landing={bundle.landing as unknown as LandingInput} busy={designBusy.has(c.id)} />
                 {bundle.lint.warnings.length > 0 && (
                   <Card title="Worth a second look" hint={`${bundle.lint.warnings.length}`}>
                     <ul className="stack-sm" style={{ paddingLeft: 16, fontSize: 13 }}>

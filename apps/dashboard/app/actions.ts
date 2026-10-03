@@ -39,6 +39,7 @@ import {
   rejectApproval,
   requestAssets,
   requestConcept,
+  requestDesign,
   requestScout,
   requestTestConnection,
   retryJob,
@@ -216,6 +217,12 @@ export async function runConcept(opportunityId: number): Promise<void> {
 
 export async function regenerateAssets(conceptId: number): Promise<void> {
   const { job } = requestAssets(getDb(), conceptId);
+  redirect(`/jobs/${job.id}`);
+}
+
+/** A new art direction for a concept's latest landing page (same copy and kit, a new version to approve). */
+export async function redesignLanding(conceptId: number): Promise<void> {
+  const { job } = requestDesign(getDb(), conceptId);
   redirect(`/jobs/${job.id}`);
 }
 
