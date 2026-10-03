@@ -531,7 +531,7 @@ write("demo-design", {
   events: [
     msg(400, "Reading the page copy, the concept and who is in the threads."),
     usage(300, 18_000, 900, 0.06, 2),
-    msg(500, "Mac owners proud of their libraries: a premium native-app feel fits better than a field guide."),
+    msg(500, "Choosing the direction whose world fits the people in the threads, then the sketch of what the product would produce."),
     tool(300, "file_write", "./output.json"),
     usage(200, 19_400, 2_300, 0.08, 3),
   ],

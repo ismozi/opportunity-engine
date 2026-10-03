@@ -41,6 +41,7 @@ export const STAGE_LABEL: Record<string, string> = {
   verify: "Verify",
   concept: "Concept",
   assets: "Assets",
+  design: "Design",
   publish: "Publish",
   test_connection: "Connection test",
 };

@@ -347,7 +347,7 @@ input[type="email"]:focus-visible, textarea:focus-visible { outline: 3px solid v
 
 /* ── motion ── */
 @media (prefers-reduced-motion: no-preference) {
-  .hero-copy > * { animation: oe-rise .8s cubic-bezier(.2, .7, .2, 1) both; }
+  .hero-copy > :not(.fakedoor-note) { animation: oe-rise .8s cubic-bezier(.2, .7, .2, 1) both; }
   .hero-copy > :nth-child(2) { animation-delay: .06s; } .hero-copy > :nth-child(3) { animation-delay: .14s; } .hero-copy > :nth-child(4) { animation-delay: .22s; }
   .viz { animation: oe-float-in 1s .18s cubic-bezier(.2, .7, .2, 1) both; }
   .viz-stamp { animation: oe-stamp .45s 1s cubic-bezier(.2, .9, .3, 1.4) both; }
