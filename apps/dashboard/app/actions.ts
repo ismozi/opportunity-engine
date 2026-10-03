@@ -28,6 +28,10 @@ import {
 import {
   applyScoreBar,
   approvePublish,
+  goDeeper,
+  passOnIdea,
+  requestBacklogPitches,
+  requestPitch,
   closeStoppedTests,
   edgeFromEnv,
   loadPrompt,
@@ -353,3 +357,49 @@ export async function reviveAction(opportunityId: number, _prev: ActionResult | 
   }
 }
 
+
+// ─────────────────────────── first look (pitches) ───────────────────────────
+
+/** "Go deeper" on a pitch: verifies it (your call or a revive, with your reason) and starts Concept from the pitch. */
+export async function goDeeperAction(opportunityId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  try {
+    const { from } = goDeeper(getDb(), opportunityId, String(form.get("reason") ?? ""));
+    revalidatePath("/", "layout");
+    return { ok: true, message: `${from === "killed" ? "Revived and verified. " : from === "your_call" ? "Verified on your call. " : ""}Concept is designing products from this pitch; their pages and kits follow.` };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** "Not for me": kills it with your reason (you can revive it), or agrees with Verify's kill. */
+export async function passAction(opportunityId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  try {
+    const { killed } = passOnIdea(getDb(), opportunityId, String(form.get("reason") ?? ""));
+    revalidatePath("/", "layout");
+    return { ok: true, message: killed ? "Passed. It's killed with your reason; you can revive it." : "Noted: you agree with Verify." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** Write (or rewrite) one idea's pitch page. */
+export async function writePitchAction(opportunityId: number): Promise<ActionResult> {
+  try {
+    const { created } = requestPitch(getDb(), opportunityId);
+    revalidatePath("/", "layout");
+    return { ok: true, message: created ? "Writing its pitch page. It appears here when it's done." : "Its pitch is already being written." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** Pitches for every idea judged before pitches existed. */
+export async function writeBacklogPitchesAction(): Promise<ActionResult> {
+  try {
+    const jobs = requestBacklogPitches(getDb());
+    revalidatePath("/", "layout");
+    return { ok: true, message: jobs.length ? `Writing ${jobs.length} pitch page${jobs.length === 1 ? "" : "s"}. They appear here as each one finishes.` : "Nothing left to pitch." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}

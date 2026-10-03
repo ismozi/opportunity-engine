@@ -468,34 +468,6 @@ const assetsEvents: Ev[] = [
   usage(200, 33_500, 4_900, 0.19, 7),
 ];
 
-write("demo-concept", {
-  version: 1,
-  source: SOURCE,
-  stage: "concept",
-  model: "fake-model",
-  events: [
-    msg(500, "Reading the verified opportunity and its sources."),
-    tool(900, "web_fetch", GARMIN_THREAD),
-    tool(900, "web_fetch", END_THREAD),
-    usage(300, 28_000, 2_100, 0.13, 4),
-    msg(600, "Two distinct wedges: an ongoing native library app, and a cheap one-time migration."),
-    tool(400, "file_write", "./output.json"),
-    usage(200, 30_200, 4_400, 0.17, 6),
-  ],
-  output: { concepts: [conceptTrailShelf, conceptWaypointFerry] },
-});
-write("demo-assets", {
-  version: 1,
-  source: SOURCE,
-  stage: "assets",
-  model: "fake-model",
-  events: assetsEvents,
-  output: { landing: landingTrailShelf, distribution: kitTrailShelf },
-  outputsByKey: {
-    '"name": "Waypoint Ferry"': { landing: landingWaypointFerry, distribution: kitWaypointFerry },
-    '"name": "TrailShelf"': { landing: landingTrailShelf, distribution: kitTrailShelf },
-  },
-});
 const designWaypointFerry = {
   brief: {
     audience: "Detail-minded BaseCamp users who just want their data out in one clean move. They come from Garmin forum threads, a little tired of the topic, and they want to see exactly what they will get, with no fuss.",
@@ -776,5 +748,80 @@ write("demo-pitch", {
     [D.title]: pitchRulebooks,
     [C.title]: pitchPalm,
     BaseCamp: pitchBaseCamp,
+  },
+});
+
+// Going deeper on Capo Sheet: its concept keeps the pitched product, and its test page starts from the pitch page.
+const QA_THREAD = "https://qa.example.com/questions/transpose-scanned-chord-chart";
+const conceptCapoSheet = {
+  name: "Capo Sheet",
+  promise: "Change the key of a scanned chord chart in seconds, offline, without retyping it.",
+  target_customer: "Volunteer church musicians who get chord charts as scans or photos and need them in another key by Sunday.",
+  where_customers_are: {
+    threads: [
+      { url: QA_THREAD, title: "Transpose a scanned chord chart without retyping?", platform: "Q&A site", published_at: "{{today-12d}}", why: "Volunteers asking exactly this, still unanswered." },
+      { url: "https://forum.example.org/worship-tech/threads/transposer-free-tier-ends", title: "Free transposer ends free tier", platform: "Worship-tech forum", published_at: "{{today-35d}}", why: "Users of the free site looking for a replacement." },
+    ],
+    search_queries: ["transpose chord chart pdf", "transpose scanned chords", "change key of chord sheet"],
+    marketplaces: [],
+  },
+  pricing: { model: "one_time", price_usd: 19, rationale: "Volunteers buy once; $19 is below a year of the subscription transposers." },
+  mvp: { features: ["Read printed chord charts from PDF or photo", "Transpose to any key or capo position", "Export a clean PDF"], out_of_scope: ["Handwritten charts", "Lyrics editing", "Mobile app"], dev_days: 8 },
+  riskiest_assumption: { assumption: "Chord symbols can be read reliably from typical church scans.", derisk_in_one_day: "Run on-device text recognition on 20 real scans and count misread chords." },
+  test_plan: plan(["Q&A thread on transposing scans", "Worship-tech forum", "search: transpose chord chart pdf"]),
+  differentiation: "Reads the scan you were sent; the others need the chords typed in.",
+};
+const landingCapoSheet = { ...pitchChords.landing, faq: [...pitchChords.landing.faq] };
+const kitCapoSheet = {
+  threads: [
+    {
+      url: QA_THREAD,
+      title: "Transpose a scanned chord chart without retyping?",
+      platform: "Q&A site",
+      published_at: "{{today-12d}}",
+      why_relevant: "The exact question, still unanswered.",
+      reply_draft:
+        "If the scan is clean, a free OCR tool can turn it into text you paste into a transposer, but expect to fix slash chords by hand. A capo is the zero-effort answer when the new key is a few semitones up.\n\nDisclosure: I'm building a small offline tool that transposes scanned charts directly. It isn't available yet; there's a waitlist if it helps: {link}",
+    },
+  ],
+  seo_article: {
+    title: "How to transpose a scanned chord chart without retyping it",
+    slug: "transpose-scanned-chord-chart",
+    target_queries: ["transpose chord chart pdf", "transpose scanned chords"],
+    meta_description: "Three ways to change the key of a scanned chord chart, from a capo to OCR, and what each one costs you in time.",
+    markdown:
+      "# How to transpose a scanned chord chart\n\n## Use a capo\n\nIf the new key is higher, a capo keeps the shapes you know.\n\n## OCR, then a transposer\n\nFree OCR tools can turn a clean scan into text. Paste it into any free transposer and fix the slash chords by hand.\n\n## Retype it\n\nSlow, but reliable for one chart.\n\nDisclosure: I'm building Capo Sheet, a small offline tool for this. It is in development and not available yet.\n",
+  },
+};
+
+write("demo-concept", {
+  version: 1,
+  source: SOURCE,
+  stage: "concept",
+  model: "fake-model",
+  events: [
+    msg(500, "Reading the verified opportunity and its sources."),
+    tool(900, "web_fetch", GARMIN_THREAD),
+    tool(900, "web_fetch", END_THREAD),
+    usage(300, 28_000, 2_100, 0.13, 4),
+    msg(600, "Two distinct wedges: an ongoing native library app, and a cheap one-time migration."),
+    tool(400, "file_write", "./output.json"),
+    usage(200, 30_200, 4_400, 0.17, 6),
+  ],
+  output: { concepts: [conceptTrailShelf, conceptWaypointFerry] },
+  // Going deeper on the chord transposer's pitch: concept 1 is the pitched product.
+  outputsByKey: { [A.title]: { concepts: [conceptCapoSheet] } },
+});
+write("demo-assets", {
+  version: 1,
+  source: SOURCE,
+  stage: "assets",
+  model: "fake-model",
+  events: assetsEvents,
+  output: { landing: landingTrailShelf, distribution: kitTrailShelf },
+  outputsByKey: {
+    '"name": "Capo Sheet"': { landing: landingCapoSheet, distribution: kitCapoSheet },
+    '"name": "Waypoint Ferry"': { landing: landingWaypointFerry, distribution: kitWaypointFerry },
+    '"name": "TrailShelf"': { landing: landingTrailShelf, distribution: kitTrailShelf },
   },
 });

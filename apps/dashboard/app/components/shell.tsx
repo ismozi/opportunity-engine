@@ -10,6 +10,7 @@ import {
   Cpu,
   FileText,
   LoaderCircle,
+  Megaphone,
   Menu as MenuIcon,
   Monitor,
   Moon,
@@ -47,7 +48,7 @@ export interface ShellHarness {
 export interface ShellProps {
   children: React.ReactNode;
   banner?: React.ReactNode;
-  counts: { attention: number; running: number };
+  counts: { attention: number; running: number; pitches: number };
   harnessIssue: boolean;
   harnesses: ShellHarness[];
   notifications: NotificationView[];
@@ -68,8 +69,9 @@ export function LogoMark({ size = 16 }: { size?: number }) {
   );
 }
 
-const NAV: Array<{ href: string; label: string; icon: LucideIcon; key: "pipeline" | "jobs" | "budget" | "coverage" }> = [
+const NAV: Array<{ href: string; label: string; icon: LucideIcon; key: "pipeline" | "pitches" | "jobs" | "budget" | "coverage" }> = [
   { href: "/", label: "Pipeline", icon: SquareKanban, key: "pipeline" },
+  { href: "/pitches", label: "Pitches", icon: Megaphone, key: "pitches" },
   { href: "/jobs", label: "Jobs", icon: Activity, key: "jobs" },
   { href: "/budget", label: "Budget", icon: Wallet, key: "budget" },
   { href: "/coverage", label: "Coverage", icon: Radar, key: "coverage" },
@@ -188,6 +190,11 @@ export function Shell(props: ShellProps) {
                 {n.key === "pipeline" && counts.attention > 0 && (
                   <span className="nav-count attention" title={`${counts.attention} item(s) need you`}>
                     {counts.attention}
+                  </span>
+                )}
+                {n.key === "pitches" && counts.pitches > 0 && (
+                  <span className="nav-count attention" title={`${counts.pitches} pitch${counts.pitches === 1 ? "" : "es"} waiting for your first look`}>
+                    {counts.pitches}
                   </span>
                 )}
                 {n.key === "jobs" && counts.running > 0 && (

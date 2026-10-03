@@ -9,10 +9,10 @@ import { Dialog, toast } from "../../components/client";
 type FormAction = (prev: ActionResult | null, form: FormData) => Promise<ActionResult>;
 
 /** The landing page exactly as it will be published, in a browser frame with a desktop / phone toggle. */
-export function PreviewFrame({ src, displayUrl, title }: { src: string; displayUrl: string; title: string }) {
+export function PreviewFrame({ src, displayUrl, title, tall }: { src: string; displayUrl: string; title: string; tall?: boolean }) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   return (
-    <div className="frame">
+    <div className={`frame${tall ? " tall" : ""}`}>
       <div className="frame-bar">
         <span className="frame-dots" aria-hidden>
           <i />
