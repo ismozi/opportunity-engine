@@ -262,6 +262,7 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   const workdir = realpathSync(dir);
   const outputPath = path.join(workdir, OUTPUT_FILE);
   if (existsSync(outputPath) && (!repair || "missing" in repair)) rmSync(outputPath);
+  if (!repair) stage.setupWorkdir?.(ctx, workdir);
 
   const base = stage.policy(OUTPUT_FILE);
   let policy: PermissionPolicy = repair && !("missing" in repair) ? { ...base, web: "none", network: "none" } : base;

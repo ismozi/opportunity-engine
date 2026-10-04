@@ -21,7 +21,15 @@ agent audit, before the human approval. Plan agreed with the user before coding 
       → the edge stores the right hash), survey, storage/cookies, `lintPageText()` on the visible text. 13
       adversarial pages in `fixtures/pages-bad/` must fail (test). The publish task re-runs the checks on the approved
       files before anything goes out; reports are stored in `checks_json` (migration 0005).
-- [ ] 4. Audit stage + its result next to the approve button.
+- [x] 4. Audit stage (`prompts/audit.md`, `packages/stages/src/stages/audit.ts`, table `audits`, migration 0006): the
+      page's files copied read-only into `page/` in the workdir (new engine hook `setupWorkdir`), no web, writes only
+      output.json; one result per issue (severity high/medium/low, area, exact quote + file, problem, notes) plus a
+      design-fit verdict; quotes not found in the page are flagged, not dropped. `requestAudit()`, `auditGate()`:
+      approving a page bundle waits for an audit of exactly its hash; high-severity findings need
+      `acceptHighAuditIssues` (the dashboard's confirm dialog; recorded on the approval). Dashboard: Publish decision
+      shows Code checks + Audit, then the Audit card (issues, design fit, Audit again), the Code checks card and the
+      agent's design brief. Demo recording `demo-audit`. The prompt gets the page's visible text with the consent
+      text and your name, email and address redacted.
 - [ ] 5. Prompts (assets, pitch, design) + stages switched to the page output.
 - [ ] 6. Fixtures, recordings, gallery, demos.
 - [ ] 7. Docs (AGENTS.md, SPEC.md, this file).
@@ -34,6 +42,9 @@ agent audit, before the human approval. Plan agreed with the user before coding 
   Minimum text size 12px; AA (4.5:1, 3:1 for large text).
 - **Every CSP violation is an error**: inline styles, handlers, third-party loads all show up there, with the static
   scan for clearer messages (network/storage/eval in page scripts, external URLs in CSS/SVG/HTML loads).
+- **The audit is advisory but gating**: you can't approve before it ran (an approval should never skip the
+  second reading), and a high-severity finding asks for an explicit confirmation, enforced server-side too. It
+  never blocks you outright: you are the final gate.
 - **Checks run in the worker and again in the publish task** (no repair there: publishing fails with the reasons).
   The worker side is wired in step 5 together with the stages.
 - **Our script, not a documented API** (`oe/oe.js`, contract in `PAGE_CONTRACT`, `landing/page.ts`): the test id,

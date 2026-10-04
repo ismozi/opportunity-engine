@@ -12,6 +12,7 @@ import {
   transition,
   decideApproval,
   getApproval,
+  getBundle,
   getConcept,
   getOpportunity,
   latestBundle,
@@ -30,6 +31,7 @@ import {
   eq,
   inArray,
 } from "@oe/core";
+import { auditGate } from "./stages/audit";
 
 /** Things the dashboard (and the schedule) can ask for. Kept here so they are testable without Next.js. */
 
@@ -169,9 +171,15 @@ export function requestDesign(db: Tx, conceptId: number): { job: Job; created: b
 }
 
 /** You approve the publish gate for one bundle; the publish task then deploys exactly that bundle. */
-export function approvePublish(db: Tx, approvalId: number, projectName: string): Job {
+export function approvePublish(db: Tx, approvalId: number, projectName: string, opts: { acceptHighAuditIssues?: boolean } = {}): Job {
   const a = getApproval(db, approvalId);
   if (!a || a.gate !== "publish") throw new Error(`approval ${approvalId} not found`);
+  // An agent-written page is approved only after its audit; a serious finding needs your explicit confirmation.
+  const bundle = a.bundleId ? getBundle(db, a.bundleId) : undefined;
+  if (bundle) {
+    const gate = auditGate(db, bundle);
+    if (!gate.ok && !(gate.needsConfirm && opts.acceptHighAuditIssues)) throw new Error(`Not approved: ${gate.reason}.`);
+  }
   const opp = a.opportunityId ? getOpportunity(db, a.opportunityId) : undefined;
   const name = projectName.trim().toLowerCase();
   if (!/^[a-z0-9](?:[a-z0-9-]{0,56}[a-z0-9])?$/.test(name)) throw new Error("project name: lowercase letters, digits and hyphens");
@@ -179,7 +187,7 @@ export function approvePublish(db: Tx, approvalId: number, projectName: string):
   const lower = name.replace(/-/g, "");
   const hit = terms.find((t) => t.length >= 4 && lower.includes(t.toLowerCase().replace(/[^a-z0-9]/g, "")));
   if (hit) throw new Error(`project name contains "${hit}" — no third-party names in subdomains`);
-  decideApproval(db, approvalId, "approved", "me", { details: { projectName: name } });
+  decideApproval(db, approvalId, "approved", "me", { details: { projectName: name, ...(opts.acceptHighAuditIssues ? { acceptedHighAuditIssues: true } : {}) } });
   const { job } = enqueueJob(db, { stage: "publish", idempotencyKey: `publish:approval:${approvalId}`, opportunityId: a.opportunityId, payload: { approvalId }, priority: 5, maxFailures: 1 });
   systemEvent(db, job.id, `You approved publishing (approval #${approvalId}) as "${name}".`);
   return job;
