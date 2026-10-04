@@ -289,6 +289,8 @@ export const pitches = sqliteTable(
     landing: text("landing_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
     /** The research in five seconds (zod PitchDigestSchema): never on the page. */
     digest: text("digest_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** The agent-written page (path → text, zod PageFilesSchema); null for pitches rendered by the old template. */
+    site: text("site_json", { mode: "json" }).$type<Record<string, string>>(),
     lint: text("lint_json", { mode: "json" }).$type<{ errors: string[]; warnings: string[] }>().notNull(),
     /** current | superseded */
     status: text("status").notNull(),
@@ -314,6 +316,8 @@ export const assetBundles = sqliteTable(
     hash: text("hash").notNull(),
     landing: text("landing_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
     kit: text("kit_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** The agent-written page (path → text, zod PageFilesSchema), part of the hash; null for template bundles. */
+    site: text("site_json", { mode: "json" }).$type<Record<string, string>>(),
     /** Honesty / trademark lint findings: { errors: string[], warnings: string[] } */
     lint: text("lint_json", { mode: "json" }).$type<{ errors: string[]; warnings: string[] }>().notNull(),
     /** ready | approved | published | superseded | rejected */

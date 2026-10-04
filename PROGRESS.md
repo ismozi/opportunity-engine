@@ -1,5 +1,45 @@
 # PROGRESS.md — handoff log
 
+## Agent-written landing pages (2026-10-04, in progress)
+Branch `claude/vibrant-turing-reatrr`. Requested: the agent designs every test page and pitch page from scratch
+(HTML, CSS, JS, SVG); safety moves from template limits to the server's CSP, code checks in a real browser and an
+agent audit, before the human approval. Plan agreed with the user before coding (seven steps, one commit each).
+
+### Checklist
+- [x] 1. Sandboxed previews (`2d9fffc`): iframes `sandbox="allow-scripts allow-forms"`, previews and `/sites` served
+      with the production CSP + `sandbox`, `'self'` narrowed to the page's directory, dashboard pages
+      `frame-ancestors 'none'`, LAN preview keys, CORS on non-HTML page assets. Test in headless Chromium.
+- [x] 2. Page format + edge contract: `packages/core/src/schemas/page.ts` (bundle rules, `PageLandingSchema`,
+      `CONCEPT_NOTICE`), `site_json` on bundles and pitches (migration 0004, part of the hash), `oe/oe.js`,
+      `landing/page.ts` renderer, font catalog (`landing/fonts.ts`, 28 OFL families), edge `tests.consent_hash`
+      (edge migration 0002), `readSiteDir()` (never follows links), sample page `fixtures/pages/trailshelf`.
+- [ ] 3. Code checks in a real browser + adversarial fixtures; wired into the publish task.
+- [ ] 4. Audit stage + its result next to the approve button.
+- [ ] 5. Prompts (assets, pitch, design) + stages switched to the page output.
+- [ ] 6. Fixtures, recordings, gallery, demos.
+- [ ] 7. Docs (AGENTS.md, SPEC.md, this file).
+
+### Decisions so far (and why)
+- **Our script, not a documented API** (`oe/oe.js`, contract in `PAGE_CONTRACT`, `landing/page.ts`): the test id,
+  edge URL and consent hash exist only at publish time, after approval; as a generated file they never change the
+  approved files. One reviewed implementation of consent and cookieless events instead of one per page; the edge
+  protocol can change without rewriting pages. The page marks elements with `data-oe` attributes and keeps its design.
+- **oe.js writes the consent text** into the page's `[data-oe=consent-text]` and the fake-door message into
+  `[data-oe=fake-door-note]`: both exact by construction, the consent text follows Settings → operator (no operator
+  identity in agent prompts or workdirs), and the checks verify the result in the browser (present, visible,
+  unticked box, contrast). oe.js refuses to send if the shown text differs; the edge refuses any other hash (409).
+- **Concept notice** (agent-written, checked word for word): "This is a concept test. The product is not built yet."
+- **CSP strict** (`style-src 'self'`, no inline styles or scripts): the user's rule was "our own files". Inline code
+  would be silently ignored by the browser, so the static check flags it for the repair run (step 3).
+- **Bundle format**: index.html + .css/.js/.svg, ≤ 20 files, ≤ 200 KB each, ≤ 600 KB total, ≤ 2 folders deep, text
+  only. Reserved: our generated files and anything starting with `_` (Cloudflare Pages would deploy `_worker.js` as
+  server code and `_headers` would replace the CSP) and `functions/`.
+- **Fonts by family name** from `landing/fonts.ts`; files copied at render from pinned @fontsource packages, faces
+  in `oe/oe.css`. Added 12 OFL families for range (slab, didone, pixel, plex). Roboto Slab skipped (Apache, not OFL).
+- **Stages switch in step 5, with the prompts**, so prompt and schema never disagree in a commit.
+- **Playwright**: `playwright-core` 1.56.1 (Chromium 141, revision 1194, the build preinstalled in the cloud container,
+  so nothing was downloaded). On the user's Mac: `pnpm browser:install` once (the user's call).
+
 ## Scout breadth: product shapes, communities, revenue ceiling, "don't skip the obvious" (2026-10-04)
 Branch `scout-breadth` (worktree `../opportunity-engine-scout`). Status: **done, awaiting review**. Requested: "I feel
 like they are all similar hyper niche use cases" and then "add all those", plus replace "avoid the obvious" with

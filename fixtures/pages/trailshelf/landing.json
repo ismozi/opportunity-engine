@@ -1,0 +1,20 @@
+{
+  "product_name": "TrailShelf",
+  "headline": "Keep your BaseCamp library when Rosetta goes away",
+  "headline_b": "Your folders, lists and tracks, native on Apple Silicon",
+  "meta_description": "TrailShelf is a planned native Mac app that would import a BaseCamp library with its folders and lists, and send GPX to Garmin devices. Concept test.",
+  "price": { "amount_usd": 39, "label": "$39 one-time" },
+  "fake_door": { "enabled": true, "button_label": "Reserve launch pricing" },
+  "survey": [
+    "How big is your BaseCamp library (roughly how many folders, routes and tracks)?",
+    "What would you do today if BaseCamp stopped opening on your Mac?",
+    "Which Garmin device do you send routes to most often?"
+  ],
+  "works_with": ["Imports libraries exported from BaseCamp", "Sends standard GPX 1.1 to Garmin devices"],
+  "fonts": ["Bricolage Grotesque", "IBM Plex Mono"],
+  "brief": {
+    "audience": "Long-time Garmin BaseCamp users (motorcycle tourers, hikers) on Apple Silicon Macs who have years of routes sorted into folders and are worried about macOS 28 dropping Rosetta.",
+    "feeling": "Calm and capable, like a well-kept map drawer: reassurance that their years of planning will survive, not hype.",
+    "concept": "A map-room page: contour lines on warm paper, the library shown as a folder tree that opens and closes, mono labels like a route card. The hero is the thing they fear losing, kept intact."
+  }
+}

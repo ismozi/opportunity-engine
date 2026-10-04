@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrailShelf — keep your BaseCamp library when Rosetta goes away</title>
+<meta name="description" content="TrailShelf is a planned native Mac app that would import a BaseCamp library with its folders and lists, and send GPX to Garmin devices. Concept test.">
+<link rel="stylesheet" href="oe/oe.css">
+<link rel="stylesheet" href="style.css">
+<script src="oe/oe.js" defer></script>
+<script src="shelf.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <p class="notice"><svg class="pin" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4"/></svg>This is a concept test. The product is not built yet.</p>
+  <nav class="bar">
+    <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V6l5-2 6 2 5-2v13l-5 2-6-2-5 2Z"/><path d="M9 4v13M15 6v13"/></svg>TrailShelf</a>
+    <a class="bar-cta" href="#waitlist" data-oe-cta="nav">Join the waitlist</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">For BaseCamp users on Apple Silicon Macs</p>
+      <h1><span data-oe-variant="a">Keep your BaseCamp library when Rosetta goes away</span><span data-oe-variant="b" hidden>Your folders, lists and tracks, native on Apple Silicon</span></h1>
+      <p class="lede">TrailShelf would import your BaseCamp library with its folders and lists intact, run natively on Apple Silicon, and send GPX to your Garmin device.</p>
+      <div class="ctas">
+        <a class="btn" href="#waitlist" data-oe-cta="hero">Join the waitlist</a>
+        <button type="button" class="btn btn-ghost" data-oe="fake-door" data-oe-price="39" data-oe-cta="price">Reserve launch pricing <span class="price-tag">$39 one-time</span></button>
+      </div>
+      <p class="door-note" data-oe="fake-door-note" hidden></p>
+    </div>
+
+    <figure class="drawer" aria-label="Sketch of the idea: a BaseCamp library opened in TrailShelf (example data)">
+      <div class="drawer-head"><span>Library</span><span class="mono">example data</span></div>
+      <ul class="tree" id="tree">
+        <li class="open"><button type="button" class="node folder">Alps 2024 <span class="mono">3 lists</span></button>
+          <ul>
+            <li><span class="node route">Day 1 · Stelvio loop <span class="mono">142 km</span></span></li>
+            <li><span class="node route">Day 2 · Gavia and Mortirolo <span class="mono">118 km</span></span></li>
+            <li><span class="node waypoint">Fuel and passes <span class="mono">38 points</span></span></li>
+          </ul>
+        </li>
+        <li><button type="button" class="node folder">Scotland NC500 <span class="mono">5 lists</span></button>
+          <ul>
+            <li><span class="node route">Applecross pass <span class="mono">61 km</span></span></li>
+            <li><span class="node track">Recorded · June 12 <span class="mono">212 km</span></span></li>
+          </ul>
+        </li>
+        <li><button type="button" class="node folder">Local trails <span class="mono">12 lists</span></button>
+          <ul><li><span class="node track">Sunday ridge walk <span class="mono">9 km</span></span></li></ul>
+        </li>
+      </ul>
+      <figcaption>Sketch of the idea · the folders come across the way you built them</figcaption>
+    </figure>
+  </section>
+
+  <section class="why">
+    <h2>The trail ends at macOS 27</h2>
+    <p>BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools open GPX files, but they flatten the folder structure you built over the years.</p>
+  </section>
+
+  <section class="plan" aria-labelledby="plan-h">
+    <h2 id="plan-h">What TrailShelf would carry over</h2>
+    <ol class="legs">
+      <li><span class="mono">01</span><h3>Your structure, kept</h3><p>Folders, lists and their contents are planned to come across as you organized them.</p></li>
+      <li><span class="mono">02</span><h3>Native on Apple Silicon</h3><p>Built for current Macs, so it keeps working after Rosetta is gone.</p></li>
+      <li><span class="mono">03</span><h3>Straight to your device</h3><p>Send routes and waypoints as GPX to a connected Garmin device.</p></li>
+    </ol>
+    <p class="fine">Imports libraries exported from BaseCamp · Sends standard GPX 1.1 to Garmin devices. Product names are used only to describe compatibility; TrailShelf is not affiliated with or endorsed by Garmin or Apple.</p>
+  </section>
+
+  <section class="join" id="waitlist" aria-labelledby="join-h">
+    <div class="price-card">
+      <p class="mono">Planned launch price</p>
+      <p class="price">$39 one-time</p>
+      <p>Nothing is for sale yet, and joining the waitlist is free.</p>
+    </div>
+    <div class="join-form">
+      <h2 id="join-h">Join the waitlist</h2>
+      <p>TrailShelf is not built yet. If it launches, people on the waitlist hear first.</p>
+      <p class="door-note" data-oe="fake-door-note" hidden></p>
+      <form data-oe="signup">
+        <label class="field" for="email">Email</label>
+        <input id="email" type="email" name="email" autocomplete="email" required maxlength="254">
+        <label class="consent"><input type="checkbox" name="consent"><span data-oe="consent-text"></span></label>
+        <button class="btn btn-block" type="submit" data-oe-cta="signup">Join the waitlist</button>
+        <p class="msg" data-oe="message" role="alert"></p>
+      </form>
+      <div class="joined" data-oe="joined" hidden>
+        <p class="joined-line"><span data-oe="joined-text"></span></p>
+        <form data-oe="survey" hidden>
+          <h3>Three quick questions (optional)</h3>
+          <label for="q1">How big is your BaseCamp library (roughly how many folders, routes and tracks)?</label>
+          <textarea id="q1" name="q1" maxlength="1000"></textarea>
+          <label for="q2">What would you do today if BaseCamp stopped opening on your Mac?</label>
+          <textarea id="q2" name="q2" maxlength="1000"></textarea>
+          <label for="q3">Which Garmin device do you send routes to most often?</label>
+          <textarea id="q3" name="q3" maxlength="1000"></textarea>
+          <button class="btn" type="submit">Send answers</button>
+        </form>
+        <p class="fine"><a data-oe="manage" hidden>Unsubscribe or delete your data</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>TrailShelf is a product idea in development. This page measures interest before anything is built, and uses no cookies.</p>
+  <p><a href="privacy.html">Privacy</a> · <a href="your-data.html">Unsubscribe or delete your data</a></p>
+</footer>
+</body>
+</html>
