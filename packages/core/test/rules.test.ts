@@ -21,6 +21,7 @@ import {
   normalizeFamily,
   openTestDb,
   overallScore,
+  scoreLabel,
   recordDetect,
   runUsdLimit,
   schema,
@@ -137,9 +138,29 @@ describe("schemas", () => {
     expect(JSON.stringify(jsonSchemaFor(VerifyOutputSchema))).toContain("actual_published_at");
   });
 
-  it("computes the overall score with the obviousness penalty inverted", () => {
+  it("computes the overall score as the mean of the six scores", () => {
+    expect(overallScore({ demand_visibility: 5, structural_reason: 5, why_now_strength: 5, competition_gap: 5, solo_feasibility: 5, revenue_ceiling: 5 })).toBe(5);
+    expect(overallScore({ demand_visibility: 1, structural_reason: 1, why_now_strength: 1, competition_gap: 1, solo_feasibility: 1, revenue_ceiling: 1 })).toBe(1);
+    expect(overallScore({ demand_visibility: 4, structural_reason: 4, why_now_strength: 3, competition_gap: 2, solo_feasibility: 4, revenue_ceiling: 1 })).toBe(3);
+  });
+
+  it("keeps the overall of scores from before the revenue ceiling (inverted obviousness in its place)", () => {
     expect(overallScore({ demand_visibility: 5, structural_reason: 5, why_now_strength: 5, competition_gap: 5, solo_feasibility: 5, obviousness_penalty: 1 })).toBe(5);
-    expect(overallScore({ demand_visibility: 1, structural_reason: 1, why_now_strength: 1, competition_gap: 1, solo_feasibility: 1, obviousness_penalty: 5 })).toBe(1);
+    expect(overallScore({ demand_visibility: 4, structural_reason: 4, why_now_strength: 3, competition_gap: 2, solo_feasibility: 4, obviousness_penalty: 2 })).toBe(3.5);
+    expect(scoreLabel("obviousness_penalty")).toBe("Obviousness (old score)");
+    expect(scoreLabel("revenue_ceiling")).toBe("Revenue ceiling");
+  });
+
+  it("requires a product shape, a community and a revenue estimate on every candidate, and normalizes the shape", () => {
+    const c = makeCandidate("Zeta", { product_shape: "Plugin, script or extension for an existing app" });
+    expect(CandidateSchema.parse(c).product_shape).toBe("app_addon");
+    expect(CandidateSchema.parse({ ...c, product_shape: "Other: Matching service" }).product_shape).toBe("other:matching_service");
+    for (const key of ["product_shape", "community", "revenue_ceiling"] as const) {
+      const missing: Record<string, unknown> = { ...c };
+      delete missing[key];
+      expect(CandidateSchema.safeParse(missing).success, key).toBe(false);
+    }
+    expect(CandidateSchema.safeParse({ ...c, scores: { ...c.scores, revenue_ceiling: undefined, obviousness_penalty: 2 } }).success).toBe(false);
   });
 });
 

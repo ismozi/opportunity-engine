@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FAMILY_KEYS, normalizeFamily } from "./families";
+import { SHAPE_KEYS, normalizeShape } from "./shapes";
 
 /** Accepts "YYYY-MM-DD" or a full ISO timestamp; normalizes to "YYYY-MM-DD" and rejects impossible dates. */
 export const IsoDate = z
@@ -20,6 +21,12 @@ export const MechanismFamilyField = z
   .transform(normalizeFamily)
   .meta({ description: `One of: ${FAMILY_KEYS.join(", ")} — or "other:<short_name>" if none fits.` });
 
+export const ProductShapeField = z
+  .string()
+  .min(1)
+  .transform(normalizeShape)
+  .meta({ description: `What the customer gets. One of: ${SHAPE_KEYS.join(", ")} — or "other:<short_name>" if none fits.` });
+
 export const EvidenceSchema = z.object({
   url: HttpUrl,
   title: z.string(),
@@ -30,9 +37,11 @@ export const EvidenceSchema = z.object({
 });
 
 const Check = z.object({ pass: z.boolean(), note: z.string() });
+/** First revenue window, in days (SPEC section 1). The constraint key carries no number so it can change. */
+export const FIRST_REVENUE_DAYS = 90;
 export const CONSTRAINT_KEYS = [
   "capital_under_100",
-  "revenue_30d",
+  "first_revenue",
   "global",
   "no_sales",
   "mostly_automated",
@@ -41,7 +50,7 @@ export const CONSTRAINT_KEYS = [
 ] as const;
 export const ConstraintCheckSchema = z.object({
   capital_under_100: Check,
-  revenue_30d: Check,
+  first_revenue: Check,
   global: Check,
   no_sales: Check,
   mostly_automated: Check,
@@ -55,10 +64,12 @@ export const ScoresSchema = z.object({
   why_now_strength: Score,
   competition_gap: Score,
   solo_feasibility: Score,
-  obviousness_penalty: Score.meta({ description: "1 = non-obvious, 5 = the first thing anyone would think of (bad)." }),
+  revenue_ceiling: Score.meta({
+    description: "What it could earn per month if it wins the buyers it can reach: 1 = under $500, 2 = $500-2k, 3 = $2k-5k, 4 = $5k-15k, 5 = over $15k.",
+  }),
 });
 export type Scores = z.infer<typeof ScoresSchema>;
-export const SCORE_KEYS = ["demand_visibility", "structural_reason", "why_now_strength", "competition_gap", "solo_feasibility", "obviousness_penalty"] as const;
+export const SCORE_KEYS = ["demand_visibility", "structural_reason", "why_now_strength", "competition_gap", "solo_feasibility", "revenue_ceiling"] as const;
 export type ScoreKey = (typeof SCORE_KEYS)[number];
 export const SCORE_LABELS: Record<ScoreKey, string> = {
   demand_visibility: "Visible demand",
@@ -66,14 +77,29 @@ export const SCORE_LABELS: Record<ScoreKey, string> = {
   why_now_strength: "Why now",
   competition_gap: "Competition gap",
   solo_feasibility: "Solo feasibility",
-  obviousness_penalty: "Obviousness",
+  revenue_ceiling: "Revenue ceiling",
 };
+/** Scored before 2026-10-04 (replaced by revenue_ceiling): 1 = non-obvious, 5 = the first thing anyone would think of. */
+export const LEGACY_SCORE_LABELS: Record<string, string> = { obviousness_penalty: "Obviousness (old score)" };
+export const scoreLabel = (key: string): string => SCORE_LABELS[key as ScoreKey] ?? LEGACY_SCORE_LABELS[key] ?? key;
+
+/** Scout's estimate of the size of the prize, so a tiny niche can't score like a real market. */
+export const RevenueCeilingSchema = z.object({
+  buyers: z.string().meta({ description: "How many people could plausibly buy, and how you counted them (users of a product, members of a community, searches)." }),
+  price: z.string().meta({ description: "What they would pay and how often (one-off, monthly, yearly)." }),
+  monthly_usd: z.number().min(0).meta({ description: "Monthly revenue if it wins the buyers it can reach in its first year, in USD." }),
+  basis: z.string().meta({ description: "The sources or numbers behind the estimate." }),
+});
 
 /** Appendix B: Candidate. */
 export const CandidateSchema = z.object({
   title: z.string().min(3),
   one_liner: z.string().min(3),
   mechanism_family: MechanismFamilyField,
+  product_shape: ProductShapeField,
+  community: z.string().min(2).meta({
+    description: "The one product, platform or community most of its customers are found through, by name (\"Affinity\", \"Foundry VTT\", \"r/sewing\", \"Shopify sellers\"), or \"general search\" when no single one dominates.",
+  }),
   mechanism: z.string().meta({ description: "The structural reason it exists." }),
   why_now: z.string().meta({ description: "What recently changed." }),
   first_principle: z.string().meta({ description: "2-3 sentences." }),
@@ -89,6 +115,7 @@ export const CandidateSchema = z.object({
   guardrails: z.array(z.string()),
   failure_modes: z.array(z.string()),
   first_step_this_week: z.string(),
+  revenue_ceiling: RevenueCeilingSchema,
   scores: ScoresSchema,
   honest_verdict: z.enum(["strong", "good", "mediocre"]),
 });
@@ -97,7 +124,7 @@ export type Candidate = z.infer<typeof CandidateSchema>;
 /** Appendix B: ScoutOutput. */
 export const ScoutOutputSchema = z.object({
   shortlist: z.array(
-    z.object({ title: z.string(), mechanism_family: z.string(), status: z.enum(["chosen", "killed"]), reason: z.string() }),
+    z.object({ title: z.string(), mechanism_family: z.string(), product_shape: z.string(), status: z.enum(["chosen", "killed"]), reason: z.string() }),
   ),
   candidates: z.array(CandidateSchema).min(3).max(5),
 });
@@ -171,8 +198,15 @@ export function formatZodError(err: z.ZodError): string {
     .join("\n");
 }
 
-/** Overall 1–5 score: mean of the five positive scores and the inverted obviousness penalty. */
-export function overallScore(s: Scores): number {
-  const v = (s.demand_visibility + s.structural_reason + s.why_now_strength + s.competition_gap + s.solo_feasibility + (6 - s.obviousness_penalty)) / 6;
-  return Math.round(v * 10) / 10;
+/**
+ * Overall 1–5 score: the mean of the six scores. Scores from before revenue_ceiling existed count their inverted
+ * obviousness penalty in its place, so stored overalls don't move.
+ */
+export function overallScore(s: Scores | Partial<Record<string, number>>): number {
+  const x = s as Partial<Record<string, number>>;
+  const values = SCORE_KEYS.map((k) => (k === "revenue_ceiling" && x[k] == null && x.obviousness_penalty != null ? 6 - x.obviousness_penalty : x[k])).filter(
+    (v): v is number => typeof v === "number",
+  );
+  if (!values.length) return 0;
+  return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
 }

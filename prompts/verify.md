@@ -7,7 +7,7 @@ Today's date is {today}. "Recent" means published on or after {cutoff_date} (the
 
 The person this is for must satisfy all of these constraints:
 - Under $100 total startup capital
-- First revenue within 30 days of starting
+- First revenue within 90 days of starting
 - Global market, not local
 - No sales: customers find the product through search, a marketplace, or a thread where they are already asking
 - Runs mostly automated once built
@@ -15,7 +15,7 @@ The person this is for must satisfy all of these constraints:
 - Must not depend on AI models being bad or hallucinating
 
 Judge only what can be checked before a test. Whether people will pay, how many visitors convert, how much search
-traffic there is and whether the first sale lands within 30 days are unknown for every idea at this point; the
+traffic there is and whether the first sale lands within 90 days are unknown for every idea at this point; the
 landing-page test that follows measures exactly those. Do not lower a score or fail a constraint because they are
 unproven. Write them in `concerns` as questions for the test.
 
@@ -44,12 +44,16 @@ Do all of the following, in this order:
    for an alternative is evidence of demand. It is "already served" only when a named product does the same job,
    for the same customer, at a price they accept.
 4. Constraints. Re-check each constraint with your own reasoning. Mark one as failing only when you can quote what
-   proves it; if you are unsure, mark it passing and put the doubt in `concerns`. "First revenue within 30 days"
-   fails only when something makes a sale in 30 days impossible (a long build, a certification, a seasonal window),
+   proves it; if you are unsure, mark it passing and put the doubt in `concerns`. "First revenue within 90 days"
+   fails only when something makes a sale in 90 days impossible (a long build, a certification, a seasonal window),
    not because demand is unproven.
-5. Scores. Correct the 1–5 scores to what the evidence you checked supports, in either direction. For
-   `obviousness_penalty`, 1 means non-obvious and 5 means it is the first thing anyone would think of. The
-   pipeline averages your corrected scores (the five scores plus 6 minus `obviousness_penalty`): {score_bar} or
+5. Scores. Correct the 1–5 scores to what the evidence you checked supports, in either direction.
+   `revenue_ceiling` is the monthly revenue if it wins the buyers it can reach in its first year: 1 = under $500,
+   2 = $500–2k, 3 = $2k–5k, 4 = $5k–15k, 5 = over $15k. Check the researcher's `revenue_ceiling` estimate against
+   what you can count yourself (users of the product, members of the community, store reviews, search results)
+   and correct it when the count is wrong or those buyers can't be reached without sales. Being obvious is not a
+   weakness: an obvious need that is still unserved is a strong find, and how well it is served belongs in
+   `competition_gap`. The pipeline averages your six corrected scores: {score_bar} or
    more out of 5 and the opportunity goes on to be tested; below that it is dropped, and the person can revive it.
    So score what you found, not how cautious you feel. For every score you change, add an entry to
    `score_changes` with the evidence behind it. A change without an entry is ignored.

@@ -43,74 +43,86 @@
       {
         "title": "Offline chord transposer for volunteer church musicians",
         "mechanism_family": "cost_collapse",
+        "product_shape": "web_tool",
         "status": "chosen",
         "reason": "Visible weekly demand and a fresh trigger."
       },
       {
         "title": "Board-game rulebook translator for indie publishers",
         "mechanism_family": "language_format_barrier",
+        "product_shape": "file_conversion",
         "status": "chosen",
         "reason": "Strongest structural reason; customers self-identify on campaign pages."
       },
       {
         "title": "Accessible PDF form converter for small nonprofits",
         "mechanism_family": "new_regulation",
+        "product_shape": "web_tool",
         "status": "chosen",
         "reason": "Clear deadline."
       },
       {
         "title": "Palm OS memo exporter for long-time PDA users",
         "mechanism_family": "trapped_data",
+        "product_shape": "file_conversion",
         "status": "chosen",
         "reason": "Dead format, clear engine."
       },
       {
         "title": "Weebly site migration assistant",
         "mechanism_family": "end_of_life",
+        "product_shape": "other:migration_service",
         "status": "chosen",
         "reason": "Active threads."
       },
       {
         "title": "AI chatbot for local dentists",
         "mechanism_family": "other:generic",
+        "product_shape": "web_tool",
         "status": "killed",
         "reason": "Generic, local, needs sales."
       },
       {
         "title": "Etsy AI wall art",
         "mechanism_family": "other:generic",
+        "product_shape": "digital_goods",
         "status": "killed",
         "reason": "Explicitly excluded (AI content on Etsy)."
       },
       {
         "title": "Podcast transcript SEO pages",
         "mechanism_family": "cost_collapse",
+        "product_shape": "content_site",
         "status": "killed",
-        "reason": "Obvious and crowded."
+        "reason": "Crowded: several services already do it well."
       },
       {
         "title": "Tax-form OCR for freelancers",
         "mechanism_family": "cost_collapse",
+        "product_shape": "file_conversion",
         "status": "killed",
         "reason": "Local rules; accuracy liability."
       },
       {
         "title": "Marketplace price-drop alerts",
         "mechanism_family": "marketplace_arbitrage",
+        "product_shape": "recurring_service",
         "status": "killed",
         "reason": "Depends on scraping against ToS."
       },
       {
         "title": "Open data flood-risk reports",
         "mechanism_family": "new_data_or_api",
+        "product_shape": "data_product",
         "status": "killed",
         "reason": "No evidence of demand in the last 90 days."
       },
       {
         "title": "Game mod subtitle fixer",
         "mechanism_family": "language_format_barrier",
+        "product_shape": "app_addon",
         "status": "killed",
-        "reason": "Revenue unlikely within 30 days."
+        "reason": "Revenue unlikely within 90 days."
       }
     ],
     "candidates": [
@@ -118,6 +130,8 @@
         "title": "Offline chord transposer for volunteer church musicians",
         "one_liner": "Transposes scanned chord charts (PDF or photo) offline for volunteer worship bands, no retyping.",
         "mechanism_family": "cost_collapse",
+        "product_shape": "web_tool",
+        "community": "Worship band volunteers",
         "mechanism": "Transposing a scanned chord chart used to mean retyping it; on-device OCR plus a small chord parser now does it for free.",
         "why_now": "The most-used free transposer site ended its free tier this quarter, and on-device text recognition became reliable on ordinary laptops.",
         "first_principle": "Volunteer musicians get charts as scans in the wrong key every week. Retyping is the bottleneck, not the transposition. Cheap local OCR removes the bottleneck for one developer to package.",
@@ -183,7 +197,7 @@
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
           },
-          "revenue_30d": {
+          "first_revenue": {
             "pass": true,
             "note": "One-time purchase can launch within two weeks of building."
           },
@@ -221,13 +235,19 @@
           "Scans are too low quality"
         ],
         "first_step_this_week": "Answer the open Q&A thread with a manual workaround and ask two volunteers for sample scans.",
+        "revenue_ceiling": {
+          "buyers": "Tens of thousands of volunteer bands; the free transposer reported 40,000 monthly users",
+          "price": "$19 one-off, $9 a year for updates",
+          "monthly_usd": 6000,
+          "basis": "The free tool's user count in its shutdown post; review counts on chord apps"
+        },
         "scores": {
           "demand_visibility": 4,
           "structural_reason": 4,
           "why_now_strength": 4,
           "competition_gap": 4,
           "solo_feasibility": 5,
-          "obviousness_penalty": 2
+          "revenue_ceiling": 4
         },
         "honest_verdict": "good"
       },
@@ -235,6 +255,8 @@
         "title": "Board-game rulebook translator for indie publishers",
         "one_liner": "Translates layout-heavy board-game rulebooks into 6 languages while keeping the layout and a term glossary.",
         "mechanism_family": "language_format_barrier",
+        "product_shape": "file_conversion",
+        "community": "Indie board-game designers",
         "mechanism": "Rulebooks are layout-heavy PDFs; agencies charge per word plus desktop-publishing fees that indie publishers cannot afford.",
         "why_now": "Crowdfunding platforms added multi-language backer surveys this year, and machine translation now respects a game glossary.",
         "first_principle": "Small publishers lose international backers because translation plus re-layout costs more than a print run. The layout is the barrier, not the words. Keeping layout while translating is now automatable.",
@@ -302,7 +324,7 @@
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
           },
-          "revenue_30d": {
+          "first_revenue": {
             "pass": true,
             "note": "One-time purchase can launch within two weeks of building."
           },
@@ -340,13 +362,19 @@
           "Publishers only translate once per game"
         ],
         "first_step_this_week": "Translate one public rulebook sample into French and post the before/after in the thread.",
+        "revenue_ceiling": {
+          "buyers": "About 1,500 crowdfunded tabletop games a year, a third listing languages as stretch goals",
+          "price": "$39 per language per rulebook, about 4 languages each",
+          "monthly_usd": 8000,
+          "basis": "Campaign counts on the crowdfunding platform"
+        },
         "scores": {
           "demand_visibility": 4,
           "structural_reason": 5,
           "why_now_strength": 4,
           "competition_gap": 4,
           "solo_feasibility": 3,
-          "obviousness_penalty": 2
+          "revenue_ceiling": 4
         },
         "honest_verdict": "strong"
       },
@@ -354,6 +382,8 @@
         "title": "Accessible PDF form converter for small nonprofits",
         "one_liner": "Turns a nonprofit's flat PDF forms into tagged, fillable, accessible forms in minutes.",
         "mechanism_family": "new_regulation",
+        "product_shape": "web_tool",
+        "community": "Nonprofit admins",
         "mechanism": "New accessibility requirements cover public-facing forms; remediation agencies price per page far above small nonprofits' budgets.",
         "why_now": "An accessibility deadline for public-facing documents takes effect next quarter.",
         "first_principle": "A rule created a need for many small organizations at once. Agencies are priced for enterprises. Automated tagging is now good enough for simple forms.",
@@ -405,7 +435,7 @@
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
           },
-          "revenue_30d": {
+          "first_revenue": {
             "pass": true,
             "note": "One-time purchase can launch within two weeks of building."
           },
@@ -440,13 +470,19 @@
           "Deadline is postponed"
         ],
         "first_step_this_week": "Convert three sample forms by hand and time it.",
+        "revenue_ceiling": {
+          "buyers": "Small nonprofits with public PDF forms, a few thousand reachable through admin forums",
+          "price": "$9 per form or $49 a year",
+          "monthly_usd": 3000,
+          "basis": "Forum membership; one deadline drives everyone at once"
+        },
         "scores": {
           "demand_visibility": 3,
           "structural_reason": 4,
           "why_now_strength": 4,
           "competition_gap": 3,
           "solo_feasibility": 3,
-          "obviousness_penalty": 3
+          "revenue_ceiling": 3
         },
         "honest_verdict": "good"
       }

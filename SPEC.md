@@ -11,7 +11,7 @@ You are building a local-first system that (1) finds market opportunities, (2) t
 - Software developer based in Montreal, Canada. Canadian anti-spam law (CASL) applies to any email I send, and Quebec's Law 25 applies to personal information I collect.
 - Every opportunity and product must satisfy my constraints:
   - Under $100 total startup capital
-  - First revenue within 30 days of starting a product
+  - First revenue within 90 days of starting a product (30 days until 2026-10-04: it left room only for tiny one-off utilities)
   - Global market, not local
   - No sales: customers find me through search, a marketplace, or a thread where they're already asking
   - Runs mostly automated once built
@@ -382,14 +382,14 @@ Insert this as an opportunity in `VERIFIED` so M2 and M3 can be exercised withou
 
 ## Appendix A: `prompts/scout.md`
 
-Use my research prompt below verbatim, followed by the pipeline override.
+Use my research prompt below verbatim, followed by the pipeline override. (Revised 2026-10-04: first revenue within 90 days, the size of the prize, product shapes and communities spread out, and "don't skip the obvious" replacing "avoid the obvious", which pushed Scout toward ever-smaller niches.)
 
 ```
 I'm a software developer in Montreal looking for a side project that makes money using AI. I don't want generic ideas (local-business chatbots, Fiverr gigs, AI content on Etsy, "SaaS for X"). I want first-principles market opportunities: structural inefficiencies that exist for a specific reason, which AI or a recent change has just made exploitable by one developer.
 
 My constraints:
 * Under $100 of startup capital
-* First revenue within 30 days
+* First revenue within 90 days
 * Global market, not local
 * No sales: customers find me through search, a marketplace, or a thread where they're already asking
 * Runs mostly automated once built
@@ -401,13 +401,14 @@ What I'm looking for (the qualities, not a category):
 * There is a specific structural reason nobody serves it well: incumbents' incentives, a cost structure that used to make it unprofitable, a barrier of skill, language or format, or a rule or event that created the need.
 * Something changed recently (a technology cost collapse, a policy, a platform decision, a new data source or API, a market event) that makes it newly cheap for one developer to serve.
 * The customers identify themselves. I can find them by what they type, where they post, or what they own, without prospecting.
+* The prize is worth it: enough reachable buyers, paying enough, that it could become a real income and not a few hundred dollars. A small niche is fine only when its buyers pay accordingly. Recurring revenue (a subscription) is as welcome as a one-off sale.
 
 Deadlines and shutdowns are ONE possible mechanism among many, and not a preferred one. Treat all mechanism types as equally valid.
 
 Process:
-1. Diverge first. Privately brainstorm at least 12 candidate opportunities spanning at least 6 different mechanism families. Examples of families (unordered, non-exhaustive; at least 2 candidates must come from outside this list): cost of a capability collapsed (speech, vision, translation, code); prices anchored to old labor costs; language or format barriers; data trapped in legacy or proprietary formats; segments too small for incumbents to bother with; platform policy or ranking changes; new regulation creating a need (no certifications required for me); abandoned or unmaintained tools with active users; newly public data or APIs; marketplace or pricing arbitrage; persistent unanswered complaints and feature requests; end-of-life events.
-2. Avoid the obvious. Assume many others are running this same prompt. If a candidate is the first thing a smart person would think of, or is a widely covered current event, rank it lower unless the evidence is exceptional.
-3. Show me the shortlist: one line per candidate with its mechanism family, then pick the strongest and explain in 2 sentences why it beat the others.
+1. Diverge first. Privately brainstorm at least 12 candidate opportunities spanning at least 6 different mechanism families, at least 4 product shapes (what the customer gets: a one-off conversion, a plugin for an app they use, a tool they come back to, a recurring service, data, a content site, and so on) and at least 6 different communities or platforms. One forum, app or subreddit can supply one candidate, not several. Examples of families (unordered, non-exhaustive; at least 2 candidates must come from outside this list): cost of a capability collapsed (speech, vision, translation, code); prices anchored to old labor costs; language or format barriers; data trapped in legacy or proprietary formats; segments too small for incumbents to bother with; platform policy or ranking changes; new regulation creating a need (no certifications required for me); abandoned or unmaintained tools with active users; newly public data or APIs; marketplace or pricing arbitrage; persistent unanswered complaints and feature requests; end-of-life events.
+2. Don't skip the obvious; check it. The best finds are often obvious needs that are surprisingly unserved: a problem many people plainly have, where what exists is missing, broken, abandoned, overpriced or hard to find. Start with the obvious needs in each family and check whether they are really covered before you look for obscure ones. Going ever more niche to look original is a failure mode, not a strategy. What to drop is crowded, not obvious: if several products already do the job well for the same people at a price they accept, move on.
+3. Show me the shortlist: one line per candidate with its mechanism family and product shape, then pick the strongest and explain in 2 sentences why it beat the others.
 4. For the chosen idea, name the mechanism (the structural reason it exists) and why now (what recently changed).
 5. Search the web for live evidence from the last 90 days, with dated sources. Evidence can be a dated trigger (deadline, policy date, launch) OR active demand (recent threads, reviews, search trends, open feature requests, unanswered questions). No live evidence, no idea.
 6. Check competition and say honestly what already exists.
@@ -418,6 +419,7 @@ For the chosen idea, give:
 * Evidence with dated sources
 * The machine: radar (how to detect new opportunities repeatedly), engine (what gets built), front door (how customers find it without sales), and monetization
 * Live targets right now
+* The size of the prize: how many buyers you can reach and how you counted them, the price, and the monthly revenue if it wins them
 * Risks, guardrails (legal, terms of service, privacy), and what would make it fail
 * A first step I can take this week
 ```
@@ -428,7 +430,9 @@ For the chosen idea, give:
 > - Return the top 3–5 surviving candidates, each fully researched.
 > - Include the full shortlist (every candidate considered) with a kill reason for each one you dropped.
 > - Do not propose anything on the kill list or anything in the "prior opportunities" list you are given, or close variants of them.
-> - Prefer mechanism families that appear least often in the "families already tested" list you are given.
+> - Prefer mechanism families and product shapes that appear least often in the "already tested" lists you are given.
+> - Each candidate serves a different community (`community`): never two for the same product, platform or forum.
+> - At most 2 candidates may share a product shape.
 > - "Last 90 days" is relative to the date given in context.
 > - Write exactly one JSON file to `{output_path}` matching the schema below. Write nothing else to disk.
 
@@ -441,6 +445,8 @@ Candidate = {
   title: string
   one_liner: string
   mechanism_family: string            // normalized to a fixed enum; "other:<name>" allowed
+  product_shape: string               // what the customer gets; fixed enum (shapes.ts) or "other:<name>"
+  community: string                   // the product, platform or community its customers are found through
   mechanism: string                   // structural reason it exists
   why_now: string                     // what recently changed
   first_principle: string             // 2–3 sentences
@@ -456,7 +462,7 @@ Candidate = {
   machine: { radar: string; engine: string; front_door: string; monetization: string }
   live_targets: Array<{ name: string; evidence_url?: string; note: string }>
   constraint_check: Record<
-    "capital_under_100" | "revenue_30d" | "global" | "no_sales" | "mostly_automated" |
+    "capital_under_100" | "first_revenue" | "global" | "no_sales" | "mostly_automated" |
     "no_b2b_calls_licenses_inventory" | "not_dependent_on_bad_ai",
     { pass: boolean; note: string }
   >
@@ -464,14 +470,16 @@ Candidate = {
   guardrails: string[]
   failure_modes: string[]
   first_step_this_week: string
-  scores: {                           // 1–5
+  revenue_ceiling: { buyers: string; price: string; monthly_usd: number; basis: string }
+  scores: {                           // 1–5; overall = their mean
     demand_visibility: number; structural_reason: number; why_now_strength: number;
-    competition_gap: number; solo_feasibility: number; obviousness_penalty: number
+    competition_gap: number; solo_feasibility: number;
+    revenue_ceiling: number           // replaced obviousness_penalty on 2026-10-04
   }
   honest_verdict: "strong" | "good" | "mediocre"
 }
 ScoutOutput = {
-  shortlist: Array<{ title: string; mechanism_family: string; status: "chosen" | "killed"; reason: string }>
+  shortlist: Array<{ title: string; mechanism_family: string; product_shape: string; status: "chosen" | "killed"; reason: string }>
   candidates: Candidate[]             // 3–5
 }
 ```

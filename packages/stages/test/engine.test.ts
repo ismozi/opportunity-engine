@@ -52,7 +52,7 @@ describe("Scout → Verify end to end on fake harnesses", () => {
     expect(opps[B]!.killReason).toMatch(/^Evidence rule: 0 verified sources/);
     // C: killed on a reason backed by a quote from a page it reported; the soft worry stayed a concern.
     expect(opps[C]!.killReason).toMatch(/^Verifier: A free, maintained converter already exports/);
-    expect((opps[C]!.verification as { concerns: string[] }).concerns).toEqual(["The audience may be too small to reach revenue within 30 days."]);
+    expect((opps[C]!.verification as { concerns: string[] }).concerns).toEqual(["The audience may be too small to reach revenue within 90 days."]);
     expect(opps[E]!.killReason).toBe('On the kill list ("Weebly migration")');
 
     // Verified opportunities have ≥2 verified, dated sources; D's corrected date is stored.

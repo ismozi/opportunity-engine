@@ -22,7 +22,7 @@ Work only from the material above: do not browse, and never invent a fact, a num
 
 Pick the one product that would serve the people in these sources best: what it does, for whom, and a planned
 launch price that fits how they buy. It must satisfy these constraints: under $100 to start, first revenue within
-30 days, a global market, customers who find it through search, a marketplace or a thread where they already ask,
+90 days, a global market, customers who find it through search, a marketplace or a thread where they already ask,
 mostly automated once built, no B2B sales calls, licenses, certifications or inventory, not dependent on AI models
 being bad, and a first version one developer can build in 10 days or less. Treat the review's concerns and kill
 reasons as real: a product that answers them is better than one that ignores them.

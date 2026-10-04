@@ -124,7 +124,7 @@
         "pass": true,
         "note": "Static site + free tiers; a domain is optional."
       },
-      "revenue_30d": {
+      "first_revenue": {
         "pass": true,
         "note": "One-time purchase can launch within two weeks of building."
       },
@@ -155,7 +155,7 @@
       "why_now_strength": 4,
       "competition_gap": 3,
       "solo_feasibility": 5,
-      "obviousness_penalty": 2
+      "revenue_ceiling": 4
     },
     "score_changes": [
       {
@@ -222,7 +222,7 @@
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
         },
-        "revenue_30d": {
+        "first_revenue": {
           "pass": true,
           "note": "One-time purchase can launch within two weeks of building."
         },
@@ -253,7 +253,7 @@
         "why_now_strength": 4,
         "competition_gap": 3,
         "solo_feasibility": 5,
-        "obviousness_penalty": 2
+        "revenue_ceiling": 4
       },
       "score_changes": [
         {
@@ -322,7 +322,7 @@
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
         },
-        "revenue_30d": {
+        "first_revenue": {
           "pass": true,
           "note": "One-time purchase can launch within two weeks of building."
         },
@@ -353,7 +353,7 @@
         "why_now_strength": 2,
         "competition_gap": 1,
         "solo_feasibility": 3,
-        "obviousness_penalty": 3
+        "revenue_ceiling": 3
       },
       "score_changes": [
         {
@@ -373,8 +373,8 @@
           "why": "LayoutLingo does layout-preserving translation at $29 a document, showcased on a rulebook."
         },
         {
-          "score": "obviousness_penalty",
-          "why": "LayoutLingo and two agencies already pitch exactly this to board-game publishers."
+          "score": "revenue_ceiling",
+          "why": "Publishers translate once per game and LayoutLingo takes the cheap end; nearer $3k a month than $8k."
         }
       ],
       "verdict": "pass",
@@ -419,7 +419,7 @@
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
         },
-        "revenue_30d": {
+        "first_revenue": {
           "pass": true,
           "note": "One-time purchase can launch within two weeks of building."
         },
@@ -450,7 +450,7 @@
         "why_now_strength": 4,
         "competition_gap": 2,
         "solo_feasibility": 3,
-        "obviousness_penalty": 3
+        "revenue_ceiling": 3
       },
       "score_changes": [
         {
@@ -501,7 +501,7 @@
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
         },
-        "revenue_30d": {
+        "first_revenue": {
           "pass": true,
           "note": "One-time purchase can launch within two weeks of building."
         },
@@ -532,7 +532,7 @@
         "why_now_strength": 3,
         "competition_gap": 2,
         "solo_feasibility": 5,
-        "obviousness_penalty": 2
+        "revenue_ceiling": 1
       },
       "score_changes": [
         {
@@ -555,7 +555,7 @@
         }
       ],
       "concerns": [
-        "The audience may be too small to reach revenue within 30 days."
+        "The audience may be too small to reach revenue within 90 days."
       ],
       "summary": "Kill: already solved for free."
     }

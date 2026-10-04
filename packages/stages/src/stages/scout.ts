@@ -1,5 +1,7 @@
 import {
   FAMILY_KEYS,
+  FIRST_REVENUE_DAYS,
+  SHAPE_KEYS,
   ScoutOutputSchema,
   addSources,
   createOpportunity,
@@ -9,7 +11,9 @@ import {
   matchKillList,
   overallScore,
   priorOpportunities,
+  sameCommunity,
   schema,
+  shapeCoverage,
   type Actor,
   type ScoutOutput,
   type State,
@@ -20,13 +24,42 @@ import type { StageModule } from "../types";
 
 export const CONSTRAINT_LABELS: Record<string, string> = {
   capital_under_100: "under $100 capital",
-  revenue_30d: "revenue within 30 days",
+  first_revenue: `first revenue within ${FIRST_REVENUE_DAYS} days`,
+  revenue_30d: "revenue within 30 days (the rule until 2026-10-04)",
   global: "global market",
   no_sales: "no sales",
   mostly_automated: "mostly automated",
   no_b2b_calls_licenses_inventory: "no B2B calls, licenses, or inventory",
   not_dependent_on_bad_ai: "not dependent on bad AI",
 };
+
+/** At most this many candidates of one product shape per run. */
+export const MAX_PER_SHAPE = 2;
+const isGeneralSearch = (community: string) => /^\s*general\s+search\s*$/i.test(community);
+
+/**
+ * A run's candidates must be spread out: one per community (a run once returned three Affinity scripts) and at most
+ * MAX_PER_SHAPE of one product shape. Errors trigger the repair run.
+ */
+export function scoutBreadthErrors(output: ScoutOutput): string[] {
+  const errors: string[] = [];
+  const cs = output.candidates;
+  for (let i = 0; i < cs.length; i++) {
+    for (let j = i + 1; j < cs.length; j++) {
+      const [a, b] = [cs[i]!, cs[j]!];
+      if (isGeneralSearch(a.community) || isGeneralSearch(b.community)) continue;
+      if (sameCommunity(a.community, b.community)) {
+        errors.push(`candidates "${a.title}" and "${b.title}" serve the same community ("${a.community}" / "${b.community}"): keep the stronger one and replace the other with your best candidate from a different community`);
+      }
+    }
+  }
+  const byShape = new Map<string, string[]>();
+  for (const c of cs) byShape.set(c.product_shape, [...(byShape.get(c.product_shape) ?? []), c.title]);
+  for (const [shape, titles] of byShape) {
+    if (titles.length > MAX_PER_SHAPE) errors.push(`${titles.length} candidates have product_shape "${shape}" (at most ${MAX_PER_SHAPE}): replace one with your best candidate of a different shape`);
+  }
+  return errors;
+}
 
 export const scoutStage: StageModule<ScoutOutput> = {
   stage: "scout",
@@ -38,13 +71,24 @@ export const scoutStage: StageModule<ScoutOutput> = {
     const s = ctx.settings;
     const prior = priorOpportunities(ctx.db);
     const coverage = familyCoverage(ctx.db);
+    const shapes = shapeCoverage(ctx.db);
+    const line = (p: (typeof prior)[number]) => {
+      const shape = p.shape ? `${p.shape}${p.shapeGuessed ? " (guessed)" : ""}` : "shape unknown";
+      return `  - ${p.title} — ${p.oneLiner} [${p.family}; ${shape}${p.community ? `; community: ${p.community}` : ""}; ${p.state}]`;
+    };
     return {
       today: ctx.today,
       kill_list: s.killList.length ? s.killList.map((k) => `"${k}"`).join(", ") : "(empty)",
-      prior_opportunities: prior.length ? prior.map((p) => `  - ${p.title} — ${p.oneLiner} [${p.family}; ${p.state}]`).join("\n") : "  (none yet)",
+      prior_opportunities: prior.length ? prior.map(line).join("\n") : "  (none yet)",
       families_tested: coverage.length ? coverage.map((c) => `${c.family}: ${c.scouted}`).join(", ") : "(none yet)",
       family_keys: FAMILY_KEYS.join(", "),
+      shapes_tested: shapes.length ? shapes.map((c) => `${c.family}: ${c.scouted}`).join(", ") : "(none yet)",
+      shape_keys: SHAPE_KEYS.join(", "),
     };
+  },
+
+  validate(_ctx, output) {
+    return { errors: scoutBreadthErrors(output), warnings: [] };
   },
 
   apply(tx, ctx, output, run) {

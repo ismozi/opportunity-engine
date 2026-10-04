@@ -7,7 +7,7 @@ export * from "./scheduler";
 export * from "./actions";
 export * from "./first-look";
 export { STAGES } from "./registry";
-export { scoutStage, CONSTRAINT_LABELS } from "./stages/scout";
+export { scoutStage, scoutBreadthErrors, CONSTRAINT_LABELS } from "./stages/scout";
 export { verifyStage, pitchAfterVerify } from "./stages/verify";
 export { pitchStage, pitchBrief, citableSources } from "./stages/pitch";
 export { conceptStage, opportunityBrief, pitchForConcept } from "./stages/concept";
