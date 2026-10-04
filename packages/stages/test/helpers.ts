@@ -2,11 +2,20 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { FakeRunner, RecordingSchema, type AgentRunner, type FakeFault } from "@oe/runner";
-import { demoHarnesses, openTestDb, recordingsDir, setSetting, type DB } from "@oe/core";
+import { PageLandingSchema, demoHarnesses, openTestDb, recordingsDir, repoRoot, setSetting, type DB } from "@oe/core";
+import { readSiteDir } from "../src/landing/site-dir";
 import { Scheduler } from "../src";
 
 export * from "@oe/core";
 export { FakeRunner };
+
+/** A handwritten agent-style page from fixtures/pages/<name>: its landing metadata and its site/ files. */
+export function pageFixture(name: string): { landing: import("@oe/core").PageLanding; files: Record<string, string> } {
+  const dir = path.join(repoRoot(), "fixtures", "pages", name);
+  const { files, errors } = readSiteDir(path.join(dir, "site"));
+  if (errors.length) throw new Error(`fixture ${name}: ${errors.join("; ")}`);
+  return { landing: PageLandingSchema.parse(JSON.parse(readFileSync(path.join(dir, "landing.json"), "utf8"))), files };
+}
 
 export function RecordingSchemaCheck(file: string) {
   return RecordingSchema.parse(JSON.parse(readFileSync(file, "utf8")));

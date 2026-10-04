@@ -6,7 +6,7 @@
  *   POST /unsubscribe  by manage token
  *   POST /delete       delete-my-data, by manage token or by test + email (always answers ok)
  *   GET  /sync         new rows for the local worker            (Authorization: Bearer OE_EDGE_SECRET)
- *   POST /admin/tests  register / end a test                     (Authorization: Bearer OE_EDGE_SECRET)
+ *   POST /admin/tests  register / end a test, with the hash of its consent text (Authorization: Bearer OE_EDGE_SECRET)
  *   GET  /health
  * Bodies are sent as text/plain JSON so browsers make simple (preflight-free) CORS requests.
  * No cookies, no IP addresses and no user agents are stored.
@@ -113,9 +113,12 @@ function country(req: Request): string | null {
 }
 
 async function liveTest(env: Env, id: unknown): Promise<string | null> {
+  return (await liveTestRow(env, id))?.id ?? null;
+}
+
+async function liveTestRow(env: Env, id: unknown): Promise<{ id: string; consent_hash: string | null } | null> {
   if (typeof id !== "string" || !TEST_ID.test(id)) return null;
-  const row = await env.DB.prepare("SELECT id FROM tests WHERE id = ? AND status = 'live'").bind(id).first<{ id: string }>();
-  return row?.id ?? null;
+  return await env.DB.prepare("SELECT id, consent_hash FROM tests WHERE id = ? AND status = 'live'").bind(id).first<{ id: string; consent_hash: string | null }>();
 }
 
 function utmFields(u: unknown) {
@@ -143,10 +146,13 @@ async function event(req: Request, env: Env): Promise<Response> {
 async function signup(req: Request, env: Env): Promise<Response> {
   const b = await body(req);
   if (!b) return json({ ok: false, error: "bad request" }, 400);
-  const testId = await liveTest(env, b.t);
-  if (!testId) return json({ ok: false, error: "This waitlist is closed." }, 404);
+  const test = await liveTestRow(env, b.t);
+  if (!test) return json({ ok: false, error: "This waitlist is closed." }, 404);
+  const testId = test.id;
   if (typeof b.hp === "string" && b.hp.trim() !== "") return json({ ok: true, survey_token: null, manage_token: null }); // honeypot: pretend success
   if (b.consent !== true) return json({ ok: false, error: "Please tick the consent box: we only email you if you agree." }, 400);
+  // The page must have shown exactly the consent text this test was published with.
+  if (test.consent_hash && b.ch !== test.consent_hash) return json({ ok: false, error: "This page's consent text is out of date, so no signup was stored. Please reload the page." }, 409);
   const email = str(b.email, 254)?.toLowerCase();
   if (!email || !EMAIL.test(email)) return json({ ok: false, error: "Please enter a valid email address." }, 400);
 
@@ -253,12 +259,13 @@ async function adminTests(req: Request, env: Env): Promise<Response> {
   if (!authorized(req, env)) return json({ error: "unauthorized" }, 401);
   const b = await body(req);
   if (!b || typeof b.id !== "string" || !TEST_ID.test(b.id) || (b.status !== "live" && b.status !== "ended")) return json({ error: "bad request" }, 400);
+  if (b.consent_hash !== undefined && (typeof b.consent_hash !== "string" || !/^[0-9a-f]{32}$/.test(b.consent_hash))) return json({ error: "bad request" }, 400);
   const at = nowIso();
   await env.DB.prepare(
-    `INSERT INTO tests (id, status, project_name, url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET status = excluded.status, project_name = coalesce(excluded.project_name, tests.project_name), url = coalesce(excluded.url, tests.url), updated_at = excluded.updated_at`,
+    `INSERT INTO tests (id, status, project_name, url, consent_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET status = excluded.status, project_name = coalesce(excluded.project_name, tests.project_name), url = coalesce(excluded.url, tests.url), consent_hash = coalesce(excluded.consent_hash, tests.consent_hash), updated_at = excluded.updated_at`,
   )
-    .bind(b.id, b.status, str(b.project_name, 64), str(b.url, 300), at, at)
+    .bind(b.id, b.status, str(b.project_name, 64), str(b.url, 300), (b.consent_hash as string | undefined) ?? null, at, at)
     .run();
   return json({ ok: true });
 }

@@ -297,15 +297,22 @@ ${footer(input, d)}`;
 }
 
 function privacyHtml(input: SiteInput, d: ResolvedDesign, today: string): string {
-  const op = input.operator;
-  const name = op.name.trim() || "[your name]";
-  const email = op.email.trim() || "[contact email]";
   return `${head(`Privacy — ${input.landing.product_name}`, `How ${input.landing.product_name} handles your information`, input, d)}
 ${bodyOpen(input, d, "privacy")}
 <main id="main" class="doc">
   <div class="wrap doc-in">
-  <h1>Privacy</h1>
-  <p class="fine">Last updated ${esc(today)}. This page is about the waitlist test for ${esc(input.landing.product_name)}.</p>
+${privacyBody(input.landing.product_name, input.operator, today)}
+  </div>
+</main>
+${footer(input, d)}`;
+}
+
+/** The privacy policy (Law 25 / CASL), shared by the template pages and the generated pages of agent-written sites. */
+export function privacyBody(product: string, op: Settings["operator"], today: string): string {
+  const name = op.name.trim() || "[your name]";
+  const email = op.email.trim() || "[contact email]";
+  return `  <h1>Privacy</h1>
+  <p class="fine">Last updated ${esc(today)}. This page is about the waitlist test for ${esc(product)}.</p>
   <h2>Who is responsible</h2>
   <p>${esc(name)}${op.brand.trim() ? ` (${esc(op.brand.trim())})` : ""}, ${esc(op.mailingAddress.trim() || "[mailing address]")}. Contact and person in charge of the protection of personal information: <a href="mailto:${esc(email)}">${esc(email)}</a>.</p>
   <h2>What is collected</h2>
@@ -323,9 +330,7 @@ ${bodyOpen(input, d, "privacy")}
   <p>Anonymous usage events are kept until the test ends. If the product is not built, waitlist emails and survey answers are deleted within 30 days of that decision. If it launches, your email is kept until you unsubscribe.</p>
   <h2>Your rights</h2>
   <p>You can unsubscribe at any time, and you can ask to see, correct or delete your information. Use the <a href="your-data.html">your data</a> page or email <a href="mailto:${esc(email)}">${esc(email)}</a>.</p>
-  </div>
-</main>
-${footer(input, d)}`;
+`;
 }
 
 function yourDataHtml(input: SiteInput, d: ResolvedDesign): string {

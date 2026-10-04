@@ -73,6 +73,8 @@ async function toAssetsReady(db: DB, scheduler: Awaited<ReturnType<typeof m2>>["
   await scheduler.runUntilIdle({ timeoutMs: 20_000 });
 }
 
+const consentHashOf = (testId: string) => (edge.sqlite.prepare("SELECT consent_hash FROM tests WHERE id = ?").get(testId) as { consent_hash: string | null } | undefined)?.consent_hash ?? undefined;
+
 function visitor(testId: string, ip: string) {
   const post = (p: string, body: unknown) =>
     edge.fetch(`https://edge.test${p}`, {
@@ -84,7 +86,8 @@ function visitor(testId: string, ip: string) {
     view: (u: Record<string, string> = {}) => post("/e", { t: testId, v: "a", e: "pageview", p: "/", u }),
     click: (type: string, x = "") => post("/e", { t: testId, v: "a", e: type, x }),
     signup: async (email: string, u: Record<string, string> = {}) =>
-      (await (await post("/signup", { t: testId, v: "a", email, consent: true, u })).json()) as { ok: boolean; survey_token: string; manage_token: string },
+      // The page sends the hash of the consent text it shows: the one the test was registered with.
+      (await (await post("/signup", { t: testId, v: "a", email, consent: true, u, ch: consentHashOf(testId) })).json()) as { ok: boolean; survey_token: string; manage_token: string },
     survey: (token: string, answers: string[]) => post("/survey", { token, answers }),
     remove: (token: string) => post("/delete", { token }),
   };
