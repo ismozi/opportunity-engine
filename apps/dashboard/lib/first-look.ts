@@ -1,9 +1,12 @@
 import "server-only";
 import {
-  CONSTRAINT_KEYS,
+  SHAPE_SHORT,
+  constraintRows,
   getSettings,
   latestPitch,
   overallScore,
+  shapeLabel,
+  shapeOf,
   sourcesFor,
   transitionsFor,
   type DB,
@@ -16,9 +19,10 @@ import {
 } from "@oe/core";
 import { CONSTRAINT_LABELS, firstLookStatus, type FirstLookStatus } from "@oe/stages";
 import type { Tone } from "./meta";
+import { prizeOf, usdShort } from "./prize";
 
 /**
- * The brief beside a pitch: what Verify made of it in one chip, six numbers, and the words of the people asking.
+ * The brief beside a pitch: what Verify made of it in one chip, eight tiles, and the words of the people asking.
  * Everything here is derived from stored research (no agent runs).
  */
 
@@ -116,8 +120,11 @@ export function briefFor(db: DB, opp: Opportunity, pitch: Pitch | undefined = la
   const scoutScore = opp.scoutScores ? overallScore(opp.scoutScores as Parameters<typeof overallScore>[0]) : null;
   const competitors = new Set([...arr<Json>(c.competition), ...arr<Json>(v?.competition)].map((x) => String(x.name ?? "").toLowerCase()).filter(Boolean));
   const checks = { ...((c.constraint_check ?? {}) as Record<string, { pass: boolean }>), ...((v?.constraint_check ?? {}) as Record<string, { pass: boolean }>) };
-  const checked = CONSTRAINT_KEYS.filter((k) => checks[k]);
-  const failing = checked.filter((k) => !checks[k]!.pass);
+  const checked = constraintRows(checks).filter((r) => r.check);
+  const failing = checked.filter((r) => !r.check!.pass).map((r) => r.key);
+  const prize = prizeOf(c);
+  const { shape, guessed: shapeGuessed } = shapeOf(opp);
+  const community = typeof c.community === "string" ? c.community : "";
   const landing = (pitch?.landing ?? null) as LandingInput | null;
 
   const tiles: Tile[] = [
@@ -128,6 +135,13 @@ export function briefFor(db: DB, opp: Opportunity, pitch: Pitch | undefined = la
       sub: score == null ? "not scored" : bar ? `bar ${bar.bar.toFixed(1)}${scoutScore != null && Math.abs(scoutScore - score) >= 0.05 ? ` · Scout ${scoutScore.toFixed(1)}` : ""}` : `bar ${s.verifyBar.toFixed(1)}`,
       tone: score == null ? undefined : score >= s.verifyBar ? "good" : "crit",
       title: "Overall of the six scores after Verify's corrections (1–5)",
+    },
+    {
+      label: "Ceiling",
+      value: prize ? usdShort(prize.monthlyUsd) : "—",
+      unit: prize ? "/ mo" : undefined,
+      sub: prize ? (prize.price || "if it wins its buyers") : "not estimated",
+      title: prize ? `Scout's estimate if it wins the buyers it can reach: ${prize.buyers}` : "Scouted before revenue ceilings were estimated",
     },
     {
       label: "Evidence",
@@ -154,6 +168,12 @@ export function briefFor(db: DB, opp: Opportunity, pitch: Pitch | undefined = la
       sub: failing.length ? `fails: ${failing.map((k) => CONSTRAINT_LABELS[k] ?? k).join(", ")}` : checked.length ? "all pass" : "not checked",
       tone: failing.length ? "crit" : undefined,
       title: "Your constraints, as checked by Verify (or Scout)",
+    },
+    {
+      label: "Shape",
+      value: shape ? (SHAPE_SHORT[shape as keyof typeof SHAPE_SHORT] ?? shape.replace(/^other:/, "").replace(/_/g, " ")) : "—",
+      sub: community ? `for ${community}` : shape ? shapeLabel(shape) : "not recorded",
+      title: shape ? `What the customer gets: ${shapeLabel(shape)}${shapeGuessed ? " (guessed from the title)" : ""}` : "Scouted before product shapes were recorded",
     },
     {
       label: "Price",

@@ -48,6 +48,15 @@ export const CONSTRAINT_KEYS = [
   "no_b2b_calls_licenses_inventory",
   "not_dependent_on_bad_ai",
 ] as const;
+export type ConstraintKey = (typeof CONSTRAINT_KEYS)[number];
+type StoredCheck = { pass: boolean; note?: string };
+/**
+ * Stored checks in display order. Outputs from before 2026-10-04 checked "revenue_30d" (a 30-day window) where
+ * "first_revenue" is now; that check is shown under its own key, so its label says which rule it judged.
+ */
+export function constraintRows(checks: Record<string, StoredCheck | undefined>): Array<{ key: string; check: StoredCheck | undefined }> {
+  return CONSTRAINT_KEYS.map((k) => (k === "first_revenue" && !checks[k] && checks.revenue_30d ? { key: "revenue_30d", check: checks.revenue_30d } : { key: k, check: checks[k] }));
+}
 export const ConstraintCheckSchema = z.object({
   capital_under_100: Check,
   first_revenue: Check,

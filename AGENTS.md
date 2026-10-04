@@ -80,6 +80,11 @@ Runtime data:
   clear the bar. Keep the prompt's "case for first", "competition alone is not a kill" and "willingness to pay is a
   question for the test". Only a human can revive, and only judgment kills: rule kills (`system:*` actors, evidence
   rule included) stay final.
+- Scout spreads out by product shape and community, not just mechanism family (`packages/core/src/schemas/shapes.ts`,
+  `scoutBreadthErrors()`): one candidate per community and at most two per shape in a run. Size is scored
+  (`revenue_ceiling`, which replaced `obviousness_penalty`; `overallScore()` keeps old rows' overall). Keep the prompt's
+  "don't skip the obvious; check it": "avoid the obvious" pushed real runs into ever-smaller niches. The first-revenue
+  window lives in `FIRST_REVENUE_DAYS` and every prompt that states the constraints (a test checks they agree).
 - Stages must be idempotent: outputs are applied in one DB transaction keyed by job id.
 - Verify CLI flags against the installed CLI's `--help` before changing an adapter; record what you checked in
   PROGRESS.md.

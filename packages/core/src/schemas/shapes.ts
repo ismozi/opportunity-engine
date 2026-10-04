@@ -16,18 +16,31 @@ export const PRODUCT_SHAPES = {
 } as const;
 
 export type ProductShapeKey = keyof typeof PRODUCT_SHAPES;
+/** One or two words, for tiles and chips. */
+export const SHAPE_SHORT: Record<ProductShapeKey, string> = {
+  file_conversion: "Converter",
+  generated_document: "Document kit",
+  app_addon: "Add-on",
+  digital_goods: "Digital goods",
+  web_tool: "Tool",
+  recurring_service: "Service",
+  data_product: "Data",
+  content_site: "Content site",
+  developer_tool: "Dev tool",
+};
 export const SHAPE_KEYS = Object.keys(PRODUCT_SHAPES) as ProductShapeKey[];
 
 /** Keyword rules, most specific first: a dispute kit is a generated document even though you upload a bill. */
 const KEYWORDS: Array<[ProductShapeKey, RegExp]> = [
   ["generated_document", /\b(rebuttal|dispute|appeal|letters?|claim packet|kit|filing helper|report for)\b/],
   ["app_addon", /\b(plug-?ins?|scripts?|extensions?|add-?ons?|add-?ins?|macros?|mods?)\b/],
-  ["developer_tool", /\b(api|sdk|library|cli|developer tool)\b/],
+  ["developer_tool", /\b(api|sdk|cli|developer tool)\b/],
   ["recurring_service", /\b(alerts?|monitor(ing)?|subscription|notif(y|ications?)|watch(es|er)? for)\b/],
   ["data_product", /\b(dataset|database|data feed|lookup|price data)\b/],
   ["content_site", /\b(directory|guides?|blog|seo site|content site)\b/],
-  ["digital_goods", /\b(templates?|watch ?faces?|presets?|asset packs?|packs?|fonts?)\b/],
   ["file_conversion", /\b(convert(er|s|ing)?|conversion|import(er|s)?|exports?|upload|rescue|migrat\w*|transcri\w*|scans?|ocr)\b|→|\binto (an? )?(editable|proofed|checked)\b/],
+  // After conversions: "turn their templates into editable PPTX" is a conversion.
+  ["digital_goods", /\b(templates?|watch ?faces?|presets?|asset packs?|packs?|fonts?)\b/],
 ];
 
 function slug(s: string): string {

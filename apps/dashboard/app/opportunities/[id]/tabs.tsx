@@ -1,12 +1,13 @@
 /** Overview, Evidence, Runs and History tabs of an opportunity (server components). */
 import Link from "next/link";
 import { Bot, ChevronRight, CircleCheck, CircleX, ExternalLink, FileSearch, Gauge, Quote, Scale, ShieldAlert, User } from "lucide-react";
-import { CONSTRAINT_KEYS, SCORE_LABELS, type Opportunity, type Run, type ScoreBarAssessment, type Source, type Transition } from "@oe/core";
+import { constraintRows, scoreLabel, type Opportunity, type Run, type ScoreBarAssessment, type Source, type Transition } from "@oe/core";
 import { CONSTRAINT_LABELS } from "@oe/stages";
 import { RelTime } from "../../components/client";
 import { Callout, Card, CheckItem, EmptyState, OutLink, Pill, RunStatus, SectionHead, Status, YesNo } from "../../components/ui";
 import { dateShort, dateTime, duration, num, usd } from "../../../lib/format";
 import { stageLabel, stateLabel } from "../../../lib/meta";
+import { shapeRows } from "../../../lib/prize";
 
 type Json = Record<string, unknown>;
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
@@ -18,8 +19,10 @@ const SCORE_ROWS: Array<[string, string, string]> = [
   ["why_now_strength", "Why now", "Something changed recently"],
   ["competition_gap", "Competition gap", "Room left by what already exists"],
   ["solo_feasibility", "Solo feasibility", "Buildable by one developer"],
-  ["obviousness_penalty", "Obviousness", "Lower is better: how obvious it is to others"],
+  ["revenue_ceiling", "Revenue ceiling", "What it could earn a month if it wins the buyers it can reach"],
 ];
+/** Scored before the revenue ceiling replaced it (2026-10-04). */
+const LEGACY_ROW: [string, string, string] = ["obviousness_penalty", "Obviousness (old score)", "Lower is better: how obvious it is to others"];
 
 interface KillReasonView {
   criterion?: string;
@@ -64,7 +67,7 @@ function ScoreChanges({ bar }: { bar: ScoreBarAssessment }) {
     <ul className="stack-sm small" style={{ listStyle: "none", padding: 0 }}>
       {bar.changes.map((c) => (
         <li key={c.key}>
-          <strong>{SCORE_LABELS[c.key]}</strong>{" "}
+          <strong>{scoreLabel(c.key)}</strong>{" "}
           <span className="tabular">
             {c.from} → {c.to}
           </span>
@@ -242,13 +245,16 @@ export function CompetitionTable({ competition }: { competition: Array<Json & { 
 export function ScoresCard({ opp }: { opp: Opportunity }) {
   const scout = (opp.scoutScores ?? null) as Json | null;
   const verified = (opp.verifiedScores ?? null) as Json | null;
+  const shown = verified ?? scout;
+  const legacy = shown?.revenue_ceiling == null && shown?.obviousness_penalty != null;
+  const rows = legacy ? SCORE_ROWS.map((r) => (r[0] === "revenue_ceiling" ? LEGACY_ROW : r)) : SCORE_ROWS;
   return (
     <Card title="Scores" hint="1–5 · verified, with Scout's in brackets">
       {!scout && !verified ? (
         <p className="faint small">{opp.seeded ? "Not scored: it was entered by hand, not scouted." : "No scores yet."}</p>
       ) : (
         <div className="scores">
-          {SCORE_ROWS.map(([key, label, help]) => {
+          {rows.map(([key, label, help]) => {
             const val = Number(verified?.[key] ?? scout?.[key] ?? 0);
             const s = scout?.[key];
             const changed = verified && s != null && Number(s) !== Number(verified[key]);
@@ -286,14 +292,11 @@ export function ConstraintsCard({ opp }: { opp: Opportunity }) {
         <p className="faint small">Not checked{opp.seeded ? ": entered by hand" : " yet"}.</p>
       ) : (
       <ul className="checklist">
-        {CONSTRAINT_KEYS.map((k) => {
-          const check = verifyChecks[k] ?? scoutChecks[k];
-          return (
-            <CheckItem key={k} ok={check?.pass} note={check?.note}>
-              {CONSTRAINT_LABELS[k]}
-            </CheckItem>
-          );
-        })}
+        {constraintRows({ ...scoutChecks, ...verifyChecks }).map(({ key, check }) => (
+          <CheckItem key={key} ok={check?.pass} note={check?.note}>
+            {CONSTRAINT_LABELS[key] ?? key}
+          </CheckItem>
+        ))}
       </ul>
       )}
     </Card>
@@ -322,6 +325,7 @@ export function OverviewTab({ opp, transitions }: { opp: Opportunity; transition
       ["Engine", str(machine.engine)],
       ["Front door", str(machine.front_door)],
       ["Monetization", str(machine.monetization)],
+      ...shapeRows(c),
     ] as Array<[string, string]>
   ).filter(([, val]) => val);
   const lists = (

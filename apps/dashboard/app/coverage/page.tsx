@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Compass, Gauge, Radar } from "lucide-react";
-import { FAMILY_KEYS, MECHANISM_FAMILIES, familyCoverage, familyLabel, getSettings, listOpportunities, verifyCalibration } from "@oe/core";
+import { FAMILY_KEYS, MECHANISM_FAMILIES, SHAPE_KEYS, familyCoverage, familyLabel, getSettings, listOpportunities, shapeCoverage, shapeLabel, verifyCalibration } from "@oe/core";
 import { Heat } from "../components/data";
 import { Callout, EmptyState, InlineBar, Kpi, PageHeader, Pill, SectionHead, Status } from "../components/ui";
 import { pct } from "../../lib/format";
@@ -31,11 +31,19 @@ export default async function CoveragePage() {
   const sum = (k: (typeof COLUMNS)[number][0]) => rows.reduce((t, r) => t + r[k], 0);
   const settings = getSettings(database);
   const calibration = verifyCalibration(database, settings);
+  const shapesFound = shapeCoverage(database);
+  const byShape = new Map(shapesFound.map((c) => [c.family, c]));
+  const shapeRows = [
+    ...SHAPE_KEYS.map((k) => byShape.get(k) ?? { family: k, scouted: 0, verified: 0, tested: 0, killed: 0, parked: 0, guessed: 0 }),
+    ...shapesFound.filter((c) => !(SHAPE_KEYS as string[]).includes(c.family)),
+  ].sort((a, b) => b.scouted - a.scouted || shapeLabel(a.family).localeCompare(shapeLabel(b.family)));
+  const shapeMax = Math.max(1, ...shapeRows.map((r) => r.scouted));
+  const anyGuessed = shapeRows.some((r) => r.guessed > 0);
   const { window, minSample, maxKillRate } = settings.verifyCalibration;
 
   return (
     <div className="page">
-      <PageHeader title="Coverage" description="Which kinds of opportunity Scout has explored, and how Verify judged them. Families nobody has looked at yet are where the next scout run is most likely to find something new." />
+      <PageHeader title="Coverage" description="Which kinds of opportunity Scout has explored, and how Verify judged them. Families and product shapes nobody has looked at yet are where the next scout run is most likely to find something new." />
       {opps.length === 0 ? (
         <div className="card">
           <EmptyState icon={Radar} title="Nothing scouted yet">
@@ -108,6 +116,48 @@ export default async function CoveragePage() {
             </div>
           </div>
           <p className="faint xs">Cell color deepens with the count (one blue scale, numbers always shown). “Tested” counts opportunities that reached a live test or later.</p>
+
+          <section id="shapes" style={{ scrollMarginTop: 24 }}>
+            <SectionHead title="Product shapes" hint="what the customer gets, whatever the mechanism · Scout favors the least explored" />
+            <div className="card">
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Product shape</th>
+                      {COLUMNS.map(([k, label]) => (
+                        <th key={k} style={{ textAlign: "center" }}>
+                          {label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shapeRows.map((r) => (
+                      <tr key={r.family}>
+                        <td style={{ maxWidth: 360 }}>
+                          <div style={{ fontWeight: 500 }}>{r.family === "unknown" ? "Not recorded" : shapeLabel(r.family)}</div>
+                          {r.family === "unknown" ? (
+                            <div className="faint xs">scouted before shapes were recorded</div>
+                          ) : r.guessed > 0 ? (
+                            <div className="faint xs">{r.guessed === r.scouted ? "guessed from the titles" : `${r.guessed} guessed from the title`}</div>
+                          ) : (SHAPE_KEYS as string[]).includes(r.family) ? null : (
+                            <div className="faint xs">named by Scout</div>
+                          )}
+                        </td>
+                        {COLUMNS.map(([k]) => (
+                          <td key={k} style={{ textAlign: "center" }}>
+                            <Heat value={r[k]} max={shapeMax} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            {anyGuessed && <p className="faint xs" style={{ marginTop: 8 }}>Opportunities from before shapes were recorded are counted under a guess from their title.</p>}
+          </section>
 
           <section id="verify" style={{ scrollMarginTop: 24 }}>
             <SectionHead
