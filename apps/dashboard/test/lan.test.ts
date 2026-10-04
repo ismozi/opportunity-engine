@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideAccess, devOrigins, hostKind } from "../lib/lan";
+import { decideAccess, devOrigins, hostKind, isPagePath, previewKey, stripPreviewKey } from "../lib/lan";
 
 const TOKEN = "t".repeat(32);
 
@@ -34,6 +34,31 @@ describe("decideAccess", () => {
     expect(decideAccess({ host }, TOKEN)).toMatchObject({ kind: "deny", status: 401 });
     expect(decideAccess({ host, cookie: "t".repeat(31) + "x" }, TOKEN)).toMatchObject({ kind: "deny", status: 401 });
     expect(decideAccess({ host, cookie: TOKEN }, TOKEN)).toEqual({ kind: "allow" });
+  });
+});
+
+describe("preview keys (sandboxed pages get no pairing cookie)", () => {
+  const host = "192.168.1.20:3000";
+  it("open exactly one preview's files, nothing else", () => {
+    const key = previewKey(TOKEN, "preview", 12);
+    expect(decideAccess({ host, path: `/preview/12/k-${key}/index.html` }, TOKEN)).toEqual({ kind: "allow" });
+    expect(decideAccess({ host, path: `/preview/12/k-${key}/assets/fonts/a.woff2` }, TOKEN)).toEqual({ kind: "allow" });
+    expect(decideAccess({ host, path: `/preview/13/k-${key}/index.html` }, TOKEN)).toMatchObject({ kind: "deny", status: 401 });
+    expect(decideAccess({ host, path: `/pitch-preview/12/k-${key}/index.html` }, TOKEN)).toMatchObject({ kind: "deny", status: 401 });
+    expect(decideAccess({ host, path: `/jobs/k-${key}/` }, TOKEN)).toMatchObject({ kind: "deny", status: 401 });
+    expect(decideAccess({ host, path: `/preview/12/k-${"0".repeat(32)}/index.html` }, TOKEN)).toMatchObject({ kind: "deny", status: 401 });
+    // A different pairing token makes different keys; DNS rebinding is still refused.
+    expect(previewKey("u".repeat(32), "preview", 12)).not.toBe(key);
+    expect(decideAccess({ host: "rebind.example.com", path: `/preview/12/k-${key}/index.html` }, TOKEN)).toMatchObject({ kind: "deny", status: 403 });
+  });
+
+  it("strips the key segment and tells page paths apart", () => {
+    expect(stripPreviewKey([`k-${"a".repeat(32)}`, "privacy.html"])).toEqual({ key: `k-${"a".repeat(32)}`, parts: ["privacy.html"] });
+    expect(stripPreviewKey(["assets", "app.js"])).toEqual({ parts: ["assets", "app.js"] });
+    expect(isPagePath("/preview/1/index.html")).toBe(true);
+    expect(isPagePath("/sites/t_abcdefgh/")).toBe(true);
+    expect(isPagePath("/pitches/1")).toBe(false);
+    expect(isPagePath("/previewer")).toBe(false);
   });
 });
 

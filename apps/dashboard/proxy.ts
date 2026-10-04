@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { decideAccess, PAIR_COOKIE, PAIR_COOKIE_MAX_AGE, PAIR_PARAM } from "./lib/lan";
+import { decideAccess, isPagePath, PAIR_COOKIE, PAIR_COOKIE_MAX_AGE, PAIR_PARAM } from "./lib/lan";
 
 /**
  * Localhost only (SPEC section 5), unless LAN access is on (`OE_DASHBOARD_LAN=1`, see lib/lan.ts): then devices on
@@ -9,7 +9,7 @@ import { decideAccess, PAIR_COOKIE, PAIR_COOKIE_MAX_AGE, PAIR_PARAM } from "./li
 export function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
   const access = decideAccess(
-    { host, pairParam: request.nextUrl.searchParams.get(PAIR_PARAM), cookie: request.cookies.get(PAIR_COOKIE)?.value },
+    { host, path: request.nextUrl.pathname, pairParam: request.nextUrl.searchParams.get(PAIR_PARAM), cookie: request.cookies.get(PAIR_COOKIE)?.value },
     process.env.OE_DASHBOARD_TOKEN || undefined,
   );
   if (access.kind === "deny") return new NextResponse(access.message, { status: access.status });
@@ -25,7 +25,14 @@ export function proxy(request: NextRequest) {
     });
     return response;
   }
-  return NextResponse.next();
+  const response = NextResponse.next();
+  // Dashboard pages are never framed: a sandboxed preview that navigates its frame to a dashboard URL gets nothing
+  // rendered (agent pages set their own frame-ancestors, so the dashboard can frame them).
+  if (!isPagePath(request.nextUrl.pathname)) {
+    response.headers.set("content-security-policy", "frame-ancestors 'none'");
+    response.headers.set("x-frame-options", "DENY");
+  }
+  return response;
 }
 
 export const config = {

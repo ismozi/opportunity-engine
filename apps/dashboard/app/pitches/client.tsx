@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, LoaderCircle, X } from "lucide-react";
 import type { ActionResult } from "../actions";
 import { Dialog, toast } from "../components/client";
+import { PREVIEW_SANDBOX } from "../../lib/sandbox";
 
 type FormAction = (prev: ActionResult | null, form: FormData) => Promise<ActionResult>;
 
@@ -21,7 +22,7 @@ export function LiveThumb({ src, title }: { src: string; title: string }) {
   }, []);
   return (
     <span ref={ref} className="thumb" aria-hidden>
-      <iframe src={src} title={title} loading="lazy" tabIndex={-1} style={{ transform: `scale(${k})` }} />
+      <iframe src={src} title={title} loading="lazy" tabIndex={-1} sandbox={PREVIEW_SANDBOX} style={{ transform: `scale(${k})` }} />
     </span>
   );
 }
