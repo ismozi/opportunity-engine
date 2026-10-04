@@ -331,6 +331,25 @@ export const assetBundles = sqliteTable(
   (t) => [index("asset_bundles_concept").on(t.conceptId)],
 );
 
+/** The agent audit of a test page's bundle (zod AuditOutputSchema + quoteFound per issue). One per audit run. */
+export const audits = sqliteTable(
+  "audits",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    bundleId: integer("bundle_id").notNull().references(() => assetBundles.id, { onDelete: "cascade" }),
+    /** The bundle content the audit read: an audit of other content never counts for an approval. */
+    bundleHash: text("bundle_hash").notNull(),
+    opportunityId: integer("opportunity_id").notNull(),
+    jobId: integer("job_id"),
+    runId: integer("run_id"),
+    harnessId: text("harness_id"),
+    model: text("model"),
+    result: text("result_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("audits_bundle").on(t.bundleId)],
+);
+
 export const approvals = sqliteTable(
   "approvals",
   {
@@ -456,6 +475,7 @@ export const edgeCursors = sqliteTable("edge_cursors", {
 
 export type Concept = typeof concepts.$inferSelect;
 export type AssetBundle = typeof assetBundles.$inferSelect;
+export type Audit = typeof audits.$inferSelect;
 export type Pitch = typeof pitches.$inferSelect;
 export type Approval = typeof approvals.$inferSelect;
 export type TestRow = typeof tests.$inferSelect;

@@ -45,19 +45,41 @@ export function PreviewFrame({ src, displayUrl, title, tall }: { src: string; di
 
 const NAME = /^[a-z0-9](?:[a-z0-9-]{0,56}[a-z0-9])?$/;
 
-/** Project name (= subdomain) + the approval click. On success the publish job's live log opens. */
-export function PublishForm({ approve, defaultName, target, blocked }: { approve: FormAction; defaultName: string; target: "cloudflare" | "local"; blocked: boolean }) {
+/**
+ * Project name (= subdomain) + the approval click. On success the publish job's live log opens. When the audit found
+ * high-severity issues (`highIssues`), the click first asks you to confirm that you read them.
+ */
+export function PublishForm({
+  approve,
+  defaultName,
+  target,
+  blocked,
+  highIssues = 0,
+}: {
+  approve: FormAction;
+  defaultName: string;
+  target: "cloudflare" | "local";
+  blocked: boolean;
+  highIssues?: number;
+}) {
   const [name, setName] = useState(defaultName);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
   const valid = NAME.test(name);
-  const submit = () => {
+  const submit = (confirmed = false) => {
     if (!valid) {
       setError("Use lowercase letters, digits and dashes (1–58 characters), not starting or ending with a dash.");
       return;
     }
+    if (highIssues > 0 && !confirmed) {
+      setConfirming(true);
+      return;
+    }
+    setConfirming(false);
     const fd = new FormData();
     fd.set("projectName", name);
+    if (confirmed) fd.set("acceptHighAuditIssues", "yes");
     start(async () => {
       try {
         const res = await approve(null, fd);
@@ -98,10 +120,27 @@ export function PublishForm({ approve, defaultName, target, blocked }: { approve
         </span>
         {error && <span className="field-error">{error}</span>}
       </label>
-      <button type="button" className="btn primary block lg" onClick={submit} disabled={blocked || pending || !name}>
+      <button type="button" className="btn primary block lg" onClick={() => submit()} disabled={blocked || pending || !name}>
         {pending ? <LoaderCircle className="spin" aria-hidden /> : <Rocket aria-hidden />}
         Approve and publish
       </button>
+      <Dialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={`Publish despite ${highIssues === 1 ? "a serious issue" : `${highIssues} serious issues`}?`}
+        description="The audit says this page shouldn't go out as it is. Publishing makes it public under your name. Read the audit's notes first; a new version fixes them."
+        footer={
+          <>
+            <button type="button" className="btn" onClick={() => setConfirming(false)} autoFocus>
+              Go back
+            </button>
+            <button type="button" className="btn danger" onClick={() => submit(true)} disabled={pending}>
+              {pending ? <LoaderCircle className="spin" aria-hidden /> : <Rocket aria-hidden />}
+              Publish anyway
+            </button>
+          </>
+        }
+      />
     </div>
   );
 }

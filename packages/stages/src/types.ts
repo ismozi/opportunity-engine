@@ -34,6 +34,8 @@ export interface StageModule<T = unknown> {
   /** Optional non-agent work before the first run (e.g. the worker's own HTTP check of sources). */
   prepare?(ctx: StageContext, deps: PrepareDeps): Promise<void>;
   promptVars(ctx: StageContext): Record<string, string>;
+  /** Optional: files the agent works from, written into its workdir before the first run (e.g. a page to audit). */
+  setupWorkdir?(ctx: StageContext, workdir: string): void;
   /**
    * Checks beyond the schema (honesty, trademarks…). Errors make the output invalid: one repair run on the same
    * harness (the errors are in the repair prompt), then failover — exactly like schema errors.

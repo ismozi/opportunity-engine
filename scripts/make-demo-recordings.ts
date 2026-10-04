@@ -840,3 +840,49 @@ write("demo-assets", {
     '"name": "TrailShelf"': { landing: landingTrailShelf, distribution: kitTrailShelf },
   },
 });
+
+// ───────────── Audit: a second agent reads a test page before you approve it ─────────────
+
+const auditTrailShelf = {
+  summary:
+    "The page is honest and clearly a test: the notice is on the first screen and the price is framed as planned. One line slips into the present tense about compatibility the product doesn't have yet; fix it before publishing.",
+  design_fit: {
+    verdict: "made_for_it",
+    notes: "Contour paper, mono route-card labels and the folder tree speak to riders who planned trips in BaseCamp for years; the hero shows exactly what they fear losing.",
+  },
+  issues: [
+    {
+      severity: "medium",
+      area: "honesty",
+      quote: "Built for current Macs, so it keeps working after Rosetta is gone.",
+      file: "index.html",
+      problem: "Present tense: it reads as if a built app already runs on current Macs.",
+      notes: "Use the conditional the rest of the page uses, e.g. \"Would be built for current Macs, so it would keep working after Rosetta is gone.\"",
+    },
+    {
+      severity: "low",
+      area: "design",
+      quote: "Sketch of the idea · the folders come across the way you built them",
+      file: "index.html",
+      problem: "The caption is small and grey under a convincing library window; a quick reader may take the sketch for a screenshot.",
+      notes: "Keep the caption, and consider labelling the window itself (\"sketch\") so it reads as an illustration at a glance.",
+    },
+  ],
+};
+
+write("demo-audit", {
+  version: 1,
+  source: SOURCE,
+  stage: "audit",
+  model: "fake-model",
+  events: [
+    msg(400, "Reading index.html, style.css and shelf.js, then the visible text as a visitor would."),
+    tool(300, "file_read", "./page/index.html"),
+    tool(200, "file_read", "./page/shelf.js"),
+    usage(300, 21_000, 700, 0.07, 3),
+    msg(400, "Checking every claim against what exists today, every third-party name, and how the disclosures read."),
+    tool(300, "file_write", "./output.json"),
+    usage(200, 22_500, 1_500, 0.08, 4),
+  ],
+  output: auditTrailShelf,
+});

@@ -14,7 +14,7 @@ if (existsSync(rootEnv)) {
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@oe/core", "@oe/runner", "@oe/stages"],
-  serverExternalPackages: ["better-sqlite3"],
+  serverExternalPackages: ["better-sqlite3", "playwright-core"],
   poweredByHeader: false,
   devIndicators: false,
   // AGENTS.md at the repo root is the single source of agent instructions; don't generate a nested one.

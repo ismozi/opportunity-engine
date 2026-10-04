@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
 import { CONCEPT_NOTICE, lintPageText, pageFilesErrors, type PageFiles, type PageLanding, type Settings } from "@oe/core";
-import { serveLocalEdge } from "@oe/edge/local";
 import type { Browser, BrowserContext, CDPSession, Page } from "playwright-core";
 import { PNG } from "pngjs";
 import { launchBrowser } from "./browser";
@@ -695,6 +694,8 @@ export async function checkPage(input: PageCheckInput): Promise<PageCheckReport>
   if (pageFilesErrors(input.files).length) return finish(report, "");
 
   const secret = randomBytes(16).toString("hex");
+  // Loaded only when checks run: the dashboard imports this package but never runs checks (Node-only SQLite edge).
+  const { serveLocalEdge } = await import("@oe/edge/local");
   const edge = await serveLocalEdge({ port: 0, secret });
   const testId = `t_check${randomBytes(6).toString("hex")}`;
   const hash = consentHash(consentText(input.landing.product_name, input.operator));

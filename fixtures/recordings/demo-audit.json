@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "source": "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts",
+  "stage": "audit",
+  "model": "fake-model",
+  "events": [
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "message",
+        "text": "Reading index.html, style.css and shelf.js, then the visible text as a visitor would."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool",
+        "name": "file_read",
+        "summary": "./page/index.html"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tool",
+        "name": "file_read",
+        "summary": "./page/shelf.js"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "usage",
+        "inputTokens": 21000,
+        "outputTokens": 700,
+        "usd": 0.07,
+        "turns": 3
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "message",
+        "text": "Checking every claim against what exists today, every third-party name, and how the disclosures read."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./output.json"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "usage",
+        "inputTokens": 22500,
+        "outputTokens": 1500,
+        "usd": 0.08,
+        "turns": 4
+      }
+    }
+  ],
+  "output": {
+    "summary": "The page is honest and clearly a test: the notice is on the first screen and the price is framed as planned. One line slips into the present tense about compatibility the product doesn't have yet; fix it before publishing.",
+    "design_fit": {
+      "verdict": "made_for_it",
+      "notes": "Contour paper, mono route-card labels and the folder tree speak to riders who planned trips in BaseCamp for years; the hero shows exactly what they fear losing."
+    },
+    "issues": [
+      {
+        "severity": "medium",
+        "area": "honesty",
+        "quote": "Built for current Macs, so it keeps working after Rosetta is gone.",
+        "file": "index.html",
+        "problem": "Present tense: it reads as if a built app already runs on current Macs.",
+        "notes": "Use the conditional the rest of the page uses, e.g. \"Would be built for current Macs, so it would keep working after Rosetta is gone.\""
+      },
+      {
+        "severity": "low",
+        "area": "design",
+        "quote": "Sketch of the idea · the folders come across the way you built them",
+        "file": "index.html",
+        "problem": "The caption is small and grey under a convincing library window; a quick reader may take the sketch for a screenshot.",
+        "notes": "Keep the caption, and consider labelling the window itself (\"sketch\") so it reads as an illustration at a glance."
+      }
+    ]
+  }
+}

@@ -30,6 +30,7 @@ import {
   readSiteDir,
   renderPageSite,
   renderPreview,
+  requestAudit,
   requestConcept,
   serveSite,
 } from "../src";
@@ -169,6 +170,10 @@ describe("publishing an agent-written page", () => {
     expect(bundle.hash).toBe(bundleHash(concept.id, { landing, distribution: kit }, files));
     expect(Object.keys(renderPreview(db, bundle.id)!)).toContain("oe/oe.js");
 
+    // Approval waits for the page's audit.
+    expect(() => approvePublish(db, approval.id, "trailshelf")).toThrow(/no audit yet/);
+    requestAudit(db, bundle.id);
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
     approvePublish(db, approval.id, "trailshelf");
     await scheduler.runUntilIdle({ timeoutMs: 20_000 });
     const [test] = testsFor(db, seed.id);
@@ -192,6 +197,8 @@ describe("publishing an agent-written page", () => {
     const { landing, files } = badPageFixture("tick-on-submit");
     const kit = getBundle(db, approvalsFor(db, seed.id).find((a) => a.conceptId === concept.id)!.bundleId!)!.kit as unknown as DistributionKit;
     const { bundle, approval } = db.transaction((tx) => createBundle(tx, { concept, output: { landing, distribution: kit }, site: files, lint: { errors: [], warnings: [] } }));
+    requestAudit(db, bundle.id);
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
     approvePublish(db, approval.id, "trailshelf");
     await scheduler.runUntilIdle({ timeoutMs: 60_000 });
     expect(getApproval(db, approval.id)).toMatchObject({ status: "failed", result: { error: expect.stringContaining("a signup was sent although the box was not ticked") } });

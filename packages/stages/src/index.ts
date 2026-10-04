@@ -13,6 +13,7 @@ export { pitchStage, pitchBrief, citableSources } from "./stages/pitch";
 export { conceptStage, opportunityBrief, pitchForConcept } from "./stages/concept";
 export { assetsStage, directionGuide, pitchPageSection } from "./stages/assets";
 export { designStage, restyled } from "./stages/design";
+export { auditStage, requestAudit, activeAudit, auditGate, AUDIT_DIR } from "./stages/audit";
 export { testConnectionStage } from "./stages/test-connection";
 export { applyDemoSettings, demoFetch } from "./demo";
 export * from "./publish";
