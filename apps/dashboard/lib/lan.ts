@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import os from "node:os";
 
 /**
@@ -43,12 +43,39 @@ export type Access =
   | { kind: "pair" } // valid pairing link: set the cookie and redirect to the same URL without the token
   | { kind: "deny"; status: 401 | 403; message: string };
 
+/**
+ * Landing-page previews run sandboxed in an opaque origin, so the browser doesn't send the pairing cookie with the
+ * requests the page itself makes (its stylesheet, script, fonts). With LAN access on, the preview's URL carries a key
+ * instead: an HMAC of the pairing token scoped to that one preview (`/preview/12/k-<key>/index.html`), so relative
+ * URLs inside the page keep it. A page can learn only its own key, which opens only its own files.
+ */
+export const PREVIEW_KINDS = ["preview", "pitch-preview", "sites"] as const;
+export type PreviewKind = (typeof PREVIEW_KINDS)[number];
+const PREVIEW_PATH = /^\/(preview|pitch-preview|sites)\/([^/]+)\/k-([0-9a-f]{32})(?:\/|$)/;
+const KEY_SEGMENT = /^k-[0-9a-f]{32}$/;
+
+export function previewKey(token: string, kind: PreviewKind, id: string | number): string {
+  return createHmac("sha256", token).update(`preview:${kind}/${id}`).digest("hex").slice(0, 32);
+}
+
+/** Splits a preview's path segments into the LAN key segment (if any) and the file path. */
+export function stripPreviewKey(parts: readonly string[]): { key?: string; parts: string[] } {
+  return parts[0] && KEY_SEGMENT.test(parts[0]) ? { key: parts[0], parts: parts.slice(1) } : { parts: [...parts] };
+}
+
+/** Paths that serve agent-written pages (sandboxed, framed by the dashboard); every other page refuses to be framed. */
+export function isPagePath(pathname: string): boolean {
+  return /^\/(preview|pitch-preview|sites)\//.test(pathname);
+}
+
 /** `token` is undefined when LAN access is off. */
-export function decideAccess(req: { host: string; pairParam?: string | null; cookie?: string }, token: string | undefined): Access {
+export function decideAccess(req: { host: string; path?: string; pairParam?: string | null; cookie?: string }, token: string | undefined): Access {
   const kind = hostKind(req.host);
   if (kind === "loopback") return { kind: "allow" };
   if (!token) return { kind: "deny", status: 403, message: "Forbidden: the dashboard only serves localhost. Set OE_DASHBOARD_LAN=1 in .env to open it from your phone." };
   if (kind !== "lan") return { kind: "deny", status: 403, message: "Forbidden: the dashboard only serves localhost and your local network." };
+  const preview = req.path ? PREVIEW_PATH.exec(req.path) : null;
+  if (preview && tokenMatches(preview[3], previewKey(token, preview[1] as PreviewKind, preview[2]!))) return { kind: "allow" };
   if (req.pairParam != null) {
     return tokenMatches(req.pairParam, token)
       ? { kind: "pair" }

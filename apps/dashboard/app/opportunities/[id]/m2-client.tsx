@@ -5,6 +5,7 @@ import { Check, ExternalLink, Laptop, LoaderCircle, Lock, PenLine, Rocket, Smart
 import type { TestPlan } from "@oe/core"; // type-only: erased, so no server code reaches the browser
 import type { ActionResult } from "../../actions";
 import { Dialog, toast } from "../../components/client";
+import { PREVIEW_SANDBOX } from "../../../lib/sandbox";
 
 type FormAction = (prev: ActionResult | null, form: FormData) => Promise<ActionResult>;
 
@@ -36,7 +37,7 @@ export function PreviewFrame({ src, displayUrl, title, tall }: { src: string; di
         </a>
       </div>
       <div className={`frame-body ${device === "mobile" ? "mobile" : ""}`}>
-        <iframe title={title} src={src} loading="lazy" />
+        <iframe title={title} src={src} loading="lazy" sandbox={PREVIEW_SANDBOX} />
       </div>
     </div>
   );

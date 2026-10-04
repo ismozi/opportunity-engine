@@ -1,5 +1,6 @@
 /** Concepts, Landing pages and Test tabs (M2). */
 import Link from "next/link";
+import { previewSrc } from "../../../lib/preview";
 import {
   ArrowRight,
   CircleAlert,
@@ -475,7 +476,7 @@ export function AssetsTab({ database, opp }: { database: DB; opp: Opportunity })
             <div className="split">
               <div className="stack-lg" style={{ minWidth: 0 }}>
                 <PreviewFrame
-                  src={`/preview/${bundle.id}/index.html`}
+                  src={previewSrc("preview", bundle.id)}
                   displayUrl={test?.url ? test.url.replace(/^https?:\/\//, "") : s.publish.target === "cloudflare" ? `${projectName}.pages.dev` : "preview — forms and analytics are off"}
                   title={`Preview of ${landing.product_name}`}
                 />

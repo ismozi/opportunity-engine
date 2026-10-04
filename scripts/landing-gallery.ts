@@ -65,7 +65,7 @@ for (const s of all ? samples : []) {
 // Each card shows the top of the page live (a scaled-down frame) so directions can be compared at a glance.
 const cards = rendered
   .map(
-    (r) => `<li><a href="${esc(r.dir)}/index.html"><span class="shot"><iframe src="${esc(r.dir)}/index.html" loading="lazy" tabindex="-1" aria-hidden="true" title=""></iframe></span><strong>${esc(r.landing.product_name)}</strong><span>${esc(DIRECTIONS[r.landing.design.direction].name)} · ${esc(r.landing.design.scheme)}${r.label === "as designed" ? "" : " (restyled)"}</span><em>${esc(r.landing.design.brief.concept)}</em></a></li>`,
+    (r) => `<li><a href="${esc(r.dir)}/index.html"><span class="shot"><iframe src="${esc(r.dir)}/index.html" sandbox="allow-scripts allow-forms" loading="lazy" tabindex="-1" aria-hidden="true" title=""></iframe></span><strong>${esc(r.landing.product_name)}</strong><span>${esc(DIRECTIONS[r.landing.design.direction].name)} · ${esc(r.landing.design.scheme)}${r.label === "as designed" ? "" : " (restyled)"}</span><em>${esc(r.landing.design.brief.concept)}</em></a></li>`,
   )
   .join("\n");
 writeFileSync(

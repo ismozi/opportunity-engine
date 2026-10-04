@@ -25,7 +25,8 @@
     "edge:setup": "tsx scripts/edge-setup.ts",
     "demo:m2": "tsx scripts/demo-m2.ts",
     "demo:data": "tsx scripts/demo-data.ts",
-    "landing:gallery": "tsx scripts/landing-gallery.ts"
+    "landing:gallery": "tsx scripts/landing-gallery.ts",
+    "browser:install": "pnpm --filter @oe/stages exec playwright-core install --only-shell chromium"
   },
   "devDependencies": {
     "@oe/core": "workspace:*",
@@ -33,6 +34,7 @@
     "@oe/runner": "workspace:*",
     "@oe/stages": "workspace:*",
     "@types/node": "22.20.4",
+    "playwright-core": "1.56.1",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.0.2"

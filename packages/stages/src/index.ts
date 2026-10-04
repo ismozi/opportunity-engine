@@ -19,3 +19,5 @@ export * from "./publish";
 export { renderSite, resolveDesign, designOf, esc, consentText, consentHash, operatorMissing, utmLink, FAKE_DOOR_DISCLOSURE, STATUS_LINE, CONTENT_TYPES, type SiteFiles, type ResolvedDesign } from "./landing/render";
 export { palette, DIRECTION_SPECS, FONTS } from "./landing/theme";
 export { contrast } from "./landing/color";
+export { pageCsp, dashboardPageHeaders, parseHeadersFile, scopeCsp, pageBase, PREVIEW_SANDBOX, type CspOptions } from "./landing/csp";
+export { launchBrowser, BrowserMissingError, BROWSER_INSTALL_HINT } from "./landing/browser";
