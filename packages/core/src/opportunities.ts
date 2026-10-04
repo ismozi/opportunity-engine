@@ -1,6 +1,7 @@
 import { asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { nowIso, type Tx } from "./db/client";
 import { jobs, opportunities, runs, sources, transitions, type Opportunity, type Run, type Source, type Transition } from "./db/schema";
+import { shapeOf } from "./schemas/shapes";
 import { logCreation, type Actor, type State } from "./state-machine";
 
 export function slugify(title: string): string {
@@ -176,12 +177,28 @@ export function boardCards(db: Tx, now: Date = new Date()): BoardCard[] {
 }
 
 /** Context passed to Scout: every prior opportunity (title + one-liner + family + state). */
-export function priorOpportunities(db: Tx): Array<{ title: string; oneLiner: string; family: string; state: string }> {
+export interface PriorOpportunity {
+  title: string;
+  oneLiner: string;
+  family: string;
+  state: string;
+  /** Recorded by Scout, or guessed from the title for opportunities scouted before shapes existed. */
+  shape: string | null;
+  shapeGuessed: boolean;
+  community: string | null;
+}
+
+export function priorOpportunities(db: Tx): PriorOpportunity[] {
   return db
-    .select({ title: opportunities.title, oneLiner: opportunities.oneLiner, family: opportunities.mechanismFamily, state: opportunities.state })
+    .select({ title: opportunities.title, oneLiner: opportunities.oneLiner, family: opportunities.mechanismFamily, state: opportunities.state, candidate: opportunities.candidate })
     .from(opportunities)
     .orderBy(asc(opportunities.id))
-    .all();
+    .all()
+    .map(({ candidate, ...o }) => {
+      const { shape, guessed } = shapeOf({ ...o, candidate });
+      const community = typeof candidate?.community === "string" ? candidate.community : null;
+      return { ...o, shape, shapeGuessed: guessed, community };
+    });
 }
 
 export interface FamilyCoverage {
@@ -195,20 +212,35 @@ export interface FamilyCoverage {
 
 const TESTED_OR_LATER = new Set(["TESTING", "EVALUATED", "AWAITING_APPROVAL", "BUILDING", "STAGED", "LIVE", "MONITORING"]);
 
-/** Mechanism-family coverage: which families have been scouted, verified, tested, or killed. */
-export function familyCoverage(db: Tx): FamilyCoverage[] {
-  const rows = db.select({ family: opportunities.mechanismFamily, state: opportunities.state, verified: opportunities.verification }).from(opportunities).all();
+function coverageBy(rows: Array<{ key: string; state: string }>): FamilyCoverage[] {
   const map = new Map<string, FamilyCoverage>();
   for (const r of rows) {
-    const c = map.get(r.family) ?? { family: r.family, scouted: 0, verified: 0, tested: 0, killed: 0, parked: 0 };
+    const c = map.get(r.key) ?? { family: r.key, scouted: 0, verified: 0, tested: 0, killed: 0, parked: 0 };
     c.scouted++;
     if (r.state === "KILLED") c.killed++;
     else if (r.state === "PARKED") c.parked++;
     else if (r.state !== "DISCOVERED") c.verified++;
     if (TESTED_OR_LATER.has(r.state)) c.tested++;
-    map.set(r.family, c);
+    map.set(r.key, c);
   }
   return [...map.values()].sort((a, b) => b.scouted - a.scouted || a.family.localeCompare(b.family));
+}
+
+/** Mechanism-family coverage: which families have been scouted, verified, tested, or killed. */
+export function familyCoverage(db: Tx): FamilyCoverage[] {
+  return coverageBy(db.select({ key: opportunities.mechanismFamily, state: opportunities.state }).from(opportunities).all());
+}
+
+/**
+ * Product-shape coverage, same counts as families (`family` holds the shape). Opportunities from before shapes were
+ * recorded count under a guess from their title, or under "unknown"; `guessed` says how many are guesses.
+ */
+export function shapeCoverage(db: Tx): Array<FamilyCoverage & { guessed: number }> {
+  const rows = priorOpportunities(db);
+  return coverageBy(rows.map((r) => ({ key: r.shape ?? "unknown", state: r.state }))).map((c) => ({
+    ...c,
+    guessed: rows.filter((r) => (r.shape ?? "unknown") === c.family && (r.shapeGuessed || !r.shape)).length,
+  }));
 }
 
 export function opportunitiesByIds(db: Tx, ids: number[]): Opportunity[] {

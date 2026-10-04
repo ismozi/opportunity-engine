@@ -21,6 +21,7 @@ export type {
   Post,
 } from "./db/schema";
 export * from "./schemas/families";
+export * from "./schemas/shapes";
 export * from "./schemas/stages";
 export * from "./schemas/concept-assets";
 export * from "./schemas/design";

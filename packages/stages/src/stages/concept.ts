@@ -30,7 +30,7 @@ export function opportunityBrief(opp: Opportunity): Record<string, unknown> {
     title: opp.title,
     one_liner: opp.oneLiner,
     mechanism_family: opp.mechanismFamily,
-    ...pick(c, ["mechanism", "why_now", "first_principle", "machine", "competition", "customers_self_identify", "live_targets", "risks", "guardrails", "failure_modes", "competition_note"]),
+    ...pick(c, ["product_shape", "community", "revenue_ceiling", "mechanism", "why_now", "first_principle", "machine", "competition", "customers_self_identify", "live_targets", "risks", "guardrails", "failure_modes", "competition_note"]),
     review: pick(v, ["verdict", "summary", "competition", "competition_verdict", "corrected_scores"]),
   };
 }

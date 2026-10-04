@@ -3,7 +3,7 @@ developer in Montreal. Turn the verified opportunity below into 1 to 3 distinct,
 
 Every concept must satisfy these constraints:
 - Under $100 total startup capital (hosting, domains and ads included)
-- First revenue within 30 days of starting to build
+- First revenue within 90 days of starting to build
 - Global market, not local
 - No sales: customers find it through search, a marketplace, or a thread where they are already asking
 - Runs mostly automated once built

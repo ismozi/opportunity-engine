@@ -57,8 +57,8 @@ describe("the output contract (worth one repair run)", () => {
 });
 
 describe("the score bar decides weak-but-not-fatal ideas", () => {
-  const scout: Scores = { demand_visibility: 4, structural_reason: 4, why_now_strength: 3, competition_gap: 2, solo_feasibility: 4, obviousness_penalty: 2 };
-  const weak: Scores = { demand_visibility: 2, structural_reason: 3, why_now_strength: 2, competition_gap: 1, solo_feasibility: 3, obviousness_penalty: 3 };
+  const scout: Scores = { demand_visibility: 4, structural_reason: 4, why_now_strength: 3, competition_gap: 2, solo_feasibility: 4, revenue_ceiling: 4 };
+  const weak: Scores = { demand_visibility: 2, structural_reason: 3, why_now_strength: 2, competition_gap: 1, solo_feasibility: 3, revenue_ceiling: 3 };
   const why = (score: keyof Scores) => ({ score, why: `evidence for the ${score} change` });
 
   it("compares the overall of the corrected scores with the bar", () => {
@@ -73,7 +73,7 @@ describe("the score bar decides weak-but-not-fatal ideas", () => {
   it("ignores a score change the verifier gave no reason for", () => {
     const r = assessScoreBar(weak, scout, [why("competition_gap")], 3);
     expect(r.counted).toEqual({ ...scout, competition_gap: 1 });
-    expect(r.changes.filter((c) => !c.counted).map((c) => c.key)).toEqual(["demand_visibility", "structural_reason", "why_now_strength", "solo_feasibility", "obviousness_penalty"]);
+    expect(r.changes.filter((c) => !c.counted).map((c) => c.key)).toEqual(["demand_visibility", "structural_reason", "why_now_strength", "solo_feasibility", "revenue_ceiling"]);
     expect(r.pass).toBe(true);
   });
 
@@ -83,9 +83,9 @@ describe("the score bar decides weak-but-not-fatal ideas", () => {
   });
 
   it("explains a below-bar kill with the changes that hurt most", () => {
-    const r = assessScoreBar(weak, scout, [why("demand_visibility"), why("competition_gap"), why("obviousness_penalty")], 3);
+    const r = assessScoreBar(weak, scout, [why("demand_visibility"), why("competition_gap"), why("revenue_ceiling")], 3);
     expect(belowBarReason(r)).toBe(
-      "Below the bar: 2.8 after Verify (needs 3.0). Visible demand 4→2: evidence for the demand_visibility change; Competition gap 2→1: evidence for the competition_gap change; Obviousness 2→3: evidence for the obviousness_penalty change",
+      "Below the bar: 2.8 after Verify (needs 3.0). Visible demand 4→2: evidence for the demand_visibility change; Competition gap 2→1: evidence for the competition_gap change; Revenue ceiling 4→3: evidence for the revenue_ceiling change",
     );
   });
 });

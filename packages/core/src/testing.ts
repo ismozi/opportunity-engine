@@ -1,7 +1,8 @@
 /** Builders for valid stage outputs, shared by tests across packages (`@oe/core/testing`). */
+import { SHAPE_KEYS } from "./schemas/shapes";
 import type { Candidate, ScoutOutput, VerifyOutput } from "./schemas/stages";
 
-type CandidateInput = Omit<Candidate, "mechanism_family"> & { mechanism_family: string };
+type CandidateInput = Omit<Candidate, "mechanism_family" | "product_shape"> & { mechanism_family: string; product_shape: string };
 
 const pass = (note = "ok") => ({ pass: true, note });
 
@@ -16,6 +17,8 @@ export function makeCandidate(title: string, overrides: Partial<CandidateInput> 
     title,
     one_liner: `${title}: a small tool for a specific audience`,
     mechanism_family: "abandoned_tool",
+    product_shape: "file_conversion",
+    community: `${title} users`,
     mechanism: "The vendor stopped maintaining it while users still depend on it.",
     why_now: "A platform change broke the old tool this quarter.",
     first_principle: "Users with sunk data need a way out. Incumbents have no incentive. One developer can bridge the format.",
@@ -29,7 +32,7 @@ export function makeCandidate(title: string, overrides: Partial<CandidateInput> 
     live_targets: [{ name: "forum thread", evidence_url: `https://forum.example.org/${slug}/thread`, note: "active this month" }],
     constraint_check: {
       capital_under_100: pass(),
-      revenue_30d: pass(),
+      first_revenue: pass(),
       global: pass(),
       no_sales: pass(),
       mostly_automated: pass(),
@@ -40,18 +43,20 @@ export function makeCandidate(title: string, overrides: Partial<CandidateInput> 
     guardrails: ["nominative use only"],
     failure_modes: ["too few users"],
     first_step_this_week: "Post a helpful answer in the main thread.",
-    scores: { demand_visibility: 4, structural_reason: 4, why_now_strength: 4, competition_gap: 3, solo_feasibility: 4, obviousness_penalty: 2 },
+    revenue_ceiling: { buyers: "about 4,000 active forum members", price: "$19 one-off", monthly_usd: 3000, basis: "forum member count" },
+    scores: { demand_visibility: 4, structural_reason: 4, why_now_strength: 4, competition_gap: 3, solo_feasibility: 4, revenue_ceiling: 4 },
     honest_verdict: "good",
     ...overrides,
   };
 }
 
 export function makeScoutOutput(titles: string[]): ScoutOutput {
-  const candidates = titles.map((t) => makeCandidate(t));
+  // Spread over shapes like a real run has to be (scoutBreadthErrors); communities differ by title.
+  const candidates = titles.map((t, i) => makeCandidate(t, { product_shape: SHAPE_KEYS[i % SHAPE_KEYS.length]! }));
   return {
     shortlist: [
-      ...titles.map((t) => ({ title: t, mechanism_family: "abandoned_tool", status: "chosen" as const, reason: "strong evidence" })),
-      { title: "Generic AI chatbot for dentists", mechanism_family: "other:generic", status: "killed", reason: "generic, needs sales" },
+      ...candidates.map((c) => ({ title: c.title, mechanism_family: "abandoned_tool", product_shape: c.product_shape, status: "chosen" as const, reason: "strong evidence" })),
+      { title: "Generic AI chatbot for dentists", mechanism_family: "other:generic", product_shape: "web_tool", status: "killed", reason: "generic, needs sales" },
     ],
     candidates: candidates as ScoutOutput["candidates"],
   };

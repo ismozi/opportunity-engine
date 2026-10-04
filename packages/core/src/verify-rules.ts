@@ -106,7 +106,7 @@ export function assessScoreBar(corrected: Scores, scout: Partial<Record<string, 
 /** "Below the bar: 2.3 after Verify (needs 3.0). Competition gap 2→1: …" — the counted changes that hurt most first. */
 export function belowBarReason(bar: ScoreBarAssessment): string {
   const hurt = bar.changes
-    .filter((c) => c.counted && (c.key === "obviousness_penalty" ? c.to > c.from : c.to < c.from))
+    .filter((c) => c.counted && c.to < c.from)
     .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from))
     .slice(0, 3)
     .map((c) => {
