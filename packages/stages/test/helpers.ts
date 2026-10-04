@@ -17,6 +17,26 @@ export function pageFixture(name: string): { landing: import("@oe/core").PageLan
   return { landing: PageLandingSchema.parse(JSON.parse(readFileSync(path.join(dir, "landing.json"), "utf8"))), files };
 }
 
+/**
+ * A page that must fail the code checks: fixtures/pages-bad/<name>.json patches a good sample (find/replace edits,
+ * added files) and names the checks that must fail.
+ */
+export function badPageFixture(name: string): { landing: import("@oe/core").PageLanding; files: Record<string, string>; why: string; expect: string[] } {
+  const spec = JSON.parse(readFileSync(path.join(repoRoot(), "fixtures", "pages-bad", `${name}.json`), "utf8")) as {
+    base: string;
+    why: string;
+    expect: string[];
+    edits?: Array<{ file: string; find: string; replace: string }>;
+    add?: Record<string, string>;
+  };
+  const { landing, files } = pageFixture(spec.base);
+  for (const e of spec.edits ?? []) {
+    if (!files[e.file]?.includes(e.find)) throw new Error(`fixture ${name}: "${e.find.slice(0, 40)}" not found in ${e.file}`);
+    files[e.file] = files[e.file]!.replace(e.find, e.replace);
+  }
+  return { landing, files: { ...files, ...(spec.add ?? {}) }, why: spec.why, expect: spec.expect };
+}
+
 export function RecordingSchemaCheck(file: string) {
   return RecordingSchema.parse(JSON.parse(readFileSync(file, "utf8")));
 }

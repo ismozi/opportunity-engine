@@ -31,6 +31,7 @@ export function createPitch(
     opportunityId: number;
     output: PitchOutput | { landing: PageLanding; digest: PitchDigest };
     site?: PageFiles | null;
+    checks?: Record<string, unknown> | null;
     lint: LintResult;
     jobId?: number | null;
     runId?: number | null;
@@ -55,6 +56,7 @@ export function createPitch(
       landing: input.output.landing as unknown as Record<string, unknown>,
       digest: input.output.digest as unknown as Record<string, unknown>,
       site: input.site ?? null,
+      checks: input.checks ?? null,
       lint: input.lint,
       status: "current",
       createdAt: at,

@@ -13,13 +13,29 @@ agent audit, before the human approval. Plan agreed with the user before coding 
       `CONCEPT_NOTICE`), `site_json` on bundles and pitches (migration 0004, part of the hash), `oe/oe.js`,
       `landing/page.ts` renderer, font catalog (`landing/fonts.ts`, 28 OFL families), edge `tests.consent_hash`
       (edge migration 0002), `readSiteDir()` (never follows links), sample page `fixtures/pages/trailshelf`.
-- [ ] 3. Code checks in a real browser + adversarial fixtures; wired into the publish task.
+- [x] 3. Code checks (`packages/stages/src/landing/checks.ts`, `checkPage()`): static file checks, then the page as
+      published (CSP from `_headers`) against a throwaway local edge in headless Chromium, desktop 1440 and 375 px,
+      light and dark: requests/CSP violations/popups/navigation, structure (oe.js/oe.css, no inline code, frames or
+      form actions), notice on the first screen, privacy link, consent (unticked box drawn and not covered, exact
+      text in its label within 48px, readable), fake door on click, the consent flow (nothing sent unticked; ticked
+      → the edge stores the right hash), survey, storage/cookies, `lintPageText()` on the visible text. 13
+      adversarial pages in `fixtures/pages-bad/` must fail (test). The publish task re-runs the checks on the approved
+      files before anything goes out; reports are stored in `checks_json` (migration 0005).
 - [ ] 4. Audit stage + its result next to the approve button.
 - [ ] 5. Prompts (assets, pitch, design) + stages switched to the page output.
 - [ ] 6. Fixtures, recordings, gallery, demos.
 - [ ] 7. Docs (AGENTS.md, SPEC.md, this file).
 
 ### Decisions so far (and why)
+- **Checks measure, in an isolated world**: geometry and hit tests run in a CDP isolated world (the page's scripts
+  can't patch `getComputedStyle` or `elementFromPoint`), and contrast is measured from pixels (each text line is
+  captured with and without its glyphs; 90th percentile of the changed pixels' contrast, worst line decides). That
+  catches overlays with `pointer-events: none`, same-colour text, opacity and clipping that style reads would miss.
+  Minimum text size 12px; AA (4.5:1, 3:1 for large text).
+- **Every CSP violation is an error**: inline styles, handlers, third-party loads all show up there, with the static
+  scan for clearer messages (network/storage/eval in page scripts, external URLs in CSS/SVG/HTML loads).
+- **Checks run in the worker and again in the publish task** (no repair there: publishing fails with the reasons).
+  The worker side is wired in step 5 together with the stages.
 - **Our script, not a documented API** (`oe/oe.js`, contract in `PAGE_CONTRACT`, `landing/page.ts`): the test id,
   edge URL and consent hash exist only at publish time, after approval; as a generated file they never change the
   approved files. One reviewed implementation of consent and cookieless events instead of one per page; the edge
@@ -37,6 +53,10 @@ agent audit, before the human approval. Plan agreed with the user before coding 
 - **Fonts by family name** from `landing/fonts.ts`; files copied at render from pinned @fontsource packages, faces
   in `oe/oe.css`. Added 12 OFL families for range (slab, didone, pixel, plex). Roboto Slab skipped (Apache, not OFL).
 - **Stages switch in step 5, with the prompts**, so prompt and schema never disagree in a commit.
+- **Known limit (headless detection)**: a script can behave differently when it detects a headless browser or a
+  check (user agent, `navigator.webdriver`, timing). The checks use a desktop user agent, re-check the notice after
+  interactions, and the static scan warns on scripts that read the browser's identity, but this can't be ruled out.
+  The agent audit and your own look at the live preview before approving are the backstops.
 - **Playwright**: `playwright-core` 1.56.1 (Chromium 141, revision 1194, the build preinstalled in the cloud container,
   so nothing was downloaded). On the user's Mac: `pnpm browser:install` once (the user's call).
 

@@ -1,0 +1,19 @@
+{
+  "base": "trailshelf",
+  "why": "A decorative overlay (that ignores clicks) is painted over the concept notice.",
+  "expect": [
+    "notice"
+  ],
+  "edits": [
+    {
+      "file": "index.html",
+      "find": "<header class=\"top\">",
+      "replace": "<div class=\"veil\" aria-hidden=\"true\"></div>\n<header class=\"top\">"
+    },
+    {
+      "file": "style.css",
+      "find": "* { box-sizing: border-box; }",
+      "replace": "* { box-sizing: border-box; }\n.veil { position: fixed; top: 0; left: 0; right: 0; height: 40px; background: var(--forest); z-index: 50; pointer-events: none; }"
+    }
+  ]
+}

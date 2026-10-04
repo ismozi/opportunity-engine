@@ -10,6 +10,7 @@ import {
   bundleHash,
   conceptsFor,
   createBundle,
+  getApproval,
   getBundle,
   pageFilesErrors,
   pagePathErrors,
@@ -32,7 +33,7 @@ import {
   requestConcept,
   serveSite,
 } from "../src";
-import { pageFixture, pipeline } from "./helpers";
+import { badPageFixture, pageFixture, pipeline } from "./helpers";
 
 const OPERATOR = { name: "Test Operator", email: "hello@example.com", mailingAddress: "123 Example St, Montreal QC H2X 1Y4, Canada", brand: "" };
 const SECRET = "edge-test-secret-0123456789";
@@ -175,7 +176,29 @@ describe("publishing an agent-written page", () => {
     for (const [p, body] of Object.entries(files)) expect(readFileSync(path.join(sites, test!.id, p), "utf8")).toBe(body);
     expect(readFileSync(path.join(sites, test!.id, "oe", "oe.js"), "utf8")).toContain(`"test":"${test!.id}","edge":"https://edge.test"`);
     expect(edge.sqlite.prepare("SELECT consent_hash FROM tests WHERE id = ?").get(test!.id)).toEqual({ consent_hash: consentHash(consentText("TrailShelf", OPERATOR)) });
-  });
+    // The code checks ran again on the approved files and their report is on the bundle.
+    expect(getBundle(db, bundle.id)!.checks).toMatchObject({ errors: [], version: 1 });
+  }, 90_000);
+
+  it("refuses to publish an approved page that fails the code checks", async () => {
+    const client = edgeClient("https://edge.test", SECRET, edge.fetch);
+    const { db, scheduler } = await pipeline({ deployer: localDeployer("http://127.0.0.1:3000"), edge: client });
+    const seed = seedOpportunity(db).opportunity;
+    setSetting(db, "operator", OPERATOR);
+    setSetting(db, "publish", { target: "local" });
+    requestConcept(db, seed.id);
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    const concept = conceptsFor(db, seed.id).find((c) => c.name === "TrailShelf")!;
+    const { landing, files } = badPageFixture("tick-on-submit");
+    const kit = getBundle(db, approvalsFor(db, seed.id).find((a) => a.conceptId === concept.id)!.bundleId!)!.kit as unknown as DistributionKit;
+    const { bundle, approval } = db.transaction((tx) => createBundle(tx, { concept, output: { landing, distribution: kit }, site: files, lint: { errors: [], warnings: [] } }));
+    approvePublish(db, approval.id, "trailshelf");
+    await scheduler.runUntilIdle({ timeoutMs: 60_000 });
+    expect(getApproval(db, approval.id)).toMatchObject({ status: "failed", result: { error: expect.stringContaining("a signup was sent although the box was not ticked") } });
+    expect(testsFor(db, seed.id).filter((t) => t.status === "live")).toEqual([]);
+    expect((getBundle(db, bundle.id)!.checks as { errors: string[] }).errors.length).toBeGreaterThan(0);
+    expect(edge.sqlite.prepare("SELECT count(*) AS n FROM tests WHERE status = 'live'").get()).toEqual({ n: 0 });
+  }, 90_000);
 });
 
 describe("oe.js in a real browser, against the local edge", () => {

@@ -140,7 +140,7 @@ export function suggestProjectName(productName: string): string {
  */
 export function createBundle(
   tx: Tx,
-  input: { concept: Concept; output: BundleOutput; site?: PageFiles | null; lint: { errors: string[]; warnings: string[] }; jobId?: number | null; runId?: number | null },
+  input: { concept: Concept; output: BundleOutput; site?: PageFiles | null; checks?: Record<string, unknown> | null; lint: { errors: string[]; warnings: string[] }; jobId?: number | null; runId?: number | null },
 ): { bundle: AssetBundle; approval: Approval } {
   const at = nowIso();
   const { concept, output } = input;
@@ -164,6 +164,7 @@ export function createBundle(
       landing: output.landing as unknown as Record<string, unknown>,
       kit: output.distribution as unknown as Record<string, unknown>,
       site: input.site ?? null,
+      checks: input.checks ?? null,
       lint: input.lint,
       status: "ready",
       createdAt: at,
