@@ -7,6 +7,7 @@ import { OutLink, Pill } from "../../components/ui";
 import { familyLabel } from "@oe/core";
 import { dateShort } from "../../../lib/format";
 import type { Brief } from "../../../lib/first-look";
+import { shapeRows } from "../../../lib/prize";
 import { writePitchAction } from "../../actions";
 import { CompetitionTable, ConstraintsCard, ScoresCard, Verdict, competitionOf } from "../../opportunities/[id]/tabs";
 
@@ -92,6 +93,7 @@ export function FullPicture({ opp, pitch, brief, sources, transitions, canRewrit
       ["Engine", str(machine.engine)],
       ["Front door", str(machine.front_door)],
       ["Monetization", str(machine.monetization)],
+      ...shapeRows(c),
     ] as Array<[string, string]>
   ).filter(([, x]) => x);
   const customers = arr<Json>(c.customers_self_identify);

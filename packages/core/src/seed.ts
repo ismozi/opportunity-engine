@@ -24,6 +24,8 @@ export function seedOpportunity(db: Tx): { opportunity: Opportunity; created: bo
         candidate: {
           title: SEED_TITLE,
           mechanism_family_text: FAMILY_TEXT,
+          product_shape: "web_tool",
+          community: "Garmin BaseCamp users",
           competition: [
             { name: "QMapShack", pricing: "free", gap: "native, but does not import a BaseCamp library with its folder structure" },
             { name: "gpx.studio", pricing: "free (web)", gap: "does not import a BaseCamp library with its folder structure" },

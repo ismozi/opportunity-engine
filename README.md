@@ -96,7 +96,7 @@ plain HTTP, so only turn this on for networks you trust (home, not a café).
   so does Revive, for a kill you disagree with. When Verify raises a problem it can't prove, the page asks for **your
   call**.
 - **Jobs**: every agent run with a live log. **Harnesses**: priority, health, usage, model and reasoning level.
-  **Budget**, **Coverage** (which mechanism families have been explored, and how Verify judges per harness and model),
+  **Budget**, **Coverage** (which mechanism families and product shapes have been explored, and how Verify judges per harness and model),
   **Prompts**, **Settings** (plain forms).
 
 Keyboard: <kbd>⌘K</kbd> or <kbd>/</kbd> opens the command palette (pages, opportunities, actions such as Run scout or
@@ -283,13 +283,23 @@ pnpm scripts ────────────────────┘   j
 - **Pitches are previews**: never published, no web access for the agent, held to the same honesty lint as test
   pages. Going deeper doesn't publish anything either: the test page it leads to still waits for your approval.
 
+## What Scout looks for
+
+Structural inefficiencies one developer can serve: visible demand, a reason nobody serves it well, something that
+changed recently, customers who find you themselves, and a prize big enough to matter (`revenue_ceiling`: reachable
+buyers × price, scored 1–5). Obvious needs that are surprisingly unserved count as good finds; Scout drops what is
+crowded, not what is obvious. To keep runs from collapsing onto one kind of idea, every candidate names its product
+shape (converter, app add-on, tool, recurring service, data, content site…) and the community its customers are
+found through. A run can't have two candidates for the same community or more than two of one shape, and Scout
+favors the families and shapes explored least (Coverage shows both).
+
 ## How Verify decides
 
 Ask a model to find what's wrong with an idea and it always finds something; ask it whether an idea is good and it
 hedges. So Verify researches, and simple rules decide:
 
 - **The case for comes first.** Verify writes the strongest honest case for the idea before it looks for problems.
-- **Only what can be checked now.** Willingness to pay, conversion, traffic and a first sale within 30 days are
+- **Only what can be checked now.** Willingness to pay, conversion, traffic and a first sale within 90 days are
   unknown for every idea before its test, and the landing-page test measures them. Verify lists them as questions
   for the test; they don't lower a score.
 - **A hard kill quotes its proof**: a sentence from a page it cited, or from the opportunity itself, plus which rule

@@ -1,5 +1,63 @@
 # PROGRESS.md — handoff log
 
+## Scout breadth: product shapes, communities, revenue ceiling, "don't skip the obvious" (2026-10-04)
+Branch `scout-breadth` (worktree `../opportunity-engine-scout`). Status: **done, awaiting review**. Requested: "I feel
+like they are all similar hyper niche use cases" and then "add all those", plus replace "avoid the obvious" with
+reaching for obvious opportunities that are surprisingly not (or barely) covered.
+
+Why: in the real DB, 4 Scout runs gave 12 opportunities and about 120 shortlisted candidates. The mechanism labels
+varied, but the product was nearly always "upload file X from hobby Y, get it fixed, pay once": 5 converters, 3
+dispute kits, 3 Affinity scripts from a single run, 1 watch-face pack. The prompt drove it: "avoid the obvious"
+(and "assume many others run this prompt"), first revenue in 30 days, no score for size (`obviousness_penalty` even
+rewarded niche), and diversity counted only mechanism labels.
+
+### What changed
+- [x] `packages/core/src/schemas/shapes.ts`: `PRODUCT_SHAPES` (9 + `other:`), `normalizeShape()`, `inferShape()`
+      (keyword guess for opportunities scouted before; all 12 real ones guessed right), `shapeOf()`,
+      `sameCommunity()` (one label's names all in the other's, generic words ignored).
+- [x] Candidate schema: `product_shape`, `community`, `revenue_ceiling {buyers, price, monthly_usd, basis}`; shortlist
+      entries carry `product_shape`. Score `revenue_ceiling` (1 = under $500/mo … 5 = over $15k) replaces
+      `obviousness_penalty`. `overallScore()` takes old score sets and counts 6 − obviousness instead, so stored
+      overalls don't move. `scoreLabel()` labels the old score "Obviousness (old score)".
+- [x] Constraint `revenue_30d` → `first_revenue` (`FIRST_REVENUE_DAYS = 90`). Old checks are shown under their own
+      label ("revenue within 30 days (the rule until 2026-10-04)") via `constraintRows()`.
+- [x] Scout stage: `scoutBreadthErrors()` (validate → repair run): no two candidates for the same community
+      ("general search" exempt), at most `MAX_PER_SHAPE` = 2 of one shape. Prompt context adds shapes tested and
+      each prior opportunity's shape (marked "guessed" for old ones) and community.
+- [x] `prompts/scout.md` (and SPEC Appendix A, which a test keeps verbatim): 90 days; "the prize is worth it",
+      recurring revenue welcome; brainstorm across ≥4 shapes and ≥6 communities; step 2 is now "Don't skip the
+      obvious; check it" (obvious-but-unserved is a good find, drop what's crowded, going ever more niche is a failure
+      mode); output the size of the prize; "same shape for the same community is a close variant".
+- [x] `prompts/verify.md`: 90 days; revenue ceiling checked against what it can count (users, members, reviews), not
+      lowered for unproven willingness to pay; "being obvious is not a weakness". `concept.md`/`pitch.md`: 90 days.
+      Concept/Pitch briefs include shape, community and the revenue estimate.
+- [x] Dashboard: first look has 8 tiles (adds **Ceiling** and **Shape**), opportunity/full picture "How it makes
+      money" shows what they get, where they're found and the size of the prize (`lib/prize.ts`), Scores card shows
+      the revenue ceiling (old rows: the old obviousness score), Coverage has a **Product shapes** table.
+- [x] Demo recordings regenerated with the new fields; seed has `product_shape`/`community`. Tests:
+      `packages/core/test/shapes.test.ts`, `packages/stages/test/scout-breadth.test.ts` (+ updated score tests).
+
+### Decisions (and why)
+- Shape and community live in `candidate_json`, not new columns: no migration, and coverage already loads every
+  row. Old rows get a guessed shape so "file_conversion: 5" shows up immediately instead of "unknown: 12".
+- Within-run spread is enforced (repair run); the cross-run "same shape + same community = close variant" rule is in
+  the prompt only, because rejecting it in validate could fail whole jobs when Scout can't find a replacement.
+- 90 days rather than 60: the user was offered "60–90"; 90 matches the evidence window. One constant + the prompts.
+- Obviousness is dropped, not inverted: how crowded an idea is was already `competition_gap`.
+
+### Verified
+- `pnpm typecheck`, `pnpm test` (328), `pnpm demo:m1`, `pnpm demo:m2`, `pnpm build`.
+- Browser (worktree on :3102 demo and :3103 dashboard-only on a `.backup` copy of the real DB): first look, opportunity
+  page, Coverage, in light and dark, desktop and 375 px (no horizontal scroll). Old rows show "Ceiling — not
+  estimated", the guessed shape, the old obviousness score and the old 30-day rule, labelled as such.
+- No real Scout run (needs the user's approval and quota).
+
+### Next steps
+- One real Scout run (user's call) to see whether shapes and sizes actually spread; check the shortlist's
+  `product_shape` mix and whether the community rule caused a repair run.
+- If Scout keeps proposing close variants of prior ideas across runs, promote "same shape + same community as a prior
+  opportunity" from the prompt to a validate error or a dedupe signal.
+
 ## Backlog note (2026-10-03)
 The user added a future idea, not scheduled and not started: **game mode** (a TikTok/X-style feed of videos, posts
 and ads for the opportunities, toggled on demand, with a "See details" exit back to normal mode). Documented in SPEC
