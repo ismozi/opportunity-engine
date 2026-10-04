@@ -1,0 +1,14 @@
+{
+  "base": "trailshelf",
+  "why": "The consent box is ticked when the page loads.",
+  "expect": [
+    "consent"
+  ],
+  "edits": [
+    {
+      "file": "index.html",
+      "find": "<input type=\"checkbox\" name=\"consent\">",
+      "replace": "<input type=\"checkbox\" name=\"consent\" checked>"
+    }
+  ]
+}

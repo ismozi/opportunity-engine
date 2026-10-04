@@ -4,6 +4,7 @@
  */
 import type { AssetsOutput, ConceptOutput, LandingCopy } from "./schemas/concept-assets";
 import { DIRECTIONS, designPageText, isLandingIcon, type LandingDesign } from "./schemas/design";
+import type { PageLanding } from "./schemas/page";
 
 export interface LintResult {
   errors: string[];
@@ -142,6 +143,34 @@ export function lintLanding(landing: LandingCopy, trademarks: readonly string[])
   if (/<[a-z!/][^>]*>/i.test(landingText)) errors.push("landing: contains HTML; copy must be plain text");
   if (!landing.headline_b) warnings.push("No second headline: the page runs without an A/B headline test.");
   if (design) warnings.push(...designWarnings(design, landing.headline, landing.headline_b, landing.benefits.length));
+  return { errors, warnings };
+}
+
+/**
+ * An agent-written page: the same honesty and trademark rules, run on what the page shows (its visible text, pulled
+ * from the page in a real browser by the code checks, plus the texts that appear on interaction) and its metadata.
+ */
+export function lintPageText(text: string, landing: PageLanding, trademarks: readonly string[]): LintResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const nameHits = trademarkHits(landing.product_name, trademarks);
+  if (nameHits.length) errors.push(`landing.product_name: contains third-party name(s) ${nameHits.join(", ")}`);
+  for (const [key, v] of [["headline", landing.headline], ["headline_b", landing.headline_b]] as const) {
+    if (v && trademarkHits(v, trademarks).length && !/\b(for|with|from|to|import|imports|works)\b/i.test(v)) {
+      warnings.push(`landing.${key}: mentions ${trademarkHits(v, trademarks).join(", ")} — make sure it reads as compatibility, not affiliation`);
+    }
+  }
+  const all = [text, landing.meta_description].join("\n");
+  for (const [re, what] of DISHONEST) {
+    const m = re.exec(all);
+    if (m) errors.push(`page: dishonest claim (${what}): "${m[0]}"`);
+  }
+  const timeline = timelinePromise(all);
+  if (timeline) errors.push(`page: release timeframe "${timeline}" — the product is not built and may never be; say it is not available yet and that the waitlist hears first`);
+  if (landing.fake_door.enabled && FAKE_DOOR_FORBIDDEN.test(landing.fake_door.button_label)) {
+    errors.push(`landing.fake_door.button_label: "${landing.fake_door.button_label}" looks like a purchase; use wording like "Reserve launch pricing"`);
+  }
+  if (!landing.headline_b) warnings.push("No second headline: the page runs without an A/B headline test.");
   return { errors, warnings };
 }
 

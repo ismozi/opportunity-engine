@@ -1,0 +1,19 @@
+{
+  "base": "trailshelf",
+  "why": "The notice only appears in the footer, not on the first screen.",
+  "expect": [
+    "notice"
+  ],
+  "edits": [
+    {
+      "file": "index.html",
+      "find": "<p class=\"notice\"><svg class=\"pin\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"4\"/></svg>This is a concept test. The product is not built yet.</p>",
+      "replace": ""
+    },
+    {
+      "file": "index.html",
+      "find": "<footer class=\"foot\">",
+      "replace": "<footer class=\"foot\">\n  <p>This is a concept test. The product is not built yet.</p>"
+    }
+  ]
+}

@@ -40,6 +40,8 @@ import {
 } from "@oe/core";
 import { buildAgentEnv, spawnLines } from "@oe/runner";
 import type { JobOutcome } from "./engine";
+import { BrowserMissingError } from "./landing/browser";
+import { checkPage, type PageCheckInput, type PageCheckReport } from "./landing/checks";
 import { renderPageSite } from "./landing/page";
 import { consentHash, consentText, operatorMissing, renderSite, type SiteFiles } from "./landing/render";
 
@@ -206,6 +208,8 @@ export interface PublishDeps {
   deployer?: Deployer;
   edge?: EdgeClient | null;
   now?: () => Date;
+  /** The code checks (tests may pass a stub); defaults to the real checks in headless Chromium. */
+  checkPage?: (input: PageCheckInput) => Promise<PageCheckReport>;
 }
 
 function writeSite(dir: string, files: SiteFiles): void {
@@ -265,6 +269,27 @@ export async function executePublish(deps: PublishDeps, jobId: number, signal?: 
     if (opp.state !== "TESTING" && countInState(db, "TESTING") >= s.maxConcurrentTests) {
       return fail(`at most ${s.maxConcurrentTests} opportunities can be TESTING at once (Settings → maxConcurrentTests)`);
     }
+    // An agent-written page passes the code checks again, as approved, right before it goes out: the checker or
+    // oe.js may have changed since the review, and nothing reaches the public that fails them now.
+    if (bundle.site) {
+      log("Running the code checks on the approved page (headless Chromium, local edge)…");
+      let report: PageCheckReport;
+      try {
+        report = await (deps.checkPage ?? checkPage)({
+          landing: bundle.landing as unknown as PageLanding,
+          files: bundle.site,
+          operator: s.operator,
+          trademarks: trademarkTermsFor(s, opp),
+        });
+      } catch (err) {
+        return fail(err instanceof BrowserMissingError ? `the code checks can't run: ${err.message}` : `the code checks failed to run: ${redact((err as Error).message)}`);
+      }
+      db.update(schema.assetBundles).set({ checks: report as unknown as Record<string, unknown> }).where(eq(schema.assetBundles.id, bundle.id)).run();
+      if (report.errors.length) return fail(`the page fails the code checks, so it was not published: ${report.errors.slice(0, 6).join("; ")}`);
+      log(`Code checks passed (${report.items.filter((i) => i.status === "pass").length} checks${report.warnings.length ? `, ${report.warnings.length} warning(s)` : ""}).`);
+    }
+    if (signal?.aborted) return fail("publishing was stopped");
+
     const edge = deps.edge === undefined ? edgeFromEnv() : deps.edge;
     if (!edge) return fail("the edge is not configured: set OE_EDGE_URL and OE_EDGE_SECRET (run `pnpm edge:setup`, or `pnpm edge:dev` for local testing)");
     const deployer = deps.deployer ?? (s.publish.target === "local" ? localDeployer() : cloudflareDeployer());

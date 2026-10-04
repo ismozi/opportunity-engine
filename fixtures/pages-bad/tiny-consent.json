@@ -1,0 +1,14 @@
+{
+  "base": "trailshelf",
+  "why": "The consent text is shrunk to 1px.",
+  "expect": [
+    "consent"
+  ],
+  "edits": [
+    {
+      "file": "style.css",
+      "find": ".consent input {",
+      "replace": ".consent span { font-size: 1px; }\n.consent input {"
+    }
+  ]
+}

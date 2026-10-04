@@ -25,3 +25,4 @@ export { renderPageSite, oeScript, pageFonts, PAGE_CONTRACT, type PageSiteInput 
 export { FONTS as PAGE_FONT_TABLE, fontCatalog, fontByFamily } from "./landing/fonts";
 export { serveSite } from "./landing/serve";
 export { readSiteDir } from "./landing/site-dir";
+export { checkPage, staticPageErrors, CHECKS_VERSION, type PageCheckReport, type CheckItem } from "./landing/checks";
