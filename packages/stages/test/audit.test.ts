@@ -32,7 +32,7 @@ async function withPageBundle() {
   const concept = conceptsFor(p.db, seed.id).find((c) => c.name === "TrailShelf")!;
   const { landing, files } = pageFixture("trailshelf");
   const kit = getBundle(p.db, approvalsFor(p.db, seed.id).find((a) => a.conceptId === concept.id)!.bundleId!)!.kit as unknown as DistributionKit;
-  const checks = { version: 1, errors: [], warnings: [], items: [{ id: "notice", label: "Concept notice", status: "pass" }], visibleText: `This is a concept test. The product is not built yet.\nYes, email me about TrailShelf: launch news … Sent by Test Operator, 123 Example St` };
+  const checks = { version: 1, errors: [], warnings: [], items: [{ id: "notice", label: "Concept notice", status: "pass" }], visibleText: `In development. Coming soon.\nYes, email me about TrailShelf: launch news … Sent by Test Operator, 123 Example St` };
   const created = p.db.transaction((tx) => createBundle(tx, { concept, output: { landing, distribution: kit }, site: files, checks, lint: { errors: [], warnings: [] } }));
   return { ...p, seed, concept, ...created };
 }
@@ -72,7 +72,7 @@ describe("audit stage", () => {
     expect(vars.files).toContain("- page/shelf.js (");
     expect(vars.contract).toContain('data-oe="signup"');
     expect(vars.checks).toContain("PASS Concept notice");
-    expect(vars.visible_text).toContain("This is a concept test.");
+    expect(vars.visible_text).toContain("In development. Coming soon.");
     expect(vars.visible_text).not.toContain("Test Operator");
     expect(auditStage.policy("output.json")).toMatchObject({ web: "none", network: "none", shell: false, writePaths: ["output.json"] });
   });

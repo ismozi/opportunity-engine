@@ -158,7 +158,7 @@ what it can write:
   whose consent text isn't the one the test was published with.
 - **Code checks in a real browser** (headless Chromium, no tokens) at 1440 and 375 pixels, light and dark, against
   a throwaway local edge: nothing loads from or talks to anywhere else; the box starts unticked and submitting
-  without ticking sends nothing; the concept notice ("This is a concept test. The product is not built yet."), the
+  without ticking sends nothing; the concept notice ("In development. Coming soon."), the
   consent text, the privacy link and the fake-door message are there word for word, visible, not covered,
   readable and AA contrast; the honesty lint on the visible text. Failures go back to the agent for one repair run.
 - **An audit** by a second agent (no web, the page's files read-only): honesty, trademarks, whether the disclosures
