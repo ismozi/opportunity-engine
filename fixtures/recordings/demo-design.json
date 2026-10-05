@@ -89,7 +89,7 @@
       }
     }
   },
-  "siteDir": "../pages/trailshelf-night/site",
+  "siteDir": "../landing/trailshelf-night/site",
   "outputsByKey": {
     "\"product_name\": \"Waypoint Ferry\"": {
       "landing": {
@@ -161,7 +161,7 @@
     }
   },
   "siteDirByKey": {
-    "\"product_name\": \"Waypoint Ferry\"": "../pages/waypoint-ferry-manifest/site",
-    "\"product_name\": \"TrailShelf\"": "../pages/trailshelf-night/site"
+    "\"product_name\": \"Waypoint Ferry\"": "../landing/waypoint-ferry-manifest/site",
+    "\"product_name\": \"TrailShelf\"": "../landing/trailshelf-night/site"
   }
 }

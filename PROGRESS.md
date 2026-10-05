@@ -41,7 +41,14 @@ agent audit, before the human approval. Plan agreed with the user before coding 
       with the install hint (no repair run). `prompts/repair.md` covers page errors. Recordings point at page
       folders (`siteDir`/`siteDirByKey` in the fake adapter); six more handwritten sample pages in `fixtures/pages`.
       `demo:m2` now runs real browser checks and a real-browser visitor.
-- [ ] 6. Fixtures, recordings, gallery, demos.
+- [x] 6. Fixtures and demos: the handwritten agent-style samples are `fixtures/landing/<name>/` (landing.json +
+      site/; seven pages, each passing the real checks, tested), the old template samples moved to
+      `fixtures/landing-template/` (still tested: they keep the fallback renderer honest). `pnpm landing:gallery`
+      renders the samples with desktop and 375 px thumbnails (`--checks` runs the code checks, `--legacy` adds the
+      template samples, `--all-directions` restyles those, `--serve` serves each page sandboxed with the scoped CSP).
+      Recordings point at `../landing/<name>/site`. `demo:m1`, `demo:m2`, `demo:data` and `pnpm build` pass; the
+      dashboard shows the agent pages in Pitches and on the Landing pages tab (light/dark, desktop/375 px).
+      Removed `DesignOutputSchema` (no users). Fixed a race in the consent-flow check (listen before submitting).
 - [ ] 7. Docs (AGENTS.md, SPEC.md, this file).
 
 ### Decisions so far (and why)

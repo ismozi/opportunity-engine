@@ -38,6 +38,17 @@ describe("code checks", () => {
     expect(r.visibleText).toContain("What would you do today if BaseCamp stopped opening on your Mac?");
   }, 90_000);
 
+  const samples = readdirSync(path.join(repoRoot(), "fixtures", "landing"));
+  describe.concurrent("pass every handwritten sample page (fixtures/landing)", () => {
+    for (const name of samples.filter((n) => n !== "trailshelf")) {
+      it(name, async () => {
+        const { landing, files } = pageFixture(name);
+        const r = await checkPage({ landing, files, operator: OPERATOR, trademarks: [...TRADEMARKS, "Palm"], browser });
+        expect(r.errors, name).toEqual([]);
+      }, 120_000);
+    }
+  });
+
   const bad = readdirSync(path.join(repoRoot(), "fixtures", "pages-bad"))
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.replace(/\.json$/, ""));
