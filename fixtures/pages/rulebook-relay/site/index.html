@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rulebook Relay — translate your rulebook, keep the layout</title>
+<meta name="description" content="Rulebook Relay is in development: it would translate board-game rulebooks with your glossary and keep the layout. Concept test.">
+<link rel="stylesheet" href="oe/oe.css">
+<link rel="stylesheet" href="book.css">
+<script src="oe/oe.js" defer></script>
+<script src="spread.js" defer></script>
+</head>
+<body>
+<p class="notice"><span class="die" aria-hidden="true"></span>This is a concept test. The product is not built yet.</p>
+<header class="masthead">
+  <a class="logo" href="#top">Rulebook <em>Relay</em></a>
+  <nav><a href="#join" data-oe-cta="nav">Join the waitlist</a></nav>
+</header>
+
+<main id="top">
+  <section class="opening">
+    <p class="chapter">Chapter 1 · For indie board-game publishers</p>
+    <h1><span data-oe-variant="a">Translate your rulebook without redoing the layout</span><span data-oe-variant="b" hidden>Your rulebook in six languages, same layout</span></h1>
+    <p class="lede">Rulebook Relay would translate a print-ready rulebook with your game's own term glossary and pour the text back into the same pages, so you proofread instead of re-laying out.</p>
+    <div class="ctas">
+      <a class="btn" href="#join" data-oe-cta="hero">Join the waitlist</a>
+      <button class="btn btn-ghost" type="button" data-oe="fake-door" data-oe-price="39" data-oe-cta="price">Reserve launch pricing <small>$39 per language</small></button>
+    </div>
+    <p class="aside" data-oe="fake-door-note" hidden></p>
+  </section>
+
+  <figure class="spread" aria-label="Sketch: a rulebook page translated with its glossary terms held fixed">
+    <div class="tabs" role="group" aria-label="Language of the sketch">
+      <button type="button" class="tab on" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" class="tab" data-lang="fr" aria-pressed="false">FR</button>
+      <button type="button" class="tab" data-lang="de" aria-pressed="false">DE</button>
+    </div>
+    <div class="pages">
+      <article class="page">
+        <p class="runner">Harbor Lights · Rules</p>
+        <h2 class="page-h" id="sk-h">Round structure</h2>
+        <p id="sk-p">At the start of each <b>round</b>, <b>ready</b> all <b>exhausted</b> ships. Then the first player draws two cards.</p>
+        <div class="callout" id="sk-c">If a ship is <b>exhausted</b> twice in one <b>round</b>, it sinks.</div>
+        <p class="folio">7</p>
+      </article>
+      <article class="page glossary">
+        <p class="runner">Glossary, held fixed</p>
+        <table>
+          <tbody id="sk-g">
+            <tr><th>round</th><td>round</td></tr>
+            <tr><th>ready</th><td>ready</td></tr>
+            <tr><th>exhausted</th><td>exhausted</td></tr>
+          </tbody>
+        </table>
+        <p class="kept">Layout kept · 2 callouts flagged for a look</p>
+        <p class="folio">8</p>
+      </article>
+    </div>
+    <figcaption>Sketch of the idea · example rules from a made-up game, not real output.</figcaption>
+  </figure>
+
+  <section class="chapter-block">
+    <p class="chapter">Chapter 2</p>
+    <h2>The stretch goal that costs more than the print run</h2>
+    <p class="body">The campaign funded and the stretch goal said French, German and Spanish. The agency quote came back per word plus layout fees, more than the print run. Generic translators break every callout box, and someone translated "exhaust" three different ways on one page.</p>
+  </section>
+
+  <section class="chapter-block">
+    <p class="chapter">Chapter 3</p>
+    <h2>What Rulebook Relay would do</h2>
+    <ol class="rules">
+      <li><b>Same pages, new language.</b> Text would flow back into your existing layout, callouts and icon rows included.</li>
+      <li><b>Your terms, every time.</b> A glossary would keep every keyword translated the same way across the book.</li>
+      <li><b>A proof to check.</b> You would get a proof PDF with every changed line marked, ready for a native reader.</li>
+    </ol>
+  </section>
+
+  <section class="chapter-block">
+    <p class="chapter">Appendix</p>
+    <h2>Questions from publishers</h2>
+    <dl class="faq">
+      <dt>Can I use Rulebook Relay today?</dt>
+      <dd>Not yet. Rulebook Relay is not built; I'm first checking whether enough publishers want it. People on the waitlist hear first if it launches.</dd>
+      <dt>Does it replace a proofreader?</dt>
+      <dd>No. A native speaker should still read the proof; the tool would do the translation and the layout so that read is the only step left.</dd>
+      <dt>Which files would it take?</dt>
+      <dd>Print-ready PDF rulebooks first. Unusual layouts would be flagged rather than guessed.</dd>
+    </dl>
+  </section>
+
+  <section class="join" id="join" aria-labelledby="join-h">
+    <div class="join-in">
+      <p class="chapter">Back cover</p>
+      <h2 id="join-h">Join the waitlist</h2>
+      <p class="body">Planned launch price: <strong>$39 per language</strong>. Nothing is for sale now, and joining is free.</p>
+      <p class="aside" data-oe="fake-door-note" hidden></p>
+      <form data-oe="signup">
+        <label class="lbl" for="email">Email</label>
+        <input id="email" type="email" name="email" autocomplete="email" required maxlength="254">
+        <label class="consent"><input type="checkbox" name="consent"><span data-oe="consent-text"></span></label>
+        <button class="btn btn-block" type="submit" data-oe-cta="signup">Join the waitlist</button>
+        <p class="msg" data-oe="message" role="alert"></p>
+      </form>
+      <div data-oe="joined" hidden>
+        <p class="joined"><span data-oe="joined-text"></span></p>
+        <form data-oe="survey" hidden>
+          <label class="lbl" for="q1">How do you translate rulebooks today?</label>
+          <textarea id="q1" name="q1" maxlength="1000"></textarea>
+          <label class="lbl" for="q2">What would make Rulebook Relay a must-have?</label>
+          <textarea id="q2" name="q2" maxlength="1000"></textarea>
+          <label class="lbl" for="q3">What would you pay per language?</label>
+          <textarea id="q3" name="q3" maxlength="1000"></textarea>
+          <button class="btn" type="submit">Send answers</button>
+        </form>
+        <p><a data-oe="manage" hidden>Unsubscribe or delete your data</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="colophon">
+  <p>Rulebook Relay is a product idea in development. It would take print-ready PDF rulebooks and export print-ready PDFs per language. No cookies.</p>
+  <p><a href="privacy.html">Privacy</a> · <a href="your-data.html">Your data</a></p>
+</footer>
+</body>
+</html>

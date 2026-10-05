@@ -11,8 +11,8 @@ export { scoutStage, scoutBreadthErrors, CONSTRAINT_LABELS } from "./stages/scou
 export { verifyStage, pitchAfterVerify } from "./stages/verify";
 export { pitchStage, pitchBrief, citableSources } from "./stages/pitch";
 export { conceptStage, opportunityBrief, pitchForConcept } from "./stages/concept";
-export { assetsStage, directionGuide, pitchPageSection } from "./stages/assets";
-export { designStage, restyled } from "./stages/design";
+export { assetsStage, pitchPageSection } from "./stages/assets";
+export { designStage } from "./stages/design";
 export { auditStage, requestAudit, activeAudit, auditGate, AUDIT_DIR } from "./stages/audit";
 export { testConnectionStage } from "./stages/test-connection";
 export { applyDemoSettings, demoFetch } from "./demo";
@@ -26,4 +26,5 @@ export { renderPageSite, oeScript, pageFonts, PAGE_CONTRACT, type PageSiteInput 
 export { FONTS as PAGE_FONT_TABLE, fontCatalog, fontByFamily } from "./landing/fonts";
 export { serveSite } from "./landing/serve";
 export { readSiteDir } from "./landing/site-dir";
-export { checkPage, staticPageErrors, CHECKS_VERSION, type PageCheckReport, type CheckItem } from "./landing/checks";
+export { checkPage, staticPageErrors, CHECKS_VERSION, type PageCheckReport, type PageCheckInput, type CheckItem } from "./landing/checks";
+export { pagePolicy, pagePromptVars, validatePage, SITE_DIR } from "./stages/page-common";

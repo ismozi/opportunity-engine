@@ -13,7 +13,8 @@ import {
   getOpportunity,
   getSettings,
   latestPitch,
-  lintLanding,
+  lintPageText,
+  PagePitchOutputSchema,
   listJobs,
   listOpportunities,
   recordingsDir,
@@ -22,7 +23,7 @@ import {
   setSetting,
   transitionsFor,
   type DB,
-  type LandingCopy,
+  type PageLanding,
 } from "@oe/core";
 import {
   assetsStage,
@@ -38,7 +39,7 @@ import {
   requestPitch,
   requestScout,
 } from "../src";
-import { pipeline, type PipelineOptions } from "./helpers";
+import { pageFixture, pipeline, type PipelineOptions } from "./helpers";
 
 const A = "Offline chord transposer for volunteer church musicians"; // verified
 const D = "Board-game rulebook translator for indie publishers"; // below the bar (judgment kill)
@@ -95,16 +96,17 @@ describe("pitches after Verify", () => {
     expect(out.warnings).toEqual(["digest: dropped a signal citing https://invented.example.com/, which is not one of this idea's sources"]);
   });
 
-  it("holds pitch pages to the same honesty rules as test pages, and renders them with the same template", async () => {
+  it("keeps the agent's page with its check report, holds it to the same honesty rules, and previews it like a test page", async () => {
     const { db, opp } = await scouted();
     const p = latestPitch(db, opp(A).id)!;
-    const landing = p.landing as unknown as LandingCopy;
-    expect(lintLanding({ ...landing, subheadline: "Trusted by 2,000+ musicians. Download now." }, []).errors.length).toBeGreaterThan(0);
+    const landing = p.landing as unknown as PageLanding;
+    expect(Object.keys(p.site!)).toEqual(expect.arrayContaining(["index.html", "stand.css", "transpose.js"]));
+    expect((p.checks as { errors: string[] }).errors).toEqual([]);
+    expect(lintPageText("Trusted by 2,000+ musicians. Download now.", landing, []).errors.length).toBeGreaterThan(0);
     const files = renderPitch(db, p.id)!;
-    const html = String(files["index.html"]);
-    expect(html).toContain("In development");
-    expect(html).toContain(landing.product_name);
-    expect(html).not.toMatch(/ style="/);
+    expect(files["index.html"]).toBe(p.site!["index.html"]);
+    expect(String(files["oe/oe.js"])).toContain('"preview":true');
+    expect(String(files["index.html"])).toContain("This is a concept test. The product is not built yet.");
   });
 });
 
@@ -142,7 +144,10 @@ describe("your first look", () => {
     const assetsJob = (conceptId: number) => listJobs(db, {}).find((j) => j.stage === "assets" && Number(j.payload?.conceptId) === conceptId)!;
     const capoSection = assetsStage.promptVars(ctxFor(db, assetsJob(capo!.id).id)).pitch_page;
     expect(capoSection).toContain("The page the developer liked");
-    expect(capoSection).toContain('"direction"');
+    expect(capoSection).toContain("Its files are already in `site/`");
+    // Its run started from the pitch's files in site/.
+    const run = db.select().from(schema.runs).all().find((r) => r.jobId === assetsJob(capo!.id).id)!;
+    expect(readFileSync(path.join(run.workdir, "site", "transpose.js"), "utf8")).toBe(pitch.site!["transpose.js"]);
 
     goDeeper(db, opp(D).id, "LayoutLingo can't handle card-heavy rulebooks");
     await scheduler.runUntilIdle({ timeoutMs: 20_000 });
@@ -200,18 +205,18 @@ describe("your first look", () => {
 });
 
 describe("pitch recordings", () => {
-  it("every demo pitch validates and lints clean", async () => {
-    const rec = JSON.parse(readFileSync(path.join(recordingsDir(), "demo-pitch.json"), "utf8")) as { outputsByKey: Record<string, { landing: LandingCopy }> };
-    const { PitchOutputSchema } = await import("@oe/core");
+  it("every demo pitch validates, and its page is one of the sample pages", async () => {
+    const rec = JSON.parse(readFileSync(path.join(recordingsDir(), "demo-pitch.json"), "utf8")) as { outputsByKey: Record<string, unknown>; siteDirByKey: Record<string, string> };
     for (const [key, out] of Object.entries(rec.outputsByKey)) {
-      const parsed = PitchOutputSchema.parse(out);
-      expect(lintLanding(parsed.landing, ["Garmin", "BaseCamp", "Apple"]).errors, key).toEqual([]);
+      const parsed = PagePitchOutputSchema.parse(out);
+      const name = rec.siteDirByKey[key]!.split("/")[2]!;
+      expect(pageFixture(name).landing, key).toEqual(parsed.landing);
     }
   });
 
   it("a pitch with an invented source keeps the page and drops that signal", async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "oe-rec-"));
-    for (const f of readdirSync(recordingsDir())) copyFileSync(path.join(recordingsDir(), f), path.join(dir, f));
+    for (const f of readdirSync(recordingsDir()).filter((x) => x.endsWith(".json"))) copyFileSync(path.join(recordingsDir(), f), path.join(dir, f));
     const rec = JSON.parse(readFileSync(path.join(dir, "demo-pitch.json"), "utf8"));
     rec.outputsByKey[A].digest.signals.push({ text: "invented", source_url: "https://nowhere.example.com/thread" });
     writeFileSync(path.join(dir, "demo-pitch.json"), JSON.stringify(rec));

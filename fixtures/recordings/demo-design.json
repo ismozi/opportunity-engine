@@ -8,7 +8,7 @@
       "delayMs": 400,
       "event": {
         "type": "message",
-        "text": "Reading the page copy, the concept and who is in the threads."
+        "text": "Reading the current page, the concept and who is in the threads."
       }
     },
     {
@@ -25,11 +25,19 @@
       "delayMs": 500,
       "event": {
         "type": "message",
-        "text": "Choosing the direction whose world fits the people in the threads, then the sketch of what the product would produce."
+        "text": "Designing it again from scratch: a world the riders know, the move shown as what they would get."
       }
     },
     {
       "delayMs": 300,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./site/index.html"
+      }
+    },
+    {
+      "delayMs": 200,
       "event": {
         "type": "tool",
         "name": "file_write",
@@ -40,232 +48,120 @@
       "delayMs": 200,
       "event": {
         "type": "usage",
-        "inputTokens": 19400,
-        "outputTokens": 2300,
-        "usd": 0.08,
-        "turns": 3
+        "inputTokens": 21400,
+        "outputTokens": 9300,
+        "usd": 0.18,
+        "turns": 4
       }
     }
   ],
   "output": {
-    "design": {
-      "brief": {
-        "audience": "Mac owners who planned rides and hikes in BaseCamp for years and care about their Mac feeling modern. They notice when an app is native, they pay for well-made Mac software, and they are tired of BaseCamp's dated look.",
-        "feeling": "Finally, a Mac app worthy of my trips.",
-        "concept": "A premium Mac app launch: a dark canvas, a soft glow in trail orange, and the library window as the hero."
+    "landing": {
+      "product_name": "TrailShelf",
+      "headline": "Keep your BaseCamp library when Rosetta goes away",
+      "headline_b": "Your folders, lists and tracks, native on Apple Silicon",
+      "meta_description": "TrailShelf is a planned native Mac app that would import a BaseCamp library with its folders and lists, and send GPX to Garmin devices. Concept test.",
+      "price": {
+        "amount_usd": 39,
+        "label": "$39 one-time"
       },
-      "direction": "studio",
-      "scheme": "dark",
-      "accent": "#ff8a3d",
-      "texture": "grain",
-      "logo_icon": "map",
-      "kicker": "A native Mac app for BaseCamp libraries",
-      "highlight": "BaseCamp library",
-      "highlight_b": "years of waypoints",
-      "section_titles": {
-        "problem": "The trail ends at macOS 27",
-        "benefits": "What TrailShelf would carry over",
-        "how": "Three waypoints to a native library",
-        "faq": "Before you pack up"
+      "fake_door": {
+        "enabled": true,
+        "button_label": "Reserve launch pricing"
       },
-      "benefit_icons": [
-        "folder-tree",
-        "laptop",
-        "navigation"
+      "survey": [
+        "How big is your BaseCamp library (roughly how many folders, routes and tracks)?",
+        "What would you do today if BaseCamp stopped opening on your Mac?",
+        "Which Garmin device do you send routes to most often?"
       ],
-      "hero_visual": {
-        "frame": "window",
-        "title": "TrailShelf — Library",
-        "blocks": [
-          {
-            "type": "tree",
-            "items": [
-              {
-                "label": "Alps 2024",
-                "depth": 0,
-                "meta": "3 lists"
-              },
-              {
-                "label": "Day 1 · Stelvio loop",
-                "depth": 1,
-                "icon": "route",
-                "meta": "142 km"
-              },
-              {
-                "label": "Fuel and passes",
-                "depth": 1,
-                "icon": "map-pin",
-                "meta": "38 points"
-              },
-              {
-                "label": "Scotland NC500",
-                "depth": 0,
-                "meta": "5 lists"
-              },
-              {
-                "label": "Applecross pass",
-                "depth": 1,
-                "icon": "route",
-                "meta": "61 km"
-              },
-              {
-                "label": "Local trails",
-                "depth": 0,
-                "meta": "12 lists"
-              }
-            ]
-          },
-          {
-            "type": "note",
-            "text": "Folders and lists come across the way you built them."
-          }
-        ],
-        "caption": "Your library as TrailShelf would show it"
+      "works_with": [
+        "Imports libraries exported from BaseCamp",
+        "Sends standard GPX 1.1 to Garmin devices"
+      ],
+      "fonts": [
+        "Manrope",
+        "JetBrains Mono"
+      ],
+      "brief": {
+        "audience": "Motorcycle tourers and hikers on Apple Silicon Macs who plan trips in the evening, years of BaseCamp folders behind them, worried about macOS 28 dropping Rosetta.",
+        "feeling": "Planning by headlamp: quiet, focused, a little adventurous, and certain the trips they planned are safe.",
+        "concept": "A night-mode planning desk: a dark map with one route drawn in headlamp yellow, waypoints as stops, and the library as the trip log beside it."
       }
     }
   },
+  "siteDir": "../pages/trailshelf-night/site",
   "outputsByKey": {
     "\"product_name\": \"Waypoint Ferry\"": {
-      "design": {
-        "brief": {
-          "audience": "Detail-minded BaseCamp users who just want their data out in one clean move. They come from Garmin forum threads, a little tired of the topic, and they want to see exactly what they will get, with no fuss.",
-          "feeling": "Calm and precise: one move, nothing lost.",
-          "concept": "A Swiss-style spec page: a strict grid, one teal accent, and the conversion shown as a clean before and after."
+      "landing": {
+        "product_name": "Waypoint Ferry",
+        "headline": "Move years of BaseCamp data into tidy GPX folders",
+        "headline_b": null,
+        "meta_description": "Waypoint Ferry is a tool in development that would move a BaseCamp library into GPX files that mirror your folders. Concept test.",
+        "price": {
+          "amount_usd": 15,
+          "label": "$15 one-time"
         },
-        "direction": "swiss",
-        "scheme": "light",
-        "accent": "#0b7285",
-        "texture": "none",
-        "logo_icon": "replace",
-        "kicker": "For BaseCamp libraries leaving the Mac",
-        "highlight": "tidy GPX folders",
-        "section_titles": {
-          "problem": "Why the move is hard by hand",
-          "benefits": "What Waypoint Ferry would do",
-          "how": "One export, one folder",
-          "faq": "Questions"
+        "fake_door": {
+          "enabled": true,
+          "button_label": "Reserve launch pricing"
         },
-        "benefit_icons": [
-          "folder-tree",
-          "file-output",
-          "check-check"
+        "survey": [
+          "Which planner did you move to?",
+          "How many lists or folders do you have in BaseCamp?",
+          "What would you pay to move them in one go?"
         ],
-        "hero_visual": {
-          "frame": "card",
-          "title": "Library export",
-          "meta": "412 MB · 20 lists in 3 folders",
-          "blocks": [
-            {
-              "type": "files",
-              "from": [
-                {
-                  "name": "Library export.gdb",
-                  "meta": "412 MB"
-                }
-              ],
-              "to": [
-                {
-                  "name": "Alps 2024/",
-                  "meta": "3 GPX files"
-                },
-                {
-                  "name": "Scotland NC500/",
-                  "meta": "5 GPX files"
-                },
-                {
-                  "name": "Local trails/",
-                  "meta": "12 GPX files"
-                }
-              ]
-            },
-            {
-              "type": "meter",
-              "label": "Lists mirrored",
-              "value": 100,
-              "caption": "20 of 20 lists, folder names kept",
-              "tone": "good"
-            }
-          ],
-          "caption": "One export in, one folder per list out"
+        "works_with": [
+          "Reads library exports from BaseCamp",
+          "Writes standard GPX 1.1 files"
+        ],
+        "fonts": [
+          "Zilla Slab",
+          "IBM Plex Mono"
+        ],
+        "brief": {
+          "audience": "BaseCamp users who already moved to another planner and want their old trips to come along, once, without fuss. They read forum threads about it with mild dread.",
+          "feeling": "Booked and sorted: the crossing is simple, the cargo is listed, nothing gets left on the dock.",
+          "concept": "A ferry ticket and cargo manifest: the move is a crossing from the BaseCamp export to GPX folders, every folder listed as cargo with its count."
         }
       }
     },
     "\"product_name\": \"TrailShelf\"": {
-      "design": {
-        "brief": {
-          "audience": "Mac owners who planned rides and hikes in BaseCamp for years and care about their Mac feeling modern. They notice when an app is native, they pay for well-made Mac software, and they are tired of BaseCamp's dated look.",
-          "feeling": "Finally, a Mac app worthy of my trips.",
-          "concept": "A premium Mac app launch: a dark canvas, a soft glow in trail orange, and the library window as the hero."
+      "landing": {
+        "product_name": "TrailShelf",
+        "headline": "Keep your BaseCamp library when Rosetta goes away",
+        "headline_b": "Your folders, lists and tracks, native on Apple Silicon",
+        "meta_description": "TrailShelf is a planned native Mac app that would import a BaseCamp library with its folders and lists, and send GPX to Garmin devices. Concept test.",
+        "price": {
+          "amount_usd": 39,
+          "label": "$39 one-time"
         },
-        "direction": "studio",
-        "scheme": "dark",
-        "accent": "#ff8a3d",
-        "texture": "grain",
-        "logo_icon": "map",
-        "kicker": "A native Mac app for BaseCamp libraries",
-        "highlight": "BaseCamp library",
-        "highlight_b": "years of waypoints",
-        "section_titles": {
-          "problem": "The trail ends at macOS 27",
-          "benefits": "What TrailShelf would carry over",
-          "how": "Three waypoints to a native library",
-          "faq": "Before you pack up"
+        "fake_door": {
+          "enabled": true,
+          "button_label": "Reserve launch pricing"
         },
-        "benefit_icons": [
-          "folder-tree",
-          "laptop",
-          "navigation"
+        "survey": [
+          "How big is your BaseCamp library (roughly how many folders, routes and tracks)?",
+          "What would you do today if BaseCamp stopped opening on your Mac?",
+          "Which Garmin device do you send routes to most often?"
         ],
-        "hero_visual": {
-          "frame": "window",
-          "title": "TrailShelf — Library",
-          "blocks": [
-            {
-              "type": "tree",
-              "items": [
-                {
-                  "label": "Alps 2024",
-                  "depth": 0,
-                  "meta": "3 lists"
-                },
-                {
-                  "label": "Day 1 · Stelvio loop",
-                  "depth": 1,
-                  "icon": "route",
-                  "meta": "142 km"
-                },
-                {
-                  "label": "Fuel and passes",
-                  "depth": 1,
-                  "icon": "map-pin",
-                  "meta": "38 points"
-                },
-                {
-                  "label": "Scotland NC500",
-                  "depth": 0,
-                  "meta": "5 lists"
-                },
-                {
-                  "label": "Applecross pass",
-                  "depth": 1,
-                  "icon": "route",
-                  "meta": "61 km"
-                },
-                {
-                  "label": "Local trails",
-                  "depth": 0,
-                  "meta": "12 lists"
-                }
-              ]
-            },
-            {
-              "type": "note",
-              "text": "Folders and lists come across the way you built them."
-            }
-          ],
-          "caption": "Your library as TrailShelf would show it"
+        "works_with": [
+          "Imports libraries exported from BaseCamp",
+          "Sends standard GPX 1.1 to Garmin devices"
+        ],
+        "fonts": [
+          "Manrope",
+          "JetBrains Mono"
+        ],
+        "brief": {
+          "audience": "Motorcycle tourers and hikers on Apple Silicon Macs who plan trips in the evening, years of BaseCamp folders behind them, worried about macOS 28 dropping Rosetta.",
+          "feeling": "Planning by headlamp: quiet, focused, a little adventurous, and certain the trips they planned are safe.",
+          "concept": "A night-mode planning desk: a dark map with one route drawn in headlamp yellow, waypoints as stops, and the library as the trip log beside it."
         }
       }
     }
+  },
+  "siteDirByKey": {
+    "\"product_name\": \"Waypoint Ferry\"": "../pages/waypoint-ferry-manifest/site",
+    "\"product_name\": \"TrailShelf\"": "../pages/trailshelf-night/site"
   }
 }

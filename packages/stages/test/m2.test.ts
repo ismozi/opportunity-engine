@@ -9,6 +9,7 @@ import {
   conceptsFor,
   eq,
   getApproval,
+  getBundle,
   getConcept,
   getJob,
   getOpportunity,
@@ -127,9 +128,9 @@ describe("M2: Concept → Assets → publish gate → live test → signup in th
     expect(getConcept(db, test!.conceptId)!.planLockedAt).toBeTruthy();
     expect(getOpportunity(db, seed.id)!.state).toBe("TESTING");
     expect(transitionsFor(db, seed.id).at(-1)).toMatchObject({ toState: "TESTING", actorType: "human", actor: `me (approval #${trail.id})` });
-    const html = readFileSync(path.join(sites, test!.id, "index.html"), "utf8");
-    expect(html).toContain(`data-test="${test!.id}"`);
-    expect(html).toContain('data-edge="https://edge.test"');
+    // The agent's page as approved, with oe.js configured for this test and the edge.
+    expect(readFileSync(path.join(sites, test!.id, "index.html"), "utf8")).toBe(getBundle(db, trail.bundleId!)!.site!["index.html"]);
+    expect(readFileSync(path.join(sites, test!.id, "oe", "oe.js"), "utf8")).toContain(`"test":"${test!.id}","edge":"https://edge.test"`);
 
     // A visitor arrives from a forum reply, clicks the fake door, signs up with consent, answers the survey.
     const v = visitor(test!.id, "203.0.113.5");
@@ -223,8 +224,8 @@ describe("publish refusals", () => {
 
   it("refuses a bundle whose content changed after approval", async () => {
     const { db, scheduler, approval } = await ready();
-    db.update(schema.assetBundles).set({ hash: "tampered" }).where(eq(schema.assetBundles.id, approval.bundleId!)).run();
     const job = approvePublish(db, approval.id, "trailshelf");
+    db.update(schema.assetBundles).set({ hash: "tampered" }).where(eq(schema.assetBundles.id, approval.bundleId!)).run();
     await scheduler.runUntilIdle({ timeoutMs: 20_000 });
     expect(getJob(db, job.id)!.lastError).toMatch(/changed after you approved/);
   });

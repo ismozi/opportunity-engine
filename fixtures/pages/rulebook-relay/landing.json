@@ -1,0 +1,20 @@
+{
+  "product_name": "Rulebook Relay",
+  "headline": "Translate your rulebook without redoing the layout",
+  "headline_b": "Your rulebook in six languages, same layout",
+  "meta_description": "Rulebook Relay is in development: it would translate board-game rulebooks with your glossary and keep the layout. Concept test.",
+  "price": { "amount_usd": 39, "label": "$39 per language" },
+  "fake_door": { "enabled": true, "button_label": "Reserve launch pricing" },
+  "survey": [
+    "How do you translate rulebooks today?",
+    "What would make Rulebook Relay a must-have?",
+    "What would you pay per language?"
+  ],
+  "works_with": ["Takes print-ready PDF rulebooks", "Exports print-ready PDFs per language"],
+  "fonts": ["Literata", "Bricolage Grotesque"],
+  "brief": {
+    "audience": "Indie board-game designers and tiny publishers fresh from a crowdfunding campaign, who care how their rulebook looks and know what a broken layout costs. Skeptical of machine translation, proud of their components.",
+    "feeling": "Someone who cares about rulebooks as much as I do made this.",
+    "concept": "The page is a rulebook: chapter numbers, a two-page spread with a callout box and an icon row, and language tabs that swap the text while the layout and the glossary terms stay put."
+  }
+}

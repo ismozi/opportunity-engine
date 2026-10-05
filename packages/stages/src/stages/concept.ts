@@ -13,6 +13,7 @@ import {
   type Actor,
   type ConceptOutput,
   type LandingInput,
+  type PageLanding,
   type Opportunity,
   type Pitch,
   type PitchDigest,
@@ -43,18 +44,26 @@ export function pitchForConcept(db: Tx, opportunityId: number): Pitch | undefine
 
 function pitchSection(p: Pitch | undefined): string {
   if (!p) return "";
-  const l = p.landing as unknown as LandingInput;
   const d = p.digest as unknown as PitchDigest;
-  const summary = {
-    product_name: l.product_name,
-    headline: l.headline,
-    subheadline: l.subheadline,
-    who_it_is_for: l.design?.kicker,
-    benefits: l.benefits.map((b) => b.title),
-    how_it_works: l.how_it_works,
-    planned_price: l.price.label,
-    in_one_sentence: d.tldr,
-  };
+  let summary: Record<string, unknown>;
+  if (p.site) {
+    // An agent-written page: what it says about itself, and what it shows (from its code checks).
+    const l = p.landing as unknown as PageLanding;
+    const shown = String((p.checks as { visibleText?: string } | null)?.visibleText ?? "").slice(0, 2_500);
+    summary = { product_name: l.product_name, headline: l.headline, who_it_is_for: l.brief.audience, planned_price: l.price.label, in_one_sentence: d.tldr, ...(shown ? { what_the_page_says: shown } : {}) };
+  } else {
+    const l = p.landing as unknown as LandingInput;
+    summary = {
+      product_name: l.product_name,
+      headline: l.headline,
+      subheadline: l.subheadline,
+      who_it_is_for: l.design?.kicker,
+      benefits: l.benefits.map((b) => b.title),
+      how_it_works: l.how_it_works,
+      planned_price: l.price.label,
+      in_one_sentence: d.tldr,
+    };
+  }
   return [
     "The developer looked at a pitch for this idea (the landing page it would have) and asked to go deeper:",
     "",

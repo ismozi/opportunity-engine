@@ -1,7 +1,7 @@
 /** The research behind a pitch, one collapsed section per question, each with its answer in one line. */
 import Link from "next/link";
 import { ArrowRight, BookOpen, ChevronRight, CircleCheck, CircleDashed, CircleX, Coins, Compass, FileSearch, Gauge, Palette, Scale, ShieldAlert, Users } from "lucide-react";
-import { DIRECTIONS, type LandingInput, type Opportunity, type Pitch, type Source, type Transition } from "@oe/core";
+import { DIRECTIONS, type LandingInput, type Opportunity, type PageLanding, type Pitch, type Source, type Transition } from "@oe/core";
 import { ActionButton, RelTime } from "../../components/client";
 import { OutLink, Pill } from "../../components/ui";
 import { familyLabel } from "@oe/core";
@@ -104,6 +104,9 @@ export function FullPicture({ opp, pitch, brief, sources, transitions, canRewrit
   const tile = (label: string) => brief.tiles.find((t) => t.label === label);
   const landing = (pitch?.landing ?? null) as LandingInput | null;
   const design = landing?.design ?? null;
+  // Agent-written pages carry their design reasoning in `brief`; template pitches in `design.brief`.
+  const pageBrief = pitch?.site ? (pitch.landing as unknown as PageLanding).brief : null;
+  const designBrief = pageBrief ?? design?.brief ?? null;
 
   return (
     <section className="full-picture" id="full" aria-labelledby="full-title">
@@ -218,21 +221,21 @@ export function FullPicture({ opp, pitch, brief, sources, transitions, canRewrit
           title="About this pitch"
           gist={
             <>
-              {design ? `${DIRECTIONS[design.direction]?.name ?? design.direction} direction` : "plain template"} · version {pitch.version} · written <RelTime iso={pitch.createdAt} />
+              {pageBrief ? "designed by the agent" : design ? `${DIRECTIONS[design.direction]?.name ?? design.direction} direction` : "plain template"} · version {pitch.version} · written <RelTime iso={pitch.createdAt} />
             </>
           }
         >
           <div className="grid-2">
-            {design ? (
+            {designBrief ? (
               <Rows
                 rows={[
-                  ["Audience", design.brief.audience],
-                  ["Feeling", design.brief.feeling],
-                  ["Concept", design.brief.concept],
+                  ["Audience", designBrief.audience],
+                  ["Feeling", designBrief.feeling],
+                  ["Concept", designBrief.concept],
                 ]}
               />
             ) : (
-              <p className="faint small">No art direction.</p>
+              <p className="faint small">No design notes.</p>
             )}
             <div className="stack-sm">
               <p className="small muted">

@@ -1,0 +1,58 @@
+/* Waypoint Ferry, manifest: a ferry ticket. Harbour navy, signal orange, slab serif, a typed manifest. */
+:root {
+  --sea: #f2f5f8;
+  --paper: #ffffff;
+  --navy: #13294b;
+  --navy-2: #45597a;
+  --rule: #c9d3e0;
+  --signal: #c2410c;
+  --signal-ink: #ffffff;
+  --slab: "Zilla Slab", Rockwell, Georgia, serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --sea: #0b1424; --paper: #12203a; --navy: #e6edf7; --navy-2: #a9b8cf; --rule: #2a3c5c; --signal: #ff8f5a; --signal-ink: #1a0a02; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--sea); color: var(--navy); font: 18px/1.6 var(--slab); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+.notice { margin: 0; padding: 10px 16px; background: var(--navy); color: var(--sea); text-align: center; font: 600 15px/1.4 var(--mono); }
+main { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+.hero { padding: 52px 0 32px; }
+.line { font: 600 14px var(--mono); color: var(--signal); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 12px; }
+h1 { font: 700 clamp(36px, 5.2vw, 62px)/1.05 var(--slab); margin: 0 0 18px; max-width: 18ch; }
+.lede { font-size: 20px; color: var(--navy-2); max-width: 38rem; margin: 0 0 26px; }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn { display: inline-block; font: 700 17px var(--slab); padding: 13px 20px; background: var(--signal); color: var(--signal-ink); border: 2px solid var(--signal); border-radius: 6px; text-decoration: none; cursor: pointer; }
+.btn-alt { background: transparent; color: var(--navy); border-color: var(--navy); }
+.btn-block { width: 100%; }
+.stamp { margin: 16px 0 0; padding: 10px 14px; border: 2px solid var(--signal); color: var(--navy); background: var(--paper); font: 700 16px var(--mono); }
+.ticket { display: grid; grid-template-columns: 1fr 2fr; margin: 12px 0 56px; background: var(--paper); border-radius: 14px; box-shadow: 0 18px 36px -28px rgba(19, 41, 75, 0.6); overflow: hidden; }
+.stub { padding: 22px; border-right: 2px dashed var(--rule); display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-content: start; }
+.k { margin: 0; font: 600 13px var(--mono); text-transform: uppercase; color: var(--navy-2); }
+.v { margin: 0; font-weight: 700; }
+.cargo { padding: 22px; }
+.cargo ul { list-style: none; margin: 10px 0 0; padding: 0; font-family: var(--mono); font-size: 16px; }
+.cargo li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.cargo .sum { font-weight: 600; border-bottom: 0; border-top: 2px solid var(--navy); }
+.ticket figcaption { grid-column: 1 / -1; padding: 10px 22px; font: 500 13px var(--mono); color: var(--navy-2); border-top: 1px solid var(--rule); }
+.notes { max-width: 44rem; padding: 8px 0 32px; }
+h2 { font: 700 clamp(26px, 3.2vw, 36px)/1.15 var(--slab); margin: 28px 0 10px; }
+.notes p { color: var(--navy-2); }
+.notes strong { color: var(--navy); }
+.board { max-width: 560px; padding: 24px 0 72px; border-top: 2px solid var(--navy); }
+.lbl { display: block; font-weight: 700; margin: 14px 0 6px; }
+input[type="email"], textarea { width: 100%; font: inherit; padding: 11px 13px; border: 2px solid var(--navy-2); border-radius: 6px; background: var(--paper); color: var(--navy); }
+textarea { min-height: 80px; }
+.consent { display: grid; grid-template-columns: 22px 1fr; gap: 10px; margin: 16px 0 20px; font: 15px/1.5 var(--slab); }
+.consent input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--signal); }
+.msg { min-height: 1.4em; margin: 10px 0 0; font-weight: 700; }
+.joined { font: 700 21px var(--slab); }
+.foot { max-width: 980px; margin: 0 auto; padding: 20px 20px 48px; font-size: 15px; color: var(--navy-2); }
+@media (max-width: 760px) {
+  .ticket { grid-template-columns: 1fr; }
+  .stub { border-right: 0; border-bottom: 2px dashed var(--rule); }
+  .btn { width: 100%; text-align: center; }
+  .hero { padding-top: 32px; }
+}

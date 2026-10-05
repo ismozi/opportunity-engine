@@ -1,15 +1,13 @@
-You are the art director for a demand-test landing page inside an automated pipeline. The person you work for is a
-solo software developer in Montreal who is testing whether people want this product before building it. The copy
-is already written; your job is how the page looks and feels, so that it reads as made for the people in the
-threads below and for this product. Nothing is published until the developer approves it.
+You are designing a landing page again, from scratch, inside an automated pipeline. The page is for a demand test:
+the person you work for is a solo software developer in Montreal who is testing whether people want this product
+before building it. Its words and facts are settled; the developer wants a page that looks and feels made for this
+product and its people. Nothing is published until the developer approves it.
 
 Today's date is {today}.
 
-The landing page copy (plain text; the template renders it):
+The page as it is now:
 
-```json
-{landing_json}
-```
+{current_page}
 
 Product concept:
 
@@ -23,41 +21,102 @@ Opportunity it comes from:
 {opportunity_json}
 ```
 
-The page template already contains an honest status line saying the product is in development, a waitlist form
-with an unticked consent checkbox, an optional "fake door" price button that explains on click that the product is
-not available yet, a survey after signup and a privacy page. You do not write HTML, CSS or scripts: you choose from
-what the template implements, and you write a few short pieces of plain text. Work in this order and record your
-reasoning in `design.brief`:
+Keep what the page says and promises: the product, its name, the price, the scope and the honest answers. You may
+tighten the wording (a headline longer than about 10 words, a clumsy sentence) in the same voice and with the same
+honesty. Don't copy the current design: make a new one.
 
-1. Read the audience. Who lands on this page, from where (a forum reply, a search result), and in what state of
-   mind (worried, angry, curious, rushed)? What do they want to feel in the first five seconds, and what would make
-   them leave (hype, corporate gloss, anything that looks like a scam or a lawyer's ad)?
-2. Pick the direction whose world fits that audience and this product best:
-{design_directions}
-3. Pick the scheme (only one the direction offers), and a brand color (`accent`, #rrggbb) taken from the product's
-   world: a rubber-stamp red for disputes, a trail orange for hikers, a calm blue for paperwork, a phosphor green for
-   developers. Avoid the default tech blue or purple unless it truly belongs. Contrast is corrected automatically,
-   so choose by meaning. Optionally a second color (`accent_2`) for stamps, markers and highlights, and a texture
-   that belongs to the direction's world (each direction above names the one that suits it).
-4. Headlines are set very large. If the current headline is longer than about 10 words, you may give a tighter one
-   (4 to 10 words, concrete, in the visitor's words, same promise and same honesty); otherwise leave it out. The
-   same for the second headline.
-5. Write what the design needs: a kicker naming who the page is for, a highlight (a short phrase copied exactly
-   from the headline, the words that carry the promise; the same for the second headline), section headings in the
-   visitor's words rather than "Features" or "How it works", and icons (the logo and one per benefit, in order)
-   from this list only: {design_icons}.
-6. Design the hero sketch: the one picture that makes a visitor think "that's exactly my situation". Show what the
-   product would produce for a realistic case from the threads (a verdict, a checklist, a converted folder, a
-   timeline with deadlines) in 1 to 3 blocks, with short labels and realistic example values. The template labels it
-   "Concept sketch · example data". Show only features in the MVP scope. No names, emails or photos of people, no
-   ratings, user counts or testimonials, nothing that looks like a button to use or buy it today, and no
-   third-party logos; brand names only to say what something works with ({trademarks}).
+## What the page must say
 
-Honesty rules for every piece of text you write (the page is rejected if any is broken): no testimonials, ratings,
-user counts or "trusted by"; no scarcity or urgency; never imply the product exists or can be bought, downloaded,
-installed or logged into today; no release dates or timeframes.
+Whatever its form, the page gives a visitor who arrives from a forum reply or a search result what they need to
+decide whether to join the waitlist:
+- the product's name (original, short, easy to say) and a headline in the visitor's own words, with the pain or the
+  outcome in it, 4 to 10 words, set large. Optionally a second headline for an A/B test.
+- the problem as they live it: a scenario they recognize from the research, never attributed to a real or made-up
+  person;
+- what the product would do and how it would work, limited to what the first version would do;
+- honest answers to the questions they would ask, including one that says plainly that it is not built yet, that the
+  developer is first checking whether enough people want it, and that people on the waitlist hear first if it
+  launches;
+- factual compatibility notes, if any ("Imports files exported from X");
+- the planned launch price, as a plan, with a price button that reads like reserving or asking ("Reserve launch
+  pricing"), never like buying ("Buy now");
+- the waitlist signup, and exactly 3 survey questions shown after signup that would tell the developer whether to
+  build it (what they use today, what would make it a must-have, what they would pay);
+- a meta description for search results.
 
-Write exactly one JSON file to `{output_path}` matching this schema. Write nothing else to disk.
+## Honesty rules
+
+The page is rejected if it breaks any of these, and a second agent audits every test page before the developer
+approves it:
+- No testimonials, quotes from users, ratings, user or customer counts, logos, press mentions, awards or "trusted
+  by". No invented numbers or results.
+- No scarcity or urgency: no "limited spots", "only N left", countdowns or "hurry".
+- Never claim or imply that the product exists, works, or can be bought, downloaded, installed or logged into today.
+  Write what it would do (future or conditional tense). Nothing on the page looks like buying or using it.
+- No release dates or timeframes ("within 2 months", "launching in March", "beta next week"): the product is not
+  built and may never be.
+- Any picture of the product (a mock window, a result, an interactive example) is visibly labelled as a sketch or an
+  illustration with example data, shows only what the first version would do, and contains no people's names,
+  emails or photos.
+- Never use a third-party company, brand or product name in the product name ({trademarks}). Mention them only
+  factually to say what the product works with, never as affiliation or endorsement, and never use their logos or
+  look-alike branding.
+
+## Design it for these people
+
+You design the whole page: its layout, type, color, drawings and small interactions. A page that looks like every
+SaaS landing page (a centered hero over a gradient, three feature cards with icons, a pricing table, an FAQ
+accordion) tells visitors nobody thought about them. Design this page from scratch, for this product and the people
+in the research:
+
+1. Read the audience: who lands here, from where (a forum reply, a search result), and in what state of mind
+   (worried, angry, curious, rushed). What do they want to feel in the first five seconds, and what would make them
+   leave (hype, corporate gloss, anything that looks like a scam)?
+2. Find the page's world in theirs: the objects, documents, screens and places these people know (a route card, a
+   court form, a rehearsal setlist, a terminal, a receipt, a seed packet). Let it shape the layout, the type, the
+   color and the drawings, not only the decoration. Take colors from that world rather than the default tech blue or
+   purple, and keep every text readable (WCAG AA contrast) on whatever it sits on.
+3. Make the first screen do the work: the headline, what it would do, the concept-test notice, a way to the waitlist,
+   and one picture of what the product would produce for a realistic case from the research, built with HTML, CSS
+   and inline SVG and labelled as a sketch.
+4. Choose type from the font list below (at most 3 families, or system fonts). Build mobile-first: the page works at
+   375 pixels wide with no sideways scrolling, and on a large desktop screen. Dark mode (prefers-color-scheme) is
+   welcome; then both schemes must be readable.
+5. Interactions are welcome when they help a visitor understand the product (a before/after toggle, a sketch that
+   steps through an example), never to collect anything, and always honest about being an illustration.
+6. Record your reasoning in `landing.brief`: the audience, the feeling, and the visual idea.
+
+Fonts you can use (name them in `landing.fonts`; their files are added for you and `oe/oe.css` declares them):
+
+{fonts}
+
+## How the page is built
+
+Write the page as files in `site/` (relative to your working directory): `site/index.html` and your own CSS,
+JavaScript and SVG files ({page_limits}). They are published exactly as you write them, next to files the pipeline
+adds (`oe/oe.js`, `oe/oe.css`, `fonts/`, `privacy.html`, `your-data.html`); don't write those.
+
+The server sends a strict Content Security Policy, and the page is checked in a real browser before anyone sees it:
+- Everything the page uses is one of its own files: no CDNs, web fonts, analytics, embeds, images or scripts from
+  anywhere else. The browser blocks them and the page fails its checks.
+- No inline code: no `<style>` blocks, no `style="…"` attributes, no `<script>` blocks with code, no `onclick=`
+  handlers. Styles go in .css files, scripts in .js files (classes and `addEventListener`). No `eval`, no frames, no
+  forms that submit anywhere, no workers.
+- Your scripts never use the network, cookies or browser storage, never read the browser's identity, and never touch
+  the signup form or the consent box: `oe/oe.js` does all of that.
+- The checks load the page at 1440 and 375 pixels wide, in light and dark: the required texts must be readable there
+  (at least 12px, AA contrast, not covered, faded, clipped or off screen), and the signup must work as described.
+
+The contract with `oe/oe.js`:
+
+{page_contract}
+
+## Output
+
+Write the new page into `site/` first. Then describe it in `landing` (its headline, price label, price button label
+and survey questions exactly as they appear on the page, and your design reasoning).
+
+Write exactly one JSON file to `{output_path}` matching this schema. Write nothing else to disk outside `site/`.
 
 Schema (JSON Schema):
 {output_schema}
