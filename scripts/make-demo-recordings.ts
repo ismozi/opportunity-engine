@@ -2,7 +2,8 @@
  * Generates the fake-adapter demo recordings in fixtures/recordings/ (hand-authored demo data, not real runs).
  * Run: pnpm tsx scripts/make-demo-recordings.ts
  * They exercise every Verify outcome: one opportunity verified, one killed by the evidence rule, one killed by the
- * verifier with a quoted reason, one below the score bar, one killed by the kill list. URLs use reserved example.* domains; dates are relative placeholders.
+ * verifier with a quoted reason, one below the score bar, one killed by the kill list. Three are labeled consumer apps
+ * because a Scout run must be at least half consumer products (scoutBreadthErrors); the ideas predate that rule. URLs use reserved example.* domains; dates are relative placeholders.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -16,7 +17,6 @@ const SOURCE = "hand-authored demo data (not a real run); regenerate with script
 const pass = (note: string) => ({ pass: true, note });
 const constraints = (notes: Partial<Record<string, string>> = {}) => ({
   capital_under_100: pass(notes.capital_under_100 ?? "Static site + free tiers; a domain is optional."),
-  first_revenue: pass(notes.first_revenue ?? "One-time purchase can launch within two weeks of building."),
   global: pass(notes.global ?? "Same need in every English-speaking market; UI is language-agnostic."),
   no_sales: pass(notes.no_sales ?? "Customers ask for this in public threads and search for it by name."),
   mostly_automated: pass(notes.mostly_automated ?? "Self-serve download and license keys; no human in the loop."),
@@ -36,7 +36,7 @@ const A = {
   title: "Offline chord transposer for volunteer church musicians",
   one_liner: "Transposes scanned chord charts (PDF or photo) offline for volunteer worship bands, no retyping.",
   mechanism_family: "cost_collapse",
-  product_shape: "web_tool",
+  product_shape: "consumer_app",
   community: "Worship band volunteers",
   mechanism: "Transposing a scanned chord chart used to mean retyping it; on-device OCR plus a small chord parser now does it for free.",
   why_now: "The most-used free transposer site ended its free tier this quarter, and on-device text recognition became reliable on ordinary laptops.",
@@ -102,7 +102,7 @@ const C = {
   title: "Palm OS memo exporter for long-time PDA users",
   one_liner: "Exports memos, contacts and calendars from old Palm desktop backups into modern formats.",
   mechanism_family: "trapped_data",
-  product_shape: "file_conversion",
+  product_shape: "consumer_app",
   community: "Palm OS users",
   mechanism: "Old PDA backups use a proprietary database format nobody maintains.",
   why_now: "A popular emulator dropped its export plugin last month.",
@@ -168,7 +168,7 @@ const E = {
   title: "Weebly site migration assistant",
   one_liner: "Moves small Weebly sites to a static host in one click.",
   mechanism_family: "end_of_life",
-  product_shape: "other:migration_service",
+  product_shape: "consumer_app",
   community: "Weebly site owners",
   mechanism: "Hosting platform changes push users to migrate.",
   why_now: "Recent pricing changes.",
@@ -192,18 +192,18 @@ const E = {
 };
 
 const shortlist = [
-  { title: A.title, mechanism_family: "cost_collapse", product_shape: "web_tool", status: "chosen", reason: "Visible weekly demand and a fresh trigger." },
+  { title: A.title, mechanism_family: "cost_collapse", product_shape: "consumer_app", status: "chosen", reason: "Visible weekly demand and a fresh trigger." },
   { title: D.title, mechanism_family: "language_format_barrier", product_shape: "file_conversion", status: "chosen", reason: "Strongest structural reason; customers self-identify on campaign pages." },
   { title: B.title, mechanism_family: "new_regulation", product_shape: "web_tool", status: "chosen", reason: "Clear deadline." },
-  { title: C.title, mechanism_family: "trapped_data", product_shape: "file_conversion", status: "chosen", reason: "Dead format, clear engine." },
-  { title: E.title, mechanism_family: "end_of_life", product_shape: "other:migration_service", status: "chosen", reason: "Active threads." },
+  { title: C.title, mechanism_family: "trapped_data", product_shape: "consumer_app", status: "chosen", reason: "Dead format, clear engine." },
+  { title: E.title, mechanism_family: "end_of_life", product_shape: "consumer_app", status: "chosen", reason: "Active threads." },
   { title: "AI chatbot for local dentists", mechanism_family: "other:generic", product_shape: "web_tool", status: "killed", reason: "Generic, local, needs sales." },
   { title: "Etsy AI wall art", mechanism_family: "other:generic", product_shape: "digital_goods", status: "killed", reason: "Explicitly excluded (AI content on Etsy)." },
   { title: "Podcast transcript SEO pages", mechanism_family: "cost_collapse", product_shape: "content_site", status: "killed", reason: "Crowded: several services already do it well." },
   { title: "Tax-form OCR for freelancers", mechanism_family: "cost_collapse", product_shape: "file_conversion", status: "killed", reason: "Local rules; accuracy liability." },
   { title: "Marketplace price-drop alerts", mechanism_family: "marketplace_arbitrage", product_shape: "recurring_service", status: "killed", reason: "Depends on scraping against ToS." },
   { title: "Open data flood-risk reports", mechanism_family: "new_data_or_api", product_shape: "data_product", status: "killed", reason: "No evidence of demand in the last 90 days." },
-  { title: "Game mod subtitle fixer", mechanism_family: "language_format_barrier", product_shape: "app_addon", status: "killed", reason: "Revenue unlikely within 90 days." },
+  { title: "Game mod subtitle fixer", mechanism_family: "language_format_barrier", product_shape: "app_addon", status: "killed", reason: "Too few players would pay for it." },
 ];
 
 const scoutEvents: Ev[] = [

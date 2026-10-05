@@ -23,6 +23,12 @@ export const TestPlanSchema = z.object({
 export type TestPlan = z.infer<typeof TestPlanSchema>;
 
 /** SPEC stage 3: one product concept. */
+/**
+ * The most developer-days a concept's first version may need, for one developer working with AI coding agents.
+ * 10 until 2026-10-05: with agents writing most of the code it fit only small tools, not full consumer products.
+ */
+export const MVP_MAX_DEV_DAYS = 20;
+
 export const ConceptSchema = z.object({
   name: z.string().min(2).max(40).meta({ description: "Product name. Never contains a third-party brand or product name." }),
   promise: z.string().min(5).meta({ description: "One-line promise." }),
@@ -40,7 +46,7 @@ export const ConceptSchema = z.object({
   mvp: z.object({
     features: z.array(z.string()).min(1),
     out_of_scope: z.array(z.string()),
-    dev_days: z.number().positive().max(10).meta({ description: "Buildable in 10 dev-days or less." }),
+    dev_days: z.number().positive().max(MVP_MAX_DEV_DAYS).meta({ description: `Buildable in ${MVP_MAX_DEV_DAYS} dev-days or less by one developer working with AI coding agents.` }),
   }),
   riskiest_assumption: z.object({ assumption: z.string(), derisk_in_one_day: z.string() }),
   test_plan: TestPlanSchema,

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeCandidate, makeScoutOutput } from "@oe/core/testing";
-import { FIRST_REVENUE_DAYS, ScoutOutputSchema, createOpportunity, enqueueJob, getSettings, openTestDb, repoRoot } from "./helpers";
+import { REVENUE_CEILING_SCALE, ScoutOutputSchema, createOpportunity, enqueueJob, getSettings, openTestDb, repoRoot } from "./helpers";
 import { scoutBreadthErrors, scoutStage } from "../src";
 
 const parse = (o: unknown) => ScoutOutputSchema.parse(o);
@@ -28,9 +28,21 @@ describe("a Scout run's candidates are spread out", () => {
   });
 
   it("rejects more than two candidates of one product shape", () => {
-    const out = makeScoutOutput(["Alpha", "Beta", "Gamma", "Delta"]);
-    for (const c of out.candidates.slice(0, 3)) c.product_shape = "file_conversion";
-    expect(scoutBreadthErrors(parse(out))).toEqual([expect.stringMatching(/^3 candidates have product_shape "file_conversion" \(at most 2\)/)]);
+    const out = makeScoutOutput(["Alpha", "Beta", "Gamma", "Delta", "Epsilon"]);
+    for (const c of out.candidates.slice(2)) c.product_shape = "file_conversion";
+    expect(scoutBreadthErrors(parse(out))).toEqual([
+      expect.stringMatching(/^3 candidates have product_shape "file_conversion" \(at most 2\)/),
+      expect.stringMatching(/^only 2 of 5 candidates are full consumer products/),
+    ]);
+  });
+
+  it("wants at least half of the candidates to be full consumer products, with no cap on them", () => {
+    const out = makeScoutOutput(["Alpha", "Beta", "Gamma"]);
+    expect(out.candidates.map((c) => c.product_shape)).toEqual(["consumer_app", "consumer_app", "file_conversion"]);
+    out.candidates[1]!.product_shape = "app_addon";
+    expect(scoutBreadthErrors(parse(out))).toEqual([expect.stringMatching(/^only 1 of 3 candidates are full consumer products \(product_shape "consumer_app"\), at least 2 must be/)]);
+    for (const c of out.candidates) c.product_shape = "consumer_app";
+    expect(scoutBreadthErrors(parse(out))).toEqual([]);
   });
 });
 
@@ -50,13 +62,32 @@ describe("the Scout prompt's context", () => {
   });
 });
 
-describe("the first-revenue window", () => {
-  it("is the same in every prompt that states the constraints", () => {
+describe("ambition", () => {
+  const prompts = () => {
     const dir = path.join(repoRoot(), "prompts");
-    for (const file of readdirSync(dir).filter((f) => f.endsWith(".md"))) {
-      const text = readFileSync(path.join(dir, file), "utf8").replace(/\s+/g, " ");
-      expect(text, file).not.toMatch(/(first revenue|first sale)[^.]{0,30}within 30 days/i);
-      if (/first revenue within/i.test(text)) expect(text, file).toMatch(new RegExp(`first revenue within ${FIRST_REVENUE_DAYS} days`, "i"));
+    return readdirSync(dir)
+      .filter((f) => f.endsWith(".md"))
+      .map((file) => [file, readFileSync(path.join(dir, file), "utf8").replace(/\s+/g, " ")] as const);
+  };
+
+  it("no prompt sets a deadline for first revenue (dropped 2026-10-05) or the old 10-day build", () => {
+    for (const [file, text] of prompts()) {
+      expect(text, file).not.toMatch(/(first revenue|first sale)[^.]{0,30}within \d+ days/i);
+      expect(text, file).not.toMatch(/\b10 (developer-)?days\b/i);
     }
+  });
+
+  it("Scout and Verify score the revenue ceiling on the same scale, from the schema", () => {
+    const db = openTestDb();
+    const job = enqueueJob(db, { stage: "scout", idempotencyKey: "s" }).job;
+    const vars = scoutStage.promptVars({ db, job, settings: getSettings(db), now: new Date(), today: "2026-10-05" });
+    expect(vars.revenue_scale).toBe(REVENUE_CEILING_SCALE);
+    expect(vars.consumer_shape).toBe("consumer_app");
+    const byName = Object.fromEntries(prompts());
+    for (const file of ["scout.md", "verify.md"]) {
+      expect(byName[file], file).toContain("{revenue_scale}");
+      expect(byName[file], file).not.toMatch(/\$15k/);
+    }
+    expect(byName["scout.md"]).toContain("{consumer_shape}");
   });
 });
