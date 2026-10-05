@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  constraintRows,
   CandidateSchema,
   DEFAULT_SETTINGS,
   ScoutOutputSchema,
@@ -161,6 +162,15 @@ describe("schemas", () => {
       expect(CandidateSchema.safeParse(missing).success, key).toBe(false);
     }
     expect(CandidateSchema.safeParse({ ...c, scores: { ...c.scores, revenue_ceiling: undefined, obviousness_penalty: 2 } }).success).toBe(false);
+  });
+});
+
+describe("constraints", () => {
+  it("no longer check first revenue, but old outputs keep showing the window they were judged against", () => {
+    expect(CandidateSchema.parse(makeCandidate("Alpha")).constraint_check).not.toHaveProperty("first_revenue");
+    const ok = { pass: true, note: "" };
+    expect(constraintRows({ global: ok }).map((r) => r.key)).toEqual(["capital_under_100", "global", "no_sales", "mostly_automated", "no_b2b_calls_licenses_inventory", "not_dependent_on_bad_ai"]);
+    expect(constraintRows({ global: ok, first_revenue: ok, revenue_30d: ok }).map((r) => r.key).slice(-2)).toEqual(["first_revenue", "revenue_30d"]);
   });
 });
 

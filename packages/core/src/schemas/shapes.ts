@@ -2,8 +2,10 @@
  * Product shapes: what the customer actually gets, independent of the mechanism that makes the opportunity exist.
  * Scout's first real runs varied the mechanism label but returned the same shape almost every time (a one-off
  * converter or an app script for a small hobby group), so shapes are counted and spread like mechanism families.
+ * `consumer_app` (added 2026-10-05) is the shape Scout is asked to favor: a full product people sign up for and use.
  */
 export const PRODUCT_SHAPES = {
+  consumer_app: "Full consumer product: a web or mobile app people sign up for and keep using",
   file_conversion: "One-off conversion or repair of a file, document or photo",
   generated_document: "Generated document or kit (letters, disputes, reports, plans)",
   app_addon: "Plugin, script or extension for an existing app",
@@ -18,6 +20,7 @@ export const PRODUCT_SHAPES = {
 export type ProductShapeKey = keyof typeof PRODUCT_SHAPES;
 /** One or two words, for tiles and chips. */
 export const SHAPE_SHORT: Record<ProductShapeKey, string> = {
+  consumer_app: "Consumer app",
   file_conversion: "Converter",
   generated_document: "Document kit",
   app_addon: "Add-on",
@@ -34,6 +37,7 @@ export const SHAPE_KEYS = Object.keys(PRODUCT_SHAPES) as ProductShapeKey[];
 const KEYWORDS: Array<[ProductShapeKey, RegExp]> = [
   ["generated_document", /\b(rebuttal|dispute|appeal|letters?|claim packet|kit|filing helper|report for)\b/],
   ["app_addon", /\b(plug-?ins?|scripts?|extensions?|add-?ons?|add-?ins?|macros?|mods?)\b/],
+  ["consumer_app", /\b(mobile app|ios app|android app|iphone app|consumer app|companion app)\b/],
   ["developer_tool", /\b(api|sdk|cli|developer tool)\b/],
   ["recurring_service", /\b(alerts?|monitor(ing)?|subscription|notif(y|ications?)|watch(es|er)? for)\b/],
   ["data_product", /\b(dataset|database|data feed|lookup|price data)\b/],

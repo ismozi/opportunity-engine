@@ -1,6 +1,7 @@
 import {
   enqueueJob,
   VerifyOutputSchema,
+  REVENUE_CEILING_SCALE,
   addSources,
   applyEvidenceRule,
   assessKillReasons,
@@ -60,6 +61,7 @@ export const verifyStage: StageModule<VerifyOutput> = {
       max_age_days: String(maxAgeDays),
       min_sources: String(minSources),
       score_bar: ctx.settings.verifyBar.toFixed(1),
+      revenue_scale: REVENUE_CEILING_SCALE,
       candidate_json: JSON.stringify(opp.candidate ?? { title: opp.title, one_liner: opp.oneLiner }, null, 2),
     };
   },

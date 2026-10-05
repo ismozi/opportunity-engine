@@ -43,7 +43,7 @@
       {
         "title": "Offline chord transposer for volunteer church musicians",
         "mechanism_family": "cost_collapse",
-        "product_shape": "web_tool",
+        "product_shape": "consumer_app",
         "status": "chosen",
         "reason": "Visible weekly demand and a fresh trigger."
       },
@@ -64,14 +64,14 @@
       {
         "title": "Palm OS memo exporter for long-time PDA users",
         "mechanism_family": "trapped_data",
-        "product_shape": "file_conversion",
+        "product_shape": "consumer_app",
         "status": "chosen",
         "reason": "Dead format, clear engine."
       },
       {
         "title": "Weebly site migration assistant",
         "mechanism_family": "end_of_life",
-        "product_shape": "other:migration_service",
+        "product_shape": "consumer_app",
         "status": "chosen",
         "reason": "Active threads."
       },
@@ -122,7 +122,7 @@
         "mechanism_family": "language_format_barrier",
         "product_shape": "app_addon",
         "status": "killed",
-        "reason": "Revenue unlikely within 90 days."
+        "reason": "Too few players would pay for it."
       }
     ],
     "candidates": [
@@ -130,7 +130,7 @@
         "title": "Offline chord transposer for volunteer church musicians",
         "one_liner": "Transposes scanned chord charts (PDF or photo) offline for volunteer worship bands, no retyping.",
         "mechanism_family": "cost_collapse",
-        "product_shape": "web_tool",
+        "product_shape": "consumer_app",
         "community": "Worship band volunteers",
         "mechanism": "Transposing a scanned chord chart used to mean retyping it; on-device OCR plus a small chord parser now does it for free.",
         "why_now": "The most-used free transposer site ended its free tier this quarter, and on-device text recognition became reliable on ordinary laptops.",
@@ -196,10 +196,6 @@
           "capital_under_100": {
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
-          },
-          "first_revenue": {
-            "pass": true,
-            "note": "One-time purchase can launch within two weeks of building."
           },
           "global": {
             "pass": true,
@@ -324,10 +320,6 @@
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
           },
-          "first_revenue": {
-            "pass": true,
-            "note": "One-time purchase can launch within two weeks of building."
-          },
           "global": {
             "pass": true,
             "note": "Same need in every English-speaking market; UI is language-agnostic."
@@ -434,10 +426,6 @@
           "capital_under_100": {
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
-          },
-          "first_revenue": {
-            "pass": true,
-            "note": "One-time purchase can launch within two weeks of building."
           },
           "global": {
             "pass": true,
