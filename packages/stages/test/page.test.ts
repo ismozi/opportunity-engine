@@ -154,7 +154,7 @@ describe("publishing an agent-written page", () => {
 
   it("deploys the approved files and registers the consent text's hash at the edge", async () => {
     const client = edgeClient("https://edge.test", SECRET, edge.fetch);
-    const { db, scheduler } = await pipeline({ deployer: localDeployer("http://127.0.0.1:3000"), edge: client });
+    const { db, scheduler } = await pipeline({ deployer: localDeployer("http://127.0.0.1:3000"), edge: client, realChecks: true });
     const seed = seedOpportunity(db).opportunity;
     setSetting(db, "operator", OPERATOR);
     setSetting(db, "publish", { target: "local" });
@@ -187,7 +187,7 @@ describe("publishing an agent-written page", () => {
 
   it("refuses to publish an approved page that fails the code checks", async () => {
     const client = edgeClient("https://edge.test", SECRET, edge.fetch);
-    const { db, scheduler } = await pipeline({ deployer: localDeployer("http://127.0.0.1:3000"), edge: client });
+    const { db, scheduler } = await pipeline({ deployer: localDeployer("http://127.0.0.1:3000"), edge: client, realChecks: true });
     const seed = seedOpportunity(db).opportunity;
     setSetting(db, "operator", OPERATOR);
     setSetting(db, "publish", { target: "local" });

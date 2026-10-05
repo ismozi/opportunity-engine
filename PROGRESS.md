@@ -30,7 +30,17 @@ agent audit, before the human approval. Plan agreed with the user before coding 
       shows Code checks + Audit, then the Audit card (issues, design fit, Audit again), the Code checks card and the
       agent's design brief. Demo recording `demo-audit`. The prompt gets the page's visible text with the consent
       text and your name, email and address redacted.
-- [ ] 5. Prompts (assets, pitch, design) + stages switched to the page output.
+- [x] 5. Prompts and stages: `prompts/assets.md`, `pitch.md`, `design.md` rewritten around four shared sections
+      (What the page must say, Honesty rules, Design it for these people, How the page is built) that a test keeps
+      identical; the font list, the oe.js contract, the required texts, the bundle limits and the trademarks are
+      injected (`pagePromptVars()`). Assets, Pitch and Design write `site/` (+ output.json with `PageLandingSchema`
+      metadata); the engine reads `site/` (`writesPage`), runs `validate` async (code checks + kit lint for Assets,
+      + digest check for Pitch) and hands files and the check report to `apply`. Assets/Design queue the audit;
+      Pitch doesn't. Assets from a pitch starts with the pitch's files in `site/`; Design gets the current page
+      read-only in `current/` (or the old template's copy) and designs from scratch. Missing Chromium fails the job
+      with the install hint (no repair run). `prompts/repair.md` covers page errors. Recordings point at page
+      folders (`siteDir`/`siteDirByKey` in the fake adapter); six more handwritten sample pages in `fixtures/pages`.
+      `demo:m2` now runs real browser checks and a real-browser visitor.
 - [ ] 6. Fixtures, recordings, gallery, demos.
 - [ ] 7. Docs (AGENTS.md, SPEC.md, this file).
 
@@ -42,6 +52,10 @@ agent audit, before the human approval. Plan agreed with the user before coding 
   Minimum text size 12px; AA (4.5:1, 3:1 for large text).
 - **Every CSP violation is an error**: inline styles, handlers, third-party loads all show up there, with the static
   scan for clearer messages (network/storage/eval in page scripts, external URLs in CSS/SVG/HTML loads).
+- **Tests use a quick stand-in for the browser checks** (`quickCheckPage()` in `packages/stages/test/helpers.ts`:
+  static checks + lint on the page's text) because every chained Pitch would otherwise spend ~12 s in Chromium. The
+  real checks run in `checks.test.ts` (samples and adversarial pages), `page.test.ts` (Assets and publish end to
+  end, `realChecks: true`), `demo:m1` and `demo:m2`. The engine takes an injectable `checkPage` for this.
 - **The audit is advisory but gating**: you can't approve before it ran (an approval should never skip the
   second reading), and a high-severity finding asks for an explicit confirmation, enforced server-side too. It
   never blocks you outright: you are the final gate.

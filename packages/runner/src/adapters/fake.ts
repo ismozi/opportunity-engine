@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
@@ -59,6 +59,13 @@ export const RecordingSchema = z.object({
   outputRaw: z.string().optional(),
   /** Output chosen by the first key found in the prompt (e.g. a candidate title for Verify). */
   outputsByKey: z.record(z.string(), z.unknown()).optional(),
+  /**
+   * A page the run writes into `site/` in its workdir, copied from a folder (relative to the recordings directory,
+   * e.g. "../pages/trailshelf/site"), so sample pages live once in fixtures/pages. `siteDirByKey` picks by the same
+   * rule as `outputsByKey`.
+   */
+  siteDir: z.string().optional(),
+  siteDirByKey: z.record(z.string(), z.string()).optional(),
 });
 export type Recording = z.infer<typeof RecordingSchema>;
 
@@ -79,6 +86,8 @@ export interface FakeFault {
 export interface FakeOptions {
   id?: string;
   recordingsDir: string;
+  /** Where a recording's `siteDir` paths resolve (default: recordingsDir). Tests that copy recordings elsewhere keep the pages. */
+  siteBase?: string;
   /** stage → recording name(s). With several names, successive runs of that stage use them in order (last repeats). */
   recordings: Record<string, string | string[]>;
   /** 1 = recorded delays, 0 = instant, 0.25 = 4× faster. */
@@ -256,6 +265,12 @@ export class FakeRunner implements AgentRunner {
       if (chosen !== undefined) body = JSON.stringify(chosen, null, 2);
     } else if (rec.output !== undefined) body = JSON.stringify(rec.output, null, 2);
 
+    const siteKey = rec.siteDirByKey ? Object.keys(rec.siteDirByKey).find((k) => req.prompt.includes(k)) : undefined;
+    const site = siteKey !== undefined ? rec.siteDirByKey![siteKey] : rec.siteDir;
+    if (site) {
+      const from = path.resolve(this.opts.siteBase ?? this.opts.recordingsDir, site);
+      cpSync(from, path.join(req.workdir, "site"), { recursive: true });
+    }
     if (body !== undefined) {
       const tmp = `${req.outputPath}.tmp`;
       writeFileSync(tmp, body);

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { DistributionKitSchema } from "./concept-assets";
+import { PitchDigestSchema } from "./pitch";
 
 /**
  * Agent-written landing pages (test pages and pitches). The agent designs the whole page itself: HTML, CSS,
@@ -105,3 +107,15 @@ export const PageLandingSchema = z.object({
     .meta({ description: "Your design reasoning, for the developer. Not on the page." }),
 });
 export type PageLanding = z.infer<typeof PageLandingSchema>;
+
+/** Assets stage output (with the page in site/): the page's metadata and the distribution kit. */
+export const PageAssetsOutputSchema = z.object({ landing: PageLandingSchema, distribution: DistributionKitSchema });
+export type PageAssetsOutput = z.infer<typeof PageAssetsOutputSchema>;
+
+/** Pitch stage output (with the page in site/): the page's metadata and the digest of the research. */
+export const PagePitchOutputSchema = z.object({ landing: PageLandingSchema, digest: PitchDigestSchema });
+export type PagePitchOutput = z.infer<typeof PagePitchOutputSchema>;
+
+/** Design stage output (with the new page in site/): a new page for the same product; the kit stays. */
+export const PageDesignOutputSchema = z.object({ landing: PageLandingSchema });
+export type PageDesignOutput = z.infer<typeof PageDesignOutputSchema>;

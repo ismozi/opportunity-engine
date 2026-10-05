@@ -26,12 +26,16 @@ import {
   systemEvent,
   type DB,
   type Job,
+  type PageFiles,
   eq,
 } from "@oe/core";
 import type { AgentRunner, PermissionPolicy, RunEvent } from "@oe/runner";
 import { STRICT_POLICY_STAGES, loadPrompt, renderPrompt, snapshotPrompt } from "./prompt";
+import { BrowserMissingError } from "./landing/browser";
+import type { PageCheckInput, PageCheckReport } from "./landing/checks";
+import { readSiteDir } from "./landing/site-dir";
 import { STAGES } from "./registry";
-import type { StageContext, StageModule } from "./types";
+import type { StageContext, StageModule, ValidateResult } from "./types";
 
 export type AbortReason = "harness_disabled" | "kill_switch" | "shutdown";
 
@@ -43,6 +47,8 @@ export interface EngineDeps {
   now?: () => Date;
   fetch?: typeof fetch;
   heartbeatMs?: number;
+  /** The code checks on agent-written pages (default: real headless Chromium). Tests may pass a faster one. */
+  checkPage?: (input: PageCheckInput) => Promise<PageCheckReport>;
 }
 
 export type JobOutcome =
@@ -142,7 +148,7 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
     return { status: "requeued", reason: `no runner for ${harnessId}` };
   }
   const now = deps.now?.() ?? new Date();
-  const ctx: StageContext = { db, job, settings: getSettings(db), now, today: localYmd(now) };
+  const ctx: StageContext = { db, job, settings: getSettings(db), now, today: localYmd(now), checkPage: deps.checkPage };
   const beat = setInterval(() => heartbeat(db, jobId), deps.heartbeatMs ?? 5_000);
 
   const onAbort = (): JobOutcome => {
@@ -208,16 +214,37 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
       }
 
       let check = readOutput(stage, result.outputPath, result.lastMessage);
+      let files: PageFiles | undefined;
+      let extra: Record<string, unknown> | undefined;
+      if (check.ok && stage.writesPage) {
+        const site = readSiteDir(path.join(result.workdir, "site"));
+        files = site.files;
+        if (site.errors.length) check = { ok: false, errors: site.errors.map((e) => `- ${e}`).join("\n"), raw: readFileSync(result.outputPath, "utf8") };
+      }
       if (check.ok && stage.validate) {
-        const findings = stage.validate(ctx, check.value);
+        if (stage.writesPage) systemEvent(db, jobId, "Running the code checks on the page (headless Chromium, local edge)…", "info", result.runId);
+        let findings: ValidateResult;
+        try {
+          findings = await stage.validate(ctx, check.value, { files });
+        } catch (err) {
+          // A missing browser is the machine's problem, not the agent's: no repair run, no failover.
+          if (err instanceof BrowserMissingError) {
+            failJob(db, jobId, err.message);
+            systemEvent(db, jobId, err.message, "error");
+            return { status: "failed", error: err.message };
+          }
+          throw err;
+        }
+        extra = findings.extra;
         if (findings.errors.length) {
           check = { ok: false, errors: findings.errors.map((e) => `- ${e}`).join("\n"), raw: readFileSync(result.outputPath, "utf8") };
         }
       }
       if (check.ok) {
+        const value = check.value;
         const applied = db.transaction((tx) => {
           tx.update(schema.runs).set({ outputValid: true }).where(eq(schema.runs.id, result.runId)).run();
-          const res = stage.apply(tx, ctx, check.value, { runId: result.runId, harnessId, model: result.model });
+          const res = stage.apply(tx, ctx, value, { runId: result.runId, harnessId, model: result.model, files, extra });
           completeJob(tx, jobId, res);
           return res;
         });

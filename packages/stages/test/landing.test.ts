@@ -1,7 +1,6 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
-import os from "node:os";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   DIRECTIONS,
   DIRECTION_KEYS,
@@ -9,22 +8,14 @@ import {
   LandingCopySchema,
   LandingDesignSchema,
   TEXTURE_KEYS,
-  approvalsFor,
-  bundlesForConcept,
-  conceptsFor,
-  createBundle,
-  getJob,
   lintAssets,
   repoRoot,
-  seedOpportunity,
-  setSetting,
-  type AssetsOutput,
   type Direction,
   type DistributionKit,
   type LandingCopy,
   type LandingInput,
 } from "@oe/core";
-import { DIRECTION_SPECS, FAKE_DOOR_DISCLOSURE, STATUS_LINE, designStage, directionGuide, localDeployer, palette, renderSite, requestConcept, requestDesign, resolveDesign } from "../src";
+import { DIRECTION_SPECS, FAKE_DOOR_DISCLOSURE, STATUS_LINE, palette, renderSite, resolveDesign } from "../src";
 import { contrast, fromOklch, mix, toOklch, withContrast } from "../src/landing/color";
 import { ICON_SVG } from "../src/landing/icons";
 import { TEXTURE_FILES } from "../src/landing/theme";
@@ -101,13 +92,6 @@ describe("the design catalog", () => {
     for (const name of LANDING_ICONS) expect(ICON_SVG[name], name).toMatch(/^(<(path|circle|rect|line|polyline|polygon|ellipse) [^<>]*\/>)+$/);
   });
 
-  it("puts every direction and the icon list in the Assets prompt", () => {
-    const guide = directionGuide();
-    for (const d of DIRECTION_KEYS) expect(guide).toContain(`- ${d} (`);
-    const prompt = readFileSync(path.join(repoRoot(), "prompts", "assets.md"), "utf8");
-    expect(prompt).toContain("{design_directions}");
-    expect(prompt).toContain("{design_icons}");
-  });
 });
 
 describe("sample landing pages (fixtures/landing)", () => {
@@ -251,76 +235,5 @@ describe("bundles written before art direction", () => {
     expect(html).toContain('data-direction="swiss"');
     expect(html.match(/<li class="is-todo">/g)).toHaveLength(legacy.benefits.length);
     expect(html).toContain("<h2 id=\"problem-h\">The problem</h2>");
-  });
-});
-
-describe("design-only runs (a new art direction for an existing page)", () => {
-  let sites: string;
-  beforeEach(() => {
-    sites = mkdtempSync(path.join(os.tmpdir(), "oe-sites-"));
-    process.env.OE_SITES_DIR = sites;
-  });
-  afterEach(() => delete process.env.OE_SITES_DIR);
-
-  async function withPages() {
-    const p = await pipeline({ deployer: localDeployer("http://127.0.0.1:3000"), edge: null });
-    const seed = seedOpportunity(p.db).opportunity;
-    setSetting(p.db, "operator", OPERATOR);
-    requestConcept(p.db, seed.id);
-    await p.scheduler.runUntilIdle({ timeoutMs: 20_000 });
-    const trail = conceptsFor(p.db, seed.id).find((c) => c.name === "TrailShelf")!;
-    return { ...p, seed, trail };
-  }
-
-  it("makes a new version with the new design, the same copy and kit, and a fresh approval", async () => {
-    const { db, scheduler, seed, trail } = await withPages();
-    const v1 = bundlesForConcept(db, trail.id)[0]!;
-    expect((v1.landing as unknown as LandingCopy).design.direction).toBe("topo");
-
-    const { job, created } = requestDesign(db, trail.id);
-    expect(created).toBe(true);
-    expect(requestDesign(db, trail.id).job.id).toBe(job.id); // one at a time per concept
-    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
-    expect(getJob(db, job.id)!.status).toBe("done");
-
-    const [v2, old] = bundlesForConcept(db, trail.id);
-    expect(v2!.version).toBe(2);
-    expect(old!.status).toBe("superseded");
-    const l2 = v2!.landing as unknown as LandingCopy;
-    const { design: d1, ...copy1 } = v1.landing as unknown as LandingCopy;
-    const { design: d2, ...copy2 } = l2;
-    expect(d2.direction).toBe("studio");
-    expect(d1.direction).toBe("topo");
-    expect(copy2).toEqual(copy1);
-    expect(v2!.kit).toEqual(v1.kit);
-    const approvals = approvalsFor(db, seed.id).filter((a) => a.conceptId === trail.id);
-    expect(approvals.map((a) => [a.bundleId, a.status])).toEqual([
-      [v2!.id, "pending"],
-      [v1.id, "withdrawn"],
-    ]);
-  });
-
-  it("doesn't bring back older copy when a newer version appeared meanwhile", async () => {
-    const { db, scheduler, trail } = await withPages();
-    const v1 = bundlesForConcept(db, trail.id)[0]!;
-    const { job } = requestDesign(db, trail.id);
-    const output: AssetsOutput = { landing: v1.landing as unknown as LandingCopy, distribution: v1.kit as unknown as DistributionKit };
-    db.transaction((tx) => createBundle(tx, { concept: trail, output, lint: { errors: [], warnings: [] } }));
-    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
-    expect(getJob(db, job.id)!.result).toMatchObject({ skipped: expect.stringContaining("newer landing page version") });
-    expect(bundlesForConcept(db, trail.id)).toHaveLength(2);
-  });
-
-  it("holds the design's page text to the honesty rules, but not the private brief", async () => {
-    const { db, trail } = await withPages();
-    const { job } = requestDesign(db, trail.id);
-    const ctx = { db, job: getJob(db, job.id)!, settings: (await import("@oe/core")).getSettings(db), now: new Date(), today: "2026-10-02" };
-    const design = (bundlesForConcept(db, trail.id)[0]!.landing as unknown as LandingCopy).design;
-    const honest = designStage.validate!(ctx, { design: { ...design, brief: { ...design.brief, audience: "They distrust testimonials and anything trusted by thousands." } } });
-    expect(honest.errors).toEqual([]);
-    const dishonest = designStage.validate!(ctx, { design: { ...design, kicker: "Trusted by 2,000 riders" } });
-    expect(dishonest.errors).toContainEqual(expect.stringContaining("social proof"));
-    const sketch = designStage.validate!(ctx, { design: { ...design, hero_visual: { ...design.hero_visual, blocks: [{ type: "note", text: "Available now, 5 stars" }] } } });
-    expect(sketch.errors.join(" ")).toMatch(/implies the product already exists|ratings/);
   });
 });

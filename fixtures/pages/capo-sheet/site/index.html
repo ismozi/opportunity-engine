@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capo Sheet — change the key of a scanned chord chart</title>
+<meta name="description" content="Capo Sheet is in development: it would transpose scanned chord charts on your own computer, without retyping them. Concept test.">
+<link rel="stylesheet" href="oe/oe.css">
+<link rel="stylesheet" href="stand.css">
+<script src="oe/oe.js" defer></script>
+<script src="transpose.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24V8l18-3v16"/><circle cx="6" cy="24" r="3.5"/><circle cx="24" cy="21" r="3.5"/><path d="M6 12l18-3"/></svg>Capo Sheet</a>
+  <p class="notice">This is a concept test. The product is not built yet.</p>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="pencil">for volunteer worship musicians</p>
+      <h1><span data-oe-variant="a">Change the key of a scanned chord chart in seconds</span><span data-oe-variant="b" hidden>Stop retyping chord charts the night before rehearsal</span></h1>
+      <p class="lede">Capo Sheet would read the scanned or photographed chart you were sent, move every chord to the key your singer needs, and give you a clean PDF to print, all on your own computer.</p>
+      <div class="ctas">
+        <a class="btn" href="#join" data-oe-cta="hero">Join the waitlist</a>
+        <button class="btn btn-soft" type="button" data-oe="fake-door" data-oe-price="19" data-oe-cta="price">Reserve launch pricing <span class="tag">$19 one-time</span></button>
+      </div>
+      <p class="door-note" data-oe="fake-door-note" hidden></p>
+    </div>
+
+    <figure class="stand" aria-label="Sketch: an example chord chart moved to another key">
+      <div class="chart">
+        <div class="chart-head">
+          <span class="chart-title">Example chart · verse</span>
+          <span class="chart-key">Key: <b id="key-name">G</b></span>
+        </div>
+        <div class="bars" id="bars">
+          <span class="bar"><b data-chord="G">G</b></span>
+          <span class="bar"><b data-chord="D/F#">D/F#</b></span>
+          <span class="bar"><b data-chord="Em">Em</b></span>
+          <span class="bar"><b data-chord="C">C</b></span>
+          <span class="bar"><b data-chord="G/B">G/B</b></span>
+          <span class="bar"><b data-chord="Am7">Am7</b></span>
+          <span class="bar"><b data-chord="Dsus4">Dsus4</b></span>
+          <span class="bar"><b data-chord="D">D</b></span>
+        </div>
+        <div class="keys" role="group" aria-label="Try another key">
+          <button type="button" class="key on" data-key="0" aria-pressed="true">G</button>
+          <button type="button" class="key" data-key="-3" aria-pressed="false">E</button>
+          <button type="button" class="key" data-key="-5" aria-pressed="false">D</button>
+          <button type="button" class="key" data-key="2" aria-pressed="false">A</button>
+        </div>
+      </div>
+      <figcaption>Sketch of the idea · example chart, no real song. Tap a key: every chord moves together, slash chords too.</figcaption>
+    </figure>
+  </section>
+
+  <section class="story">
+    <p class="pencil">Thursday, 9:40 pm</p>
+    <h2>Four charts, two in a key nobody can sing</h2>
+    <p>The worship leader sends Sunday's set on Thursday night: scans of printed charts. Transposing in your head works until the bridge. Retyping each chart into an app takes an hour you don't have, and the free transposer site you used now wants a subscription.</p>
+  </section>
+
+  <section class="steps" aria-labelledby="steps-h">
+    <h2 id="steps-h">Three steps before rehearsal</h2>
+    <ol>
+      <li><span class="num">1</span><h3>Drop in the chart</h3><p>The scanned PDF or a phone photo, as you got it. No retyping.</p></li>
+      <li><span class="num">2</span><h3>Pick the key</h3><p>Or a capo position. Every chord, slash chord and capo note would move together.</p></li>
+      <li><span class="num">3</span><h3>Print it</h3><p>A clean PDF laid out like the original, on Letter or A4. Charts would stay on your computer.</p></li>
+    </ol>
+  </section>
+
+  <section class="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">Questions from musicians</h2>
+    <dl>
+      <dt>Can I use Capo Sheet today?</dt>
+      <dd>Not yet. Capo Sheet is not built; I'm first checking whether enough volunteer musicians want it. People on the waitlist hear first if it launches.</dd>
+      <dt>Will it read handwritten charts?</dt>
+      <dd>The plan is printed charts first. Handwritten ones would be flagged for you to check rather than guessed.</dd>
+      <dt>What would it cost?</dt>
+      <dd>The planned launch price is $19 once. Nothing is charged now; the price button only reserves launch pricing.</dd>
+    </dl>
+  </section>
+
+  <section class="join" id="join" aria-labelledby="join-h">
+    <div class="card">
+      <h2 id="join-h">Join the waitlist</h2>
+      <p class="planned">Planned launch price: <strong>$19 one-time</strong>. Joining is free.</p>
+      <p class="door-note" data-oe="fake-door-note" hidden></p>
+      <form data-oe="signup">
+        <label class="field" for="email">Your email</label>
+        <input id="email" type="email" name="email" autocomplete="email" required maxlength="254">
+        <label class="consent"><input type="checkbox" name="consent"><span data-oe="consent-text"></span></label>
+        <button class="btn btn-wide" type="submit" data-oe-cta="signup">Join the waitlist</button>
+        <p class="msg" data-oe="message" role="alert"></p>
+      </form>
+      <div data-oe="joined" hidden>
+        <p class="joined"><span data-oe="joined-text"></span></p>
+        <form data-oe="survey" hidden>
+          <label class="field" for="q1">How do you transpose charts today?</label>
+          <textarea id="q1" name="q1" maxlength="1000"></textarea>
+          <label class="field" for="q2">What would make Capo Sheet a must-have for your band?</label>
+          <textarea id="q2" name="q2" maxlength="1000"></textarea>
+          <label class="field" for="q3">What would you pay for it, one-time?</label>
+          <textarea id="q3" name="q3" maxlength="1000"></textarea>
+          <button class="btn" type="submit">Send answers</button>
+        </form>
+        <p><a data-oe="manage" hidden>Unsubscribe or delete your data</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Capo Sheet is a product idea in development. It would open scanned PDFs and phone photos of chord charts. This page uses no cookies.</p>
+  <p><a href="privacy.html">Privacy</a> · <a href="your-data.html">Unsubscribe or delete your data</a></p>
+</footer>
+</body>
+</html>

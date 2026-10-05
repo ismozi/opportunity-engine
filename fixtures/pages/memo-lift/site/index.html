@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memo Lift — get your Palm memos out</title>
+<meta name="description" content="Memo Lift is in development: it would export memos, contacts and calendars from old Palm Desktop backups. Concept test.">
+<link rel="stylesheet" href="oe/oe.css">
+<link rel="stylesheet" href="lcd.css">
+<script src="oe/oe.js" defer></script>
+</head>
+<body>
+<div class="case">
+  <header class="bar">
+    <span class="logo">MEMO LIFT</span>
+    <span class="notice">This is a concept test. The product is not built yet.</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1><span data-oe-variant="a">Get decades of Palm memos out in one go</span><span data-oe-variant="b" hidden>Your old Palm notes, readable again</span></h1>
+      <p class="lede">Memo Lift would open an old Palm Desktop backup and export your memos, contacts and calendar as plain text, CSV and calendar files any modern app can read. On your own computer; nothing uploaded.</p>
+      <div class="ctas">
+        <a class="key" href="#join" data-oe-cta="hero">Join the waitlist</a>
+        <button class="key key-alt" type="button" data-oe="fake-door" data-oe-price="12" data-oe-cta="price">Reserve launch pricing · $12 one-time</button>
+      </div>
+      <p class="beep" data-oe="fake-door-note" hidden></p>
+    </section>
+
+    <figure class="device" aria-label="Sketch: an old backup's memos becoming plain files (example data)">
+      <div class="screen">
+        <div class="screen-title"><span>Memos</span><span>All</span></div>
+        <ol class="memos">
+          <li>Garden plan 2003</li>
+          <li>Car service log</li>
+          <li>Recipe: lentil soup</li>
+          <li>Passwords? (old)</li>
+          <li>Trip packing list</li>
+        </ol>
+        <p class="count">1,184 memos · 12 categories</p>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="files">
+        <p class="files-h">Would become</p>
+        <ul>
+          <li><span>Memos/</span><span>1,184 .txt</span></li>
+          <li><span>contacts.csv</span><span>412 rows</span></li>
+          <li><span>contacts.vcf</span><span>412 cards</span></li>
+          <li><span>calendar.ics</span><span>2,903 events</span></li>
+        </ul>
+      </div>
+      <figcaption>Sketch of the idea · example data, not a real backup</figcaption>
+    </figure>
+
+    <section class="panel">
+      <h2>The backup nothing opens</h2>
+      <p>Twenty years of notes sit in a backup folder from your old PDA. The emulator you used dropped its export plugin, the desktop software won't install anymore, and the advice in the forums is a chain of unmaintained tools.</p>
+    </section>
+
+    <section class="panel grid3" aria-label="What Memo Lift would export">
+      <div><h3>Memos as text</h3><p>Every memo would come out as its own text file, categories as folders.</p></div>
+      <div><h3>Contacts, calendar</h3><p>Contacts as CSV and vCard, the calendar as a standard calendar file.</p></div>
+      <div><h3>Stays local</h3><p>The backup would be read on your machine. Damaged files would be reported, not guessed.</p></div>
+    </section>
+
+    <section class="panel">
+      <h2>Questions</h2>
+      <dl class="faq">
+        <dt>Can I use Memo Lift today?</dt>
+        <dd>Not yet. Memo Lift is not built; I'm first checking whether enough former PDA users want it. People on the waitlist hear first if it launches.</dd>
+        <dt>Which backups would it read?</dt>
+        <dd>Standard Palm Desktop backup folders. Memo Lift would not be affiliated with any company that made those devices.</dd>
+        <dt>What would it cost?</dt>
+        <dd>The planned launch price is $12, once. Nothing is for sale now.</dd>
+      </dl>
+    </section>
+
+    <section class="panel join" id="join" aria-labelledby="join-h">
+      <h2 id="join-h">Join the waitlist</h2>
+      <p>Planned launch price: $12 one-time. Joining is free.</p>
+      <p class="beep" data-oe="fake-door-note" hidden></p>
+      <form data-oe="signup">
+        <label class="lbl" for="email">Email</label>
+        <input id="email" type="email" name="email" autocomplete="email" required maxlength="254">
+        <label class="consent"><input type="checkbox" name="consent"><span data-oe="consent-text"></span></label>
+        <button class="key key-wide" type="submit" data-oe-cta="signup">Join the waitlist</button>
+        <p class="msg" data-oe="message" role="alert"></p>
+      </form>
+      <div data-oe="joined" hidden>
+        <p class="joined"><span data-oe="joined-text"></span></p>
+        <form data-oe="survey" hidden>
+          <label class="lbl" for="q1">What have you tried to get your memos out?</label>
+          <textarea id="q1" name="q1" maxlength="1000"></textarea>
+          <label class="lbl" for="q2">What would make Memo Lift a must-have?</label>
+          <textarea id="q2" name="q2" maxlength="1000"></textarea>
+          <label class="lbl" for="q3">What would you pay for it, one-time?</label>
+          <textarea id="q3" name="q3" maxlength="1000"></textarea>
+          <button class="key" type="submit">Send answers</button>
+        </form>
+        <p><a data-oe="manage" hidden>Unsubscribe or delete your data</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Memo Lift is a product idea in development. Reads Palm Desktop backup folders; exports TXT, CSV, vCard and ICS. Names describe compatibility only.</p>
+    <p><a href="privacy.html">Privacy</a> · <a href="your-data.html">Your data</a></p>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waypoint Ferry — your BaseCamp trips, carried over as GPX folders</title>
+<meta name="description" content="Waypoint Ferry is a tool in development that would move a BaseCamp library into GPX files that mirror your folders. Concept test.">
+<link rel="stylesheet" href="oe/oe.css">
+<link rel="stylesheet" href="ticket.css">
+<script src="oe/oe.js" defer></script>
+</head>
+<body>
+<p class="notice">This is a concept test. The product is not built yet.</p>
+<main>
+  <section class="hero">
+    <p class="line">Waypoint Ferry · one crossing, for BaseCamp libraries</p>
+    <h1>Move years of BaseCamp data into tidy GPX folders</h1>
+    <p class="lede">Waypoint Ferry would read your BaseCamp library export and write one GPX file per list, in folders that mirror yours. One crossing; no new app to learn.</p>
+    <div class="ctas">
+      <a class="btn" href="#board" data-oe-cta="hero">Join the waitlist</a>
+      <button class="btn btn-alt" type="button" data-oe="fake-door" data-oe-price="15" data-oe-cta="price">Reserve launch pricing · $15 one-time</button>
+    </div>
+    <p class="stamp" data-oe="fake-door-note" hidden></p>
+  </section>
+
+  <figure class="ticket" aria-label="Sketch: a cargo manifest for a library export (example data)">
+    <div class="stub">
+      <p class="k">From</p><p class="v">Library export.gdb</p>
+      <p class="k">To</p><p class="v">GPX folders</p>
+      <p class="k">Fare</p><p class="v">$15 one-time, planned</p>
+    </div>
+    <div class="cargo">
+      <p class="k">Cargo manifest</p>
+      <ul>
+        <li><span>Alps 2024/</span><span>3 lists</span></li>
+        <li><span>Scotland NC500/</span><span>5 lists</span></li>
+        <li><span>Local trails/</span><span>12 lists</span></li>
+        <li class="sum"><span>20 GPX files, names kept</span><span>412 MB in</span></li>
+      </ul>
+    </div>
+    <figcaption>Sketch of the idea · example data</figcaption>
+  </figure>
+
+  <section class="notes">
+    <h2>Why the crossing is hard by hand</h2>
+    <p>BaseCamp exports lists one at a time, and planners that import GPX put everything in one flat pile. With dozens of lists, keeping the structure means an evening of exporting, renaming and re-sorting.</p>
+    <h2>Questions</h2>
+    <p><strong>Can I use it today?</strong> No. Waypoint Ferry is not built yet; I'm first checking whether enough BaseCamp users want it. People on the waitlist hear first if it launches.</p>
+    <p><strong>Is it made by Garmin?</strong> No. It would read library exports from BaseCamp and write standard GPX 1.1 files; it is not affiliated with Garmin.</p>
+  </section>
+
+  <section class="board" id="board" aria-labelledby="board-h">
+    <h2 id="board-h">Join the waitlist</h2>
+    <p>Planned launch price: <strong>$15 one-time</strong>. Joining is free.</p>
+    <p class="stamp" data-oe="fake-door-note" hidden></p>
+    <form data-oe="signup">
+      <label class="lbl" for="email">Email</label>
+      <input id="email" type="email" name="email" autocomplete="email" required maxlength="254">
+      <label class="consent"><input type="checkbox" name="consent"><span data-oe="consent-text"></span></label>
+      <button class="btn btn-block" type="submit" data-oe-cta="signup">Join the waitlist</button>
+      <p class="msg" data-oe="message" role="alert"></p>
+    </form>
+    <div data-oe="joined" hidden>
+      <p class="joined"><span data-oe="joined-text"></span></p>
+      <form data-oe="survey" hidden>
+        <label class="lbl" for="q1">Which planner did you move to?</label>
+        <textarea id="q1" name="q1" maxlength="1000"></textarea>
+        <label class="lbl" for="q2">How many lists or folders do you have in BaseCamp?</label>
+        <textarea id="q2" name="q2" maxlength="1000"></textarea>
+        <label class="lbl" for="q3">What would you pay to move them in one go?</label>
+        <textarea id="q3" name="q3" maxlength="1000"></textarea>
+        <button class="btn" type="submit">Send answers</button>
+      </form>
+      <p><a data-oe="manage" hidden>Unsubscribe or delete your data</a></p>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <p>Waypoint Ferry is a product idea in development. No cookies.</p>
+  <p><a href="privacy.html">Privacy</a> · <a href="your-data.html">Your data</a></p>
+</footer>
+</body>
+</html>
