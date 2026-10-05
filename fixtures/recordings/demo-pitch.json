@@ -314,11 +314,11 @@
       }
     }
   },
-  "siteDir": "../pages/capo-sheet/site",
+  "siteDir": "../landing/capo-sheet/site",
   "siteDirByKey": {
-    "Offline chord transposer for volunteer church musicians": "../pages/capo-sheet/site",
-    "Board-game rulebook translator for indie publishers": "../pages/rulebook-relay/site",
-    "Palm OS memo exporter for long-time PDA users": "../pages/memo-lift/site",
-    "BaseCamp": "../pages/trailshelf/site"
+    "Offline chord transposer for volunteer church musicians": "../landing/capo-sheet/site",
+    "Board-game rulebook translator for indie publishers": "../landing/rulebook-relay/site",
+    "Palm OS memo exporter for long-time PDA users": "../landing/memo-lift/site",
+    "BaseCamp": "../landing/trailshelf/site"
   }
 }

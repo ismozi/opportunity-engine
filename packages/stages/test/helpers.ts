@@ -9,9 +9,9 @@ import { CHECKS_VERSION, Scheduler, staticPageErrors, type PageCheckInput, type 
 export * from "@oe/core";
 export { FakeRunner };
 
-/** A handwritten agent-style page from fixtures/pages/<name>: its landing metadata and its site/ files. */
+/** A handwritten agent-style page from fixtures/landing/<name>: its landing metadata and its site/ files. */
 export function pageFixture(name: string): { landing: import("@oe/core").PageLanding; files: Record<string, string> } {
-  const dir = path.join(repoRoot(), "fixtures", "pages", name);
+  const dir = path.join(repoRoot(), "fixtures", "landing", name);
   const { files, errors } = readSiteDir(path.join(dir, "site"));
   if (errors.length) throw new Error(`fixture ${name}: ${errors.join("; ")}`);
   return { landing: PageLandingSchema.parse(JSON.parse(readFileSync(path.join(dir, "landing.json"), "utf8"))), files };

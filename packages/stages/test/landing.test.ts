@@ -22,7 +22,7 @@ import { TEXTURE_FILES } from "../src/landing/theme";
 import { pipeline } from "./helpers";
 
 const OPERATOR = { name: "Test Operator", email: "hello@example.com", mailingAddress: "123 Example St, Montreal QC H2X 1Y4, Canada", brand: "" };
-const SAMPLES = path.join(repoRoot(), "fixtures", "landing");
+const SAMPLES = path.join(repoRoot(), "fixtures", "landing-template");
 const sample = (name: string): LandingCopy => LandingCopySchema.parse(JSON.parse(readFileSync(path.join(SAMPLES, `${name}.json`), "utf8")));
 const text = (v: string | Buffer | undefined) => String(v ?? "");
 const KIT: DistributionKit = {
@@ -94,7 +94,7 @@ describe("the design catalog", () => {
 
 });
 
-describe("sample landing pages (fixtures/landing)", () => {
+describe("template samples for bundles from before agent-written pages (fixtures/landing-template)", () => {
   const names = readdirSync(SAMPLES)
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.replace(/\.json$/, ""));

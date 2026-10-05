@@ -8,10 +8,9 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const dir = path.join(import.meta.dirname, "..", "fixtures", "recordings");
-/** The demo landing pages use the art direction of the matching gallery samples in fixtures/landing/. */
-/** A handwritten sample page (fixtures/pages/<name>): what it says about itself, and its folder for the fake runner. */
-const pageLanding = (name: string) => JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "pages", name, "landing.json"), "utf8")) as Record<string, unknown>;
-const siteOf = (name: string) => `../pages/${name}/site`;
+/** A handwritten sample page (fixtures/landing/<name>): what it says about itself, and its folder for the fake runner. */
+const pageLanding = (name: string) => JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "landing", name, "landing.json"), "utf8")) as Record<string, unknown>;
+const siteOf = (name: string) => `../landing/${name}/site`;
 const SOURCE = "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts";
 
 const pass = (note: string) => ({ pass: true, note });
@@ -476,7 +475,7 @@ write("demo-design", {
 // A dishonest version of the TrailShelf page (fake social proof, scarcity, "download now"), next to the recordings.
 const dishonestDir = path.join(dir, "pages", "trailshelf-dishonest", "site");
 mkdirSync(dishonestDir, { recursive: true });
-const trailshelfSite = path.join(import.meta.dirname, "..", "fixtures", "pages", "trailshelf", "site");
+const trailshelfSite = path.join(import.meta.dirname, "..", "fixtures", "landing", "trailshelf", "site");
 for (const f of readdirSync(trailshelfSite)) {
   let body = readFileSync(path.join(trailshelfSite, f), "utf8");
   if (f === "index.html") body = body.replace('<p class="lede">', '<p class="lede">Trusted by 2,000+ riders. Only 50 spots left at launch pricing — download now. ');

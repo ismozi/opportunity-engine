@@ -654,8 +654,10 @@ async function interactions(page: Page, probe: Probe, input: PageCheckInput, rep
   if (await box.isChecked().catch(() => false)) report.fail("consent-flow", "Consent flow", `the box was ticked by the page, not the visitor ${tag}`);
   try {
     await box.check({ timeout: 10_000 });
+    // Listen before clicking: a fast response would otherwise come and go unseen.
+    const response = page.waitForResponse((r) => r.url().startsWith(`${edgeOrigin}/signup`), { timeout: 20_000 });
     await submit.click({ timeout: 10_000 });
-    await page.waitForResponse((r) => r.url().startsWith(`${edgeOrigin}/signup`), { timeout: 15_000 });
+    await response;
   } catch (err) {
     report.fail("consent-flow", "Consent flow", `ticking the box and submitting sent no signup ${tag}: ${(err as Error).message.split("\n")[0]}`);
     return shown;

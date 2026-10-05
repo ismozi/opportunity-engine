@@ -324,10 +324,10 @@
       }
     }
   },
-  "siteDir": "../pages/trailshelf/site",
+  "siteDir": "../landing/trailshelf/site",
   "siteDirByKey": {
-    "\"name\": \"Capo Sheet\"": "../pages/capo-sheet/site",
-    "\"name\": \"Waypoint Ferry\"": "../pages/waypoint-ferry/site",
-    "\"name\": \"TrailShelf\"": "../pages/trailshelf/site"
+    "\"name\": \"Capo Sheet\"": "../landing/capo-sheet/site",
+    "\"name\": \"Waypoint Ferry\"": "../landing/waypoint-ferry/site",
+    "\"name\": \"TrailShelf\"": "../landing/trailshelf/site"
   }
 }

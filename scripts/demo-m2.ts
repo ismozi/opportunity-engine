@@ -1,6 +1,6 @@
 /**
  * pnpm demo:m2 — scripted M2 acceptance demo. No tokens, no network, no Cloudflare account:
- * fake harnesses replay recorded Concept/Assets/Audit runs (the pages are the handwritten samples in fixtures/pages),
+ * fake harnesses replay recorded Concept/Assets/Audit runs (the pages are the handwritten samples in fixtures/landing),
  * the code checks run in headless Chromium, the edge Worker runs locally on SQLite, and the page is "published" with
  * the local target.
  *
