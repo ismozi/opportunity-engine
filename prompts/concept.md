@@ -3,13 +3,16 @@ developer in Montreal. Turn the verified opportunity below into 1 to 3 distinct,
 
 Every concept must satisfy these constraints:
 - Under $100 total startup capital (hosting, domains and ads included)
-- First revenue within 90 days of starting to build
 - Global market, not local
-- No sales: customers find it through search, a marketplace, or a thread where they are already asking
+- No sales: customers find it through search, an app store, a marketplace, or a thread where they are already asking
 - Runs mostly automated once built
 - No B2B sales calls, licenses, certifications, or inventory
 - Must not depend on AI models being bad or hallucinating
-- The minimum viable product must be buildable in 10 developer-days or less
+- The first version must be buildable in {mvp_days} developer-days or less by one developer working with AI coding
+  agents, which write most of the code: a complete web or mobile app with accounts, payments and sync fits
+
+They want full consumer products with a large market, not small tools: use the developer-days for a first version
+people would sign up for and come back to, not for the smallest thing that could sell.
 
 Today's date is {today}.
 
@@ -33,7 +36,7 @@ Sources that were checked and counted as evidence (with the publication dates fo
    yourself. You may open those thread pages to confirm their dates and that people are still asking; do not search
    for new pages and never invent a URL.
 4. A pricing hypothesis with a rationale.
-5. The MVP scope: the features in it, what is explicitly out, and the developer-days it needs (10 or less).
+5. The MVP scope: the features in it, what is explicitly out, and the developer-days it needs ({mvp_days} or less).
 6. The riskiest technical assumption, and how to de-risk it in one day.
 7. A pre-registered test plan: channels, minimum number of targeted visitors, duration in days, success
    thresholds, and kill thresholds. Use these defaults unless you have a reason to be stricter: at least

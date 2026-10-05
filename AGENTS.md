@@ -84,11 +84,15 @@ Runtime data:
   clear the bar. Keep the prompt's "case for first", "competition alone is not a kill" and "willingness to pay is a
   question for the test". Only a human can revive, and only judgment kills: rule kills (`system:*` actors, evidence
   rule included) stay final.
-- Scout spreads out by product shape and community, not just mechanism family (`packages/core/src/schemas/shapes.ts`,
-  `scoutBreadthErrors()`): one candidate per community and at most two per shape in a run. Size is scored
-  (`revenue_ceiling`, which replaced `obviousness_penalty`; `overallScore()` keeps old rows' overall). Keep the prompt's
-  "don't skip the obvious; check it": "avoid the obvious" pushed real runs into ever-smaller niches. The first-revenue
-  window lives in `FIRST_REVENUE_DAYS` and every prompt that states the constraints (a test checks they agree).
+- Scout looks for full consumer products (`consumer_app` shape), not small tools: at least half of a run's candidates
+  are consumer apps (`MIN_CONSUMER_SHARE`), with no per-shape cap on them. It spreads out by community and by the other
+  shapes (`packages/core/src/schemas/shapes.ts`, `scoutBreadthErrors()`): one candidate per community, at most two of
+  any other shape. Size is scored (`revenue_ceiling` on `REVENUE_CEILING_SCALE`, under $1k to over $100k a month,
+  injected into the Scout and Verify prompts; `overallScore()` keeps old rows' overall). Keep the prompt's "don't skip
+  the obvious; check it" ("avoid the obvious" pushed real runs into ever-smaller niches) and its paragraph on how much
+  one developer with AI coding agents builds. There is no first-revenue deadline (dropped 2026-10-05; old checks show
+  under `LEGACY_CONSTRAINT_KEYS`), and the MVP limit is `MVP_MAX_DEV_DAYS` (injected as `{mvp_days}`): a test keeps
+  prompts free of both old limits.
 - Stages must be idempotent: outputs are applied in one DB transaction keyed by job id.
 - Verify CLI flags against the installed CLI's `--help` before changing an adapter; record what you checked in
   PROGRESS.md.

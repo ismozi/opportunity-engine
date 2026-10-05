@@ -1,4 +1,5 @@
 import {
+  MVP_MAX_DEV_DAYS,
   ConceptOutputSchema,
   enqueueJob,
   eq,
@@ -110,6 +111,7 @@ export const conceptStage: StageModule<ConceptOutput> = {
       kill_rate_pct: String(Math.round(t.killSignupRate * 100)),
       kill_after: String(t.killAfterVisitors),
       ad_budget_usd: String(ctx.settings.adBudgetMonthlyUsd),
+      mvp_days: String(MVP_MAX_DEV_DAYS),
       pitch_section: pitchSection(pitchForConcept(ctx.db, opp.id)),
     };
   },

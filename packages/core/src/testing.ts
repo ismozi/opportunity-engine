@@ -32,7 +32,6 @@ export function makeCandidate(title: string, overrides: Partial<CandidateInput> 
     live_targets: [{ name: "forum thread", evidence_url: `https://forum.example.org/${slug}/thread`, note: "active this month" }],
     constraint_check: {
       capital_under_100: pass(),
-      first_revenue: pass(),
       global: pass(),
       no_sales: pass(),
       mostly_automated: pass(),
@@ -51,8 +50,11 @@ export function makeCandidate(title: string, overrides: Partial<CandidateInput> 
 }
 
 export function makeScoutOutput(titles: string[]): ScoutOutput {
-  // Spread over shapes like a real run has to be (scoutBreadthErrors); communities differ by title.
-  const candidates = titles.map((t, i) => makeCandidate(t, { product_shape: SHAPE_KEYS[i % SHAPE_KEYS.length]! }));
+  // Spread like a real run has to be (scoutBreadthErrors): at least half consumer products, the rest one shape each;
+  // communities differ by title.
+  const others = SHAPE_KEYS.filter((k) => k !== "consumer_app");
+  const consumer = Math.ceil(titles.length / 2);
+  const candidates = titles.map((t, i) => makeCandidate(t, { product_shape: i < consumer ? "consumer_app" : others[(i - consumer) % others.length]! }));
   return {
     shortlist: [
       ...candidates.map((c) => ({ title: c.title, mechanism_family: "abandoned_tool", product_shape: c.product_shape, status: "chosen" as const, reason: "strong evidence" })),

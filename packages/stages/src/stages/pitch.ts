@@ -1,4 +1,5 @@
 import {
+  MVP_MAX_DEV_DAYS,
   PagePitchOutputSchema,
   checkDigest,
   createPitch,
@@ -64,6 +65,7 @@ export const pitchStage: StageModule<PagePitchOutput> = {
     return {
       ...pagePromptVars(ctx.settings, opp),
       today: ctx.today,
+      mvp_days: String(MVP_MAX_DEV_DAYS),
       opportunity_json: JSON.stringify(pitchBrief(opp), null, 2),
       sources: sources.length
         ? sources

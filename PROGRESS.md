@@ -1,5 +1,45 @@
 # PROGRESS.md — handoff log
 
+## Ambitious consumer products, no first-revenue deadline (2026-10-05, requested)
+Requested: Scout kept finding small, niche tools rather than full consumer products; drop the time-to-revenue
+constraint, since agents underestimate how fast one developer with AI coding agents can build now.
+
+### What changed
+- Constraint `first_revenue` removed (`CONSTRAINT_KEYS`, `ConstraintCheckSchema`, `FIRST_REVENUE_DAYS` gone). Old
+  outputs' `first_revenue` / `revenue_30d` checks still show, after the current ones (`LEGACY_CONSTRAINT_KEYS`,
+  `constraintRows()`), labeled with the rule they judged.
+- New product shape `consumer_app` ("Full consumer product: a web or mobile app people sign up for and keep using").
+  `scoutBreadthErrors()`: at least half a run (rounded up, `MIN_CONSUMER_SHARE`) must be consumer apps; they are
+  exempt from the two-per-shape cap. One community per candidate still applies.
+- `prompts/scout.md` (and SPEC Appendix A, kept verbatim): asks for a real consumer product, explains that a full app
+  is a few weeks of work with coding agents ("don't shrink an idea to fit what one person could hand-code"), no
+  revenue deadline, brainstorm ≥ 8 of 12 as consumer products, "think big, then check", shrinking a product into a
+  small tool named as a failure mode; shape coverage no longer pushes away from consumer apps.
+- `revenue_ceiling` scale raised: `REVENUE_CEILING_SCALE` = 1 under $1k … 5 over $100k a month (was … over $15k),
+  injected as `{revenue_scale}` into Scout and Verify. Estimate horizon: about two years (was the first year).
+  `solo_feasibility` = can one developer with AI coding agents build and run it, not how small it is.
+- Verify: no revenue deadline; told not to mark an idea down for being a big build, only for what one developer
+  can't do (licenses, sales, inventory, big spend).
+- Concept / Pitch: MVP limit 10 → 20 developer-days with AI coding agents (`MVP_MAX_DEV_DAYS`, `{mvp_days}`), and
+  told to prefer the full product people come back to over the smallest thing that could sell.
+- Demo recordings: the five hand-authored ideas are unchanged, but A, C, E are labeled `consumer_app` so a demo
+  Scout run passes the new rule. Tests: breadth rule, prompts free of a revenue deadline and the 10-day build, one
+  revenue scale for Scout and Verify, legacy constraint rows.
+
+### Decisions (and why)
+- A hard minimum (half the run) rather than a softer prompt nudge: the earlier prompt already said "the prize is worth
+  it" and runs still returned small tools. Not 100%: a great non-consumer find can still come through.
+- Kept the evidence rule's 90-day window (guardrail 7, about how fresh sources are, not revenue) and all other
+  constraints, including under $100 capital and no sales.
+- Revenue scale raised so consumer products can out-score niche tools; stored scores keep their old meaning (old rows
+  aren't rescored). The Verify score bar (`settings.verifyBar`) is unchanged.
+
+### Known issues / next steps
+- No real Scout run yet on the new prompt: run one and check the candidates are full consumer products with
+  believable buyer counts. If `revenue_ceiling` estimates inflate, tighten Verify's counting instruction.
+- The demo ideas are still small tools under consumer labels; replace them with consumer examples if the demo
+  should show the new direction.
+
 ## Notice wording: "In development. Coming soon." (2026-10-05, requested: pages shouldn't say they are a test)
 
 ### What changed
