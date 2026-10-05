@@ -86,10 +86,10 @@ describe("kills need quotes that can be pointed at", () => {
   });
 
   it("doesn't kill on a constraint marked failing without proof", async () => {
-    const dir = recordingsWith({ [A]: (o) => ({ ...o, constraint_check: { ...o.constraint_check, first_revenue: { pass: false, note: "the audience may be slow to pay" } } }) });
+    const dir = recordingsWith({ [A]: (o) => ({ ...o, constraint_check: { ...o.constraint_check, global: { pass: false, note: "the audience may be mostly in one country" } } }) });
     const { opp } = await scouted({ recordingsDir: dir });
     expect(opp(A).state).toBe("DISCOVERED");
-    expect((opp(A).verification as { review: string[] }).review).toEqual([expect.stringMatching(/first revenue within 90 days as failing without quoting proof/)]);
+    expect((opp(A).verification as { review: string[] }).review).toEqual([expect.stringMatching(/global market as failing without quoting proof/)]);
   });
 
   it("asks for one repair when a kill comes with no reasons at all", async () => {

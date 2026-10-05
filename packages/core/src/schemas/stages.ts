@@ -37,11 +37,12 @@ export const EvidenceSchema = z.object({
 });
 
 const Check = z.object({ pass: z.boolean(), note: z.string() });
-/** First revenue window, in days (SPEC section 1). The constraint key carries no number so it can change. */
-export const FIRST_REVENUE_DAYS = 90;
+/**
+ * The constraints every opportunity must satisfy (SPEC section 1). "first_revenue" (first revenue within 90 days,
+ * 30 days before 2026-10-04) was dropped on 2026-10-05: it held Scout to small tools that could sell in weeks.
+ */
 export const CONSTRAINT_KEYS = [
   "capital_under_100",
-  "first_revenue",
   "global",
   "no_sales",
   "mostly_automated",
@@ -49,17 +50,16 @@ export const CONSTRAINT_KEYS = [
   "not_dependent_on_bad_ai",
 ] as const;
 export type ConstraintKey = (typeof CONSTRAINT_KEYS)[number];
+/** Constraints older outputs were checked against: still shown on those opportunities, under their own labels. */
+export const LEGACY_CONSTRAINT_KEYS = ["first_revenue", "revenue_30d"] as const;
 type StoredCheck = { pass: boolean; note?: string };
-/**
- * Stored checks in display order. Outputs from before 2026-10-04 checked "revenue_30d" (a 30-day window) where
- * "first_revenue" is now; that check is shown under its own key, so its label says which rule it judged.
- */
+/** Stored checks in display order: the current constraints, then any retired one the output was checked against. */
 export function constraintRows(checks: Record<string, StoredCheck | undefined>): Array<{ key: string; check: StoredCheck | undefined }> {
-  return CONSTRAINT_KEYS.map((k) => (k === "first_revenue" && !checks[k] && checks.revenue_30d ? { key: "revenue_30d", check: checks.revenue_30d } : { key: k, check: checks[k] }));
+  const legacy = LEGACY_CONSTRAINT_KEYS.filter((k) => checks[k]).map((k) => ({ key: k as string, check: checks[k] }));
+  return [...CONSTRAINT_KEYS.map((k) => ({ key: k as string, check: checks[k] })), ...legacy];
 }
 export const ConstraintCheckSchema = z.object({
   capital_under_100: Check,
-  first_revenue: Check,
   global: Check,
   no_sales: Check,
   mostly_automated: Check,
@@ -67,15 +67,21 @@ export const ConstraintCheckSchema = z.object({
   not_dependent_on_bad_ai: Check,
 });
 
+/**
+ * How `revenue_ceiling` scores a monthly revenue estimate. Raised on 2026-10-05 (it topped out at "over $15k"), so a
+ * consumer product with a large market can score above a niche tool; Scout and Verify get it from here.
+ */
+export const REVENUE_CEILING_SCALE = "1 = under $1k, 2 = $1k–5k, 3 = $5k–20k, 4 = $20k–100k, 5 = over $100k";
+
 export const ScoresSchema = z.object({
   demand_visibility: Score,
   structural_reason: Score,
   why_now_strength: Score,
   competition_gap: Score,
-  solo_feasibility: Score,
-  revenue_ceiling: Score.meta({
-    description: "What it could earn per month if it wins the buyers it can reach: 1 = under $500, 2 = $500-2k, 3 = $2k-5k, 4 = $5k-15k, 5 = over $15k.",
+  solo_feasibility: Score.meta({
+    description: "Can one developer working with today's AI coding agents build it and run it? Score the work, not its size: a full app with accounts, payments and a mobile client is a few weeks of such work.",
   }),
+  revenue_ceiling: Score.meta({ description: `What it could earn per month once it wins the buyers it can reach: ${REVENUE_CEILING_SCALE}.` }),
 });
 export type Scores = z.infer<typeof ScoresSchema>;
 export const SCORE_KEYS = ["demand_visibility", "structural_reason", "why_now_strength", "competition_gap", "solo_feasibility", "revenue_ceiling"] as const;
@@ -96,7 +102,7 @@ export const scoreLabel = (key: string): string => SCORE_LABELS[key as ScoreKey]
 export const RevenueCeilingSchema = z.object({
   buyers: z.string().meta({ description: "How many people could plausibly buy, and how you counted them (users of a product, members of a community, searches)." }),
   price: z.string().meta({ description: "What they would pay and how often (one-off, monthly, yearly)." }),
-  monthly_usd: z.number().min(0).meta({ description: "Monthly revenue if it wins the buyers it can reach in its first year, in USD." }),
+  monthly_usd: z.number().min(0).meta({ description: "Monthly revenue once it wins the buyers it can reach (within about two years), in USD." }),
   basis: z.string().meta({ description: "The sources or numbers behind the estimate." }),
 });
 

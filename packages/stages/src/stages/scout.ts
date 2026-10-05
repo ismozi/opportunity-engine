@@ -1,6 +1,6 @@
 import {
   FAMILY_KEYS,
-  FIRST_REVENUE_DAYS,
+  REVENUE_CEILING_SCALE,
   SHAPE_KEYS,
   ScoutOutputSchema,
   addSources,
@@ -24,7 +24,7 @@ import type { StageModule } from "../types";
 
 export const CONSTRAINT_LABELS: Record<string, string> = {
   capital_under_100: "under $100 capital",
-  first_revenue: `first revenue within ${FIRST_REVENUE_DAYS} days`,
+  first_revenue: "first revenue within 90 days (dropped 2026-10-05)",
   revenue_30d: "revenue within 30 days (the rule until 2026-10-04)",
   global: "global market",
   no_sales: "no sales",
@@ -33,13 +33,18 @@ export const CONSTRAINT_LABELS: Record<string, string> = {
   not_dependent_on_bad_ai: "not dependent on bad AI",
 };
 
-/** At most this many candidates of one product shape per run. */
+/** At most this many candidates of one product shape per run, full consumer products aside. */
 export const MAX_PER_SHAPE = 2;
+/** The shape Scout is asked to favor: full consumer products, not small tools for a niche. */
+export const CONSUMER_SHAPE = "consumer_app";
+/** At least this share of a run's candidates must be full consumer products (rounded up). */
+export const MIN_CONSUMER_SHARE = 0.5;
 const isGeneralSearch = (community: string) => /^\s*general\s+search\s*$/i.test(community);
 
 /**
  * A run's candidates must be spread out: one per community (a run once returned three Affinity scripts) and at most
- * MAX_PER_SHAPE of one product shape. Errors trigger the repair run.
+ * MAX_PER_SHAPE of one product shape. Full consumer products are exempt from the shape cap and must be at least half
+ * the run: left alone, runs returned small converters and add-ons for one hobby group. Errors trigger the repair run.
  */
 export function scoutBreadthErrors(output: ScoutOutput): string[] {
   const errors: string[] = [];
@@ -56,7 +61,12 @@ export function scoutBreadthErrors(output: ScoutOutput): string[] {
   const byShape = new Map<string, string[]>();
   for (const c of cs) byShape.set(c.product_shape, [...(byShape.get(c.product_shape) ?? []), c.title]);
   for (const [shape, titles] of byShape) {
-    if (titles.length > MAX_PER_SHAPE) errors.push(`${titles.length} candidates have product_shape "${shape}" (at most ${MAX_PER_SHAPE}): replace one with your best candidate of a different shape`);
+    if (shape !== CONSUMER_SHAPE && titles.length > MAX_PER_SHAPE) errors.push(`${titles.length} candidates have product_shape "${shape}" (at most ${MAX_PER_SHAPE}): replace one with your best candidate of a different shape`);
+  }
+  const consumer = byShape.get(CONSUMER_SHAPE)?.length ?? 0;
+  const minConsumer = Math.ceil(cs.length * MIN_CONSUMER_SHARE);
+  if (consumer < minConsumer) {
+    errors.push(`only ${consumer} of ${cs.length} candidates are full consumer products (product_shape "${CONSUMER_SHAPE}"), at least ${minConsumer} must be: replace your weakest small tools with your best consumer products for different communities`);
   }
   return errors;
 }
@@ -84,6 +94,8 @@ export const scoutStage: StageModule<ScoutOutput> = {
       family_keys: FAMILY_KEYS.join(", "),
       shapes_tested: shapes.length ? shapes.map((c) => `${c.family}: ${c.scouted}`).join(", ") : "(none yet)",
       shape_keys: SHAPE_KEYS.join(", "),
+      consumer_shape: CONSUMER_SHAPE,
+      revenue_scale: REVENUE_CEILING_SCALE,
     };
   },
 

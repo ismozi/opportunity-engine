@@ -124,10 +124,6 @@
         "pass": true,
         "note": "Static site + free tiers; a domain is optional."
       },
-      "first_revenue": {
-        "pass": true,
-        "note": "One-time purchase can launch within two weeks of building."
-      },
       "global": {
         "pass": true,
         "note": "Same need in every English-speaking market; UI is language-agnostic."
@@ -221,10 +217,6 @@
         "capital_under_100": {
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
-        },
-        "first_revenue": {
-          "pass": true,
-          "note": "One-time purchase can launch within two weeks of building."
         },
         "global": {
           "pass": true,
@@ -322,10 +314,6 @@
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
         },
-        "first_revenue": {
-          "pass": true,
-          "note": "One-time purchase can launch within two weeks of building."
-        },
         "global": {
           "pass": true,
           "note": "Same need in every English-speaking market; UI is language-agnostic."
@@ -419,10 +407,6 @@
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
         },
-        "first_revenue": {
-          "pass": true,
-          "note": "One-time purchase can launch within two weeks of building."
-        },
         "global": {
           "pass": true,
           "note": "Same need in every English-speaking market; UI is language-agnostic."
@@ -500,10 +484,6 @@
         "capital_under_100": {
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
-        },
-        "first_revenue": {
-          "pass": true,
-          "note": "One-time purchase can launch within two weeks of building."
         },
         "global": {
           "pass": true,

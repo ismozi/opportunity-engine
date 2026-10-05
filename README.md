@@ -313,13 +313,15 @@ pnpm scripts ────────────────────┘   j
 
 ## What Scout looks for
 
-Structural inefficiencies one developer can serve: visible demand, a reason nobody serves it well, something that
-changed recently, customers who find you themselves, and a prize big enough to matter (`revenue_ceiling`: reachable
-buyers × price, scored 1–5). Obvious needs that are surprisingly unserved count as good finds; Scout drops what is
-crowded, not what is obvious. To keep runs from collapsing onto one kind of idea, every candidate names its product
-shape (converter, app add-on, tool, recurring service, data, content site…) and the community its customers are
-found through. A run can't have two candidates for the same community or more than two of one shape, and Scout
-favors the families and shapes explored least (Coverage shows both).
+Full consumer products one developer can build with AI coding agents and run without a sales team: visible demand,
+a reason nobody serves it well, something that changed recently, customers who find you themselves, and a prize big
+enough to be a business (`revenue_ceiling`: reachable buyers × price, scored 1–5 from under $1k to over $100k a
+month). There is no deadline for first revenue, and Scout is told how much a developer with coding agents can build,
+so it stops shrinking ideas into small tools. Obvious needs that are surprisingly unserved count as good finds; Scout
+drops what is crowded, not what is obvious. Every candidate names its product shape (consumer app, converter, app
+add-on, tool, recurring service, data, content site…) and the community its customers are found through. At least
+half of a run must be consumer apps; a run can't have two candidates for the same community or more than two of any
+other shape, and Scout favors the families explored least (Coverage shows families and shapes).
 
 ## How Verify decides
 
@@ -327,7 +329,7 @@ Ask a model to find what's wrong with an idea and it always finds something; ask
 hedges. So Verify researches, and simple rules decide:
 
 - **The case for comes first.** Verify writes the strongest honest case for the idea before it looks for problems.
-- **Only what can be checked now.** Willingness to pay, conversion, traffic and a first sale within 90 days are
+- **Only what can be checked now.** Willingness to pay, conversion, traffic and how fast the first sales come are
   unknown for every idea before its test, and the landing-page test measures them. Verify lists them as questions
   for the test; they don't lower a score.
 - **A hard kill quotes its proof**: a sentence from a page it cited, or from the opportunity itself, plus which rule

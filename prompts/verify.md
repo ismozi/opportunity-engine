@@ -7,15 +7,20 @@ Today's date is {today}. "Recent" means published on or after {cutoff_date} (the
 
 The person this is for must satisfy all of these constraints:
 - Under $100 total startup capital
-- First revenue within 90 days of starting
 - Global market, not local
-- No sales: customers find the product through search, a marketplace, or a thread where they are already asking
+- No sales: customers find the product through search, an app store, a marketplace, word of mouth, or a thread where
+  they are already asking
 - Runs mostly automated once built
 - No B2B sales calls, licenses, certifications, or inventory
 - Must not depend on AI models being bad or hallucinating
 
+There is no deadline for first revenue. They are looking for full consumer products with a large market, and they
+build with AI coding agents that write most of the code: a complete app with accounts, payments, sync and a mobile
+client is a few weeks of work for them. Don't mark an idea down for being a big product to build, only for needing
+something one developer can't do (a license, a sales team, inventory, a large upfront spend).
+
 Judge only what can be checked before a test. Whether people will pay, how many visitors convert, how much search
-traffic there is and whether the first sale lands within 90 days are unknown for every idea at this point; the
+traffic there is and how fast the first sales come are unknown for every idea at this point; the
 landing-page test that follows measures exactly those. Do not lower a score or fail a constraint because they are
 unproven. Write them in `concerns` as questions for the test.
 
@@ -44,12 +49,11 @@ Do all of the following, in this order:
    for an alternative is evidence of demand. It is "already served" only when a named product does the same job,
    for the same customer, at a price they accept.
 4. Constraints. Re-check each constraint with your own reasoning. Mark one as failing only when you can quote what
-   proves it; if you are unsure, mark it passing and put the doubt in `concerns`. "First revenue within 90 days"
-   fails only when something makes a sale in 90 days impossible (a long build, a certification, a seasonal window),
-   not because demand is unproven.
+   proves it; if you are unsure, mark it passing and put the doubt in `concerns`.
 5. Scores. Correct the 1–5 scores to what the evidence you checked supports, in either direction.
-   `revenue_ceiling` is the monthly revenue if it wins the buyers it can reach in its first year: 1 = under $500,
-   2 = $500–2k, 3 = $2k–5k, 4 = $5k–15k, 5 = over $15k. Check the researcher's `revenue_ceiling` estimate against
+   `revenue_ceiling` is the monthly revenue once it wins the buyers it can reach (within about two years):
+   {revenue_scale}. `solo_feasibility` is whether one developer working with AI coding agents can build and run it,
+   not how small it is. Check the researcher's `revenue_ceiling` estimate against
    what you can count yourself (users of the product, members of the community, store reviews, search results)
    and correct it when the count is wrong or those buyers can't be reached without sales. Being obvious is not a
    weakness: an obvious need that is still unserved is a strong find, and how well it is served belongs in
