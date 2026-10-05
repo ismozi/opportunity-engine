@@ -39,7 +39,7 @@ describe("page prompts", () => {
       expect(text).toContain("No scarcity or urgency");
       expect(text).toContain("No release dates or timeframes");
       expect(text).toContain('<form data-oe="signup">');
-      expect(text).toContain("This is a concept test. The product is not built yet.");
+      expect(text).toContain("In development. Coming soon.");
       expect(text).toContain("Not available yet. Join the waitlist and get launch pricing.");
       expect(text).toContain("at most 20 files");
       expect(text).toContain("Content Security Policy");
