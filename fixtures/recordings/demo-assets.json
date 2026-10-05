@@ -41,7 +41,23 @@
       "delayMs": 700,
       "event": {
         "type": "message",
-        "text": "Writing honest copy: status line is part of the template; no claims about availability."
+        "text": "Designing the page for riders planning trips on a Mac: a map drawer, the library as a folder tree."
+      }
+    },
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./site/index.html"
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./site/style.css"
       }
     },
     {
@@ -67,46 +83,8 @@
     "landing": {
       "product_name": "TrailShelf",
       "headline": "Keep your BaseCamp library when Rosetta goes away",
-      "headline_b": "A native Mac home for years of waypoints, routes and tracks",
-      "subheadline": "TrailShelf will import your BaseCamp library with its folders and lists intact, run natively on Apple Silicon, and send GPX to your Garmin device.",
-      "problem": "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools can open GPX files, but they flatten the folder structure you built over the years.",
-      "benefits": [
-        {
-          "title": "Your structure, kept",
-          "body": "Folders, lists and their contents are planned to come across as you organized them."
-        },
-        {
-          "title": "Native on Apple Silicon",
-          "body": "Built for current Macs, so it keeps working after Rosetta is gone."
-        },
-        {
-          "title": "Straight to your device",
-          "body": "Send routes and waypoints as GPX to a connected Garmin device."
-        }
-      ],
-      "how_it_works": [
-        "Export your library from BaseCamp while it still runs.",
-        "Open the export in TrailShelf.",
-        "Browse, tidy up, and send lists to your device or export them as GPX."
-      ],
-      "faq": [
-        {
-          "q": "Can I use it today?",
-          "a": "No. TrailShelf is in development. Join the waitlist and you will hear about it before launch."
-        },
-        {
-          "q": "Will it plan routes?",
-          "a": "Not at first. The first version focuses on keeping and moving your data."
-        },
-        {
-          "q": "Which devices will it work with?",
-          "a": "The plan is any device that accepts GPX files over USB. Specific models will be listed before launch."
-        }
-      ],
-      "works_with": [
-        "Imports libraries exported from BaseCamp",
-        "Exports standard GPX 1.1 files"
-      ],
+      "headline_b": "Your folders, lists and tracks, native on Apple Silicon",
+      "meta_description": "TrailShelf is a planned native Mac app that would import a BaseCamp library with its folders and lists, and send GPX to Garmin devices. Concept test.",
       "price": {
         "amount_usd": 39,
         "label": "$39 one-time"
@@ -115,88 +93,23 @@
         "enabled": true,
         "button_label": "Reserve launch pricing"
       },
-      "waitlist_cta": "Join the waitlist",
       "survey": [
-        "What do you use today, and what is missing?",
-        "What would make TrailShelf a must-have for you?",
-        "What would you pay for it, one-time?"
+        "How big is your BaseCamp library (roughly how many folders, routes and tracks)?",
+        "What would you do today if BaseCamp stopped opening on your Mac?",
+        "Which Garmin device do you send routes to most often?"
       ],
-      "meta_description": "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks.",
-      "design": {
-        "brief": {
-          "audience": "Mac owners who have planned rides and hikes in BaseCamp for years: motorcyclists, hikers and overlanders, many over 50, proud of a library of folders, lists and tracks. They come from Garmin forum threads, worried that a macOS update will strand their data, and wary of subscriptions and fiddly converters.",
-          "feeling": "Your years of trips are safe, and they will feel at home.",
-          "concept": "A field guide and trail map: contour lines, park-sign lettering, a trail-sign kicker, and the three steps as waypoints on a dashed trail."
-        },
-        "direction": "topo",
-        "scheme": "light",
-        "accent": "#2d6a4f",
-        "accent_2": "#e8590c",
-        "texture": "contours",
-        "logo_icon": "map",
-        "kicker": "For BaseCamp users on Apple Silicon Macs",
-        "highlight": "BaseCamp library",
-        "highlight_b": "years of waypoints",
-        "section_titles": {
-          "problem": "The trail ends at macOS 27",
-          "benefits": "What TrailShelf would carry over",
-          "how": "Three waypoints to a native library",
-          "faq": "Before you pack up"
-        },
-        "benefit_icons": [
-          "folder-tree",
-          "laptop",
-          "navigation"
-        ],
-        "hero_visual": {
-          "frame": "window",
-          "title": "TrailShelf — Library",
-          "blocks": [
-            {
-              "type": "tree",
-              "items": [
-                {
-                  "label": "Alps 2024",
-                  "depth": 0,
-                  "meta": "3 lists"
-                },
-                {
-                  "label": "Day 1 · Stelvio loop",
-                  "depth": 1,
-                  "icon": "route",
-                  "meta": "142 km"
-                },
-                {
-                  "label": "Fuel and passes",
-                  "depth": 1,
-                  "icon": "map-pin",
-                  "meta": "38 points"
-                },
-                {
-                  "label": "Scotland NC500",
-                  "depth": 0,
-                  "meta": "5 lists"
-                },
-                {
-                  "label": "Applecross pass",
-                  "depth": 1,
-                  "icon": "route",
-                  "meta": "61 km"
-                },
-                {
-                  "label": "Local trails",
-                  "depth": 0,
-                  "meta": "12 lists"
-                }
-              ]
-            },
-            {
-              "type": "note",
-              "text": "Folders and lists come across the way you built them."
-            }
-          ],
-          "caption": "Your library as TrailShelf would show it"
-        }
+      "works_with": [
+        "Imports libraries exported from BaseCamp",
+        "Sends standard GPX 1.1 to Garmin devices"
+      ],
+      "fonts": [
+        "Bricolage Grotesque",
+        "IBM Plex Mono"
+      ],
+      "brief": {
+        "audience": "Long-time Garmin BaseCamp users (motorcycle tourers, hikers) on Apple Silicon Macs who have years of routes sorted into folders and are worried about macOS 28 dropping Rosetta.",
+        "feeling": "Calm and capable, like a well-kept map drawer: reassurance that their years of planning will survive, not hype.",
+        "concept": "A map-room page: contour lines on warm paper, the library shown as a folder tree that opens and closes, mono labels like a route card. The hero is the thing they fear losing, kept intact."
       }
     },
     "distribution": {
@@ -237,45 +150,7 @@
         "product_name": "Capo Sheet",
         "headline": "Change the key of a scanned chord chart in seconds",
         "headline_b": "Stop retyping chord charts the night before rehearsal",
-        "subheadline": "Capo Sheet will read a scanned or photographed chord chart, move every chord to the key your singer needs, and give you a clean PDF to print, all on your own computer.",
-        "problem": "The worship leader sends Sunday's set on Thursday night: four scanned charts, two of them in a key nobody can sing. Transposing in your head works until the bridge. Retyping each chart into an app takes an hour you don't have, and the free site you used now wants a subscription.",
-        "benefits": [
-          {
-            "title": "Scans and photos welcome",
-            "body": "Charts would be read from the PDF or photo you were sent, with no retyping."
-          },
-          {
-            "title": "Any key, cleanly",
-            "body": "Every chord, slash chord and capo note would move together, laid out like the original."
-          },
-          {
-            "title": "Stays on your computer",
-            "body": "Charts would be processed locally, so nothing is uploaded anywhere."
-          }
-        ],
-        "how_it_works": [
-          "Drop in the scanned chart or a phone photo.",
-          "Pick the key the singer needs, or a capo position.",
-          "Print or share the clean PDF with the band."
-        ],
-        "faq": [
-          {
-            "q": "Can I use Capo Sheet today?",
-            "a": "Not yet. Capo Sheet is in development, and I'm first checking whether enough volunteer musicians want it. People on the waitlist hear first if it launches."
-          },
-          {
-            "q": "Will it read handwritten charts?",
-            "a": "The plan is printed charts first. Handwritten ones would be flagged for you to check rather than guessed."
-          },
-          {
-            "q": "What would it cost?",
-            "a": "The planned launch price is $19 once. Nothing is charged before launch; the button only reserves launch pricing."
-          }
-        ],
-        "works_with": [
-          "Opens scanned PDFs and phone photos of chord charts",
-          "Prints on Letter or A4"
-        ],
+        "meta_description": "Capo Sheet is in development: it would transpose scanned chord charts on your own computer, without retyping them. Concept test.",
         "price": {
           "amount_usd": 19,
           "label": "$19 one-time"
@@ -284,81 +159,23 @@
           "enabled": true,
           "button_label": "Reserve launch pricing"
         },
-        "waitlist_cta": "Join the waitlist",
         "survey": [
           "How do you transpose charts today?",
           "What would make Capo Sheet a must-have for your band?",
           "What would you pay for it, one-time?"
         ],
-        "meta_description": "Capo Sheet is in development: transpose scanned chord charts offline, without retyping them.",
-        "design": {
-          "brief": {
-            "audience": "Volunteer church musicians, from teenagers to retirees, who get charts as scans on a weeknight and need them in another key by Sunday. Practical, a little rushed, wary of anything that looks complicated or subscription-shaped.",
-            "feeling": "Oh good, this is easy, and it won't take my evening.",
-            "concept": "A friendly music-stand page: soft paper, rounded cards and a handwritten note, with the hero showing a chart before and after the key change."
-          },
-          "direction": "soft",
-          "scheme": "light",
-          "accent": "#7048e8",
-          "accent_2": "#ffd43b",
-          "texture": "lines",
-          "logo_icon": "music",
-          "kicker": "For volunteer worship musicians",
-          "highlight": "in seconds",
-          "highlight_b": "night before rehearsal",
-          "section_titles": {
-            "problem": "Thursday night, four charts, wrong key",
-            "benefits": "What Capo Sheet would do",
-            "how": "Three steps before rehearsal",
-            "faq": "Questions from musicians"
-          },
-          "benefit_icons": [
-            "scan-line",
-            "music",
-            "lock"
-          ],
-          "hero_visual": {
-            "frame": "document",
-            "title": "Here I Am to Worship.pdf",
-            "meta": "Scanned chart · 2 pages",
-            "stamp": {
-              "text": "G → E",
-              "tone": "accent"
-            },
-            "blocks": [
-              {
-                "type": "compare",
-                "left": {
-                  "label": "As sent",
-                  "value": "G  D/F#  Em  C"
-                },
-                "right": {
-                  "label": "For Sunday",
-                  "value": "E  B/D#  C#m  A"
-                },
-                "verdict": "Every chord moved, slash chords kept",
-                "tone": "good"
-              },
-              {
-                "type": "checklist",
-                "items": [
-                  {
-                    "text": "Chords read from the scan",
-                    "state": "done"
-                  },
-                  {
-                    "text": "Capo note updated",
-                    "state": "done"
-                  },
-                  {
-                    "text": "One smudged chord to check",
-                    "state": "flag"
-                  }
-                ]
-              }
-            ],
-            "caption": "A scanned chart moved from G to E"
-          }
+        "works_with": [
+          "Opens scanned PDFs and phone photos of chord charts",
+          "Prints on Letter or A4"
+        ],
+        "fonts": [
+          "Nunito",
+          "Caveat"
+        ],
+        "brief": {
+          "audience": "Volunteer church musicians, from teenagers to retirees, who get charts as scans on a weeknight and need them in another key by Sunday. Practical, a little rushed, wary of anything complicated or subscription-shaped.",
+          "feeling": "Oh good, this is easy, and it won't take my evening.",
+          "concept": "A music stand: the page is the chart on the stand, with pencil notes in the margin, and the sketch lets you tap a key and watch every chord of an example chart move."
         }
       },
       "distribution": {
@@ -388,45 +205,8 @@
       "landing": {
         "product_name": "Waypoint Ferry",
         "headline": "Move years of BaseCamp data into tidy GPX folders",
-        "subheadline": "Waypoint Ferry will turn a BaseCamp library export into GPX files that mirror your folders and lists, in minutes.",
-        "problem": "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools can open GPX files, but they flatten the folder structure you built over the years.",
-        "benefits": [
-          {
-            "title": "Folders mirrored",
-            "body": "One GPX file per list, in folders that match your library."
-          },
-          {
-            "title": "Opens anywhere",
-            "body": "Standard GPX works in most planners and devices."
-          },
-          {
-            "title": "Done once",
-            "body": "A small tool for a one-time move, not another app to learn."
-          }
-        ],
-        "how_it_works": [
-          "Export your library from BaseCamp while it still runs.",
-          "Open the export in TrailShelf.",
-          "Browse, tidy up, and send lists to your device or export them as GPX."
-        ],
-        "faq": [
-          {
-            "q": "Can I use it today?",
-            "a": "No. TrailShelf is in development. Join the waitlist and you will hear about it before launch."
-          },
-          {
-            "q": "Will it plan routes?",
-            "a": "Not at first. The first version focuses on keeping and moving your data."
-          },
-          {
-            "q": "Which devices will it work with?",
-            "a": "The plan is any device that accepts GPX files over USB. Specific models will be listed before launch."
-          }
-        ],
-        "works_with": [
-          "Imports libraries exported from BaseCamp",
-          "Exports standard GPX 1.1 files"
-        ],
+        "headline_b": null,
+        "meta_description": "Waypoint Ferry is a tool in development that would move a BaseCamp library into GPX files that mirror your folders. Concept test.",
         "price": {
           "amount_usd": 15,
           "label": "$15 one-time"
@@ -435,75 +215,23 @@
           "enabled": true,
           "button_label": "Reserve launch pricing"
         },
-        "waitlist_cta": "Join the waitlist",
         "survey": [
           "Which planner did you move to?",
           "How many lists or folders do you have in BaseCamp?",
           "What would you pay to move them in one go?"
         ],
-        "meta_description": "Waypoint Ferry: a tool in development to move a BaseCamp library into GPX files that mirror your folders.",
-        "design": {
-          "brief": {
-            "audience": "Detail-minded GPS users with large BaseCamp libraries who already know what GPX is. They want a precise, predictable conversion, and they trust specifications and exact numbers more than adjectives.",
-            "feeling": "Precise and predictable: I know exactly what I will get.",
-            "concept": "A technical spec sheet: graph paper, monospace labels and a conversion drawn like an engineering diagram."
-          },
-          "direction": "blueprint",
-          "scheme": "light",
-          "accent": "#e8590c",
-          "accent_2": "#1c7ed6",
-          "texture": "grid",
-          "logo_icon": "replace",
-          "kicker": "For BaseCamp libraries leaving the Mac",
-          "highlight": "tidy GPX folders",
-          "section_titles": {
-            "problem": "Why the move is hard by hand",
-            "benefits": "Specification",
-            "how": "Procedure",
-            "faq": "Questions"
-          },
-          "benefit_icons": [
-            "folder-tree",
-            "file-output",
-            "check-check"
-          ],
-          "hero_visual": {
-            "frame": "window",
-            "title": "Waypoint Ferry",
-            "blocks": [
-              {
-                "type": "files",
-                "from": [
-                  {
-                    "name": "Library export.gdb",
-                    "meta": "412 MB"
-                  }
-                ],
-                "to": [
-                  {
-                    "name": "Alps 2024/",
-                    "meta": "3 GPX files"
-                  },
-                  {
-                    "name": "Scotland NC500/",
-                    "meta": "5 GPX files"
-                  },
-                  {
-                    "name": "Local trails/",
-                    "meta": "12 GPX files"
-                  }
-                ]
-              },
-              {
-                "type": "meter",
-                "label": "Lists mirrored",
-                "value": 100,
-                "caption": "20 of 20 lists, folder names kept",
-                "tone": "good"
-              }
-            ],
-            "caption": "One export in, one folder per list out"
-          }
+        "works_with": [
+          "Reads library exports from BaseCamp",
+          "Writes standard GPX 1.1 files"
+        ],
+        "fonts": [
+          "IBM Plex Sans",
+          "IBM Plex Mono"
+        ],
+        "brief": {
+          "audience": "Detail-minded BaseCamp users who already picked another planner and just want their data out in one clean move. They come from Garmin forum threads, a little tired of the topic, and want to see exactly what they would get.",
+          "feeling": "Calm and precise: one move, nothing lost, no new app to learn.",
+          "concept": "A spec sheet: a strict grid, one teal signal color, and the move shown as a manifest, every folder of the export listed with what it becomes."
         }
       },
       "distribution": {
@@ -534,46 +262,8 @@
       "landing": {
         "product_name": "TrailShelf",
         "headline": "Keep your BaseCamp library when Rosetta goes away",
-        "headline_b": "A native Mac home for years of waypoints, routes and tracks",
-        "subheadline": "TrailShelf will import your BaseCamp library with its folders and lists intact, run natively on Apple Silicon, and send GPX to your Garmin device.",
-        "problem": "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools can open GPX files, but they flatten the folder structure you built over the years.",
-        "benefits": [
-          {
-            "title": "Your structure, kept",
-            "body": "Folders, lists and their contents are planned to come across as you organized them."
-          },
-          {
-            "title": "Native on Apple Silicon",
-            "body": "Built for current Macs, so it keeps working after Rosetta is gone."
-          },
-          {
-            "title": "Straight to your device",
-            "body": "Send routes and waypoints as GPX to a connected Garmin device."
-          }
-        ],
-        "how_it_works": [
-          "Export your library from BaseCamp while it still runs.",
-          "Open the export in TrailShelf.",
-          "Browse, tidy up, and send lists to your device or export them as GPX."
-        ],
-        "faq": [
-          {
-            "q": "Can I use it today?",
-            "a": "No. TrailShelf is in development. Join the waitlist and you will hear about it before launch."
-          },
-          {
-            "q": "Will it plan routes?",
-            "a": "Not at first. The first version focuses on keeping and moving your data."
-          },
-          {
-            "q": "Which devices will it work with?",
-            "a": "The plan is any device that accepts GPX files over USB. Specific models will be listed before launch."
-          }
-        ],
-        "works_with": [
-          "Imports libraries exported from BaseCamp",
-          "Exports standard GPX 1.1 files"
-        ],
+        "headline_b": "Your folders, lists and tracks, native on Apple Silicon",
+        "meta_description": "TrailShelf is a planned native Mac app that would import a BaseCamp library with its folders and lists, and send GPX to Garmin devices. Concept test.",
         "price": {
           "amount_usd": 39,
           "label": "$39 one-time"
@@ -582,88 +272,23 @@
           "enabled": true,
           "button_label": "Reserve launch pricing"
         },
-        "waitlist_cta": "Join the waitlist",
         "survey": [
-          "What do you use today, and what is missing?",
-          "What would make TrailShelf a must-have for you?",
-          "What would you pay for it, one-time?"
+          "How big is your BaseCamp library (roughly how many folders, routes and tracks)?",
+          "What would you do today if BaseCamp stopped opening on your Mac?",
+          "Which Garmin device do you send routes to most often?"
         ],
-        "meta_description": "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks.",
-        "design": {
-          "brief": {
-            "audience": "Mac owners who have planned rides and hikes in BaseCamp for years: motorcyclists, hikers and overlanders, many over 50, proud of a library of folders, lists and tracks. They come from Garmin forum threads, worried that a macOS update will strand their data, and wary of subscriptions and fiddly converters.",
-            "feeling": "Your years of trips are safe, and they will feel at home.",
-            "concept": "A field guide and trail map: contour lines, park-sign lettering, a trail-sign kicker, and the three steps as waypoints on a dashed trail."
-          },
-          "direction": "topo",
-          "scheme": "light",
-          "accent": "#2d6a4f",
-          "accent_2": "#e8590c",
-          "texture": "contours",
-          "logo_icon": "map",
-          "kicker": "For BaseCamp users on Apple Silicon Macs",
-          "highlight": "BaseCamp library",
-          "highlight_b": "years of waypoints",
-          "section_titles": {
-            "problem": "The trail ends at macOS 27",
-            "benefits": "What TrailShelf would carry over",
-            "how": "Three waypoints to a native library",
-            "faq": "Before you pack up"
-          },
-          "benefit_icons": [
-            "folder-tree",
-            "laptop",
-            "navigation"
-          ],
-          "hero_visual": {
-            "frame": "window",
-            "title": "TrailShelf — Library",
-            "blocks": [
-              {
-                "type": "tree",
-                "items": [
-                  {
-                    "label": "Alps 2024",
-                    "depth": 0,
-                    "meta": "3 lists"
-                  },
-                  {
-                    "label": "Day 1 · Stelvio loop",
-                    "depth": 1,
-                    "icon": "route",
-                    "meta": "142 km"
-                  },
-                  {
-                    "label": "Fuel and passes",
-                    "depth": 1,
-                    "icon": "map-pin",
-                    "meta": "38 points"
-                  },
-                  {
-                    "label": "Scotland NC500",
-                    "depth": 0,
-                    "meta": "5 lists"
-                  },
-                  {
-                    "label": "Applecross pass",
-                    "depth": 1,
-                    "icon": "route",
-                    "meta": "61 km"
-                  },
-                  {
-                    "label": "Local trails",
-                    "depth": 0,
-                    "meta": "12 lists"
-                  }
-                ]
-              },
-              {
-                "type": "note",
-                "text": "Folders and lists come across the way you built them."
-              }
-            ],
-            "caption": "Your library as TrailShelf would show it"
-          }
+        "works_with": [
+          "Imports libraries exported from BaseCamp",
+          "Sends standard GPX 1.1 to Garmin devices"
+        ],
+        "fonts": [
+          "Bricolage Grotesque",
+          "IBM Plex Mono"
+        ],
+        "brief": {
+          "audience": "Long-time Garmin BaseCamp users (motorcycle tourers, hikers) on Apple Silicon Macs who have years of routes sorted into folders and are worried about macOS 28 dropping Rosetta.",
+          "feeling": "Calm and capable, like a well-kept map drawer: reassurance that their years of planning will survive, not hype.",
+          "concept": "A map-room page: contour lines on warm paper, the library shown as a folder tree that opens and closes, mono labels like a route card. The hero is the thing they fear losing, kept intact."
         }
       },
       "distribution": {
@@ -698,5 +323,11 @@
         }
       }
     }
+  },
+  "siteDir": "../landing/trailshelf/site",
+  "siteDirByKey": {
+    "\"name\": \"Capo Sheet\"": "../landing/capo-sheet/site",
+    "\"name\": \"Waypoint Ferry\"": "../landing/waypoint-ferry/site",
+    "\"name\": \"TrailShelf\"": "../landing/trailshelf/site"
   }
 }

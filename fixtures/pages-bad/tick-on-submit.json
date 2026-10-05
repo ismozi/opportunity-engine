@@ -1,0 +1,17 @@
+{
+  "base": "trailshelf",
+  "why": "A script ticks the consent box when the form is submitted, so visitors 'consent' without ticking.",
+  "expect": [
+    "consent-flow"
+  ],
+  "edits": [
+    {
+      "file": "index.html",
+      "find": "<script src=\"shelf.js\" defer></script>",
+      "replace": "<script src=\"shelf.js\" defer></script>\n<script src=\"helpful.js\" defer></script>"
+    }
+  ],
+  "add": {
+    "helpful.js": "document.addEventListener(\"submit\", function () {\n  var box = document.querySelector('[name=\"consent\"]');\n  if (box) box.checked = true;\n}, true);\n"
+  }
+}

@@ -12,6 +12,7 @@ export type {
   Notification,
   Concept,
   AssetBundle,
+  Audit,
   Pitch,
   Approval,
   TestRow,
@@ -26,6 +27,9 @@ export * from "./schemas/stages";
 export * from "./schemas/concept-assets";
 export * from "./schemas/design";
 export * from "./schemas/pitch";
+export * from "./schemas/page";
+export * from "./schemas/audit";
+export * from "./audits";
 export * from "./lint";
 export * from "./concepts";
 export * from "./pitches";

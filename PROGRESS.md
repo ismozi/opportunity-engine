@@ -1,5 +1,149 @@
 # PROGRESS.md — handoff log
 
+## Agent-written landing pages (2026-10-05)
+Branch `claude/vibrant-turing-reatrr` (7 commits on top of `1a62f8e`). Status: **done, awaiting review**. Not a
+milestone; M3 has not started. Requested: the agent designs every test page and pitch page from scratch
+(HTML, CSS, JS, SVG); safety moves from template limits to the server's CSP, code checks in a real browser and an
+agent audit, before the human approval. Plan agreed with the user before coding (seven steps, one commit each).
+
+### Checklist
+- [x] 1. Sandboxed previews (`2d9fffc`): iframes `sandbox="allow-scripts allow-forms"`, previews and `/sites` served
+      with the production CSP + `sandbox`, `'self'` narrowed to the page's directory, dashboard pages
+      `frame-ancestors 'none'`, LAN preview keys, CORS on non-HTML page assets. Test in headless Chromium.
+- [x] 2. Page format + edge contract: `packages/core/src/schemas/page.ts` (bundle rules, `PageLandingSchema`,
+      `CONCEPT_NOTICE`), `site_json` on bundles and pitches (migration 0004, part of the hash), `oe/oe.js`,
+      `landing/page.ts` renderer, font catalog (`landing/fonts.ts`, 28 OFL families), edge `tests.consent_hash`
+      (edge migration 0002), `readSiteDir()` (never follows links), sample page `fixtures/pages/trailshelf`.
+- [x] 3. Code checks (`packages/stages/src/landing/checks.ts`, `checkPage()`): static file checks, then the page as
+      published (CSP from `_headers`) against a throwaway local edge in headless Chromium, desktop 1440 and 375 px,
+      light and dark: requests/CSP violations/popups/navigation, structure (oe.js/oe.css, no inline code, frames or
+      form actions), notice on the first screen, privacy link, consent (unticked box drawn and not covered, exact
+      text in its label within 48px, readable), fake door on click, the consent flow (nothing sent unticked; ticked
+      → the edge stores the right hash), survey, storage/cookies, `lintPageText()` on the visible text. 13
+      adversarial pages in `fixtures/pages-bad/` must fail (test). The publish task re-runs the checks on the approved
+      files before anything goes out; reports are stored in `checks_json` (migration 0005).
+- [x] 4. Audit stage (`prompts/audit.md`, `packages/stages/src/stages/audit.ts`, table `audits`, migration 0006): the
+      page's files copied read-only into `page/` in the workdir (new engine hook `setupWorkdir`), no web, writes only
+      output.json; one result per issue (severity high/medium/low, area, exact quote + file, problem, notes) plus a
+      design-fit verdict; quotes not found in the page are flagged, not dropped. `requestAudit()`, `auditGate()`:
+      approving a page bundle waits for an audit of exactly its hash; high-severity findings need
+      `acceptHighAuditIssues` (the dashboard's confirm dialog; recorded on the approval). Dashboard: Publish decision
+      shows Code checks + Audit, then the Audit card (issues, design fit, Audit again), the Code checks card and the
+      agent's design brief. Demo recording `demo-audit`. The prompt gets the page's visible text with the consent
+      text and your name, email and address redacted.
+- [x] 5. Prompts and stages: `prompts/assets.md`, `pitch.md`, `design.md` rewritten around four shared sections
+      (What the page must say, Honesty rules, Design it for these people, How the page is built) that a test keeps
+      identical; the font list, the oe.js contract, the required texts, the bundle limits and the trademarks are
+      injected (`pagePromptVars()`). Assets, Pitch and Design write `site/` (+ output.json with `PageLandingSchema`
+      metadata); the engine reads `site/` (`writesPage`), runs `validate` async (code checks + kit lint for Assets,
+      + digest check for Pitch) and hands files and the check report to `apply`. Assets/Design queue the audit;
+      Pitch doesn't. Assets from a pitch starts with the pitch's files in `site/`; Design gets the current page
+      read-only in `current/` (or the old template's copy) and designs from scratch. Missing Chromium fails the job
+      with the install hint (no repair run). `prompts/repair.md` covers page errors. Recordings point at page
+      folders (`siteDir`/`siteDirByKey` in the fake adapter); six more handwritten sample pages in `fixtures/pages`.
+      `demo:m2` now runs real browser checks and a real-browser visitor.
+- [x] 6. Fixtures and demos: the handwritten agent-style samples are `fixtures/landing/<name>/` (landing.json +
+      site/; seven pages, each passing the real checks, tested), the old template samples moved to
+      `fixtures/landing-template/` (still tested: they keep the fallback renderer honest). `pnpm landing:gallery`
+      renders the samples with desktop and 375 px thumbnails (`--checks` runs the code checks, `--legacy` adds the
+      template samples, `--all-directions` restyles those, `--serve` serves each page sandboxed with the scoped CSP).
+      Recordings point at `../landing/<name>/site`. `demo:m1`, `demo:m2`, `demo:data` and `pnpm build` pass; the
+      dashboard shows the agent pages in Pitches and on the Landing pages tab (light/dark, desktop/375 px).
+      Removed `DesignOutputSchema` (no users). Fixed a race in the consent-flow check (listen before submitting).
+- [x] 7. Docs: AGENTS.md ("Pitches" and "Landing pages, publishing and the edge" rewritten: agents write the page;
+      the server sets the CSP; code checks and the audit run before the human approval), README (setup step
+      `pnpm browser:install`, the landing-page section, guardrails, commands), SPEC.md Stage 4 (who designs the page,
+      the notice's wording, what runs before the gate), `.env.example` (`OE_CHROMIUM_PATH`).
+
+Verify: `pnpm install && pnpm browser:install && pnpm db:migrate && pnpm typecheck && pnpm test && pnpm build &&
+pnpm demo:m1 && pnpm demo:m2`, then `pnpm landing:gallery --checks --serve` (http://127.0.0.1:3300), and
+`pnpm demo:data && pnpm dev:demo` → Pitches (agent pages as thumbnails) → the seeded opportunity → Landing pages
+(preview, Audit, Code checks, Design brief; approving asks to confirm when the audit found a serious issue).
+
+### Decisions so far (and why)
+- **Checks measure, in an isolated world**: geometry and hit tests run in a CDP isolated world (the page's scripts
+  can't patch `getComputedStyle` or `elementFromPoint`), and contrast is measured from pixels (each text line is
+  captured with and without its glyphs; 90th percentile of the changed pixels' contrast, worst line decides). That
+  catches overlays with `pointer-events: none`, same-colour text, opacity and clipping that style reads would miss.
+  Minimum text size 12px; AA (4.5:1, 3:1 for large text).
+- **Every CSP violation is an error**: inline styles, handlers, third-party loads all show up there, with the static
+  scan for clearer messages (network/storage/eval in page scripts, external URLs in CSS/SVG/HTML loads).
+- **Tests use a quick stand-in for the browser checks** (`quickCheckPage()` in `packages/stages/test/helpers.ts`:
+  static checks + lint on the page's text) because every chained Pitch would otherwise spend ~12 s in Chromium. The
+  real checks run in `checks.test.ts` (samples and adversarial pages), `page.test.ts` (Assets and publish end to
+  end, `realChecks: true`), `demo:m1` and `demo:m2`. The engine takes an injectable `checkPage` for this.
+- **The audit is advisory but gating**: you can't approve before it ran (an approval should never skip the
+  second reading), and a high-severity finding asks for an explicit confirmation, enforced server-side too. It
+  never blocks you outright: you are the final gate.
+- **Checks run in the worker and again in the publish task** (no repair there: publishing fails with the reasons).
+  The worker side is wired in step 5 together with the stages.
+- **Our script, not a documented API** (`oe/oe.js`, contract in `PAGE_CONTRACT`, `landing/page.ts`): the test id,
+  edge URL and consent hash exist only at publish time, after approval; as a generated file they never change the
+  approved files. One reviewed implementation of consent and cookieless events instead of one per page; the edge
+  protocol can change without rewriting pages. The page marks elements with `data-oe` attributes and keeps its design.
+- **oe.js writes the consent text** into the page's `[data-oe=consent-text]` and the fake-door message into
+  `[data-oe=fake-door-note]`: both exact by construction, the consent text follows Settings → operator (no operator
+  identity in agent prompts or workdirs), and the checks verify the result in the browser (present, visible,
+  unticked box, contrast). oe.js refuses to send if the shown text differs; the edge refuses any other hash (409).
+- **Concept notice** (agent-written, checked word for word): "This is a concept test. The product is not built yet."
+- **CSP strict** (`style-src 'self'`, no inline styles or scripts): the user's rule was "our own files". Inline code
+  would be silently ignored by the browser, so the static check flags it for the repair run (step 3).
+- **Bundle format**: index.html + .css/.js/.svg, ≤ 20 files, ≤ 200 KB each, ≤ 600 KB total, ≤ 2 folders deep, text
+  only. Reserved: our generated files and anything starting with `_` (Cloudflare Pages would deploy `_worker.js` as
+  server code and `_headers` would replace the CSP) and `functions/`.
+- **Fonts by family name** from `landing/fonts.ts`; files copied at render from pinned @fontsource packages, faces
+  in `oe/oe.css`. Added 12 OFL families for range (slab, didone, pixel, plex). Roboto Slab skipped (Apache, not OFL).
+- **Stages switch in step 5, with the prompts**, so prompt and schema never disagree in a commit.
+- **Known limit (headless detection)**: a script can behave differently when it detects a headless browser or a
+  check (user agent, `navigator.webdriver`, timing). The checks use a desktop user agent, re-check the notice after
+  interactions, and the static scan warns on scripts that read the browser's identity, but this can't be ruled out.
+  The agent audit and your own look at the live preview before approving are the backstops.
+- **Playwright**: `playwright-core` 1.56.1 (Chromium 141, revision 1194, the build preinstalled in the cloud container,
+  so nothing was downloaded). On the user's Mac: `pnpm browser:install` once (the user's call).
+- **Preview isolation goes beyond the iframe attribute**: the CSP `sandbox` directive (a preview opened in its own
+  tab is isolated too), `'self'` narrowed to the page's folder (an `<img src="/api/…">` can't hit dashboard routes),
+  `frame-ancestors 'none'` on dashboard pages, CORS only on a page's non-HTML files (fonts and CSS masks load in CORS
+  mode from an opaque origin), and per-preview HMAC keys in LAN mode (sandboxed requests carry no pairing cookie).
+- **oe.js in preview mode simulates the signup** (nothing sent) so you see the joined state and the survey the agent
+  designed.
+
+### Verified
+- `pnpm typecheck`, `pnpm test` (374, about 90 s: real-browser checks), `pnpm build`, `pnpm demo:m1` (6/6),
+  `pnpm demo:m2` (7/7, with a real-browser visitor joining through oe.js), `pnpm demo:data`.
+- Browser (cloud container, my own `pnpm dev:demo` on :3000 and gallery on :3300, stopped afterwards): Pitches and
+  the first-look page with agent pages, the Landing pages tab (Audit, Code checks, Design brief, the confirm dialog
+  for a high-severity finding), light and dark, desktop and 375 px, console clean; a signup through the sandboxed
+  locally published page; the gallery's seven samples in light/dark/desktop/375 px.
+- Mutation check: weakening the preview CSP makes the sandbox test fail.
+- No real harness run (not approved). The prompts were not run on a real model.
+
+### Known issues / limitations
+- **Headless detection** (also above): a page script could behave differently under the checks. The audit and
+  your look at the preview are the backstops.
+- **Navigation is not covered by CSP**: a page may link to other sites (allowed for compatibility notes), and a
+  script could navigate the window with data in the URL. The static scan rejects scripts that assign `location` or
+  open windows, the checks fail navigation away during their interactions, and the audit reads the code.
+- **No real model has written a page yet.** The first real Assets/Pitch run shows whether models follow the contract;
+  failures get the usual repair run with the check messages. Expect more output tokens per page run than the old
+  copy-only output (the pages here are 10–25 KB); input is about the same (~5.5k tokens of instructions). Pitches
+  run for every judged idea: `autoChain.pitch = survivors` halves that.
+- Each page run now spends ~10–15 s in Chromium (validation) and the publish task ~10 s more. `pnpm test` takes
+  ~90 s.
+- The publish-time re-check runs against a local test edge, not your deployed Worker (same oe.js and page; the
+  Worker's own behavior is covered by the edge tests and `pnpm edge:dev`). The real Cloudflare `_headers` path is
+  still unexercised until your first publish.
+- Your existing bundles and pitches keep the old template until you click **New design** (a Design run) or write new
+  ones. Their approvals stay valid (the hash formula is unchanged for bundles without files).
+- The checks don't test the page with JavaScript off (the signup can't work without oe.js anyway).
+
+### Next steps
+1. You: review (`git log 1a62f8e..`), run `pnpm browser:install` on your Mac, then the Verify line above.
+2. With your approval: one real Pitch run on the cheapest model to see a model design a page under the contract,
+   then one Assets run (it will also run the audit).
+3. If real runs show new tricks, add them to `fixtures/pages-bad/` and the checks; if models struggle with a part
+   of the contract, simplify `PAGE_CONTRACT` rather than loosening a check.
+4. Then M3 as planned.
+
 ## Scout breadth: product shapes, communities, revenue ceiling, "don't skip the obvious" (2026-10-04)
 Branch `scout-breadth` (worktree `../opportunity-engine-scout`). Status: **done, awaiting review**. Requested: "I feel
 like they are all similar hyper niche use cases" and then "add all those", plus replace "avoid the obvious" with

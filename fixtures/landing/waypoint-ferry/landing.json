@@ -1,0 +1,20 @@
+{
+  "product_name": "Waypoint Ferry",
+  "headline": "Move years of BaseCamp data into tidy GPX folders",
+  "headline_b": null,
+  "meta_description": "Waypoint Ferry is a tool in development that would move a BaseCamp library into GPX files that mirror your folders. Concept test.",
+  "price": { "amount_usd": 15, "label": "$15 one-time" },
+  "fake_door": { "enabled": true, "button_label": "Reserve launch pricing" },
+  "survey": [
+    "Which planner did you move to?",
+    "How many lists or folders do you have in BaseCamp?",
+    "What would you pay to move them in one go?"
+  ],
+  "works_with": ["Reads library exports from BaseCamp", "Writes standard GPX 1.1 files"],
+  "fonts": ["IBM Plex Sans", "IBM Plex Mono"],
+  "brief": {
+    "audience": "Detail-minded BaseCamp users who already picked another planner and just want their data out in one clean move. They come from Garmin forum threads, a little tired of the topic, and want to see exactly what they would get.",
+    "feeling": "Calm and precise: one move, nothing lost, no new app to learn.",
+    "concept": "A spec sheet: a strict grid, one teal signal color, and the move shown as a manifest, every folder of the export listed with what it becomes."
+  }
+}

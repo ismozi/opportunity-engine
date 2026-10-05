@@ -1,5 +1,6 @@
 /** Concepts, Landing pages and Test tabs (M2). */
 import Link from "next/link";
+import { previewSrc } from "../../../lib/preview";
 import {
   ArrowRight,
   CircleAlert,
@@ -26,6 +27,7 @@ import {
   getBundle,
   getSettings,
   listJobs,
+  auditFor,
   postsFor,
   signupsFor,
   sourceBreakdown,
@@ -42,11 +44,12 @@ import {
   type DistributionKit,
   type LandingCopy,
   type LandingInput,
+  type PageLanding,
   type Opportunity,
   type TestPlan,
   type TestRow,
 } from "@oe/core";
-import { FONTS, designOf, edgeFromEnv, operatorMissing, utmLink } from "@oe/stages";
+import { FONTS, activeAudit, auditGate, designOf, edgeFromEnv, operatorMissing, utmLink } from "@oe/stages";
 import { approvePublishAction, markPosted, redesignLanding, regenerateAssets, rejectPublishAction, savePlan, saveReplies, syncNow } from "../../actions";
 import { ColumnChart } from "../../components/charts";
 import { ActionButton, ActionForm, CopyButton, RelTime, ReasonButton } from "../../components/client";
@@ -57,6 +60,7 @@ import { dateShort, dateTime, pct, plural } from "../../../lib/format";
 import { APPROVAL_STATUS } from "../../../lib/meta";
 import { RunJobButton } from "./actions-menu";
 import { MarkPostedButton, PlanEditor, PreviewFrame, PublishForm } from "./m2-client";
+import { AuditCard, ChecksCard, DesignBriefCard } from "./review";
 
 type Json = Record<string, unknown>;
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
@@ -230,10 +234,35 @@ export function ConceptTab({ database, opp }: { database: DB; opp: Opportunity }
 
 // ─────────────────────────── Landing pages ───────────────────────────
 
-function PublishCard({ approval, bundle, problems, target, missingOperator, edgeOk }: { approval: Approval | undefined; bundle: AssetBundle; problems: string[]; target: "cloudflare" | "local"; missingOperator: string[]; edgeOk: boolean }) {
+interface PageReview {
+  checksRan: boolean;
+  checksFailing: number;
+  gate: ReturnType<typeof auditGate>;
+}
+
+function PublishCard({
+  approval,
+  bundle,
+  problems,
+  target,
+  missingOperator,
+  edgeOk,
+  review,
+}: {
+  approval: Approval | undefined;
+  bundle: AssetBundle;
+  problems: string[];
+  target: "cloudflare" | "local";
+  missingOperator: string[];
+  edgeOk: boolean;
+  /** Agent-written pages: their code checks and audit gate the approval. */
+  review?: PageReview;
+}) {
   if (!approval) return null;
   if (approval.status === "pending") {
-    const blocked = problems.length > 0 || missingOperator.length > 0 || (target === "cloudflare" && !edgeOk);
+    const auditBlocks = review ? !review.gate.ok && !("needsConfirm" in review.gate && review.gate.needsConfirm) : false;
+    const blocked = problems.length > 0 || missingOperator.length > 0 || (target === "cloudflare" && !edgeOk) || (review ? review.checksFailing > 0 || auditBlocks : false);
+    const high = review && !review.gate.ok && "high" in review.gate ? (review.gate.high ?? 0) : 0;
     return (
       <Card
         title="Publish decision"
@@ -246,9 +275,20 @@ function PublishCard({ approval, bundle, problems, target, missingOperator, edge
       >
         <div className="stack">
           <ul className="checklist">
-            <CheckItem ok={problems.length === 0} note={problems.length ? problems.join(" · ") : "No testimonials, counts, scarcity, release dates or third-party names"}>
-              Honest copy
-            </CheckItem>
+            {review ? (
+              <>
+                <CheckItem ok={review.checksRan ? review.checksFailing === 0 : null} note={!review.checksRan ? "Not run yet" : review.checksFailing ? `${review.checksFailing} failing — see Code checks` : "Requests, consent, disclosures, contrast and honesty, in a real browser"}>
+                  Code checks
+                </CheckItem>
+                <CheckItem ok={review.gate.ok ? true : high ? false : null} note={review.gate.ok ? "Done — read its notes below" : high ? `${high} high-severity issue${high === 1 ? "" : "s"}: you'll be asked to confirm` : `Waiting: ${review.gate.reason}`}>
+                  Audit
+                </CheckItem>
+              </>
+            ) : (
+              <CheckItem ok={problems.length === 0} note={problems.length ? problems.join(" · ") : "No testimonials, counts, scarcity, release dates or third-party names"}>
+                Honest copy
+              </CheckItem>
+            )}
             <CheckItem ok={missingOperator.length === 0} note={missingOperator.length ? <>Missing {missingOperator.join(", ")} — <Link className="link" href="/settings#identity">add it in Settings</Link></> : "Shown with every consent request (CASL)"}>
               Your operator identity
             </CheckItem>
@@ -265,7 +305,7 @@ function PublishCard({ approval, bundle, problems, target, missingOperator, edge
           <p className="xs faint">
             Approving publishes exactly version {bundle.version} <span className="mono">({bundle.hash.slice(0, 10)})</span> and starts its test with the plan locked. You are the publisher: read the preview first.
           </p>
-          <PublishForm approve={approvePublishAction.bind(null, approval.id)} defaultName={String(approval.details?.projectName ?? "")} target={target} blocked={blocked} />
+          <PublishForm approve={approvePublishAction.bind(null, approval.id)} defaultName={String(approval.details?.projectName ?? "")} target={target} blocked={blocked} highIssues={high} />
           <ReasonButton
             action={rejectPublishAction.bind(null, approval.id)}
             label="Reject this version"
@@ -462,6 +502,18 @@ export function AssetsTab({ database, opp }: { database: DB; opp: Opportunity })
         const test = tests.find((t) => t.conceptId === c.id && t.status === "live") ?? tests.find((t) => t.conceptId === c.id);
         const posted = new Set(postsFor(database, c.id).map((p) => p.threadUrl));
         const projectName = String(approval?.details?.projectName ?? c.slug);
+        const isPage = !!bundle.site;
+        const checks = (bundle.checks ?? null) as { items?: Array<{ status: string; label: string }> } | null;
+        const checksFailing = new Set((checks?.items ?? []).filter((i) => i.status === "fail").map((i) => i.label)).size;
+        const audit = isPage ? auditFor(database, bundle) : undefined;
+        const auditRunning = isPage ? activeAudit(database, bundle.id) : undefined;
+        const failedAudit = isPage && !audit && !auditRunning ? (listJobs(database, { statuses: ["failed"] }).filter((j) => j.stage === "audit" && Number(j.payload?.bundleId) === bundle.id).at(-1)?.id ?? null) : null;
+        const review = isPage ? { checksRan: !!checks?.items, checksFailing, gate: auditGate(database, bundle) } : undefined;
+        const redesign = c.status === "active" && (
+          <RunJobButton className="btn sm" action={redesignLanding.bind(null, c.id)} title="Ask an agent to design this page again from scratch, for the same product. The distribution kit stays the same; it becomes a new version to approve.">
+            {designBusy.has(c.id) ? "Design running" : "New design"}
+          </RunJobButton>
+        );
         return (
           <section key={c.id} className="stack">
             <div className="section-head" style={{ marginBottom: 0 }}>
@@ -475,15 +527,23 @@ export function AssetsTab({ database, opp }: { database: DB; opp: Opportunity })
             <div className="split">
               <div className="stack-lg" style={{ minWidth: 0 }}>
                 <PreviewFrame
-                  src={`/preview/${bundle.id}/index.html`}
+                  src={previewSrc("preview", bundle.id)}
                   displayUrl={test?.url ? test.url.replace(/^https?:\/\//, "") : s.publish.target === "cloudflare" ? `${projectName}.pages.dev` : "preview — forms and analytics are off"}
                   title={`Preview of ${landing.product_name}`}
                 />
                 <Kit concept={c} kit={bundle.kit as unknown as DistributionKit} test={test} posted={posted} />
               </div>
               <aside className="sticky-rail">
-                <PublishCard approval={approval} bundle={bundle} problems={bundle.lint.errors} target={s.publish.target} missingOperator={missingOperator} edgeOk={edgeOk} />
-                <ArtDirectionCard concept={c} landing={bundle.landing as unknown as LandingInput} busy={designBusy.has(c.id)} />
+                <PublishCard approval={approval} bundle={bundle} problems={bundle.lint.errors} target={s.publish.target} missingOperator={missingOperator} edgeOk={edgeOk} review={review} />
+                {isPage ? (
+                  <>
+                    <AuditCard bundleId={bundle.id} audit={audit} running={auditRunning} failedJobId={failedAudit} checksFailing={checksFailing > 0} />
+                    <ChecksCard checks={checks as never} />
+                    <DesignBriefCard landing={bundle.landing as unknown as PageLanding} action={redesign} />
+                  </>
+                ) : (
+                  <ArtDirectionCard concept={c} landing={bundle.landing as unknown as LandingInput} busy={designBusy.has(c.id)} />
+                )}
                 {bundle.lint.warnings.length > 0 && (
                   <Card title="Worth a second look" hint={`${bundle.lint.warnings.length}`}>
                     <ul className="stack-sm" style={{ paddingLeft: 16, fontSize: 13 }}>

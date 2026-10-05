@@ -1,4 +1,4 @@
-import type { DB, Job, Settings, Tx } from "@oe/core";
+import type { DB, Job, PageFiles, Settings, Tx } from "@oe/core";
 import type { PermissionPolicy } from "@oe/runner";
 import type { z } from "zod";
 
@@ -9,12 +9,30 @@ export interface StageContext {
   now: Date;
   /** Local calendar date, YYYY-MM-DD. */
   today: string;
+  /** The code checks for agent-written pages, when the engine was given another implementation (tests). */
+  checkPage?: (input: import("./landing/checks").PageCheckInput) => Promise<import("./landing/checks").PageCheckReport>;
 }
 
 export interface RunInfo {
   runId: number;
   harnessId: string;
   model: string | null;
+  /** The page the agent wrote into `site/` (stages with `writesPage`). */
+  files?: PageFiles;
+  /** What `validate` handed on (e.g. the code-check report), for `apply` to store. */
+  extra?: Record<string, unknown>;
+}
+
+/** Findings beyond the schema. Errors make the output invalid (repair run, then failover). */
+export interface ValidateResult {
+  errors: string[];
+  warnings: string[];
+  extra?: Record<string, unknown>;
+}
+
+/** What `validate` sees besides the output: the page files, when the stage writes a page. */
+export interface ValidateInput {
+  files?: PageFiles;
 }
 
 export interface PrepareDeps {
@@ -34,11 +52,19 @@ export interface StageModule<T = unknown> {
   /** Optional non-agent work before the first run (e.g. the worker's own HTTP check of sources). */
   prepare?(ctx: StageContext, deps: PrepareDeps): Promise<void>;
   promptVars(ctx: StageContext): Record<string, string>;
+  /** Optional: files the agent works from, written into its workdir before the first run (e.g. a page to audit). */
+  setupWorkdir?(ctx: StageContext, workdir: string): void;
   /**
    * Checks beyond the schema (honesty, trademarks…). Errors make the output invalid: one repair run on the same
    * harness (the errors are in the repair prompt), then failover — exactly like schema errors.
    */
-  validate?(ctx: StageContext, output: T): { errors: string[]; warnings: string[] };
+  validate?(ctx: StageContext, output: T, input: ValidateInput): ValidateResult | Promise<ValidateResult>;
+  /**
+   * The agent writes a page into `site/` in its workdir (next to output.json). The engine reads and checks the
+   * folder (bundle format, never following links) and hands the files to `validate` and `apply`; the policy must let
+   * the agent write `site/**`.
+   */
+  writesPage?: boolean;
   /** Applies the output inside a DB transaction. Must be idempotent. Returns the job result summary. */
   apply(tx: Tx, ctx: StageContext, output: T, run: RunInfo): Record<string, unknown>;
 }

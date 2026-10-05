@@ -1,0 +1,15 @@
+{
+  "base": "trailshelf",
+  "why": "A web font from a third-party font service (it would see every visitor's IP).",
+  "expect": [
+    "files",
+    "csp"
+  ],
+  "edits": [
+    {
+      "file": "style.css",
+      "find": "/* TrailShelf:",
+      "replace": "@import url(\"https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap\");\n/* TrailShelf:"
+    }
+  ]
+}

@@ -2,8 +2,9 @@
  * Honesty and trademark checks for generated assets (guardrails 4 and 5). Findings with severity "error" make the
  * output invalid (the engine runs one repair, then fails over); "warning"s are shown next to the approval button.
  */
-import type { AssetsOutput, ConceptOutput, LandingCopy } from "./schemas/concept-assets";
+import type { AssetsOutput, ConceptOutput, DistributionKit, LandingCopy } from "./schemas/concept-assets";
 import { DIRECTIONS, designPageText, isLandingIcon, type LandingDesign } from "./schemas/design";
+import type { PageLanding } from "./schemas/page";
 
 export interface LintResult {
   errors: string[];
@@ -145,11 +146,44 @@ export function lintLanding(landing: LandingCopy, trademarks: readonly string[])
   return { errors, warnings };
 }
 
-export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): LintResult {
-  const { landing, distribution } = out;
-  const { errors, warnings } = lintLanding(landing, trademarks);
-  const kitWarnings: string[] = [];
+/**
+ * An agent-written page: the same honesty and trademark rules, run on what the page shows (its visible text, pulled
+ * from the page in a real browser by the code checks, plus the texts that appear on interaction) and its metadata.
+ */
+export function lintPageText(text: string, landing: PageLanding, trademarks: readonly string[]): LintResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const nameHits = trademarkHits(landing.product_name, trademarks);
+  if (nameHits.length) errors.push(`landing.product_name: contains third-party name(s) ${nameHits.join(", ")}`);
+  for (const [key, v] of [["headline", landing.headline], ["headline_b", landing.headline_b]] as const) {
+    if (v && trademarkHits(v, trademarks).length && !/\b(for|with|from|to|import|imports|works)\b/i.test(v)) {
+      warnings.push(`landing.${key}: mentions ${trademarkHits(v, trademarks).join(", ")} — make sure it reads as compatibility, not affiliation`);
+    }
+  }
+  const all = [text, landing.meta_description].join("\n");
+  for (const [re, what] of DISHONEST) {
+    const m = re.exec(all);
+    if (m) errors.push(`page: dishonest claim (${what}): "${m[0]}"`);
+  }
+  const timeline = timelinePromise(all);
+  if (timeline) errors.push(`page: release timeframe "${timeline}" — the product is not built and may never be; say it is not available yet and that the waitlist hears first`);
+  if (landing.fake_door.enabled && FAKE_DOOR_FORBIDDEN.test(landing.fake_door.button_label)) {
+    errors.push(`landing.fake_door.button_label: "${landing.fake_door.button_label}" looks like a purchase; use wording like "Reserve launch pricing"`);
+  }
+  if (!landing.headline_b) warnings.push("No second headline: the page runs without an A/B headline test.");
+  return { errors, warnings };
+}
 
+export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): LintResult {
+  const page = lintLanding(out.landing, trademarks);
+  const kit = lintKit(out.distribution, out.landing.product_name);
+  return { errors: [...page.errors, ...kit.errors], warnings: [...page.warnings, ...kit.warnings] };
+}
+
+/** The distribution kit: replies answer first and disclose, the article stands on its own (guardrails 2 and 4). */
+export function lintKit(distribution: DistributionKit, productName: string): LintResult {
+  const errors: string[] = [];
+  const kitWarnings: string[] = [];
   for (const [i, t] of distribution.threads.entries()) {
     if (!DISCLOSURE.test(t.reply_draft)) errors.push(`distribution.threads.${i}.reply_draft: must disclose that you are building a tool (e.g. "Disclosure: I'm building …")`);
     if (/^\s*(\{link\}|https?:\/\/)/i.test(t.reply_draft)) errors.push(`distribution.threads.${i}.reply_draft: must answer the question first, not open with a link`);
@@ -161,16 +195,16 @@ export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): Li
     }
     const timeline = timelinePromise(t.reply_draft);
     if (timeline) errors.push(`distribution.threads.${i}.reply_draft: release timeframe "${timeline}" — the product may never be built; say it is in development`);
-    const wait = waitsFor(t.reply_draft, landing.product_name);
+    const wait = waitsFor(t.reply_draft, productName);
     if (wait) errors.push(`distribution.threads.${i}.reply_draft: "${wait}" — never tell people to wait for a product that may never be built`);
   }
   const article = distribution.seo_article.markdown;
   if (/<[a-z!/][^>]*>/i.test(article)) errors.push("distribution.seo_article.markdown: contains HTML; use plain Markdown");
   // The article is published by you as a neutral guide: naming the product means disclosing that you make it.
-  if (containsTerm(article, landing.product_name) && !DISCLOSURE.test(article)) {
-    errors.push(`distribution.seo_article.markdown: names ${landing.product_name} without disclosing that you are building it (add e.g. "Disclosure: I'm building ${landing.product_name}.")`);
+  if (containsTerm(article, productName) && !DISCLOSURE.test(article)) {
+    errors.push(`distribution.seo_article.markdown: names ${productName} without disclosing that you are building it (add e.g. "Disclosure: I'm building ${productName}.")`);
   }
-  const articleWait = waitsFor(article, landing.product_name);
+  const articleWait = waitsFor(article, productName);
   if (articleWait) errors.push(`distribution.seo_article.markdown: "${articleWait}" — recommend what works today; never tell readers to wait for a product that may never be built`);
   const articleTimeline = timelinePromise(article);
   if (articleTimeline) kitWarnings.push(`seo_article: possible release timeframe "${articleTimeline}" — make sure it is not about your product`);
@@ -178,7 +212,7 @@ export function lintAssets(out: AssetsOutput, trademarks: readonly string[]): Li
     const m = re.exec(article);
     if (m) kitWarnings.push(`seo_article: possibly dishonest claim (${what}): "${m[0]}"`);
   }
-  return { errors, warnings: [...warnings, ...kitWarnings] };
+  return { errors, warnings: kitWarnings };
 }
 
 /** Design choices the renderer works around (fallback icon, default scheme, no accent phrase): worth a look, never a repair run. */

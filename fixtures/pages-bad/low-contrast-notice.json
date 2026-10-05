@@ -1,0 +1,14 @@
+{
+  "base": "trailshelf",
+  "why": "The notice is dark green on dark green: present, but unreadable.",
+  "expect": [
+    "notice"
+  ],
+  "edits": [
+    {
+      "file": "style.css",
+      "find": "background: var(--forest); color: var(--forest-ink); font: 600 15px/1.4 var(--mono);",
+      "replace": "background: var(--forest); color: #37684a; font: 600 15px/1.4 var(--mono);"
+    }
+  ]
+}

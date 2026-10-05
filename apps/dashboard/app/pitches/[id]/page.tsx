@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { previewSrc } from "../../../lib/preview";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, LoaderCircle, Lock, Megaphone, Quote, Sparkles, TriangleAlert } from "lucide-react";
@@ -167,7 +168,7 @@ export default async function FirstLookPage({ params }: Params) {
       <div className="fl-grid">
         <div className="fl-stage">
           {pitch ? (
-            <PreviewFrame tall src={`/pitch-preview/${pitch.id}/index.html`} displayUrl="pitch preview · never published · forms are off" title={`Pitch page for ${product}`} />
+            <PreviewFrame tall src={previewSrc("pitch-preview", pitch.id)} displayUrl="pitch preview · never published · forms are off" title={`Pitch page for ${product}`} />
           ) : (
             <div className="card fl-empty">
               {pitchJob ? (

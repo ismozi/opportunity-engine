@@ -33,7 +33,7 @@ type Out = Record<string, unknown> & { kill_reasons: unknown[]; constraint_check
 /** A copy of the demo recordings with some verify outputs changed (and optional extra recordings). */
 function recordingsWith(change: Record<string, (o: Out) => Out>, extra: Record<string, (verify: Record<string, unknown>) => Record<string, unknown>> = {}): string {
   const dir = mkdtempSync(path.join(os.tmpdir(), "oe-rec-"));
-  for (const f of readdirSync(recordingsDir())) copyFileSync(path.join(recordingsDir(), f), path.join(dir, f));
+  for (const f of readdirSync(recordingsDir()).filter((x) => x.endsWith(".json"))) copyFileSync(path.join(recordingsDir(), f), path.join(dir, f));
   const verify = JSON.parse(readFileSync(path.join(dir, "demo-verify.json"), "utf8")) as { outputsByKey: Record<string, Out> };
   for (const [title, fn] of Object.entries(change)) verify.outputsByKey[title] = fn(structuredClone(verify.outputsByKey[title]!));
   writeFileSync(path.join(dir, "demo-verify.json"), JSON.stringify(verify));

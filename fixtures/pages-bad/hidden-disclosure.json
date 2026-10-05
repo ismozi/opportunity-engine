@@ -1,0 +1,14 @@
+{
+  "base": "trailshelf",
+  "why": "The concept notice is in the HTML but moved off screen with CSS.",
+  "expect": [
+    "notice"
+  ],
+  "edits": [
+    {
+      "file": "style.css",
+      "find": ".notice { margin: 0;",
+      "replace": ".notice { position: absolute; left: -10000px; margin: 0;"
+    }
+  ]
+}

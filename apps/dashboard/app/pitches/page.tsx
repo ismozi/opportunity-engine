@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { previewSrc } from "../../lib/preview";
 import Link from "next/link";
 import { ArrowRight, ChevronRight, History, LoaderCircle, Megaphone, Sparkles } from "lucide-react";
 import { currentPitches, getOpportunity, inArray, listJobs, schema, type DB, type Opportunity, type Pitch, type PitchDigest } from "@oe/core";
@@ -20,7 +21,7 @@ function PitchCard({ database, opp, pitch, small }: { database: DB; opp: Opportu
   return (
     <li>
       <Link href={`/pitches/${opp.id}`} className={`pitch-card${small ? " small" : ""}`}>
-        <LiveThumb src={`/pitch-preview/${pitch.id}/index.html`} title={`Pitch page for ${product}`} />
+        <LiveThumb src={previewSrc("pitch-preview", pitch.id)} title={`Pitch page for ${product}`} />
         <span className="pc-body">
           <span className="pc-top">
             <span className={`pill ${chip.tone === "muted" ? "plain" : chip.tone}`}>{decided ?? chip.label}</span>

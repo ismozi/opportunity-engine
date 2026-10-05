@@ -63,6 +63,22 @@ describe("analytics events (cookieless)", () => {
 });
 
 describe("waitlist (CASL express consent)", () => {
+  it("stores a signup only with the consent text the test was published with", async () => {
+    const HASH = "0123456789abcdef0123456789abcdef";
+    const T2 = "t_consent0001";
+    expect((await admin({ id: T2, status: "live", consent_hash: HASH })).status).toBe(200);
+    for (const ch of [undefined, "", "fedcba9876543210fedcba9876543210"]) {
+      expect((await post("/signup", { t: T2, email: "a@example.com", consent: true, ch })).status).toBe(409);
+    }
+    expect(rows(`SELECT * FROM signups WHERE test_id = '${T2}'`)).toHaveLength(0);
+    expect((await post("/signup", { t: T2, email: "a@example.com", consent: true, ch: HASH })).status).toBe(200);
+    expect(rows(`SELECT consent_text_hash FROM signups WHERE test_id = '${T2}'`)).toEqual([{ consent_text_hash: HASH }]);
+    // Ending the test later keeps the hash; a malformed hash is refused.
+    await admin({ id: T2, status: "ended" });
+    expect(rows(`SELECT consent_hash FROM tests WHERE id = '${T2}'`)).toEqual([{ consent_hash: HASH }]);
+    expect((await admin({ id: T2, status: "live", consent_hash: "not-a-hash" })).status).toBe(400);
+  });
+
   it("refuses a signup without an explicitly ticked consent box", async () => {
     for (const consent of [undefined, false, "true", 1]) {
       const res = await post("/signup", { t: TEST, email: "a@example.com", consent });
@@ -163,7 +179,7 @@ describe("local edge migrations", () => {
     const first = createLocalEdge({ secret: SECRET, file });
     first.close();
     const second = createLocalEdge({ secret: SECRET, file });
-    expect((second.sqlite.prepare("SELECT name FROM d1_migrations").all() as Array<{ name: string }>).map((r) => r.name)).toEqual(["0001_init.sql"]);
+    expect((second.sqlite.prepare("SELECT name FROM d1_migrations").all() as Array<{ name: string }>).map((r) => r.name)).toEqual(["0001_init.sql", "0002_consent_hash.sql"]);
     second.close();
   });
 });

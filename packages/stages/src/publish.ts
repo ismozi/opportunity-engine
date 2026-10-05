@@ -33,18 +33,23 @@ import {
   updateTest,
   type DB,
   type LandingInput,
+  type PageLanding,
+  type Settings,
   type SyncPayload,
   type SyncStream,
 } from "@oe/core";
 import { buildAgentEnv, spawnLines } from "@oe/runner";
 import type { JobOutcome } from "./engine";
-import { operatorMissing, renderSite, type SiteFiles } from "./landing/render";
+import { BrowserMissingError } from "./landing/browser";
+import { checkPage, type PageCheckInput, type PageCheckReport } from "./landing/checks";
+import { renderPageSite } from "./landing/page";
+import { consentHash, consentText, operatorMissing, renderSite, type SiteFiles } from "./landing/render";
 
 // ─────────────────────────── edge client ───────────────────────────
 
 export interface EdgeClient {
   url: string;
-  registerTest(input: { id: string; status: "live" | "ended"; projectName?: string; url?: string }): Promise<void>;
+  registerTest(input: { id: string; status: "live" | "ended"; projectName?: string; url?: string; consentHash?: string }): Promise<void>;
   sync(cursors: Record<SyncStream, number>): Promise<SyncPayload>;
 }
 
@@ -57,7 +62,7 @@ export function edgeClient(url: string, secret: string, fetchImpl: typeof fetch 
       const res = await fetchImpl(`${base}/admin/tests`, {
         method: "POST",
         headers: { ...auth, "content-type": "application/json" },
-        body: JSON.stringify({ id: input.id, status: input.status, project_name: input.projectName, url: input.url }),
+        body: JSON.stringify({ id: input.id, status: input.status, project_name: input.projectName, url: input.url, consent_hash: input.consentHash }),
         signal: AbortSignal.timeout(20_000),
       });
       if (!res.ok) throw new Error(`edge refused the test registration (HTTP ${res.status})${res.status === 401 ? " — OE_EDGE_SECRET does not match the Worker's secret" : ""}`);
@@ -177,6 +182,25 @@ export function localDeployer(baseUrl = `http://127.0.0.1:${process.env.OE_DASHB
   };
 }
 
+// ─────────────────────────── sites ───────────────────────────
+
+/** A stored bundle or pitch: an agent-written page (`site`), or copy for the old template (no `site`). */
+export interface StoredPage {
+  landing: Record<string, unknown>;
+  site?: Record<string, string> | null;
+}
+
+/** All files of a page's site. Agent-written pages keep their files; bundles from before render with the template. */
+export function renderStoredPage(page: StoredPage, opts: { testId: string; edgeUrl: string | null; operator: Settings["operator"]; preview?: boolean }, now?: Date): SiteFiles {
+  if (page.site) return renderPageSite({ ...opts, landing: page.landing as unknown as PageLanding, files: page.site }, now);
+  return renderSite({ ...opts, landing: page.landing as unknown as LandingInput }, now);
+}
+
+/** The consent text's hash a page's signups must carry (registered at the edge with the test). */
+export function pageConsentHash(page: StoredPage, operator: Settings["operator"]): string {
+  return consentHash(consentText(String(page.landing.product_name ?? ""), operator));
+}
+
 // ─────────────────────────── publish task ───────────────────────────
 
 export interface PublishDeps {
@@ -184,6 +208,8 @@ export interface PublishDeps {
   deployer?: Deployer;
   edge?: EdgeClient | null;
   now?: () => Date;
+  /** The code checks (tests may pass a stub); defaults to the real checks in headless Chromium. */
+  checkPage?: (input: PageCheckInput) => Promise<PageCheckReport>;
 }
 
 function writeSite(dir: string, files: SiteFiles): void {
@@ -243,6 +269,27 @@ export async function executePublish(deps: PublishDeps, jobId: number, signal?: 
     if (opp.state !== "TESTING" && countInState(db, "TESTING") >= s.maxConcurrentTests) {
       return fail(`at most ${s.maxConcurrentTests} opportunities can be TESTING at once (Settings → maxConcurrentTests)`);
     }
+    // An agent-written page passes the code checks again, as approved, right before it goes out: the checker or
+    // oe.js may have changed since the review, and nothing reaches the public that fails them now.
+    if (bundle.site) {
+      log("Running the code checks on the approved page (headless Chromium, local edge)…");
+      let report: PageCheckReport;
+      try {
+        report = await (deps.checkPage ?? checkPage)({
+          landing: bundle.landing as unknown as PageLanding,
+          files: bundle.site,
+          operator: s.operator,
+          trademarks: trademarkTermsFor(s, opp),
+        });
+      } catch (err) {
+        return fail(err instanceof BrowserMissingError ? `the code checks can't run: ${err.message}` : `the code checks failed to run: ${redact((err as Error).message)}`);
+      }
+      db.update(schema.assetBundles).set({ checks: report as unknown as Record<string, unknown> }).where(eq(schema.assetBundles.id, bundle.id)).run();
+      if (report.errors.length) return fail(`the page fails the code checks, so it was not published: ${report.errors.slice(0, 6).join("; ")}`);
+      log(`Code checks passed (${report.items.filter((i) => i.status === "pass").length} checks${report.warnings.length ? `, ${report.warnings.length} warning(s)` : ""}).`);
+    }
+    if (signal?.aborted) return fail("publishing was stopped");
+
     const edge = deps.edge === undefined ? edgeFromEnv() : deps.edge;
     if (!edge) return fail("the edge is not configured: set OE_EDGE_URL and OE_EDGE_SECRET (run `pnpm edge:setup`, or `pnpm edge:dev` for local testing)");
     const deployer = deps.deployer ?? (s.publish.target === "local" ? localDeployer() : cloudflareDeployer());
@@ -265,15 +312,16 @@ export async function executePublish(deps: PublishDeps, jobId: number, signal?: 
     } else updateTest(db, test.id, { status: "deploying" });
     log(`Publishing bundle v${bundle.version} (${bundle.hash.slice(0, 12)}) as test ${test.id} → ${deployer.target}${deployer.target === "cloudflare" ? ` project "${projectName}"` : ""}`);
 
-    await edge.registerTest({ id: test.id, status: "live", projectName });
+    const page = bundle as StoredPage;
+    await edge.registerTest({ id: test.id, status: "live", projectName, consentHash: pageConsentHash(page, s.operator) });
     log(`Registered ${test.id} at the edge (${edge.url})`);
     if (signal?.aborted) return fail("publishing was stopped");
 
     const dir = path.join(sitesDir(), test.id);
-    writeSite(dir, renderSite({ testId: test.id, edgeUrl: edge.url, landing: bundle.landing as unknown as LandingInput, operator: s.operator }, deps.now?.()));
+    writeSite(dir, renderStoredPage(page, { testId: test.id, edgeUrl: edge.url, operator: s.operator }, deps.now?.()));
     log(`Rendered the site into ${dir}`);
     const { url } = await deployer.deploy(dir, projectName, (line) => log(line), signal);
-    await edge.registerTest({ id: test.id, status: "live", projectName, url });
+    await edge.registerTest({ id: test.id, status: "live", projectName, url, consentHash: pageConsentHash(page, s.operator) });
 
     const result = db.transaction((tx) => {
       const at = new Date().toISOString();
@@ -303,16 +351,16 @@ export async function executePublish(deps: PublishDeps, jobId: number, signal?: 
   }
 }
 
-/** UI preview bundle: same template, nothing is sent anywhere. */
+/** UI preview of a bundle: the same files as publishing, nothing is sent anywhere. */
 export function renderPreview(db: DB, bundleId: number): SiteFiles | undefined {
   const bundle = getBundle(db, bundleId);
   if (!bundle) return undefined;
-  return renderSite({ testId: "preview", edgeUrl: null, landing: bundle.landing as unknown as LandingInput, operator: getSettings(db).operator, preview: true });
+  return renderStoredPage(bundle, { testId: "preview", edgeUrl: null, operator: getSettings(db).operator, preview: true });
 }
 
-/** A pitch's page, for your first look: the same template as a test page, never published, nothing sent anywhere. */
+/** A pitch's page, for your first look: rendered like a test page, never published, nothing sent anywhere. */
 export function renderPitch(db: DB, pitchId: number): SiteFiles | undefined {
   const pitch = getPitch(db, pitchId);
   if (!pitch) return undefined;
-  return renderSite({ testId: "preview", edgeUrl: null, landing: pitch.landing as unknown as LandingInput, operator: getSettings(db).operator, preview: true });
+  return renderStoredPage(pitch, { testId: "preview", edgeUrl: null, operator: getSettings(db).operator, preview: true });
 }

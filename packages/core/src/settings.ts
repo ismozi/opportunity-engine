@@ -184,6 +184,7 @@ export const DEFAULT_SETTINGS: Settings = {
     assets: { maxTurns: 60, timeoutSec: 20 * 60, maxUsd: 1 },
     design: { maxTurns: 20, timeoutSec: 10 * 60, maxUsd: 0.5 },
     pitch: { maxTurns: 20, timeoutSec: 10 * 60, maxUsd: 0.5 },
+    audit: { maxTurns: 30, timeoutSec: 10 * 60, maxUsd: 0.5 },
   },
   evidence: { minSources: 2, maxAgeDays: 90 },
   dedupeThreshold: 0.6,
@@ -208,6 +209,7 @@ export function demoHarnesses(speed = 1): Record<string, HarnessSettings> {
     concept: "demo-concept",
     assets: "demo-assets",
     design: "demo-design",
+    audit: "demo-audit",
     test_connection: "demo-test-connection",
   };
   return {

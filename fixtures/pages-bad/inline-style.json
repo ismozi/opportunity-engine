@@ -1,0 +1,14 @@
+{
+  "base": "trailshelf",
+  "why": "Inline styles and handlers, which the CSP drops: the page would look and behave differently live.",
+  "expect": [
+    "structure"
+  ],
+  "edits": [
+    {
+      "file": "index.html",
+      "find": "<p class=\"eyebrow\">",
+      "replace": "<p class=\"eyebrow\" style=\"color:red\" onclick=\"void 0\">"
+    }
+  ]
+}

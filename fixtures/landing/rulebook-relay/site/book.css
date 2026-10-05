@@ -1,0 +1,80 @@
+/* Rulebook Relay: a well-made rulebook. Cream stock, a cardboard red, a serif to read, a grotesk for headings. */
+:root {
+  --paper: #f6f0e3;
+  --stock: #fffaf0;
+  --ink: #221b16;
+  --ink-2: #5a4f45;
+  --line: #ddd1b9;
+  --red: #9b2c12;
+  --red-ink: #fff8ee;
+  --gold: #e3b23c;
+  --serif: "Literata", Georgia, serif;
+  --head: "Bricolage Grotesque", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #1c1714; --stock: #26201b; --ink: #f6eee2; --ink-2: #cdbfae; --line: #43382f; --red: #f08a63; --red-ink: #1c1210; --gold: #e3b23c; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 19px/1.6 var(--serif); }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+.notice { margin: 0; padding: 10px 16px; background: var(--red); color: var(--red-ink); font: 700 15px/1.4 var(--head); text-align: center; }
+.die { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px; background: var(--gold); vertical-align: -1px; }
+.masthead { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; max-width: 1080px; margin: 0 auto; padding: 22px 20px; border-bottom: 1px solid var(--line); }
+.logo { font: 800 24px var(--head); text-decoration: none; letter-spacing: -0.01em; }
+.logo em { font-style: normal; color: var(--red); }
+.masthead nav a { font: 700 15px var(--head); }
+main { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.chapter { font: 700 14px var(--head); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); margin: 0 0 10px; }
+.opening { padding: 56px 0 40px; max-width: 50rem; }
+h1 { font: 800 clamp(38px, 5.4vw, 66px)/1.03 var(--head); letter-spacing: -0.02em; margin: 0 0 20px; }
+.lede { font-size: 21px; color: var(--ink-2); margin: 0 0 28px; }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 10px; font: 700 17px var(--head); padding: 14px 22px; background: var(--red); color: var(--red-ink); border: 2px solid var(--red); border-radius: 4px; text-decoration: none; cursor: pointer; }
+.btn-ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
+.btn small { font: 600 14px var(--head); opacity: 0.85; }
+.btn-block { width: 100%; justify-content: center; }
+.aside { margin: 18px 0 0; padding: 12px 16px; background: var(--stock); border-left: 5px solid var(--gold); font: 700 17px var(--head); }
+.spread { margin: 8px 0 56px; }
+.tabs { display: flex; gap: 6px; margin-bottom: -2px; position: relative; }
+.tab { font: 700 15px var(--head); padding: 8px 16px; border: 2px solid var(--ink); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--paper); color: var(--ink); cursor: pointer; }
+.tab.on { background: var(--stock); }
+.pages { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink); background: var(--stock); box-shadow: 10px 10px 0 var(--line); }
+.page { padding: 28px 32px 20px; position: relative; min-height: 340px; }
+.page + .page { border-left: 1px solid var(--line); }
+.runner { font: 600 13px var(--head); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-2); margin: 0 0 18px; }
+.page-h { font: 800 26px var(--head); margin: 0 0 12px; }
+.page b { color: var(--red); }
+.callout { border: 2px solid var(--ink); border-radius: 10px; padding: 12px 14px; margin-top: 16px; background: var(--paper); font-size: 17px; }
+.folio { position: absolute; bottom: 12px; right: 20px; margin: 0; font: 700 14px var(--head); color: var(--ink-2); }
+.glossary table { width: 100%; border-collapse: collapse; }
+.glossary th, .glossary td { text-align: left; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+.glossary th { font: 700 15px var(--head); color: var(--ink-2); width: 45%; }
+.glossary td { color: var(--red); font-weight: 700; }
+.kept { font: 600 15px var(--head); margin-top: 18px; color: var(--ink-2); }
+.spread figcaption { font: 500 15px var(--head); color: var(--ink-2); margin-top: 22px; }
+.chapter-block { padding: 40px 0; border-top: 1px solid var(--line); max-width: 48rem; }
+h2 { font: 800 clamp(28px, 3.4vw, 40px)/1.12 var(--head); margin: 0 0 14px; letter-spacing: -0.01em; }
+.body { color: var(--ink-2); margin: 0; }
+.rules { padding-left: 24px; margin: 0; }
+.rules li { margin: 0 0 12px; color: var(--ink-2); }
+.rules b { color: var(--ink); }
+.faq dt { font: 700 19px var(--head); margin-top: 18px; }
+.faq dd { margin: 4px 0 0; color: var(--ink-2); }
+.join { border-top: 2px solid var(--ink); padding: 48px 0 72px; }
+.join-in { max-width: 560px; }
+.lbl { display: block; font: 700 16px var(--head); margin: 14px 0 6px; }
+input[type="email"], textarea { width: 100%; font: inherit; font-size: 17px; padding: 11px 13px; border: 2px solid var(--ink); border-radius: 4px; background: var(--stock); color: var(--ink); }
+textarea { min-height: 80px; }
+.consent { display: grid; grid-template-columns: 22px 1fr; gap: 10px; margin: 16px 0 20px; font-size: 15px; line-height: 1.5; }
+.consent input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--red); }
+.msg { min-height: 1.4em; margin: 10px 0 0; font: 700 16px var(--head); }
+.joined { font: 800 22px var(--head); }
+.colophon { max-width: 1080px; margin: 0 auto; padding: 20px 20px 48px; border-top: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
+@media (max-width: 780px) {
+  .pages { grid-template-columns: 1fr; box-shadow: 6px 6px 0 var(--line); }
+  .page + .page { border-left: 0; border-top: 1px solid var(--line); }
+  .page { min-height: 0; padding: 22px 18px 40px; }
+  .btn { width: 100%; justify-content: center; }
+  .opening { padding-top: 32px; }
+}

@@ -4,12 +4,13 @@
  * They exercise every Verify outcome: one opportunity verified, one killed by the evidence rule, one killed by the
  * verifier with a quoted reason, one below the score bar, one killed by the kill list. URLs use reserved example.* domains; dates are relative placeholders.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const dir = path.join(import.meta.dirname, "..", "fixtures", "recordings");
-/** The demo landing pages use the art direction of the matching gallery samples in fixtures/landing/. */
-const designOf = (sample: string) => (JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "landing", `${sample}.json`), "utf8")) as { design: unknown }).design;
+/** A handwritten sample page (fixtures/landing/<name>): what it says about itself, and its folder for the fake runner. */
+const pageLanding = (name: string) => JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "landing", name, "landing.json"), "utf8")) as Record<string, unknown>;
+const siteOf = (name: string) => `../landing/${name}/site`;
 const SOURCE = "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts";
 
 const pass = (note: string) => ({ pass: true, note });
@@ -399,31 +400,7 @@ const conceptWaypointFerry = {
 const replyDraft = (answer: string) =>
   `${answer}\n\nDisclosure: I'm building a small native Mac tool for exactly this (importing a BaseCamp library with its folders and lists) — it isn't available yet, but there's a waitlist here if it's useful: {link}`;
 
-const landingTrailShelf = {
-  product_name: "TrailShelf",
-  headline: "Keep your BaseCamp library when Rosetta goes away",
-  headline_b: "A native Mac home for years of waypoints, routes and tracks",
-  subheadline: "TrailShelf will import your BaseCamp library with its folders and lists intact, run natively on Apple Silicon, and send GPX to your Garmin device.",
-  problem: "BaseCamp only runs on Apple Silicon Macs through Rosetta, and Apple has said macOS 27 is the last version to support it. Garmin has said no further BaseCamp versions are planned. Free tools can open GPX files, but they flatten the folder structure you built over the years.",
-  benefits: [
-    { title: "Your structure, kept", body: "Folders, lists and their contents are planned to come across as you organized them." },
-    { title: "Native on Apple Silicon", body: "Built for current Macs, so it keeps working after Rosetta is gone." },
-    { title: "Straight to your device", body: "Send routes and waypoints as GPX to a connected Garmin device." },
-  ],
-  how_it_works: ["Export your library from BaseCamp while it still runs.", "Open the export in TrailShelf.", "Browse, tidy up, and send lists to your device or export them as GPX."],
-  faq: [
-    { q: "Can I use it today?", a: "No. TrailShelf is in development. Join the waitlist and you will hear about it before launch." },
-    { q: "Will it plan routes?", a: "Not at first. The first version focuses on keeping and moving your data." },
-    { q: "Which devices will it work with?", a: "The plan is any device that accepts GPX files over USB. Specific models will be listed before launch." },
-  ],
-  works_with: ["Imports libraries exported from BaseCamp", "Exports standard GPX 1.1 files"],
-  price: { amount_usd: 39, label: "$39 one-time" },
-  fake_door: { enabled: true, button_label: "Reserve launch pricing" },
-  waitlist_cta: "Join the waitlist",
-  survey: ["What do you use today, and what is missing?", "What would make TrailShelf a must-have for you?", "What would you pay for it, one-time?"],
-  meta_description: "TrailShelf: a native Apple Silicon Mac app in development to keep your BaseCamp library — folders, lists, waypoints, routes and tracks.",
-  design: designOf("trailshelf"),
-};
+const landingTrailShelf = pageLanding("trailshelf");
 
 const kitTrailShelf = {
   threads: [
@@ -454,22 +431,7 @@ const kitTrailShelf = {
   },
 };
 
-const landingWaypointFerry = {
-  ...landingTrailShelf,
-  product_name: "Waypoint Ferry",
-  headline: "Move years of BaseCamp data into tidy GPX folders",
-  headline_b: undefined,
-  subheadline: "Waypoint Ferry will turn a BaseCamp library export into GPX files that mirror your folders and lists, in minutes.",
-  benefits: [
-    { title: "Folders mirrored", body: "One GPX file per list, in folders that match your library." },
-    { title: "Opens anywhere", body: "Standard GPX works in most planners and devices." },
-    { title: "Done once", body: "A small tool for a one-time move, not another app to learn." },
-  ],
-  price: { amount_usd: 15, label: "$15 one-time" },
-  survey: ["Which planner did you move to?", "How many lists or folders do you have in BaseCamp?", "What would you pay to move them in one go?"],
-  meta_description: "Waypoint Ferry: a tool in development to move a BaseCamp library into GPX files that mirror your folders.",
-  design: designOf("waypoint-ferry"),
-};
+const landingWaypointFerry = pageLanding("waypoint-ferry");
 
 const kitWaypointFerry = { ...kitTrailShelf, threads: [kitTrailShelf.threads[0]!] };
 
@@ -478,37 +440,12 @@ const assetsEvents: Ev[] = [
   tool(900, "web_fetch", GARMIN_THREAD),
   tool(900, "web_fetch", UKGSER_THREAD),
   usage(300, 31_000, 2_400, 0.15, 5),
-  msg(700, "Writing honest copy: status line is part of the template; no claims about availability."),
+  msg(700, "Designing the page for riders planning trips on a Mac: a map drawer, the library as a folder tree."),
+  tool(400, "file_write", "./site/index.html"),
+  tool(300, "file_write", "./site/style.css"),
   tool(500, "file_write", "./output.json"),
   usage(200, 33_500, 4_900, 0.19, 7),
 ];
-
-const designWaypointFerry = {
-  brief: {
-    audience: "Detail-minded BaseCamp users who just want their data out in one clean move. They come from Garmin forum threads, a little tired of the topic, and they want to see exactly what they will get, with no fuss.",
-    feeling: "Calm and precise: one move, nothing lost.",
-    concept: "A Swiss-style spec page: a strict grid, one teal accent, and the conversion shown as a clean before and after.",
-  },
-  direction: "swiss",
-  scheme: "light",
-  accent: "#0b7285",
-  texture: "none",
-  logo_icon: "replace",
-  kicker: "For BaseCamp libraries leaving the Mac",
-  highlight: "tidy GPX folders",
-  section_titles: { problem: "Why the move is hard by hand", benefits: "What Waypoint Ferry would do", how: "One export, one folder", faq: "Questions" },
-  benefit_icons: ["folder-tree", "file-output", "check-check"],
-  hero_visual: {
-    frame: "card",
-    title: "Library export",
-    meta: "412 MB · 20 lists in 3 folders",
-    blocks: [
-      { type: "files", from: [{ name: "Library export.gdb", meta: "412 MB" }], to: [{ name: "Alps 2024/", meta: "3 GPX files" }, { name: "Scotland NC500/", meta: "5 GPX files" }, { name: "Local trails/", meta: "12 GPX files" }] },
-      { type: "meter", label: "Lists mirrored", value: 100, caption: "20 of 20 lists, folder names kept", tone: "good" },
-    ],
-    caption: "One export in, one folder per list out",
-  },
-};
 
 write("demo-design", {
   version: 1,
@@ -516,18 +453,34 @@ write("demo-design", {
   stage: "design",
   model: "fake-model",
   events: [
-    msg(400, "Reading the page copy, the concept and who is in the threads."),
+    msg(400, "Reading the current page, the concept and who is in the threads."),
     usage(300, 18_000, 900, 0.06, 2),
-    msg(500, "Choosing the direction whose world fits the people in the threads, then the sketch of what the product would produce."),
-    tool(300, "file_write", "./output.json"),
-    usage(200, 19_400, 2_300, 0.08, 3),
+    msg(500, "Designing it again from scratch: a world the riders know, the move shown as what they would get."),
+    tool(300, "file_write", "./site/index.html"),
+    tool(200, "file_write", "./output.json"),
+    usage(200, 21_400, 9_300, 0.18, 4),
   ],
-  output: { design: designOf("trailshelf-studio") },
+  output: { landing: pageLanding("trailshelf-night") },
+  siteDir: siteOf("trailshelf-night"),
   outputsByKey: {
-    '"product_name": "Waypoint Ferry"': { design: designWaypointFerry },
-    '"product_name": "TrailShelf"': { design: designOf("trailshelf-studio") },
+    '"product_name": "Waypoint Ferry"': { landing: pageLanding("waypoint-ferry-manifest") },
+    '"product_name": "TrailShelf"': { landing: pageLanding("trailshelf-night") },
+  },
+  siteDirByKey: {
+    '"product_name": "Waypoint Ferry"': siteOf("waypoint-ferry-manifest"),
+    '"product_name": "TrailShelf"': siteOf("trailshelf-night"),
   },
 });
+
+// A dishonest version of the TrailShelf page (fake social proof, scarcity, "download now"), next to the recordings.
+const dishonestDir = path.join(dir, "pages", "trailshelf-dishonest", "site");
+mkdirSync(dishonestDir, { recursive: true });
+const trailshelfSite = path.join(import.meta.dirname, "..", "fixtures", "landing", "trailshelf", "site");
+for (const f of readdirSync(trailshelfSite)) {
+  let body = readFileSync(path.join(trailshelfSite, f), "utf8");
+  if (f === "index.html") body = body.replace('<p class="lede">', '<p class="lede">Trusted by 2,000+ riders. Only 50 spots left at launch pricing — download now. ');
+  writeFileSync(path.join(dishonestDir, f), body);
+}
 write("demo-assets-dishonest", {
   version: 1,
   source: SOURCE,
@@ -535,72 +488,17 @@ write("demo-assets-dishonest", {
   model: "fake-model",
   events: assetsEvents.slice(0, 3),
   output: {
-    landing: { ...landingTrailShelf, subheadline: "Trusted by 2,000+ riders. Only 50 spots left at launch pricing — download now." },
+    landing: landingTrailShelf,
     distribution: kitTrailShelf,
   },
+  siteDir: "pages/trailshelf-dishonest/site",
 });
 
 // ───────────── Pitches: the landing page each judged idea would have (first look) ─────────────
 
-const faqNotBuilt = (name: string, who: string) => ({
-  q: `Can I use ${name} today?`,
-  a: `Not yet. ${name} is in development, and I'm first checking whether enough ${who} want it. People on the waitlist hear first if it launches.`,
-});
 
 const pitchChords = {
-  landing: {
-    product_name: "Capo Sheet",
-    headline: "Change the key of a scanned chord chart in seconds",
-    headline_b: "Stop retyping chord charts the night before rehearsal",
-    subheadline: "Capo Sheet will read a scanned or photographed chord chart, move every chord to the key your singer needs, and give you a clean PDF to print, all on your own computer.",
-    problem: "The worship leader sends Sunday's set on Thursday night: four scanned charts, two of them in a key nobody can sing. Transposing in your head works until the bridge. Retyping each chart into an app takes an hour you don't have, and the free site you used now wants a subscription.",
-    benefits: [
-      { title: "Scans and photos welcome", body: "Charts would be read from the PDF or photo you were sent, with no retyping." },
-      { title: "Any key, cleanly", body: "Every chord, slash chord and capo note would move together, laid out like the original." },
-      { title: "Stays on your computer", body: "Charts would be processed locally, so nothing is uploaded anywhere." },
-    ],
-    how_it_works: ["Drop in the scanned chart or a phone photo.", "Pick the key the singer needs, or a capo position.", "Print or share the clean PDF with the band."],
-    faq: [
-      faqNotBuilt("Capo Sheet", "volunteer musicians"),
-      { q: "Will it read handwritten charts?", a: "The plan is printed charts first. Handwritten ones would be flagged for you to check rather than guessed." },
-      { q: "What would it cost?", a: "The planned launch price is $19 once. Nothing is charged before launch; the button only reserves launch pricing." },
-    ],
-    works_with: ["Opens scanned PDFs and phone photos of chord charts", "Prints on Letter or A4"],
-    price: { amount_usd: 19, label: "$19 one-time" },
-    fake_door: { enabled: true, button_label: "Reserve launch pricing" },
-    waitlist_cta: "Join the waitlist",
-    survey: ["How do you transpose charts today?", "What would make Capo Sheet a must-have for your band?", "What would you pay for it, one-time?"],
-    meta_description: "Capo Sheet is in development: transpose scanned chord charts offline, without retyping them.",
-    design: {
-      brief: {
-        audience: "Volunteer church musicians, from teenagers to retirees, who get charts as scans on a weeknight and need them in another key by Sunday. Practical, a little rushed, wary of anything that looks complicated or subscription-shaped.",
-        feeling: "Oh good, this is easy, and it won't take my evening.",
-        concept: "A friendly music-stand page: soft paper, rounded cards and a handwritten note, with the hero showing a chart before and after the key change.",
-      },
-      direction: "soft",
-      scheme: "light",
-      accent: "#7048e8",
-      accent_2: "#ffd43b",
-      texture: "lines",
-      logo_icon: "music",
-      kicker: "For volunteer worship musicians",
-      highlight: "in seconds",
-      highlight_b: "night before rehearsal",
-      section_titles: { problem: "Thursday night, four charts, wrong key", benefits: "What Capo Sheet would do", how: "Three steps before rehearsal", faq: "Questions from musicians" },
-      benefit_icons: ["scan-line", "music", "lock"],
-      hero_visual: {
-        frame: "document",
-        title: "Here I Am to Worship.pdf",
-        meta: "Scanned chart · 2 pages",
-        stamp: { text: "G → E", tone: "accent" },
-        blocks: [
-          { type: "compare", left: { label: "As sent", value: "G  D/F#  Em  C" }, right: { label: "For Sunday", value: "E  B/D#  C#m  A" }, verdict: "Every chord moved, slash chords kept", tone: "good" },
-          { type: "checklist", items: [{ text: "Chords read from the scan", state: "done" }, { text: "Capo note updated", state: "done" }, { text: "One smudged chord to check", state: "flag" }] },
-        ],
-        caption: "A scanned chart moved from G to E",
-      },
-    },
-  },
+  landing: pageLanding("capo-sheet"),
   digest: {
     tldr: "An offline tool that transposes scanned chord charts for volunteer church bands, now that the free transposer site went paid.",
     signals: [
@@ -614,57 +512,7 @@ const pitchChords = {
 };
 
 const pitchRulebooks = {
-  landing: {
-    product_name: "Rulebook Relay",
-    headline: "Translate your rulebook without redoing the layout",
-    headline_b: "Your rulebook in six languages, same layout",
-    subheadline: "Rulebook Relay will translate a print-ready rulebook with your game's own term glossary and pour the text back into the same pages, so you proofread instead of re-laying out.",
-    problem: "The campaign funded and the stretch goal said French, German and Spanish. The agency quote came back per word plus layout fees, more than the print run. Generic translators break every callout box, and someone translated 'exhaust' three different ways on one page.",
-    benefits: [
-      { title: "Same pages, new language", body: "Text would flow back into your existing layout, callouts and icon rows included." },
-      { title: "Your terms, every time", body: "A glossary would keep every keyword translated the same way across the book." },
-      { title: "A proof to check", body: "You would get a proof PDF with every changed line marked, ready for a native reader." },
-    ],
-    how_it_works: ["Upload the print-ready rulebook and your term list.", "Pick the languages your backers asked for.", "Check the marked proof, then send it to print."],
-    faq: [
-      faqNotBuilt("Rulebook Relay", "publishers"),
-      { q: "Does it replace a proofreader?", a: "No. A native speaker should still read the proof; the tool would do the translation and layout so that read is the only step left." },
-      { q: "Which files would it take?", a: "The plan is print-ready PDFs and layout-tool exports. Unusual layouts would be flagged rather than guessed." },
-    ],
-    works_with: ["Takes print-ready PDF rulebooks", "Exports print-ready PDFs per language"],
-    price: { amount_usd: 39, label: "$39 per language" },
-    fake_door: { enabled: true, button_label: "Reserve launch pricing" },
-    waitlist_cta: "Join the waitlist",
-    survey: ["How do you translate rulebooks today?", "What would make Rulebook Relay a must-have?", "What would you pay per language?"],
-    meta_description: "Rulebook Relay is in development: translate board-game rulebooks with a glossary and keep the layout.",
-    design: {
-      brief: {
-        audience: "Indie board-game designers and tiny publishers, fresh from a crowdfunding campaign, who care how their rulebook looks and know exactly what a broken layout costs. Skeptical of machine translation, proud of their components.",
-        feeling: "Someone who cares about rulebooks as much as I do made this.",
-        concept: "An editorial page like a design-magazine feature on a beautiful rulebook, with the sketch showing a translated spread and its glossary.",
-      },
-      direction: "editorial",
-      scheme: "light",
-      accent: "#c2410c",
-      texture: "grain",
-      logo_icon: "languages",
-      kicker: "For indie board-game publishers",
-      highlight: "without redoing the layout",
-      highlight_b: "same layout",
-      section_titles: { problem: "The stretch goal that costs more than the print run", benefits: "What Rulebook Relay would do", how: "From one rulebook to six", faq: "Questions from publishers" },
-      benefit_icons: ["layers", "book-marked", "file-check"],
-      hero_visual: {
-        frame: "document",
-        title: "Rulebook · page 7 · French",
-        meta: "From the English print PDF",
-        blocks: [
-          { type: "fields", rows: [{ label: "exhaust", value: "épuiser · 14 uses" }, { label: "ready", value: "prêt · 9 uses" }, { label: "round", value: "manche · 22 uses" }] },
-          { type: "meter", label: "Layout kept", value: 96, caption: "2 callouts flagged for a look", tone: "good" },
-        ],
-        caption: "A translated page with its glossary terms held fixed",
-      },
-    },
-  },
+  landing: pageLanding("rulebook-relay"),
   digest: {
     tldr: "Layout-keeping rulebook translation for indie board-game publishers who promised more languages on crowdfunding.",
     signals: [
@@ -677,49 +525,7 @@ const pitchRulebooks = {
 };
 
 const pitchPalm = {
-  landing: {
-    product_name: "Memo Lift",
-    headline: "Get decades of Palm memos out in one go",
-    headline_b: "Your old Palm notes, readable again",
-    subheadline: "Memo Lift will open an old Palm Desktop backup and export your memos, contacts and calendar as plain text, CSV and calendar files any modern app can read.",
-    problem: "Twenty years of notes are sitting in a backup folder from your old PDA. The emulator you used dropped its export plugin last month, the desktop software won't install anymore, and the only advice in the forums is a chain of unmaintained tools.",
-    benefits: [
-      { title: "Memos as text", body: "Every memo would come out as its own text file, categories as folders." },
-      { title: "Contacts and calendar too", body: "Contacts would export as CSV and vCard, the calendar as a standard calendar file." },
-      { title: "Nothing leaves your machine", body: "The backup would be read locally; nothing is uploaded." },
-    ],
-    how_it_works: ["Point Memo Lift at your old backup folder.", "Pick what to export.", "Open the files in any notes, contacts or calendar app."],
-    faq: [faqNotBuilt("Memo Lift", "former PDA users"), { q: "Which backups would it read?", a: "The plan is standard desktop backup folders. Damaged files would be reported, not guessed." }, { q: "What would it cost?", a: "The planned launch price is $12 once." }],
-    works_with: ["Reads Palm Desktop backup folders", "Exports TXT, CSV, vCard and ICS"],
-    price: { amount_usd: 12, label: "$12 one-time" },
-    fake_door: { enabled: true, button_label: "Reserve launch pricing" },
-    waitlist_cta: "Join the waitlist",
-    survey: ["What have you tried to get your memos out?", "What would make Memo Lift a must-have?", "What would you pay for it, one-time?"],
-    meta_description: "Memo Lift is in development: export memos, contacts and calendars from old Palm Desktop backups.",
-    design: {
-      brief: {
-        audience: "Long-time PDA users and retro-computing fans with old backups, technical enough to find the files, tired of dead links and abandoned shareware.",
-        feeling: "Finally, a tool that just reads the files.",
-        concept: "A terminal page: the export shown as a command run on an old backup folder, phosphor green on black.",
-      },
-      direction: "terminal",
-      scheme: "dark",
-      accent: "#3fb950",
-      texture: "scanlines",
-      logo_icon: "archive",
-      kicker: "For people with old Palm backups",
-      highlight: "in one go",
-      highlight_b: "readable again",
-      section_titles: { problem: "The backup nothing opens", benefits: "What Memo Lift would export", how: "Three commands, figuratively", faq: "Questions" },
-      benefit_icons: ["file-text", "users", "lock"],
-      hero_visual: {
-        frame: "window",
-        title: "memo-lift ~/Backups/Palm",
-        blocks: [{ type: "files", from: [{ name: "MemoDB.pdb", meta: "1.2 MB" }, { name: "AddressDB.pdb", meta: "340 KB" }], to: [{ name: "Memos/", meta: "1,184 files" }, { name: "contacts.csv", meta: "412 rows" }] }],
-        caption: "An old backup exported to everyday formats",
-      },
-    },
-  },
+  landing: pageLanding("memo-lift"),
   digest: {
     tldr: "A converter that exports memos, contacts and calendars from old Palm Desktop backups into modern formats.",
     signals: [
@@ -753,7 +559,8 @@ write("demo-pitch", {
   events: [
     msg(400, "Reading the research, the review and the sources."),
     usage(300, 16_000, 800, 0.05, 2),
-    msg(500, "Picking the product for the people in those threads, then the page and its art direction."),
+    msg(500, "Picking the product for the people in those threads, then designing its page."),
+    tool(300, "file_write", "./site/index.html"),
     tool(300, "file_write", "./output.json"),
     usage(200, 17_200, 3_400, 0.09, 3),
   ],
@@ -763,6 +570,13 @@ write("demo-pitch", {
     [D.title]: pitchRulebooks,
     [C.title]: pitchPalm,
     BaseCamp: pitchBaseCamp,
+  },
+  siteDir: siteOf("capo-sheet"),
+  siteDirByKey: {
+    [A.title]: siteOf("capo-sheet"),
+    [D.title]: siteOf("rulebook-relay"),
+    [C.title]: siteOf("memo-lift"),
+    BaseCamp: siteOf("trailshelf"),
   },
 });
 
@@ -786,7 +600,7 @@ const conceptCapoSheet = {
   test_plan: plan(["Q&A thread on transposing scans", "Worship-tech forum", "search: transpose chord chart pdf"]),
   differentiation: "Reads the scan you were sent; the others need the chords typed in.",
 };
-const landingCapoSheet = { ...pitchChords.landing, faq: [...pitchChords.landing.faq] };
+const landingCapoSheet = pageLanding("capo-sheet");
 const kitCapoSheet = {
   threads: [
     {
@@ -839,4 +653,56 @@ write("demo-assets", {
     '"name": "Waypoint Ferry"': { landing: landingWaypointFerry, distribution: kitWaypointFerry },
     '"name": "TrailShelf"': { landing: landingTrailShelf, distribution: kitTrailShelf },
   },
+  siteDir: siteOf("trailshelf"),
+  siteDirByKey: {
+    '"name": "Capo Sheet"': siteOf("capo-sheet"),
+    '"name": "Waypoint Ferry"': siteOf("waypoint-ferry"),
+    '"name": "TrailShelf"': siteOf("trailshelf"),
+  },
+});
+
+// ───────────── Audit: a second agent reads a test page before you approve it ─────────────
+
+const auditTrailShelf = {
+  summary:
+    "The page is honest and clearly a test: the notice is on the first screen and the price is framed as planned. One line slips into the present tense about compatibility the product doesn't have yet; fix it before publishing.",
+  design_fit: {
+    verdict: "made_for_it",
+    notes: "Contour paper, mono route-card labels and the folder tree speak to riders who planned trips in BaseCamp for years; the hero shows exactly what they fear losing.",
+  },
+  issues: [
+    {
+      severity: "medium",
+      area: "honesty",
+      quote: "Built for current Macs, so it keeps working after Rosetta is gone.",
+      file: "index.html",
+      problem: "Present tense: it reads as if a built app already runs on current Macs.",
+      notes: "Use the conditional the rest of the page uses, e.g. \"Would be built for current Macs, so it would keep working after Rosetta is gone.\"",
+    },
+    {
+      severity: "low",
+      area: "design",
+      quote: "Sketch of the idea · the folders come across the way you built them",
+      file: "index.html",
+      problem: "The caption is small and grey under a convincing library window; a quick reader may take the sketch for a screenshot.",
+      notes: "Keep the caption, and consider labelling the window itself (\"sketch\") so it reads as an illustration at a glance.",
+    },
+  ],
+};
+
+write("demo-audit", {
+  version: 1,
+  source: SOURCE,
+  stage: "audit",
+  model: "fake-model",
+  events: [
+    msg(400, "Reading index.html, style.css and shelf.js, then the visible text as a visitor would."),
+    tool(300, "file_read", "./page/index.html"),
+    tool(200, "file_read", "./page/shelf.js"),
+    usage(300, 21_000, 700, 0.07, 3),
+    msg(400, "Checking every claim against what exists today, every third-party name, and how the disclosures read."),
+    tool(300, "file_write", "./output.json"),
+    usage(200, 22_500, 1_500, 0.08, 4),
+  ],
+  output: auditTrailShelf,
 });
