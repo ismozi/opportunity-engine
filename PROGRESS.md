@@ -1,7 +1,8 @@
 # PROGRESS.md — handoff log
 
-## Agent-written landing pages (2026-10-04, in progress)
-Branch `claude/vibrant-turing-reatrr`. Requested: the agent designs every test page and pitch page from scratch
+## Agent-written landing pages (2026-10-05)
+Branch `claude/vibrant-turing-reatrr` (7 commits on top of `1a62f8e`). Status: **done, awaiting review**. Not a
+milestone; M3 has not started. Requested: the agent designs every test page and pitch page from scratch
 (HTML, CSS, JS, SVG); safety moves from template limits to the server's CSP, code checks in a real browser and an
 agent audit, before the human approval. Plan agreed with the user before coding (seven steps, one commit each).
 
@@ -49,7 +50,15 @@ agent audit, before the human approval. Plan agreed with the user before coding 
       Recordings point at `../landing/<name>/site`. `demo:m1`, `demo:m2`, `demo:data` and `pnpm build` pass; the
       dashboard shows the agent pages in Pitches and on the Landing pages tab (light/dark, desktop/375 px).
       Removed `DesignOutputSchema` (no users). Fixed a race in the consent-flow check (listen before submitting).
-- [ ] 7. Docs (AGENTS.md, SPEC.md, this file).
+- [x] 7. Docs: AGENTS.md ("Pitches" and "Landing pages, publishing and the edge" rewritten: agents write the page;
+      the server sets the CSP; code checks and the audit run before the human approval), README (setup step
+      `pnpm browser:install`, the landing-page section, guardrails, commands), SPEC.md Stage 4 (who designs the page,
+      the notice's wording, what runs before the gate), `.env.example` (`OE_CHROMIUM_PATH`).
+
+Verify: `pnpm install && pnpm browser:install && pnpm db:migrate && pnpm typecheck && pnpm test && pnpm build &&
+pnpm demo:m1 && pnpm demo:m2`, then `pnpm landing:gallery --checks --serve` (http://127.0.0.1:3300), and
+`pnpm demo:data && pnpm dev:demo` → Pitches (agent pages as thumbnails) → the seeded opportunity → Landing pages
+(preview, Audit, Code checks, Design brief; approving asks to confirm when the audit found a serious issue).
 
 ### Decisions so far (and why)
 - **Checks measure, in an isolated world**: geometry and hit tests run in a CDP isolated world (the page's scripts
@@ -91,6 +100,49 @@ agent audit, before the human approval. Plan agreed with the user before coding 
   The agent audit and your own look at the live preview before approving are the backstops.
 - **Playwright**: `playwright-core` 1.56.1 (Chromium 141, revision 1194, the build preinstalled in the cloud container,
   so nothing was downloaded). On the user's Mac: `pnpm browser:install` once (the user's call).
+- **Preview isolation goes beyond the iframe attribute**: the CSP `sandbox` directive (a preview opened in its own
+  tab is isolated too), `'self'` narrowed to the page's folder (an `<img src="/api/…">` can't hit dashboard routes),
+  `frame-ancestors 'none'` on dashboard pages, CORS only on a page's non-HTML files (fonts and CSS masks load in CORS
+  mode from an opaque origin), and per-preview HMAC keys in LAN mode (sandboxed requests carry no pairing cookie).
+- **oe.js in preview mode simulates the signup** (nothing sent) so you see the joined state and the survey the agent
+  designed.
+
+### Verified
+- `pnpm typecheck`, `pnpm test` (374, about 90 s: real-browser checks), `pnpm build`, `pnpm demo:m1` (6/6),
+  `pnpm demo:m2` (7/7, with a real-browser visitor joining through oe.js), `pnpm demo:data`.
+- Browser (cloud container, my own `pnpm dev:demo` on :3000 and gallery on :3300, stopped afterwards): Pitches and
+  the first-look page with agent pages, the Landing pages tab (Audit, Code checks, Design brief, the confirm dialog
+  for a high-severity finding), light and dark, desktop and 375 px, console clean; a signup through the sandboxed
+  locally published page; the gallery's seven samples in light/dark/desktop/375 px.
+- Mutation check: weakening the preview CSP makes the sandbox test fail.
+- No real harness run (not approved). The prompts were not run on a real model.
+
+### Known issues / limitations
+- **Headless detection** (also above): a page script could behave differently under the checks. The audit and
+  your look at the preview are the backstops.
+- **Navigation is not covered by CSP**: a page may link to other sites (allowed for compatibility notes), and a
+  script could navigate the window with data in the URL. The static scan rejects scripts that assign `location` or
+  open windows, the checks fail navigation away during their interactions, and the audit reads the code.
+- **No real model has written a page yet.** The first real Assets/Pitch run shows whether models follow the contract;
+  failures get the usual repair run with the check messages. Expect more output tokens per page run than the old
+  copy-only output (the pages here are 10–25 KB); input is about the same (~5.5k tokens of instructions). Pitches
+  run for every judged idea: `autoChain.pitch = survivors` halves that.
+- Each page run now spends ~10–15 s in Chromium (validation) and the publish task ~10 s more. `pnpm test` takes
+  ~90 s.
+- The publish-time re-check runs against a local test edge, not your deployed Worker (same oe.js and page; the
+  Worker's own behavior is covered by the edge tests and `pnpm edge:dev`). The real Cloudflare `_headers` path is
+  still unexercised until your first publish.
+- Your existing bundles and pitches keep the old template until you click **New design** (a Design run) or write new
+  ones. Their approvals stay valid (the hash formula is unchanged for bundles without files).
+- The checks don't test the page with JavaScript off (the signup can't work without oe.js anyway).
+
+### Next steps
+1. You: review (`git log 1a62f8e..`), run `pnpm browser:install` on your Mac, then the Verify line above.
+2. With your approval: one real Pitch run on the cheapest model to see a model design a page under the contract,
+   then one Assets run (it will also run the audit).
+3. If real runs show new tricks, add them to `fixtures/pages-bad/` and the checks; if models struggle with a part
+   of the contract, simplify `PAGE_CONTRACT` rather than loosening a check.
+4. Then M3 as planned.
 
 ## Scout breadth: product shapes, communities, revenue ceiling, "don't skip the obvious" (2026-10-04)
 Branch `scout-breadth` (worktree `../opportunity-engine-scout`). Status: **done, awaiting review**. Requested: "I feel
