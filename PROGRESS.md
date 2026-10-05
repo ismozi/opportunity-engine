@@ -1,5 +1,25 @@
 # PROGRESS.md — handoff log
 
+## Notice wording: "In development. Coming soon." (2026-10-05, requested: pages shouldn't say they are a test)
+
+### What changed
+- `CONCEPT_NOTICE` (`packages/core/src/schemas/page.ts`) is now "In development. Coming soon." instead of "This is a
+  concept test. The product is not built yet." Same rules: word for word, first screen, readable, AA contrast.
+- The shared page section of `prompts/assets.md`, `pitch.md` and `design.md` no longer asks for an FAQ answer saying
+  the developer is "first checking whether enough people want it"; it asks for one saying it is in development and
+  not available yet, and that the waitlist hears first when it launches.
+- Sample pages, the bad-page fixture, tests, SPEC Stage 4 and README updated to the new wording.
+
+### Decisions (and why)
+- Kept: no implying the product exists, no release dates or timeframes ("coming soon" has none, so the timeline lint
+  doesn't flag it), the fake-door disclosure, the consent text, the privacy page. Only the "this is a test" framing
+  went. Agent-facing prompt context (Assets/Audit told it's a demand test) is unchanged: it never reaches the page.
+- The old template (`landing/render.ts`, older bundles only) keeps its own status line; not extended, per AGENTS.md.
+
+### Known issues / next steps
+- Pages written before this change carry the old notice, so their code checks now fail (also in the publish task).
+  Re-run Design (or Assets) on any unpublished bundle or pitch before approving it.
+
 ## Agent-written landing pages (2026-10-05)
 Branch `claude/vibrant-turing-reatrr` (7 commits on top of `1a62f8e`). Status: **done, awaiting review**. Not a
 milestone; M3 has not started. Requested: the agent designs every test page and pitch page from scratch
@@ -85,7 +105,7 @@ pnpm demo:m1 && pnpm demo:m2`, then `pnpm landing:gallery --checks --serve` (htt
   `[data-oe=fake-door-note]`: both exact by construction, the consent text follows Settings → operator (no operator
   identity in agent prompts or workdirs), and the checks verify the result in the browser (present, visible,
   unticked box, contrast). oe.js refuses to send if the shown text differs; the edge refuses any other hash (409).
-- **Concept notice** (agent-written, checked word for word): "This is a concept test. The product is not built yet."
+- **Concept notice** (agent-written, checked word for word): "In development. Coming soon."
 - **CSP strict** (`style-src 'self'`, no inline styles or scripts): the user's rule was "our own files". Inline code
   would be silently ignored by the browser, so the static check flags it for the repair run (step 3).
 - **Bundle format**: index.html + .css/.js/.svg, ≤ 20 files, ≤ 200 KB each, ≤ 600 KB total, ≤ 2 folders deep, text

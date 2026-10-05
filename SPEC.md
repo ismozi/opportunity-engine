@@ -237,7 +237,7 @@ For each verified opportunity, produce 1–3 product concepts. Each concept incl
 
 ### Stage 4: Assets
 - **Landing page:** one per concept, with an optional A/B headline test, designed and written from scratch by the agent for that product and its audience (HTML, CSS, JavaScript, SVG; no template). Include:
-  - a visible notice, word for word: "This is a concept test. The product is not built yet."
+  - a visible notice, word for word: "In development. Coming soon."
   - a waitlist form with an unticked consent checkbox and the CASL consent text
   - an optional fake-door price button
   - a 3-question survey after signup

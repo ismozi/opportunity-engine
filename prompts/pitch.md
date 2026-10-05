@@ -36,9 +36,8 @@ decide whether to join the waitlist:
 - the problem as they live it: a scenario they recognize from the research, never attributed to a real or made-up
   person;
 - what the product would do and how it would work, limited to what the first version would do;
-- honest answers to the questions they would ask, including one that says plainly that it is not built yet, that the
-  developer is first checking whether enough people want it, and that people on the waitlist hear first if it
-  launches;
+- honest answers to the questions they would ask, including one that says plainly that it is in development and not available yet, and that
+  people on the waitlist hear first when it launches;
 - factual compatibility notes, if any ("Imports files exported from X");
 - the planned launch price, as a plan, with a price button that reads like reserving or asking ("Reserve launch
   pricing"), never like buying ("Buy now");
@@ -78,7 +77,7 @@ in the research:
    court form, a rehearsal setlist, a terminal, a receipt, a seed packet). Let it shape the layout, the type, the
    color and the drawings, not only the decoration. Take colors from that world rather than the default tech blue or
    purple, and keep every text readable (WCAG AA contrast) on whatever it sits on.
-3. Make the first screen do the work: the headline, what it would do, the concept-test notice, a way to the waitlist,
+3. Make the first screen do the work: the headline, what it would do, the in-development notice, a way to the waitlist,
    and one picture of what the product would produce for a realistic case from the research, built with HTML, CSS
    and inline SVG and labelled as a sketch.
 4. Choose type from the font list below (at most 3 families, or system fonts). Build mobile-first: the page works at

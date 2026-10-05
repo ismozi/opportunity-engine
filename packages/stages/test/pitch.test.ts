@@ -106,7 +106,7 @@ describe("pitches after Verify", () => {
     const files = renderPitch(db, p.id)!;
     expect(files["index.html"]).toBe(p.site!["index.html"]);
     expect(String(files["oe/oe.js"])).toContain('"preview":true');
-    expect(String(files["index.html"])).toContain("This is a concept test. The product is not built yet.");
+    expect(String(files["index.html"])).toContain("In development. Coming soon.");
   });
 });
 

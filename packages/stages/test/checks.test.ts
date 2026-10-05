@@ -33,7 +33,7 @@ describe("code checks", () => {
     expect(r.items.filter((i) => i.status === "pass").map((i) => i.id)).toEqual(
       expect.arrayContaining(["files", "notice", "structure", "metadata", "privacy", "consent", "fake-door", "consent-flow", "survey", "requests", "csp", "storage", "honesty"]),
     );
-    expect(r.visibleText).toContain("This is a concept test. The product is not built yet.");
+    expect(r.visibleText).toContain("In development. Coming soon.");
     expect(r.visibleText).toContain("Not available yet. Join the waitlist and get launch pricing.");
     expect(r.visibleText).toContain("What would you do today if BaseCamp stopped opening on your Mac?");
   }, 90_000);
