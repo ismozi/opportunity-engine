@@ -68,7 +68,7 @@ describe("lintAssets on the real Haiku output", () => {
 
   it("accepts the same copy once fixed the way the prompt now asks", () => {
     const fixed = clone(realAssets);
-    fixed.landing.faq[0]!.a = "It is not built yet: I'm first checking whether enough people want it. If it launches, people on the waitlist hear first.";
+    fixed.landing.faq[0]!.a = "It is in development and not available yet. People on the waitlist hear first when it launches.";
     fixed.distribution.seo_article.markdown = fixed.distribution.seo_article.markdown
       .replace("There's a new tool in development", "Disclosure: I'm building RouteVault, a tool")
       .replace("- **Wait for RouteVault** (or keep using Rosetta for now while maintaining it as a backup).", "- Keep using BaseCamp under Rosetta for now, with a full export as a backup.");

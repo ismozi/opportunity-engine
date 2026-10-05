@@ -11,7 +11,7 @@ import { PitchDigestSchema } from "./pitch";
  */
 
 /** Must appear word for word, visible, on the first screen at desktop width and at 375 px. */
-export const CONCEPT_NOTICE = "This is a concept test. The product is not built yet.";
+export const CONCEPT_NOTICE = "In development. Coming soon.";
 
 export const PAGE_LIMITS = {
   maxFiles: 20,
