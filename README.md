@@ -27,6 +27,13 @@ pnpm install
 ```
 
 ```bash
+pnpm browser:install
+```
+
+`browser:install` downloads the headless Chromium (about 100 MB, once per machine) that checks every landing page
+before you see it; `pnpm test` needs it too. To use a Chromium you already have, set `OE_CHROMIUM_PATH` instead.
+
+```bash
 pnpm db:migrate
 ```
 
@@ -106,9 +113,9 @@ Pause all); <kbd>⌘↵</kbd> submits a reason dialog; <kbd>⌘S</kbd> saves a p
 ## Pitches: your first look
 
 Research tells you whether an idea holds up; a landing page tells you whether you'd want it, and whether its
-customers would. So right after Verify judges an idea, a short **Pitch** run writes the page it would have: same
-honest template, same honesty lint and art direction as a test page, from the research and the review only (no web
-access, about 12k input tokens). It is never published.
+customers would. So right after Verify judges an idea, a short **Pitch** run designs and writes the page it would
+have, from scratch, the same way a test page is made (see below), from the research and the review only (no web
+access). It passes the same code checks and honesty lint, but no audit: it is never published.
 
 **Pitches** shows them as live thumbnails, Verify's survivors first, then its kills. Open one and the page fills the
 screen, with the brief beside it:
@@ -120,8 +127,8 @@ screen, with the brief beside it:
   else is dropped); **In their words**: quotes from those sources; **Why now** and **The catch**.
 
 Then decide. **Go deeper** verifies it if needed and starts Concept: concept 1 is the product you just saw, and its
-test page starts from that page (same art direction and voice, adjusted to the concept); its landing pages and kits
-follow and wait for your approval as before. On an idea Verify killed it says **Go deeper anyway**, asks what Verify
+test page starts from that page's files (same design and voice, adjusted to the concept); its landing pages and kits
+follow, get their checks and audit, and wait for your approval as before. On an idea Verify killed it says **Go deeper anyway**, asks what Verify
 missed, revives it and checks the evidence rule again. **Not for me** kills it with your reason (one click on a
 common one); you can revive it later. Rule kills (evidence rule, kill list, duplicates) never get a pitch.
 
@@ -133,34 +140,52 @@ Ideas judged before pitches existed are offered in one click on the Pitches page
 chooses which ideas get one: every idea Verify judged (default), only the ones it didn't kill, or none. Each
 harness's **Model and reasoning** panel can put Pitch on a cheaper model.
 
-## Landing pages: art direction
+## Landing pages: designed by the agent, checked before you see them
 
-Each landing page is art-directed for its audience. The Assets agent reads who is in the threads (where they come
-from, what state they're in, what would make them leave) and picks how the page should look; it never writes HTML,
-CSS or scripts, only choices the template implements:
+Every test page and pitch page is designed from scratch by the agent for that product and its audience: its own
+layout, type, colors, drawings, small interactions, its own signup form and disclosure wording. The agent writes the
+page as files (`site/index.html` plus CSS, JavaScript and SVG; fonts by name from a bundled list of open-licence
+fonts) and describes it in a short JSON file. Safety comes from what happens after it writes, not from limits on
+what it can write:
 
-- a **direction**: Editorial (magazine feature), Blueprint (spec sheet), Case file (evidence folder: disputes and
-  claims), Field guide (trail map), Friendly (warm and rounded), Poster (loud and graphic), Swiss (calm precision),
-  Terminal (command line) or Studio (premium app launch), each light or dark where it offers both;
-- a **brand color** from the product's world (contrast is corrected automatically), a second color, a texture,
-  icons, a kicker, a highlighted phrase in the headline and section headings in the visitor's words;
-- a **concept sketch** beside the headline: what the product would produce for a realistic case (a verdict, a
-  checklist, a converted folder, a timeline with deadlines), labelled "Concept sketch · example data" by the
-  template.
+- **The server sets the rules.** Pages are served with a strict Content-Security-Policy from response headers (the
+  Cloudflare Pages `_headers` file, and the dashboard's preview routes): the page's own files only, and connections
+  to your edge Worker only. No third-party scripts, fonts or images; no inline code. A CSP meta tag in the page can
+  only tighten that.
+- **`oe/oe.js` talks to the edge.** The page marks its form with `data-oe` attributes and includes our small script,
+  which writes the exact CASL consent text into the page, sends a signup only when the visitor ticked the box,
+  shows the fake-door message on click, runs the survey and counts cookieless events. The edge refuses a signup
+  whose consent text isn't the one the test was published with.
+- **Code checks in a real browser** (headless Chromium, no tokens) at 1440 and 375 pixels, light and dark, against
+  a throwaway local edge: nothing loads from or talks to anywhere else; the box starts unticked and submitting
+  without ticking sends nothing; the concept notice ("This is a concept test. The product is not built yet."), the
+  consent text, the privacy link and the fake-door message are there word for word, visible, not covered,
+  readable and AA contrast; the honesty lint on the visible text. Failures go back to the agent for one repair run.
+- **An audit** by a second agent (no web, the page's files read-only): honesty, trademarks, whether the disclosures
+  are clear rather than just present, anything odd in the code, and whether the design fits the product. Its notes
+  sit next to **Approve and publish**; a high-severity finding asks you to confirm.
+- **Your approval** stays the final gate, bound to the exact files, and the checks run once more right before
+  publishing.
 
-The **Landing pages** tab shows the agent's reasoning next to the preview (**Art direction**: audience, feeling,
-concept, palette, type). **New design** asks for another art direction for the same copy and distribution kit
-(a short Design run); it becomes a new version to approve. Pages written before art direction render with a plain
-default until you ask for one.
+The **Landing pages** tab shows the preview (sandboxed), the code checks, the audit and the agent's design brief.
+**New design** asks for a new page from scratch for the same product and kit (a short Design run); it becomes a new
+version with its own checks, audit and approval. Pages written before this change keep rendering with the old
+template.
 
-To see every direction without running anything:
+The first time on a machine, install the headless browser the checks use (about 100 MB, once):
 
 ```bash
-pnpm landing:gallery --all-directions --serve
+pnpm browser:install
 ```
 
-It renders the samples in `fixtures/landing/` (your two real pages from the first run, the demo's, and one per
-direction) with the publishing template into `data/landing-gallery/`, and serves them on <http://127.0.0.1:3300>.
+To see the sample pages without running anything:
+
+```bash
+pnpm landing:gallery --serve            # add --checks to run the code checks on each, --legacy for the old template
+```
+
+It renders the handwritten samples in `fixtures/landing/` into `data/landing-gallery/` (desktop and phone
+thumbnails) and serves them on <http://127.0.0.1:3300>.
 
 ## Run it for real
 
@@ -239,7 +264,8 @@ real Worker in `wrangler dev`, local D1), and put the two `edge:dev` values from
 | `pnpm build` | Production build of the dashboard |
 | `pnpm demo:m1`, `pnpm demo:m2` | Scripted acceptance demos (no tokens, no network) |
 | `pnpm demo:data` | Fill `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` |
-| `pnpm landing:gallery [--all-directions] [--serve]` | Render the sample landing pages; `--serve` shows them on <http://127.0.0.1:3300> |
+| `pnpm landing:gallery [--checks] [--legacy] [--serve]` | Render the sample landing pages; `--serve` shows them on <http://127.0.0.1:3300> |
+| `pnpm browser:install` | Download the headless Chromium the page checks use (once per machine) |
 | `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup: D1 + edge Worker + secret, writes `.env` |
 | `pnpm edge:dev` | The edge Worker locally (`wrangler dev`, local D1 on port 8787) |
 | `pnpm db:migrate`, `pnpm db:seed` | Apply migrations / insert the seed opportunity |
@@ -264,24 +290,26 @@ pnpm scripts ────────────────────┘   j
 
 ## Guardrails in M2
 
-- **Publish gate**: assets wait as a pending approval bound to a hash of the exact copy; only your click publishes,
-  and the move to TESTING is logged as your action. Publishing refuses changed content, missing operator identity,
-  third-party names in the subdomain, and more than 3 live tests.
-- **Honest pages by construction**: agents write plain-text copy only; the template adds the "in development" status
-  line, the fake-door disclosure ("Not available yet. Join the waitlist and get launch pricing."), an unticked
-  consent box naming who is asking (CASL), the survey and a privacy page, and escapes every word. A linter rejects
-  testimonials, user counts, ratings, scarcity, "buy/download now" wording, release dates ("available within 2
-  months"), an SEO article that names the product without a disclosure or tells readers to wait for it, and
-  third-party names in product names. The Concept tab warns about test-plan channels that would contact people
-  directly, need ad spend, or offer trials and demos that don't exist.
+- **Publish gate**: assets wait as a pending approval bound to a hash of the exact page files, copy and kit; only
+  your click publishes, after the page's audit, and the move to TESTING is logged as your action. Publishing re-runs
+  the code checks and refuses a page that fails them, changed content, missing operator identity, third-party names
+  in the subdomain, and more than 3 live tests.
+- **Honest pages, checked**: agents write the page; the server sets the CSP; code checks in a real browser and an
+  agent audit run before your approval (see above). The required texts (concept notice, fake-door disclosure "Not
+  available yet. Join the waitlist and get launch pricing.", the CASL consent text naming who is asking, a privacy
+  link) must be on the page and readable. A linter rejects testimonials, user counts, ratings, scarcity, "buy/download
+  now" wording, release dates ("available within 2 months"), an SEO article that names the product without a
+  disclosure or tells readers to wait for it, and third-party names in product names. The dashboard shows agent
+  pages only in sandboxed frames, so a page's script can't reach the dashboard. The Concept tab warns about
+  test-plan channels that would contact people directly, need ad spend, or offer trials and demos that don't exist.
 - **Privacy**: no cookies or browser storage; no IP addresses or user agents stored (a daily-rotating hash counts
   visitors); unsubscribe and delete-my-data endpoints; emails stay on the edge and this machine and are never put in
   a prompt. **Kill** or **Park** an opportunity and its live waitlist closes right away ("This waitlist is closed.");
   unsubscribe and delete requests made later still reach this machine.
 - **No automated posting**: the distribution kit is drafts you post yourself, with a disclosure; "Mark as posted"
   just logs it.
-- **Pitches are previews**: never published, no web access for the agent, held to the same honesty lint as test
-  pages. Going deeper doesn't publish anything either: the test page it leads to still waits for your approval.
+- **Pitches are previews**: never published, no web access for the agent, held to the same code checks and honesty
+  lint as test pages (no audit). Going deeper doesn't publish anything either: the test page it leads to still waits for your approval.
 
 ## What Scout looks for
 

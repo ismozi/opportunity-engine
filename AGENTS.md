@@ -21,7 +21,8 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm worker` / `pnpm dashboard` | Run one process only |
 | `pnpm demo:m1`, `pnpm demo:m2` | Scripted, non-interactive acceptance demos on fakes; print PASS/FAIL per criterion |
 | `pnpm demo:data` | Replace `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` (stop it first) |
-| `pnpm landing:gallery [--all-directions] [--serve]` | Render the sample landing pages (`fixtures/landing/`) into `data/landing-gallery/`; `--serve` on :3300 |
+| `pnpm landing:gallery [--checks] [--legacy] [--serve]` | Render the sample agent pages (`fixtures/landing/`) into `data/landing-gallery/`; `--checks` runs the code checks, `--legacy` adds the old template samples, `--serve` on :3300 |
+| `pnpm browser:install` | Download the headless Chromium the page checks use (once per machine; the user's call, ~100 MB) |
 | `pnpm edge:dev` | The edge Worker in `wrangler dev` (workerd + local D1, port `OE_EDGE_PORT` or 8787) |
 | `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup on the **user's** account. Only the user runs it (it needs their token) |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / insert SPEC section 10 seed (idempotent) |
@@ -37,18 +38,21 @@ packages/runner   Harness abstraction (SPEC 4). AgentRunner interface + adapters
 packages/core     SQLite via Drizzle (schema, migrations), zod schemas for every stage's I/O,
                   pipeline state machine, table-backed job queue, settings, budget/caps, evidence rule,
                   Verify's kill rules and calibration, dedupe, notifications, seed.
-packages/stages   One module per stage (scout, verify, pitch, concept, assets, design, test-connection) + the engine that
-                  selects a harness, runs it, streams events to the DB, validates output (zod + the stage's
-                  `validate`, e.g. honesty lint), repairs once, fails over, and applies the state transition
-                  atomically. Never imports a specific adapter. Also: the landing-page renderer
-                  (`src/landing/`: art directions, palettes, fonts, the hero sketch), the non-agent `publish` task, deployers and
-                  the edge client (`src/publish.ts`).
+packages/stages   One module per stage (scout, verify, pitch, concept, assets, design, audit, test-connection) + the
+                  engine that selects a harness, runs it, streams events to the DB, validates output (zod + the
+                  stage's `validate`: honesty lint, the code checks on pages), repairs once, fails over, and applies
+                  the state transition atomically. Never imports a specific adapter. Also `src/landing/`: agent pages
+                  (`page.ts` renderer + `PAGE_CONTRACT`, `static/oe.js`, `fonts.ts`, `csp.ts`, `checks.ts` code checks
+                  in headless Chromium, `site-dir.ts`), the old template kept for older bundles (`render.ts`,
+                  `theme.ts`, art directions), and the non-agent `publish` task, deployers and edge client
+                  (`src/publish.ts`).
 apps/worker       Polls jobs and runs them through the engine. Recovers stale jobs; pulls edge data (sync).
 apps/dashboard    Next.js 16 (app router), localhost only. Reads/writes the same SQLite DB via @oe/core.
 infra/edge        Cloudflare Worker + D1: cookieless events, waitlist, survey, unsubscribe/delete, authenticated
                   sync. `src/app.ts` runs on workerd; `src/local.ts` serves the same code on SQLite for tests/demo.
 prompts/*.md      Harness-neutral stage prompts (versioned by content hash).
-fixtures/         Fake-adapter recordings.
+fixtures/         Fake-adapter recordings, sample agent pages (`landing/<name>/`), pages that must fail the checks
+                  (`pages-bad/`), the old template's samples (`landing-template/`).
 scripts/          demo, db, fixture and edge-setup tooling.
 ```
 Dependency direction: `runner` ← `core` ← `stages` ← `worker`/`dashboard`. Stages get runners from a registry
@@ -116,52 +120,75 @@ Runtime data:
 - Check UI changes in a browser in light and dark, at desktop width and at 375 px, before committing.
 
 ### Pitches: the first look
-- The user meets every idea as its landing page first. After Verify judges an idea, a Pitch job writes the page it
-  would have plus a digest (`prompts/pitch.md`, `packages/stages/src/stages/pitch.ts`, table `pitches`), for what
-  `settings.autoChain.pitch` selects ("judged" by default: passed, your call and judgment kills). Never for rule kills
-  (evidence rule, kill list, duplicates, Scout's filter): `cannotPitch()` / `firstLookStatus()` in
+- The user meets every idea as its landing page first. After Verify judges an idea, a Pitch job designs and writes the
+  page it would have plus a digest (`prompts/pitch.md`, `packages/stages/src/stages/pitch.ts`, table `pitches`), for
+  what `settings.autoChain.pitch` selects ("judged" by default: passed, your call and judgment kills). Never for rule
+  kills (evidence rule, kill list, duplicates, Scout's filter): `cannotPitch()` / `firstLookStatus()` in
   `packages/stages/src/first-look.ts` decide, and a pitch is written once per Verify (re-runs only on request).
-- A pitch is a preview: never published, no approval, no deployer path. It uses the test page's `LandingCopySchema`,
-  `lintLanding()` and renderer (`renderPitch()`), and its policy has no web access. Don't add a way to publish a
-  pitch: a test page is always a concept's bundle behind the publish gate.
-- `prompts/pitch.md` and `prompts/assets.md` share the "Landing page copy" and "Art direction" sections: change
-  them together.
+- A pitch is a preview: never published, no approval, no deployer path, no audit. It is an agent-written page like a
+  test page (`site/` + `PageLandingSchema`, stored in `pitches.site_json`), held to the same code checks and lint, and
+  shown sandboxed. Its policy has no web access. Don't add a way to publish a pitch: a test page is always a concept's
+  bundle behind the publish gate.
+- `prompts/assets.md`, `prompts/pitch.md` and `prompts/design.md` share four page sections word for word ("What the
+  page must say", "Honesty rules", "Design it for these people", "How the page is built"); `prompts.test.ts` checks
+  it. Change them together.
 - The digest (`PitchDigestSchema`) is for the user, never on the page. Its signals must cite one of the idea's
   source URLs; `checkDigest()` drops any other with a warning (no repair run). The brief beside a pitch
   (`apps/dashboard/lib/first-look.ts`) is derived from stored data: viewing never runs an agent.
 - Decisions go through `goDeeper()` / `passOnIdea()` (human actor, logged on the pitch and as transitions). Going
   deeper on a judgment kill is a revive and needs a reason; the evidence rule is re-checked whenever it leaves
-  DISCOVERED. Concept 1 of the next Concept run gets `pitchId` and its Assets prompt starts from the pitch page
-  (`{pitch_page}`); Concept's prompt gets `{pitch_section}`.
+  DISCOVERED. Concept 1 of the next Concept run gets `pitchId`; its Assets run starts with the pitch's files in
+  `site/` (`{pitch_page}` explains); Concept's prompt gets `{pitch_section}`.
 
 ### Landing pages, publishing and the edge (M2)
-- Agent-written copy is untrusted input. Agents write plain-text fields only (`LandingCopySchema`); the page
-  structure, disclosures, consent text and privacy page come from `packages/stages/src/landing/render.ts`, which
-  escapes every field. Never let an agent produce HTML, scripts or styles for a page.
-- Honesty and trademark rules live in `packages/core/src/lint.ts` (errors trigger the repair run). When a real run
-  shows a new failure mode, add a rule there with the real output as a fixture (`packages/core/test/fixtures`).
-- Pages are art-directed, but agents only choose (`landing.design`, `packages/core/src/schemas/design.ts`): a
-  direction from `DIRECTIONS`, a scheme the direction offers, hex colors, a texture, icons from `LANDING_ICONS`, a
-  few short texts, and a hero "concept sketch" from typed blocks. The template owns everything else, including the
-  "Concept sketch · example data" label. Unknown icons and unoffered schemes fall back with a lint warning instead
-  of a repair run. The design's page text is linted like copy; `design.brief` is the agent's reasoning for you and
-  is not on the page or linted. The Design stage (`prompts/design.md`) re-art-directs an existing page as a new
-  version; bundles from before art direction render with a plain Swiss fallback.
-- A direction is three things kept in sync: its entry in `DIRECTIONS` (what the prompt says it looks like and fits),
-  its recipe in `DIRECTION_SPECS` (`packages/stages/src/landing/theme.ts`: fonts, paper/ink per scheme, default
-  second accent, texture) and `static/directions/<name>.css` on top of `static/base.css`. Add a sample to
-  `fixtures/landing/` for it; the tests render every direction and scheme.
-- Colors come from `palette()`: agents pick a brand color by meaning and the code moves lightness until text
-  reaches WCAG AA (ink AAA) on every surface. Direction CSS uses the tokens, never colors of its own (bezel and
-  paperclip greys aside). Pages load nothing from third parties: fonts are bundled OFL files from `@fontsource`
-  (latin subset, `font-src 'self'`), icons are inlined (Lucide, ISC; `scripts/make-landing-icons.ts`), textures are
-  local SVG masks (`scripts/make-landing-textures.ts`). The CSP forbids inline styles, so nothing may need them.
-- Check landing changes with `pnpm landing:gallery --all-directions --serve`: every direction, light and dark, at
-  desktop width and at 375 px.
+- **Agents write the page; the server sets the CSP; code checks and the audit run before the human approval.** The
+  Assets, Pitch and Design agents design each page from scratch for its product: HTML, CSS, JavaScript, inline SVG,
+  their own layout, form and disclosure wording, in `site/` in their workdir, plus `PageLandingSchema` metadata in
+  output.json. Bundle format (`packages/core/src/schemas/page.ts`): index.html + .css/.js/.svg, at most 20 files,
+  200 KB each, 600 KB total, two folders deep, text only; reserved: our generated files and anything starting with
+  `_` (Cloudflare Pages would deploy `_worker.js` as code and `_headers` would replace the CSP) and `functions/`.
+  `readSiteDir()` never follows links. The files are stored in `site_json` and are part of the bundle hash.
+- The CSP comes from response headers only (`pageCsp()` in `packages/stages/src/landing/csp.ts`: the page's own
+  files, `connect-src` the edge, no inline code, no frames or workers), in the Pages `_headers` and on every
+  dashboard route that serves a page. A CSP meta tag in the page can only tighten it. Never relax it for a page.
+- The page talks to the edge only through our `oe/oe.js` (`static/oe.js`, contract in `PAGE_CONTRACT`,
+  `landing/page.ts`): `data-oe` attributes on the agent's elements; oe.js writes the exact consent text
+  (`consentText()`) and the fake-door message, sends consent only when the visitor ticked the box, and carries the
+  test id, edge URL and consent hash, which exist only at publish time (so the approved files never change). The
+  edge stores the consent hash per test and refuses any other (`tests.consent_hash`). Keep the contract stable:
+  pages written by agents depend on it.
+- Required texts, checked word for word, visible, not covered, ≥ 12px, AA contrast: `CONCEPT_NOTICE` on the first
+  screen (desktop and 375 px), the consent text in the checkbox's label next to an unticked box, the fake-door
+  message after a click, a link to privacy.html. Privacy, your-data and the oe files are generated by us.
+- Code checks (`checkPage()`, `landing/checks.ts`): headless Chromium (`playwright-core` 1.56.1), the page served as
+  published against a throwaway local edge, 1440 and 375 px, light and dark; measurements in a CDP isolated world,
+  contrast from pixels. Every CSP violation, request elsewhere, storage use or consent mistake is an error, and
+  `lintPageText()` runs on the visible text. They run as stage validation (errors → the repair run) and again in the
+  publish task. A missing browser fails the job with the install hint. When a real run shows a new trick, add an
+  adversarial page to `fixtures/pages-bad/` (a patch over a sample) and make the checks fail it.
+- The audit (`prompts/audit.md`, `stages/audit.ts`, table `audits`) reads a test page's files read-only with no web
+  access and reports issues (severity, exact quote, what's wrong, notes) and design fit. Approving a page bundle
+  waits for an audit of exactly its hash; high-severity findings need explicit confirmation (`approvePublish(…,
+  { acceptHighAuditIssues })`). Pitches are not audited.
+- The dashboard shows agent pages only in iframes with `sandbox={PREVIEW_SANDBOX}` (never `allow-same-origin`), and
+  serves them with the CSP + `sandbox` directive, `'self'` narrowed to the page's folder (`dashboardPageHeaders()`);
+  dashboard pages refuse to be framed. `apps/dashboard/test/preview-sandbox.test.ts` proves a page's script can't
+  reach the dashboard. Keep it that way for any new view of a page.
+- Honesty and trademark rules live in `packages/core/src/lint.ts` (`lintPageText()` for pages, `lintKit()` for the
+  distribution kit). When a real run shows a new failure mode, add a rule there with the real output as a fixture.
+- Fonts: agents name families from `landing/fonts.ts` (OFL files from `@fontsource`, latin subset, copied in at
+  render, declared in `oe/oe.css`); pages load nothing from third parties.
+- Bundles and pitches from before agent-written pages (no `site`) keep rendering with the old template
+  (`landing/render.ts`, `theme.ts`, `DIRECTIONS`/`DIRECTION_SPECS`/`palette()`, `fixtures/landing-template/`). Don't
+  extend it; new pages never use it.
+- Sample pages: handwritten agent-style pages in `fixtures/landing/<name>/` (landing.json + site/), used by the
+  recordings (`siteDir`) and the gallery; every one must pass the real checks (tested). Check page changes with
+  `pnpm landing:gallery --checks --serve`: light and dark, desktop and 375 px.
 - Publishing is never an agent action: only the `publish` task, after a human approval bound to the bundle's hash,
   and the TESTING transition carries the approver as actor. Don't add another path to `deployer.deploy`.
 - Visitor personal data (emails, survey answers) stays in D1 and the local DB. It never goes into a prompt, an agent
-  workdir, a log line or a notification; agents may only see aggregates and anonymized free text.
+  workdir, a log line or a notification; agents may only see aggregates and anonymized free text. The audit prompt
+  gets the page's visible text with the consent text and the operator's identity redacted.
 - `infra/edge/src/app.ts` runs on workerd: Web APIs only, no Node built-ins. Check edge changes under
   `pnpm edge:dev` as well as the tests. Edge migrations (`infra/edge/migrations`) are append-only.
 - Never deploy to, or create resources on, the user's Cloudflare account yourself (`edge:setup`, Pages deploys):
