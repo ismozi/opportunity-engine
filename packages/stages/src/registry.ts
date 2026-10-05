@@ -1,4 +1,5 @@
 import { assetsStage } from "./stages/assets";
+import { auditStage } from "./stages/audit";
 import { conceptStage } from "./stages/concept";
 import { designStage } from "./stages/design";
 import { pitchStage } from "./stages/pitch";
@@ -15,5 +16,6 @@ export const STAGES: Record<string, StageModule<any>> = {
   concept: conceptStage,
   assets: assetsStage,
   design: designStage,
+  audit: auditStage,
   test_connection: testConnectionStage,
 };

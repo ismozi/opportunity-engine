@@ -289,6 +289,10 @@ export const pitches = sqliteTable(
     landing: text("landing_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
     /** The research in five seconds (zod PitchDigestSchema): never on the page. */
     digest: text("digest_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** The agent-written page (path → text, zod PageFilesSchema); null for pitches rendered by the old template. */
+    site: text("site_json", { mode: "json" }).$type<Record<string, string>>(),
+    /** The latest code-check report on the page (PageCheckReport in @oe/stages); null before checks or for templates. */
+    checks: text("checks_json", { mode: "json" }).$type<Record<string, unknown>>(),
     lint: text("lint_json", { mode: "json" }).$type<{ errors: string[]; warnings: string[] }>().notNull(),
     /** current | superseded */
     status: text("status").notNull(),
@@ -314,6 +318,10 @@ export const assetBundles = sqliteTable(
     hash: text("hash").notNull(),
     landing: text("landing_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
     kit: text("kit_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** The agent-written page (path → text, zod PageFilesSchema), part of the hash; null for template bundles. */
+    site: text("site_json", { mode: "json" }).$type<Record<string, string>>(),
+    /** The latest code-check report on the page (PageCheckReport in @oe/stages); not part of the hash. */
+    checks: text("checks_json", { mode: "json" }).$type<Record<string, unknown>>(),
     /** Honesty / trademark lint findings: { errors: string[], warnings: string[] } */
     lint: text("lint_json", { mode: "json" }).$type<{ errors: string[]; warnings: string[] }>().notNull(),
     /** ready | approved | published | superseded | rejected */
@@ -321,6 +329,25 @@ export const assetBundles = sqliteTable(
     createdAt: text("created_at").notNull(),
   },
   (t) => [index("asset_bundles_concept").on(t.conceptId)],
+);
+
+/** The agent audit of a test page's bundle (zod AuditOutputSchema + quoteFound per issue). One per audit run. */
+export const audits = sqliteTable(
+  "audits",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    bundleId: integer("bundle_id").notNull().references(() => assetBundles.id, { onDelete: "cascade" }),
+    /** The bundle content the audit read: an audit of other content never counts for an approval. */
+    bundleHash: text("bundle_hash").notNull(),
+    opportunityId: integer("opportunity_id").notNull(),
+    jobId: integer("job_id"),
+    runId: integer("run_id"),
+    harnessId: text("harness_id"),
+    model: text("model"),
+    result: text("result_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("audits_bundle").on(t.bundleId)],
 );
 
 export const approvals = sqliteTable(
@@ -448,6 +475,7 @@ export const edgeCursors = sqliteTable("edge_cursors", {
 
 export type Concept = typeof concepts.$inferSelect;
 export type AssetBundle = typeof assetBundles.$inferSelect;
+export type Audit = typeof audits.$inferSelect;
 export type Pitch = typeof pitches.$inferSelect;
 export type Approval = typeof approvals.$inferSelect;
 export type TestRow = typeof tests.$inferSelect;

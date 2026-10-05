@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { isLandingIcon, type Direction, type HeroVisual, type LandingDesign, type LandingInput, type Settings } from "@oe/core";
+import { pageCsp } from "./csp";
 import { esc, icon } from "./html";
 import { DIRECTION_SPECS, LEGACY_DIRECTION, TEXTURE_FILES, fontFaceCss, fontFiles, palette, preloadFont, readStatic, schemeFor, tokensCss } from "./theme";
 import { renderVisual } from "./visual";
@@ -50,19 +51,9 @@ export function consentHash(text: string): string {
   return createHash("sha256").update(text).digest("hex").slice(0, 32);
 }
 
-function csp(edgeUrl: string | null, forHeaders: boolean): string {
-  const connect = edgeUrl ? new URL(edgeUrl).origin : "'none'";
-  return [
-    "default-src 'none'",
-    "script-src 'self'",
-    "style-src 'self'",
-    "img-src 'self' data:",
-    "font-src 'self'",
-    `connect-src ${connect}`,
-    "form-action 'none'",
-    "base-uri 'none'",
-    ...(forHeaders ? ["frame-ancestors 'none'"] : []),
-  ].join("; ");
+/** The CSP for a page's meta tag (frame-ancestors is header-only); the real policy is the response header. */
+function metaCsp(edgeUrl: string | null): string {
+  return pageCsp({ edgeUrl, frameAncestors: "'none'" }).replace(/; frame-ancestors [^;]+$/, "");
 }
 
 // ─────────────────────────── design ───────────────────────────
@@ -136,7 +127,7 @@ function head(title: string, description: string, input: SiteInput, d: ResolvedD
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="${p.paper}">
 <meta name="color-scheme" content="${d.scheme}">
-<meta http-equiv="Content-Security-Policy" content="${esc(csp(input.edgeUrl, false))}">
+<meta http-equiv="Content-Security-Policy" content="${esc(metaCsp(input.edgeUrl))}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 ${input.siteUrl ? `<link rel="canonical" href="${esc(input.siteUrl)}">\n` : ""}<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/${preloadFont(d.direction)}" as="font" type="font/woff2" crossorigin>
@@ -306,15 +297,22 @@ ${footer(input, d)}`;
 }
 
 function privacyHtml(input: SiteInput, d: ResolvedDesign, today: string): string {
-  const op = input.operator;
-  const name = op.name.trim() || "[your name]";
-  const email = op.email.trim() || "[contact email]";
   return `${head(`Privacy — ${input.landing.product_name}`, `How ${input.landing.product_name} handles your information`, input, d)}
 ${bodyOpen(input, d, "privacy")}
 <main id="main" class="doc">
   <div class="wrap doc-in">
-  <h1>Privacy</h1>
-  <p class="fine">Last updated ${esc(today)}. This page is about the waitlist test for ${esc(input.landing.product_name)}.</p>
+${privacyBody(input.landing.product_name, input.operator, today)}
+  </div>
+</main>
+${footer(input, d)}`;
+}
+
+/** The privacy policy (Law 25 / CASL), shared by the template pages and the generated pages of agent-written sites. */
+export function privacyBody(product: string, op: Settings["operator"], today: string): string {
+  const name = op.name.trim() || "[your name]";
+  const email = op.email.trim() || "[contact email]";
+  return `  <h1>Privacy</h1>
+  <p class="fine">Last updated ${esc(today)}. This page is about the waitlist test for ${esc(product)}.</p>
   <h2>Who is responsible</h2>
   <p>${esc(name)}${op.brand.trim() ? ` (${esc(op.brand.trim())})` : ""}, ${esc(op.mailingAddress.trim() || "[mailing address]")}. Contact and person in charge of the protection of personal information: <a href="mailto:${esc(email)}">${esc(email)}</a>.</p>
   <h2>What is collected</h2>
@@ -332,9 +330,7 @@ ${bodyOpen(input, d, "privacy")}
   <p>Anonymous usage events are kept until the test ends. If the product is not built, waitlist emails and survey answers are deleted within 30 days of that decision. If it launches, your email is kept until you unsubscribe.</p>
   <h2>Your rights</h2>
   <p>You can unsubscribe at any time, and you can ask to see, correct or delete your information. Use the <a href="your-data.html">your data</a> page or email <a href="mailto:${esc(email)}">${esc(email)}</a>.</p>
-  </div>
-</main>
-${footer(input, d)}`;
+`;
 }
 
 function yourDataHtml(input: SiteInput, d: ResolvedDesign): string {
@@ -365,7 +361,7 @@ ${footer(input, d)}`;
 /** Cloudflare Pages security headers. */
 function headersFile(input: SiteInput): string {
   return `/*
-  Content-Security-Policy: ${csp(input.edgeUrl, true)}
+  Content-Security-Policy: ${pageCsp({ edgeUrl: input.edgeUrl, frameAncestors: "'none'" })}
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY

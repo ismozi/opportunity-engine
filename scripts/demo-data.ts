@@ -69,7 +69,7 @@ async function main(): Promise<void> {
   setSetting(db, "operator", { name: "Demo Operator", email: "demo@example.com", mailingAddress: "1 Demo Street, Montreal QC H0H 0H0, Canada", brand: "" });
   const seed = seedOpportunity(db).opportunity;
 
-  const recordings = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", concept: "demo-concept", assets: "demo-assets", test_connection: "demo-test-connection" };
+  const recordings = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", concept: "demo-concept", assets: "demo-assets", design: "demo-design", audit: "demo-audit", test_connection: "demo-test-connection" };
   const faults: Record<string, FakeFault[]> = {
     fake: [{ stage: "scout", afterEvents: 6, kind: "quota", raw: "You've hit your usage limit. Your limit resets in 45 minutes.", retryAt: "+45m" }],
     "fake-b": [{ stage: "verify", afterEvents: 3, kind: "crash", raw: "agent process exited with code 134 (SIGABRT)", times: 1 }],

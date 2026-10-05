@@ -34,7 +34,7 @@ export interface SchedulerDeps extends EngineDeps {
 /** Non-agent jobs: no harness, no prompt (e.g. publishing an approved landing page). */
 export type TaskFn = (deps: SchedulerDeps, jobId: number, signal: AbortSignal) => Promise<JobOutcome>;
 export const TASKS: Record<string, TaskFn> = {
-  publish: (deps, jobId, signal) => executePublish({ db: deps.db, deployer: deps.deployer, edge: deps.edge }, jobId, signal),
+  publish: (deps, jobId, signal) => executePublish({ db: deps.db, deployer: deps.deployer, edge: deps.edge, checkPage: deps.checkPage }, jobId, signal),
 };
 
 interface Active {

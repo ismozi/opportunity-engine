@@ -3987,3 +3987,9 @@ dialog.palette {
     transform: none;
   }
 }
+
+/* Audit notes on a test page (opportunity → Landing pages). */
+.audit-issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.audit-issue { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.audit-issue:first-child { padding-top: 0; border-top: 0; }
+.audit-quote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line-3); background: var(--sunken); font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }

@@ -9,64 +9,9 @@ import { contrast, mix, oklch, readableOn, toOklch, withContrast, type Oklch } f
  * static/directions/<direction>.css; this module turns an agent's choices into the tokens those files use.
  */
 
-interface Face {
-  pkg: string;
-  file: string;
-  weight: string;
-  style?: "normal" | "italic";
-  stretch?: string;
-}
-interface Font {
-  family: string;
-  fallback: string;
-  faces: Face[];
-}
+import { FONTS, fontFaceRules, fontPath, type Face, type FontKey } from "./fonts";
 
-const v = (name: string) => `@fontsource-variable/${name}`;
-export const FONTS = {
-  fraunces: {
-    family: "Fraunces",
-    fallback: 'Georgia, "Times New Roman", serif',
-    faces: [
-      { pkg: v("fraunces"), file: "fraunces-latin-opsz-normal.woff2", weight: "100 900" },
-      { pkg: v("fraunces"), file: "fraunces-latin-opsz-italic.woff2", weight: "100 900", style: "italic" },
-    ],
-  },
-  newsreader: { family: "Newsreader", fallback: 'Georgia, "Times New Roman", serif', faces: [{ pkg: v("newsreader"), file: "newsreader-latin-wght-normal.woff2", weight: "200 800" }] },
-  spaceGrotesk: { family: "Space Grotesk", fallback: "system-ui, sans-serif", faces: [{ pkg: v("space-grotesk"), file: "space-grotesk-latin-wght-normal.woff2", weight: "300 700" }] },
-  jetbrainsMono: {
-    family: "JetBrains Mono",
-    fallback: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
-    faces: [{ pkg: v("jetbrains-mono"), file: "jetbrains-mono-latin-wght-normal.woff2", weight: "100 800" }],
-  },
-  archivo: { family: "Archivo", fallback: '"Arial Narrow", Arial, sans-serif', faces: [{ pkg: v("archivo"), file: "archivo-latin-standard-normal.woff2", weight: "100 900", stretch: "62% 125%" }] },
-  courierPrime: {
-    family: "Courier Prime",
-    fallback: '"Courier New", Courier, monospace',
-    faces: [
-      { pkg: "@fontsource/courier-prime", file: "courier-prime-latin-400-normal.woff2", weight: "400" },
-      { pkg: "@fontsource/courier-prime", file: "courier-prime-latin-700-normal.woff2", weight: "700" },
-    ],
-  },
-  bigShoulders: { family: "Big Shoulders Display", fallback: '"Arial Narrow", Impact, sans-serif', faces: [{ pkg: v("big-shoulders-display"), file: "big-shoulders-display-latin-wght-normal.woff2", weight: "100 900" }] },
-  figtree: { family: "Figtree", fallback: "system-ui, sans-serif", faces: [{ pkg: v("figtree"), file: "figtree-latin-wght-normal.woff2", weight: "300 900" }] },
-  fredoka: { family: "Fredoka", fallback: '"Arial Rounded MT Bold", system-ui, sans-serif', faces: [{ pkg: v("fredoka"), file: "fredoka-latin-standard-normal.woff2", weight: "300 700", stretch: "75% 125%" }] },
-  nunito: { family: "Nunito", fallback: "system-ui, sans-serif", faces: [{ pkg: v("nunito"), file: "nunito-latin-wght-normal.woff2", weight: "200 1000" }] },
-  caveat: { family: "Caveat", fallback: '"Comic Sans MS", cursive', faces: [{ pkg: v("caveat"), file: "caveat-latin-wght-normal.woff2", weight: "400 700" }] },
-  anton: { family: "Anton", fallback: 'Impact, "Arial Narrow", sans-serif', faces: [{ pkg: "@fontsource/anton", file: "anton-latin-400-normal.woff2", weight: "400" }] },
-  inter: { family: "Inter", fallback: "system-ui, sans-serif", faces: [{ pkg: v("inter"), file: "inter-latin-wght-normal.woff2", weight: "100 900" }] },
-  instrumentSans: { family: "Instrument Sans", fallback: "system-ui, sans-serif", faces: [{ pkg: v("instrument-sans"), file: "instrument-sans-latin-standard-normal.woff2", weight: "400 700", stretch: "75% 100%" }] },
-  geist: { family: "Geist", fallback: "system-ui, sans-serif", faces: [{ pkg: v("geist"), file: "geist-latin-wght-normal.woff2", weight: "100 900" }] },
-  instrumentSerif: {
-    family: "Instrument Serif",
-    fallback: 'Georgia, "Times New Roman", serif',
-    faces: [
-      { pkg: "@fontsource/instrument-serif", file: "instrument-serif-latin-400-normal.woff2", weight: "400" },
-      { pkg: "@fontsource/instrument-serif", file: "instrument-serif-latin-400-italic.woff2", weight: "400", style: "italic" },
-    ],
-  },
-} satisfies Record<string, Font>;
-export type FontKey = keyof typeof FONTS;
+export { FONTS, type FontKey };
 
 export type Scheme = "light" | "dark";
 
@@ -237,21 +182,12 @@ export function palette(direction: Direction, schemeIn: Scheme, accentHex: strin
 export function fontFiles(direction: Direction): Array<[string, string]> {
   const f = DIRECTION_SPECS[direction].fonts;
   const keys = [...new Set([f.display, f.body, f.label, ...(f.accent ? [f.accent] : [])])];
-  const stagesModules = path.join(repoRoot(), "packages", "stages", "node_modules");
-  return keys.flatMap((k) => (FONTS[k].faces as readonly Face[]).map((face): [string, string] => [face.file, path.join(stagesModules, face.pkg, "files", face.file)]));
+  return keys.flatMap((k) => (FONTS[k].faces as readonly Face[]).map((face): [string, string] => [face.file, fontPath(face)]));
 }
 
 export function fontFaceCss(direction: Direction): string {
   const f = DIRECTION_SPECS[direction].fonts;
-  const keys = [...new Set([f.display, f.body, f.label, ...(f.accent ? [f.accent] : [])])];
-  return keys
-    .flatMap((k) =>
-      (FONTS[k].faces as readonly Face[]).map(
-        (face) =>
-          `@font-face { font-family: "${FONTS[k].family}"; src: url(fonts/${face.file}) format("woff2"); font-weight: ${face.weight}; font-style: ${face.style ?? "normal"};${face.stretch ? ` font-stretch: ${face.stretch};` : ""} font-display: swap; }`,
-      ),
-    )
-    .join("\n");
+  return fontFaceRules([f.display, f.body, f.label, ...(f.accent ? [f.accent] : [])], "fonts/");
 }
 
 export const fontStack = (k: FontKey) => `"${FONTS[k].family}", ${FONTS[k].fallback}`;

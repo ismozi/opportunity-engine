@@ -3,6 +3,7 @@ import { nowIso, type Tx } from "./db/client";
 import { pitches, type Pitch } from "./db/schema";
 import { normalizeUrl } from "./evidence";
 import type { LintResult } from "./lint";
+import type { PageFiles, PageLanding } from "./schemas/page";
 import type { PitchDigest, PitchOutput } from "./schemas/pitch";
 
 /**
@@ -26,7 +27,15 @@ export function checkDigest(digest: PitchDigest, sourceUrls: readonly string[]):
 
 export function createPitch(
   tx: Tx,
-  input: { opportunityId: number; output: PitchOutput; lint: LintResult; jobId?: number | null; runId?: number | null },
+  input: {
+    opportunityId: number;
+    output: PitchOutput | { landing: PageLanding; digest: PitchDigest };
+    site?: PageFiles | null;
+    checks?: Record<string, unknown> | null;
+    lint: LintResult;
+    jobId?: number | null;
+    runId?: number | null;
+  },
 ): Pitch {
   const at = nowIso();
   const version = (tx.select({ v: max(pitches.version) }).from(pitches).where(eq(pitches.opportunityId, input.opportunityId)).get()?.v ?? 0) + 1;
@@ -46,6 +55,8 @@ export function createPitch(
       version,
       landing: input.output.landing as unknown as Record<string, unknown>,
       digest: input.output.digest as unknown as Record<string, unknown>,
+      site: input.site ?? null,
+      checks: input.checks ?? null,
       lint: input.lint,
       status: "current",
       createdAt: at,

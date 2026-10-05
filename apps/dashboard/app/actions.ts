@@ -44,6 +44,7 @@ import {
   requestAssets,
   requestConcept,
   requestDesign,
+  requestAudit,
   requestScout,
   requestTestConnection,
   retryJob,
@@ -230,11 +231,20 @@ export async function redesignLanding(conceptId: number): Promise<void> {
   redirect(`/jobs/${job.id}`);
 }
 
-/** The publish gate (guardrail 1a): your click approves exactly this bundle under this subdomain. */
+/** Runs the audit of a test page (again). */
+export async function runAuditAction(bundleId: number): Promise<void> {
+  const { job } = requestAudit(getDb(), bundleId, "requested by you");
+  redirect(`/jobs/${job.id}`);
+}
+
+/**
+ * The publish gate (guardrail 1a): your click approves exactly this bundle under this subdomain. An agent-written
+ * page needs its audit first; with high-severity findings, only after you confirm them.
+ */
 export async function approvePublishAction(approvalId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   let jobId: number;
   try {
-    jobId = approvePublish(getDb(), approvalId, String(form.get("projectName") ?? "")).id;
+    jobId = approvePublish(getDb(), approvalId, String(form.get("projectName") ?? ""), { acceptHighAuditIssues: form.get("acceptHighAuditIssues") === "yes" }).id;
   } catch (err) {
     return { ok: false, error: (err as Error).message };
   }

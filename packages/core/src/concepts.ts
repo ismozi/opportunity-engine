@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
 import { nowIso, type Tx } from "./db/client";
 import { approvals, assetBundles, concepts, opportunities, type Approval, type AssetBundle, type Concept, type Opportunity } from "./db/schema";
-import type { AssetsOutput, ConceptData, TestPlan } from "./schemas/concept-assets";
+import type { AssetsOutput, ConceptData, DistributionKit, TestPlan } from "./schemas/concept-assets";
+import type { PageFiles, PageLanding } from "./schemas/page";
 import type { Settings } from "./settings";
 import { slugify } from "./opportunities";
 
@@ -116,9 +117,17 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** The approval is bound to this hash: publishing refuses a bundle whose content changed after approval. */
-export function bundleHash(conceptId: number, out: AssetsOutput): string {
-  return createHash("sha256").update(canonical({ conceptId, landing: out.landing, distribution: out.distribution })).digest("hex");
+/** What a bundle holds: template copy (before agent-written pages) or a page's metadata plus its files. */
+export type BundleOutput = AssetsOutput | { landing: PageLanding; distribution: DistributionKit };
+
+/**
+ * The approval is bound to this hash: publishing refuses a bundle whose content changed after approval. An
+ * agent-written page's files are part of it; bundles without files hash exactly as they always did.
+ */
+export function bundleHash(conceptId: number, out: BundleOutput, site?: PageFiles | null): string {
+  return createHash("sha256")
+    .update(canonical({ conceptId, landing: out.landing, distribution: out.distribution, ...(site ? { site } : {}) }))
+    .digest("hex");
 }
 
 export function suggestProjectName(productName: string): string {
@@ -131,11 +140,11 @@ export function suggestProjectName(productName: string): string {
  */
 export function createBundle(
   tx: Tx,
-  input: { concept: Concept; output: AssetsOutput; lint: { errors: string[]; warnings: string[] }; jobId?: number | null; runId?: number | null },
+  input: { concept: Concept; output: BundleOutput; site?: PageFiles | null; checks?: Record<string, unknown> | null; lint: { errors: string[]; warnings: string[] }; jobId?: number | null; runId?: number | null },
 ): { bundle: AssetBundle; approval: Approval } {
   const at = nowIso();
   const { concept, output } = input;
-  const hash = bundleHash(concept.id, output);
+  const hash = bundleHash(concept.id, output, input.site);
   const version = (tx.select({ v: max(assetBundles.version) }).from(assetBundles).where(eq(assetBundles.conceptId, concept.id)).get()?.v ?? 0) + 1;
   const older = tx.select({ id: assetBundles.id }).from(assetBundles).where(and(eq(assetBundles.conceptId, concept.id), eq(assetBundles.status, "ready"))).all();
   if (older.length) {
@@ -154,6 +163,8 @@ export function createBundle(
       hash,
       landing: output.landing as unknown as Record<string, unknown>,
       kit: output.distribution as unknown as Record<string, unknown>,
+      site: input.site ?? null,
+      checks: input.checks ?? null,
       lint: input.lint,
       status: "ready",
       createdAt: at,

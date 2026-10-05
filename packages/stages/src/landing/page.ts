@@ -1,0 +1,158 @@
+import { readFileSync } from "node:fs";
+import { CONCEPT_NOTICE, pageFilesErrors, type PageFiles, type PageLanding, type Settings } from "@oe/core";
+import { pageCsp } from "./csp";
+import { FONTS, fontByFamily, fontFaceRules, fontPath, type Face, type FontKey } from "./fonts";
+import { esc } from "./html";
+import { FAKE_DOOR_DISCLOSURE, consentHash, consentText, privacyBody, type SiteFiles } from "./render";
+import { readStatic } from "./theme";
+
+/**
+ * Agent-written landing pages: the agent's files are published as they are (the approval is bound to their hash),
+ * next to files the pipeline generates: `oe/oe.js` (the only code that talks to the edge, with this test's
+ * configuration), `oe/oe.css` (font faces), the font files, the privacy and your-data pages, and `_headers` with
+ * the CSP. The server sets the CSP; the page can't loosen it.
+ */
+
+export interface PageSiteInput {
+  testId: string;
+  /** Edge Worker base URL; null renders a preview that sends nothing. */
+  edgeUrl: string | null;
+  landing: PageLanding;
+  files: PageFiles;
+  operator: Settings["operator"];
+  siteUrl?: string | null;
+  preview?: boolean;
+}
+
+/** The data-oe contract a page must follow, as the prompts and the audit see it. Kept next to oe.js. */
+export const PAGE_CONTRACT = `- Include the pipeline's files with relative URLs: \`<link rel="stylesheet" href="oe/oe.css">\` in the head (your font faces) and \`<script src="oe/oe.js" defer></script>\`. They are added when the page is built; don't write them.
+- Signup: a \`<form data-oe="signup">\` with \`<input type="email" name="email">\`, an unticked \`<input type="checkbox" name="consent">\` whose \`<label>\` contains an empty \`<span data-oe="consent-text"></span>\`, and a submit button. oe.js writes the exact consent text into that span (about 300 characters: plan the space; make it readable, at least 13px, never hidden or faded) and sends a signup only when the visitor ticked the box. Never tick it, never check it from a script, never send the form yourself.
+- After a signup, oe.js hides the form and shows \`[data-oe="joined"]\` (write it with the \`hidden\` attribute; put a \`<span data-oe="joined-text"></span>\` inside for the thank-you line), then \`<form data-oe="survey" hidden>\` with \`<textarea name="q1">\`, \`q2\`, \`q3\`, each labelled with its question exactly as in \`landing.survey\`, and a submit button. Optional: \`<a data-oe="manage" hidden>\` (oe.js links it to the visitor's unsubscribe/delete page). Optional: \`[data-oe="message"]\` in a form for oe.js's status and error text.
+- Fake door (only if \`landing.fake_door.enabled\`): a \`<button type="button" data-oe="fake-door" data-oe-price="39">\` with the label from \`landing.fake_door.button_label\`, and at least one empty \`<p data-oe="fake-door-note" hidden></p>\` near it: on click oe.js writes "${FAKE_DOOR_DISCLOSURE}" into it and shows it. Keep it visible when shown.
+- A/B headline (optional): two elements with \`data-oe-variant="a"\` and \`data-oe-variant="b"\`; oe.js shows one per visit. Their text must be \`landing.headline\` and \`landing.headline_b\`.
+- Tracked clicks: add \`data-oe-cta="hero"\` (any short name) to buttons and links that lead to the waitlist.
+- State for your CSS: oe.js sets \`html[data-oe-state="sending" | "joined" | "error"]\` and dispatches \`oe:joined\`, \`oe:error\`, \`oe:fake-door\`, \`oe:survey-sent\` on \`document\`. \`[hidden]\` always hides (oe.css forces it).
+- Required text, word for word, visible, readable and never covered: "${CONCEPT_NOTICE}" on the first screen (desktop and 375px wide), and a link to \`privacy.html\` whose text includes "Privacy". The privacy and your-data pages are generated for you.`;
+
+/** oe.js with this site's configuration. */
+export function oeScript(input: { testId: string; edgeUrl: string | null; productName: string; operator: Settings["operator"]; preview?: boolean }): string {
+  const text = consentText(input.productName, input.operator);
+  const config = {
+    test: input.testId,
+    edge: input.edgeUrl ?? "",
+    consentText: text,
+    consentHash: consentHash(text),
+    fakeDoorText: FAKE_DOOR_DISCLOSURE,
+    preview: !input.edgeUrl || !!input.preview,
+  };
+  // JSON is valid JavaScript; U+2028/2029 are escaped so no string can end a line early.
+  const json = JSON.stringify(config).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  return readStatic("oe.js").replace(/\/\*OE_CONFIG\*\/ \{[^\n]*\};/, () => `/*OE_CONFIG*/ ${json};`);
+}
+
+/** The fonts a page asked for that exist in the catalog, and the names that don't. */
+export function pageFonts(names: readonly string[]): { keys: FontKey[]; unknown: string[] } {
+  const keys: FontKey[] = [];
+  const unknown: string[] = [];
+  for (const n of names) {
+    const k = fontByFamily(n);
+    if (k) keys.push(k);
+    else unknown.push(n);
+  }
+  return { keys: [...new Set(keys)], unknown };
+}
+
+function oeCss(fonts: FontKey[]): string {
+  return [
+    "/* Generated by the pipeline: the page's font faces (served from this site), and [hidden] always hides. */",
+    "[hidden] { display: none !important; }",
+    fontFaceRules(fonts, "../fonts/"),
+  ].join("\n");
+}
+
+const LEGAL_CSS = `:root { color-scheme: light dark; --paper: #fbfaf7; --ink: #1d1c1a; --ink2: #55524c; --line: #dedad2; --link: #1f5f8b; }
+@media (prefers-color-scheme: dark) { :root { --paper: #171614; --ink: #f1efe9; --ink2: #b9b4aa; --line: #3a3833; --link: #8cc4ec; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 32px 16px 64px; }
+a { color: var(--link); }
+h1 { font-size: 2rem; line-height: 1.2; margin: 24px 0 8px; }
+h2 { font-size: 1.15rem; margin: 28px 0 6px; }
+.fine, .back { color: var(--ink2); font-size: 0.9rem; }
+label { display: block; margin: 12px 0 4px; }
+input { font: inherit; width: 100%; max-width: 24rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); }
+button { font: inherit; margin: 12px 8px 0 0; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; }
+button.ghost { background: transparent; color: var(--ink); }
+footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 16px; }
+`;
+
+function legalPage(title: string, input: PageSiteInput, body: string): string {
+  const op = input.operator;
+  const who = op.brand.trim() || op.name.trim() || "[your name]";
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)} — ${esc(input.landing.product_name)}</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="oe/legal.css">
+<script src="oe/oe.js" defer></script>
+</head>
+<body>
+<main>
+<p class="back"><a href="index.html">← ${esc(input.landing.product_name)}</a></p>
+${body}
+<footer class="fine"><p>${esc(input.landing.product_name)} is a product idea in development by ${esc(who)}, ${esc(op.mailingAddress.trim() || "[mailing address]")}. ${esc(CONCEPT_NOTICE)}</p></footer>
+</main>
+</body>
+</html>
+`;
+}
+
+function yourDataBody(input: PageSiteInput): string {
+  return `<h1>Your data</h1>
+<section data-oe="with-token" hidden>
+  <h2>From your signup link</h2>
+  <p><button class="ghost" type="button" data-oe="unsubscribe">Unsubscribe</button><button type="button" data-oe="delete">Delete my data</button></p>
+</section>
+<section>
+  <h2>Delete by email address</h2>
+  <form data-oe="delete-by-email" novalidate>
+    <label for="oe-email">Email you signed up with</label>
+    <input id="oe-email" type="email" name="email" autocomplete="email" required maxlength="254">
+    <button type="submit">Delete my data</button>
+  </form>
+  <p class="fine">Deletion removes your email address and survey answers. You can also email ${esc(input.operator.email.trim() || "[contact email]")}.</p>
+</section>`;
+}
+
+function headersFile(edgeUrl: string | null): string {
+  return `/*
+  Content-Security-Policy: ${pageCsp({ edgeUrl, frameAncestors: "'none'" })}
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+`;
+}
+
+/** Every file of an agent-written site. Throws if the agent's files break the bundle format. */
+export function renderPageSite(input: PageSiteInput, now: Date = new Date()): SiteFiles {
+  const errors = pageFilesErrors(input.files);
+  if (errors.length) throw new Error(`the page files are not a valid bundle: ${errors.join("; ")}`);
+  const today = now.toISOString().slice(0, 10);
+  const { keys } = pageFonts(input.landing.fonts);
+  const files: SiteFiles = { ...input.files };
+  files["oe/oe.js"] = oeScript({ testId: input.testId, edgeUrl: input.edgeUrl, productName: input.landing.product_name, operator: input.operator, preview: input.preview });
+  files["oe/oe.css"] = oeCss(keys);
+  files["oe/legal.css"] = LEGAL_CSS;
+  for (const k of keys) for (const face of FONTS[k].faces as readonly Face[]) files[`fonts/${face.file}`] = readFileSync(fontPath(face));
+  files["privacy.html"] = legalPage("Privacy", input, privacyBody(input.landing.product_name, input.operator, today));
+  files["your-data.html"] = legalPage("Your data", input, yourDataBody(input));
+  files._headers = headersFile(input.edgeUrl);
+  files["robots.txt"] = "User-agent: *\nAllow: /\n";
+  return files;
+}

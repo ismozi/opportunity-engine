@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waypoint Ferry — BaseCamp library to GPX folders</title>
+<meta name="description" content="Waypoint Ferry is a tool in development that would move a BaseCamp library into GPX files that mirror your folders. Concept test.">
+<link rel="stylesheet" href="oe/oe.css">
+<link rel="stylesheet" href="sheet.css">
+<script src="oe/oe.js" defer></script>
+</head>
+<body>
+<div class="sheet">
+  <header class="head">
+    <p class="mark"><span class="mark-box" aria-hidden="true">WF</span>Waypoint Ferry</p>
+    <p class="notice">This is a concept test. The product is not built yet.</p>
+    <a class="head-link" href="#join" data-oe-cta="nav">Waitlist →</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="label">01 · The move</p>
+      <h1>Move years of BaseCamp data into tidy GPX folders</h1>
+      <p class="lede">Waypoint Ferry would read a BaseCamp library export and write one GPX file per list, in folders that mirror the ones you built. A small tool for a one-time move, not another planner to learn.</p>
+      <div class="actions">
+        <a class="btn" href="#join" data-oe-cta="hero">Join the waitlist</a>
+        <button class="btn btn-line" type="button" data-oe="fake-door" data-oe-price="15" data-oe-cta="price">Reserve launch pricing · $15 one-time</button>
+      </div>
+      <p class="note" data-oe="fake-door-note" hidden></p>
+    </section>
+
+    <section class="manifest" aria-labelledby="manifest-h">
+      <div class="manifest-head">
+        <h2 id="manifest-h">Manifest</h2>
+        <p class="tag">Sketch of the idea · example data</p>
+      </div>
+      <table>
+        <caption>Library export.gdb, 412 MB → GPX folders</caption>
+        <thead><tr><th scope="col">In the export</th><th scope="col">Would become</th><th scope="col" class="num">Files</th></tr></thead>
+        <tbody>
+          <tr><td>Alps 2024 / 3 lists</td><td class="mono">Alps 2024/</td><td class="num">3</td></tr>
+          <tr><td>Scotland NC500 / 5 lists</td><td class="mono">Scotland NC500/</td><td class="num">5</td></tr>
+          <tr><td>Local trails / 12 lists</td><td class="mono">Local trails/</td><td class="num">12</td></tr>
+          <tr class="total"><td>20 lists in 3 folders</td><td class="mono">20 .gpx, names kept</td><td class="num">20</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="grid" aria-labelledby="spec-h">
+      <p class="label">02 · Why by hand is slow</p>
+      <h2 id="spec-h" class="sr-heading">Why the move is hard by hand</h2>
+      <p class="col-wide">BaseCamp exports lists one at a time, and planners that import GPX put everything in one flat pile. With dozens of lists, keeping the structure means an evening of exporting, renaming and re-sorting files.</p>
+      <dl class="specs">
+        <div><dt>Input</dt><dd>One BaseCamp library export</dd></div>
+        <div><dt>Output</dt><dd>One GPX 1.1 file per list, folders mirrored</dd></div>
+        <div><dt>Kept</dt><dd>Folder and list names, waypoints, routes, tracks</dd></div>
+        <div><dt>Not in scope</dt><dd>Editing, route planning, sending to devices</dd></div>
+      </dl>
+    </section>
+
+    <section class="grid" aria-labelledby="qa-h">
+      <p class="label">03 · Questions</p>
+      <h2 id="qa-h" class="sr-heading">Questions</h2>
+      <div class="qa">
+        <h3>Can I use it today?</h3>
+        <p>No. Waypoint Ferry is not built yet. I'm first checking whether enough BaseCamp users want it; people on the waitlist hear first if it launches.</p>
+        <h3>Which planners would open the files?</h3>
+        <p>Any planner or device that imports standard GPX 1.1 files. Waypoint Ferry would not be affiliated with Garmin or any planner.</p>
+        <h3>What would it cost?</h3>
+        <p>The planned launch price is $15, once. Nothing is for sale now; the price button only shows interest.</p>
+      </div>
+    </section>
+
+    <section class="join" id="join" aria-labelledby="join-h">
+      <p class="label">04 · Waitlist</p>
+      <div class="join-grid">
+        <div>
+          <h2 id="join-h">Hear first if it launches</h2>
+          <p class="price"><span class="price-n">$15 one-time</span><span class="price-t">Planned launch price. Joining is free.</span></p>
+          <p class="note" data-oe="fake-door-note" hidden></p>
+        </div>
+        <div>
+          <form data-oe="signup">
+            <label class="field-label" for="email">Email</label>
+            <input id="email" type="email" name="email" autocomplete="email" required maxlength="254">
+            <label class="consent"><input type="checkbox" name="consent"><span data-oe="consent-text"></span></label>
+            <button class="btn btn-full" type="submit" data-oe-cta="signup">Join the waitlist</button>
+            <p class="msg" data-oe="message" role="alert"></p>
+          </form>
+          <div class="joined" data-oe="joined" hidden>
+            <p class="joined-line"><span data-oe="joined-text"></span></p>
+            <form data-oe="survey" hidden>
+              <label class="field-label" for="q1">Which planner did you move to?</label>
+              <textarea id="q1" name="q1" maxlength="1000"></textarea>
+              <label class="field-label" for="q2">How many lists or folders do you have in BaseCamp?</label>
+              <textarea id="q2" name="q2" maxlength="1000"></textarea>
+              <label class="field-label" for="q3">What would you pay to move them in one go?</label>
+              <textarea id="q3" name="q3" maxlength="1000"></textarea>
+              <button class="btn" type="submit">Send answers</button>
+            </form>
+            <p><a class="small-link" data-oe="manage" hidden>Unsubscribe or delete your data</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Waypoint Ferry is a product idea in development. Reads library exports from BaseCamp and writes standard GPX 1.1 files; product names describe compatibility only.</p>
+    <p><a href="privacy.html">Privacy</a> · <a href="your-data.html">Your data</a></p>
+  </footer>
+</div>
+</body>
+</html>

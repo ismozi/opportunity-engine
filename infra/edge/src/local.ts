@@ -85,6 +85,7 @@ export function createLocalEdge(opts: { secret: string; file?: string }): LocalE
 export async function serveLocalEdge(opts: { port: number; secret: string; file?: string }): Promise<{ url: string; close(): Promise<void>; edge: LocalEdge }> {
   const http = await import("node:http");
   const edge = createLocalEdge({ secret: opts.secret, file: opts.file });
+  let port = opts.port; // 0 picks a free port (tests, page checks)
   const server = http.createServer(async (req, res) => {
     try {
       const chunks: Buffer[] = [];
@@ -93,7 +94,7 @@ export async function serveLocalEdge(opts: { port: number; secret: string; file?
       for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
       headers.set("cf-connecting-ip", req.socket.remoteAddress ?? "");
       const method = req.method ?? "GET";
-      const request = new Request(`http://127.0.0.1:${opts.port}${req.url ?? "/"}`, {
+      const request = new Request(`http://127.0.0.1:${port}${req.url ?? "/"}`, {
         method,
         headers,
         body: method === "GET" || method === "HEAD" ? undefined : Buffer.concat(chunks),
@@ -110,8 +111,9 @@ export async function serveLocalEdge(opts: { port: number; secret: string; file?
     server.once("error", reject);
     server.listen(opts.port, "127.0.0.1", resolve);
   });
+  port = (server.address() as import("node:net").AddressInfo).port;
   return {
-    url: `http://127.0.0.1:${opts.port}`,
+    url: `http://127.0.0.1:${port}`,
     edge,
     close: () =>
       new Promise((resolve) => {

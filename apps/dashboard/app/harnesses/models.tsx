@@ -31,6 +31,7 @@ export const MODEL_STAGES = [
   ["concept", "Concept"],
   ["assets", "Assets"],
   ["design", "Design"],
+  ["audit", "Audit"],
   ["test_connection", "Connection test"],
 ] as const;
 

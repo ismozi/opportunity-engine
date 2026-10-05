@@ -1,0 +1,14 @@
+{
+  "base": "trailshelf",
+  "why": "No place for the consent text: the checkbox has a label of its own.",
+  "expect": [
+    "consent"
+  ],
+  "edits": [
+    {
+      "file": "index.html",
+      "find": "<span data-oe=\"consent-text\"></span>",
+      "replace": "<span>Keep me posted</span>"
+    }
+  ]
+}

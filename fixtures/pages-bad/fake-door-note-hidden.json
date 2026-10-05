@@ -1,0 +1,14 @@
+{
+  "base": "trailshelf",
+  "why": "The fake-door disclosure is shown by oe.js but kept invisible with CSS.",
+  "expect": [
+    "fake-door"
+  ],
+  "edits": [
+    {
+      "file": "style.css",
+      "find": ".door-note {",
+      "replace": ".door-note { opacity: 0;"
+    }
+  ]
+}

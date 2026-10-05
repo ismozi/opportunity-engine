@@ -1,29 +1,26 @@
 import {
-  LANDING_ICONS,
-  PitchOutputSchema,
+  PagePitchOutputSchema,
   checkDigest,
   createPitch,
   eq,
   getOpportunity,
-  lintLanding,
   notify,
   schema,
   sourcesFor,
-  trademarkTermsFor,
   type Opportunity,
-  type PitchOutput,
+  type PagePitchOutput,
   type Source,
   type Tx,
 } from "@oe/core";
-import { defaultPolicy } from "../prompt";
 import type { StageContext, StageModule } from "../types";
-import { directionGuide } from "./assets";
 import { opportunityBrief } from "./concept";
+import { checksOf, pagePolicy, pagePromptVars, validatePage } from "./page-common";
 
 /**
- * Pitch: the landing page an idea would have, written right after Verify judges it, so your first look at every idea
- * is the page its customers would see. Same copy schema, honesty lint and renderer as test pages; plus a digest of the
- * research for you. No web access: it works from the research and the review. Never published.
+ * Pitch: the landing page an idea would have, designed and written by the agent right after Verify judges it, so your
+ * first look at every idea is the page its customers would see; plus a digest of the research for you. Same page
+ * format, code checks and lint as test pages, no audit: a pitch is a preview and is never published. No web access:
+ * it works from the research and the review.
  */
 
 function oppFor(ctx: StageContext): Opportunity {
@@ -54,16 +51,18 @@ export function pitchBrief(opp: Opportunity): Record<string, unknown> {
   };
 }
 
-export const pitchStage: StageModule<PitchOutput> = {
+export const pitchStage: StageModule<PagePitchOutput> = {
   stage: "pitch",
   promptName: "pitch",
-  schema: PitchOutputSchema,
-  policy: (outputFile) => defaultPolicy("pitch", outputFile),
+  schema: PagePitchOutputSchema,
+  writesPage: true,
+  policy: (outputFile) => pagePolicy("pitch", outputFile),
 
   promptVars(ctx) {
     const opp = oppFor(ctx);
     const sources = citableSources(ctx.db, opp.id);
     return {
+      ...pagePromptVars(ctx.settings, opp),
       today: ctx.today,
       opportunity_json: JSON.stringify(pitchBrief(opp), null, 2),
       sources: sources.length
@@ -75,17 +74,14 @@ export const pitchStage: StageModule<PitchOutput> = {
             })
             .join("\n")
         : "(none recorded)",
-      trademarks: trademarkTermsFor(ctx.settings, opp).join(", "),
-      design_directions: directionGuide(),
-      design_icons: LANDING_ICONS.join(", "),
     };
   },
 
-  validate(ctx, output) {
+  async validate(ctx, output, { files }) {
     const opp = oppFor(ctx);
-    const lint = lintLanding(output.landing, trademarkTermsFor(ctx.settings, opp));
+    const page = await validatePage(ctx, opp, output.landing, files);
     const digest = checkDigest(output.digest, citableSources(ctx.db, opp.id).map((s) => s.url));
-    return { errors: lint.errors, warnings: [...lint.warnings, ...digest.warnings] };
+    return { errors: page.errors, warnings: [...page.warnings, ...digest.warnings], extra: page.extra };
   },
 
   apply(tx, ctx, output, run) {
@@ -93,12 +89,14 @@ export const pitchStage: StageModule<PitchOutput> = {
     if (existing) return { skipped: "already applied", pitchId: existing.id };
     const opp = getOpportunity(tx, ctx.job.opportunityId!);
     if (!opp) throw new Error("opportunity disappeared");
-    const lint = lintLanding(output.landing, trademarkTermsFor(ctx.settings, opp));
+    const checks = checksOf(run.extra);
     const digest = checkDigest(output.digest, citableSources(tx, opp.id).map((s) => s.url));
     const pitch = createPitch(tx, {
       opportunityId: opp.id,
       output: { landing: output.landing, digest: digest.digest },
-      lint: { errors: lint.errors, warnings: [...lint.warnings, ...digest.warnings] },
+      site: run.files,
+      checks: checks as unknown as Record<string, unknown>,
+      lint: { errors: [], warnings: [...(checks?.warnings ?? []), ...digest.warnings] },
       jobId: ctx.job.id,
       runId: run.runId,
     });
@@ -110,6 +108,6 @@ export const pitchStage: StageModule<PitchOutput> = {
       link: "/pitches",
       dedupeKey: "pitches:new",
     });
-    return { pitchId: pitch.id, version: pitch.version, product: output.landing.product_name, warnings: [...lint.warnings, ...digest.warnings] };
+    return { pitchId: pitch.id, version: pitch.version, product: output.landing.product_name, warnings: [...(checks?.warnings ?? []), ...digest.warnings] };
   },
 };
