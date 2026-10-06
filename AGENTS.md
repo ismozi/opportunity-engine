@@ -140,6 +140,8 @@ Runtime data:
 - `prompts/assets.md`, `prompts/pitch.md` and `prompts/design.md` share four page sections word for word ("What the
   page must say", "Honesty rules", "Design it for these people", "How the page is built"); `prompts.test.ts` checks
   it. Change them together.
+- Every page is designed from its own product and people (the shared "Design it for these people" section): no house
+  style, no comparison with other pages. When real runs converge on a look, name it there as a default to avoid.
 - The digest (`PitchDigestSchema`) is for the user, never on the page. Its signals must cite one of the idea's
   source URLs; `checkDigest()` drops any other with a warning (no repair run). The brief beside a pitch
   (`apps/dashboard/lib/first-look.ts`) is derived from stored data: viewing never runs an agent.
