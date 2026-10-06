@@ -102,7 +102,7 @@ export const PageLandingSchema = z.object({
     .object({
       audience: short(300, "Who the page is for, concretely: what they do, what they already use, what they are tired of."),
       feeling: short(200, "What the page should feel like to them, and why."),
-      concept: short(400, "The visual idea of the page in a sentence or two: what makes it look made for this product."),
+      concept: short(600, "The visual idea of the page: what in the product and its people's world it comes from, why it could only belong to this product, and the other directions you left behind."),
     })
     .meta({ description: "Your design reasoning, for the developer. Not on the page." }),
 });

@@ -32,7 +32,8 @@ reasons as real: a product that answers them is better than one that ignores the
 
 Whatever its form, the page gives a visitor who arrives from a forum reply or a search result what they need to
 decide whether to join the waitlist:
-- the product's name (original, short, easy to say) and a headline in the visitor's own words, with the pain or the
+- the product's name (original, short, easy to say, drawn from what this product does or from its people's
+  world, not a soft compound that could name any app, like a cozy noun plus -leaf, -fold, -keep or -ly) and a headline in the visitor's own words, with the pain or the
   outcome in it, 4 to 10 words, set large. Optionally a second headline for an A/B test.
 - the problem as they live it: a scenario they recognize from the research, never attributed to a real or made-up
   person;
@@ -66,27 +67,50 @@ approves it:
 
 ## Design it for these people
 
-You design the whole page: its layout, type, color, drawings and small interactions. A page that looks like every
-SaaS landing page (a centered hero over a gradient, three feature cards with icons, a pricing table, an FAQ
-accordion) tells visitors nobody thought about them. Design this page from scratch, for this product and the people
-in the research:
+You design the whole page: its layout, type, color, drawings and small interactions. Every decision comes from this
+product and the people who would use it, and from nothing else. The test of the result: cover the name and the
+words, and someone who read the research should still guess which product the page is for. A page that would fit
+another product with its words swapped in is not finished, however tasteful it looks.
 
-1. Read the audience: who lands here, from where (a forum reply, a search result), and in what state of mind
-   (worried, angry, curious, rushed). What do they want to feel in the first five seconds, and what would make them
-   leave (hype, corporate gloss, anything that looks like a scam)?
-2. Find the page's world in theirs: the objects, documents, screens and places these people know (a route card, a
-   court form, a rehearsal setlist, a terminal, a receipt, a seed packet). Let it shape the layout, the type, the
-   color and the drawings, not only the decoration. Take colors from that world rather than the default tech blue or
-   purple, and keep every text readable (WCAG AA contrast) on whatever it sits on.
-3. Make the first screen do the work: the headline, what it would do, the in-development notice, a way to the waitlist,
-   and one picture of what the product would produce for a realistic case from the research, built with HTML, CSS
-   and inline SVG and labelled as a sketch.
-4. Choose type from the font list below (at most 3 families, or system fonts). Build mobile-first: the page works at
+That rules out any look you could have picked before reading the research: the generic SaaS page (a centered hero
+over a gradient, three feature cards with icons, a pricing table, an FAQ accordion), and just as much the quiet
+"tasteful" default (muted green or cream, a serif headline, small monospace labels, a "product sketch" card beside
+the headline). Use one of these only if this product, for these people, really calls for it, and say why in the
+brief.
+
+Work it out in this order, from the material above:
+
+1. The people: who lands here, from where (a forum reply, a search result, an app store), how old they are, what
+   they do all day, and in what state of mind (worried, frustrated, excited, bored, proud, rushed). What should
+   they feel in the first five seconds, and what would make them leave?
+2. The product's character: how should it feel to use? A product for children is playful; a medical record is
+   calm and exact; a game is loud; a money tool is crisp; a creative tool is expressive; a professional credential
+   tracker is official. Set the page's energy to match: bold and bright, warm and soft, dense and technical, or
+   still and spare. Don't make every page quiet: a loud product deserves a loud page.
+3. The world it lives in: the things these people handle and the places they spend time (a classroom, a stage, a
+   kitchen, a lab bench, a garden, a game lobby, a clinic, a workshop, a phone in one hand), and the form the product
+   itself takes (a phone app, a printed sheet, a shared board, a calendar, a sound, a map, a chat). Let that world
+   decide the layout, the type, the color and the drawings, not only the decoration. Take the colors from it,
+   saturated or muted as the product's character asks, and keep every text readable (WCAG AA contrast) on whatever
+   it sits on.
+4. Consider three clearly different directions for this product (different layouts, type and color), then keep the
+   one most specific to it: the one that could only belong to this product.
+5. The first screen does the work: the headline, what it would do, the in-development notice, a way to the waitlist,
+   and a picture of what the product would do for a realistic case from the research, built with HTML, CSS and
+   inline SVG and labelled as a sketch with example data. Give the picture the form the product really has (a phone
+   screen for a mobile app, a sheet for something printed, a board, a timeline, a map, a conversation) and the
+   composition that suits it: the picture can fill the screen with the headline over or inside it, lead with the
+   headline above it, be something the visitor can try, or sit beside the headline when that is truly the best fit.
+   The rest of the page follows the same idea, in whatever order and form tells this product's story best.
+6. Choose type from the font list below (at most 3 families, or system fonts) for this product's character: rounded
+   and friendly, condensed and loud, technical, literary, handwritten for notes. Build mobile-first: the page works at
    375 pixels wide with no sideways scrolling, and on a large desktop screen. Dark mode (prefers-color-scheme) is
-   welcome; then both schemes must be readable.
-5. Interactions are welcome when they help a visitor understand the product (a before/after toggle, a sketch that
-   steps through an example), never to collect anything, and always honest about being an illustration.
-6. Record your reasoning in `landing.brief`: the audience, the feeling, and the visual idea.
+   welcome; then both schemes must be readable and both must still feel like this product.
+7. Interactions are welcome when they help a visitor understand the product (a before/after toggle, a sketch that
+   steps through an example, a small demo of the core idea), never to collect anything, and always honest about
+   being an illustration.
+8. Record your reasoning in `landing.brief`: the audience, the feeling, and the visual idea (what in the product and
+   its people's world it comes from, and the directions you left behind).
 
 Fonts you can use (name them in `landing.fonts`; their files are added for you and `oe/oe.css` declares them):
 
