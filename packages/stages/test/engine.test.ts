@@ -21,7 +21,7 @@ import {
   updateHarnessSettings,
   type DB,
 } from "@oe/core";
-import { requestScout, requestTestConnection, scoutStage } from "../src";
+import { parallelRunNote, requestScout, requestScouts, requestTestConnection, scoutStage } from "../src";
 import { pipeline } from "./helpers";
 
 const A = "Offline chord transposer for volunteer church musicians";
@@ -33,6 +33,37 @@ const E = "Weebly site migration assistant";
 const runsOf = (db: DB, jobId: number) => db.select().from(schema.runs).where(eq(schema.runs.jobId, jobId)).all();
 const eventsText = (db: DB, jobId: number) => listEvents(db, jobId, 0, 10_000).map((e) => e.text).join("\n");
 const byTitle = (db: DB) => Object.fromEntries(listOpportunities(db).map((o) => [o.title, o]));
+
+describe("parallel Scout runs", () => {
+  it("starts N runs side by side up to the worker's limits; later runs dedupe against earlier ones", async () => {
+    const { db, scheduler } = await pipeline();
+    setSetting(db, "worker", { ...getSettings(db).worker, concurrency: 3, perHarnessConcurrency: 1 });
+    const jobs = requestScouts(db, 3);
+    expect(jobs).toHaveLength(3);
+    expect(new Set(jobs.map((j) => j.id)).size).toBe(3);
+    // Two harnesses, one job each: two Scouts start at once, the third waits for a free harness.
+    expect(scheduler.tick()).toBe(2);
+    expect(new Set(scheduler.activeJobs().map((a) => a.harnessId))).toEqual(new Set(["fake", "fake-b"]));
+    await scheduler.runUntilIdle({ timeoutMs: 30_000 });
+    for (const j of jobs) expect(getJob(db, j.id)!.status).toBe("done");
+    // The same recording three times: the repeats are stored as rule-killed duplicates of the first copies (the
+    // kill-list idea is killed for that before any duplicate check).
+    const opps = listOpportunities(db);
+    expect(opps).toHaveLength(15);
+    expect(opps.filter((o) => o.duplicateOf !== null)).toHaveLength(8);
+    expect(() => requestScouts(db, 0)).toThrow();
+    expect(() => requestScouts(db, 11)).toThrow();
+  });
+
+  it("gives each run of a batch its own mechanism families to start from", () => {
+    expect(parallelRunNote({ trigger: "manual" })).toBe("");
+    expect(parallelRunNote({ batch: { index: 1, of: 1 } })).toBe("");
+    const notes = [1, 2, 3].map((index) => parallelRunNote({ batch: { index, of: 3 } }));
+    for (const n of notes) expect(n).toMatch(/^- This is one of 3 research runs/);
+    const families = notes.map((n) => n.match(/families: (.*)\. Leave/)![1]!.split(", "));
+    expect(families.flat().length).toBe(new Set(families.flat()).size);
+  });
+});
 
 describe("Scout → Verify end to end on fake harnesses", () => {
   it("yields ≥3 opportunities, each verified with dated sources, killed with a reason, or left for you to decide, with costs per harness", async () => {

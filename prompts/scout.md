@@ -52,7 +52,7 @@ Context for this run (from the pipeline):
 - Use one of these values for `mechanism_family`: {family_keys}, or "other:<short_name>" if none fits.
 - Use one of these values for `product_shape`: {shape_keys}, or "other:<short_name>" if none fits.
 - Scores are 1–5. `revenue_ceiling` scores your `revenue_ceiling.monthly_usd` estimate (a month): {revenue_scale}. `solo_feasibility` scores whether one developer working with AI coding agents can build and run it, not how small it is.
-
+{parallel_runs}
 ---
 
 You are running inside an automated pipeline, not a chat. Ignore "one idea per response" and "next". Instead:

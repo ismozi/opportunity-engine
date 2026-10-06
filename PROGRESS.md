@@ -1,5 +1,37 @@
 # PROGRESS.md — handoff log
 
+## Parallel jobs and a harness per stage (2026-10-06, requested)
+Requested: run jobs in parallel, choose how many to start, and choose which harness runs each pipeline step.
+
+### What changed
+- **Run scout ×N** (sidebar): a count picker (1–5) next to the button. `requestScouts(db, n)` (`packages/stages/src/actions.ts`,
+  capped at `MAX_SCOUT_BATCH` = 10) starts n new Scout jobs even while one is running; a single click keeps the old
+  "one at a time" behavior (`requestScout`, also used by the schedule). Each run of a batch gets
+  `payload.batch = {index, of}` and, through `{parallel_runs}` in `prompts/scout.md` (`parallelRunNote()`), its own
+  share of the mechanism families to start from, so parallel runs spread out instead of returning the same ideas.
+  Later runs dedupe against what earlier ones stored, as before.
+- **Parallel runs** card (Harnesses page): jobs at once (`worker.concurrency`), the per-harness default
+  (`worker.perHarnessConcurrency`) and a limit per harness (new optional `harnesses[id].concurrency`,
+  `harnessConcurrency()`). Both limits are capped at 20.
+- **Harness for each stage** card (Harnesses page): per agent stage (`ROUTABLE_STAGES`: scout, verify, pitch, concept,
+  assets, design, audit) "Automatic" or a harness, stored as `stageOverrides[stage].harness`, with `fallback`
+  (unavailable → next in the global order) or not (the job waits/blocks for it). `stageHarnessOrder()` builds the
+  order; `selectHarness()` runs a chosen harness ahead of the Verify cross-check, which stays a toggle for Automatic.
+  The old `priority` lists still work (Settings → Advanced JSON).
+- Tests: chosen harness over order and cross-check, busy → wait, unavailable → blocked / fallback, per-harness
+  concurrency, three Scouts started together running two at a time on two harnesses, batch family shares disjoint.
+  UI checked in Chromium: light/dark, 1440 and 375 px; saving both cards writes the expected settings.
+
+### Decisions (and why)
+- A chosen harness beats the cross-check: you picked it explicitly. A chosen harness that is busy makes the job wait
+  even with fallback on; fallback is for unavailable (cooling down, capped, not logged in, disabled), not for busy.
+- Defaults unchanged (2 jobs at once, 1 per harness): running several jobs on one subscription burns its quota faster,
+  so raising it is your call.
+
+### Known issues / next steps
+- No real multi-Scout run yet: check that the family shares give genuinely different candidates and that a
+  subscription harness running 2+ jobs doesn't hit its rate limit (it cools down and the jobs move on if so).
+
 ## Ambitious consumer products, no first-revenue deadline (2026-10-05, requested)
 Requested: Scout kept finding small, niche tools rather than full consumer products; drop the time-to-revenue
 constraint, since agents underestimate how fast one developer with AI coding agents can build now.

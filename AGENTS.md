@@ -75,6 +75,10 @@ Runtime data:
 - Secrets live only in `.env`. Never put them in prompts, logs, DB rows, generated files, or the UI. Agent
   subprocesses get an allow-listed environment (`packages/runner/src/env.ts`). Persisted text goes through
   `redact()`.
+- Harness routing: `stageHarnessOrder()` / `harnessConcurrency()` (`packages/core/src/settings.ts`) feed
+  `selectHarness()`. A harness chosen for a stage (`stageOverrides[stage].harness`, set on the Harnesses page) wins
+  over the priority order and the Verify cross-check. "Run scout ×N" (`requestScouts()`) starts parallel Scouts, each
+  steered to its own share of mechanism families (`{parallel_runs}`).
 - Every state change goes through `transition()` in `packages/core/src/state-machine.ts` (it logs actor + reason).
 - Verify researches; rules decide (`packages/core/src/verify-rules.ts`). A hard kill quotes a cited page or the
   opportunity (`assessKillReasons()` drops reasons it can't check). Weak-but-not-fatal ideas are decided by the score
