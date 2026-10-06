@@ -1,5 +1,16 @@
 # PROGRESS.md — handoff log
 
+## No daily run or time cap per harness (2026-10-06, requested: "the cap is the harness's limit")
+
+### What changed
+- Removed `caps.runsPerDay` (default 30) and `caps.minutesPerDay` (default 240) from `HarnessSettingsSchema` and from
+  `checkHarnessCaps()`. A harness now stops only on its own quota/rate-limit errors (cooldown), the optional
+  `usdPerDay`/`tokensPerDay`, or the global spend caps. Stored values are dropped when settings parse (zod strips them).
+- Harnesses page shows today's runs and time with no "/ cap"; settings, budget copy and SPEC 4.6 updated.
+
+### Known issues / next steps
+- `packages/stages/test/audit.test.ts` ("reads the page files read-only…") fails on main too; not touched here.
+
 ## Parallel jobs and a harness per stage (2026-10-06, requested)
 Requested: run jobs in parallel, choose how many to start, and choose which harness runs each pipeline step.
 

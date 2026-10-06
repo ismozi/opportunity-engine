@@ -163,7 +163,7 @@ Each adapter maps the policy to its own flags, sandbox modes, or allowed-tool li
 
 - Record USD when the harness reports it, tokens when it reports tokens, and otherwise wall-clock time plus turns.
 - Caps apply in whatever unit is available.
-- Subscription-based harnesses are tracked by runs and time per day, with a configurable daily run cap.
+- Subscription-based harnesses are tracked by runs and time per day, with no run or time cap: the harness's own quota is the limit (its quota errors put it in a cooldown).
 
 ---
 
