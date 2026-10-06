@@ -222,7 +222,7 @@ export default async function SettingsPage() {
               ["worker", "edgeSyncIntervalSec"],
               [
                 { key: "worker", path: ["concurrency"], label: "Jobs at once", type: "int", row: "w" },
-                { key: "worker", path: ["perHarnessConcurrency"], label: "Per harness", type: "int", row: "w" },
+                { key: "worker", path: ["perHarnessConcurrency"], label: "Per harness", type: "int", row: "w", help: "Default; each harness can have its own limit on the Harnesses page." },
                 { key: "worker", path: ["maxFailures"], label: "Failures before giving up", type: "int", row: "w" },
                 { key: "edgeSyncIntervalSec", path: [], label: "Edge sync while a test is live", type: "seconds", help: "How often the worker pulls visits and signups from the edge (minimum 10 s)." },
               ],
@@ -244,7 +244,7 @@ export default async function SettingsPage() {
             {card(
               "Stage routing",
               ["stageOverrides"],
-              [{ key: "stageOverrides", path: [], label: "Per-stage priority and cross-checks", type: "json", rows: 6, help: 'Per stage: {"priority": [...]} for a different order, {"preferDifferentFromStage": "scout"} for the Verify cross-check.' }],
+              [{ key: "stageOverrides", path: [], label: "Per-stage priority and cross-checks", type: "json", rows: 6, help: 'Per stage: {"harness": "codex", "fallback": false} to choose its harness (easier on the Harnesses page), {"priority": [...]} for a different order, {"preferDifferentFromStage": "scout"} for the Verify cross-check.' }],
             )}
             {card(
               "Harness definitions",
