@@ -132,6 +132,36 @@ describe("harness selection (SPEC 4.5)", () => {
     expect(selectHarness(db, getSettings(db), job, { runners: map })).toMatchObject({ kind: "run", harnessId: "fake" });
   });
 
+  it("runs a stage on the harness chosen for it, over the order and the Verify cross-check", () => {
+    const { db, map } = setup([fake("fake"), fake("fake-b")]);
+    setSetting(db, "stageOverrides", { scout: { harness: "fake-b" }, verify: { harness: "fake", preferDifferentFromStage: "scout" } });
+    expect(selectHarness(db, getSettings(db), enqueueJob(db, { stage: "scout", idempotencyKey: "s" }).job, { runners: map })).toMatchObject({ kind: "run", harnessId: "fake-b" });
+    const sel = selectHarness(db, getSettings(db), verifyJob(db, "fake"), { runners: map });
+    expect(sel).toEqual({ kind: "run", harnessId: "fake" });
+  });
+
+  it("a chosen harness that is busy makes the job wait; unavailable, it blocks unless fallback is on", () => {
+    const { db, map } = setup([fake("fake"), fake("fake-b")]);
+    setSetting(db, "stageOverrides", { scout: { harness: "fake-b", fallback: false } });
+    claimJob(db, enqueueJob(db, { stage: "pitch", idempotencyKey: "busy" }).job.id, "w", "fake-b");
+    const job = enqueueJob(db, { stage: "scout", idempotencyKey: "s" }).job;
+    expect(selectHarness(db, getSettings(db), job, { runners: map })).toMatchObject({ kind: "wait" });
+    setCooldown(db, "fake-b", new Date(Date.now() + 3600_000).toISOString(), "quota", "limit");
+    expect(selectHarness(db, getSettings(db), job, { runners: map })).toMatchObject({ kind: "blocked" });
+    setSetting(db, "stageOverrides", { scout: { harness: "fake-b", fallback: true } });
+    expect(selectHarness(db, getSettings(db), job, { runners: map })).toMatchObject({ kind: "run", harnessId: "fake" });
+  });
+
+  it("a harness's own concurrency overrides the per-harness default", () => {
+    const { db, map } = setup([fake("fake")]);
+    claimJob(db, enqueueJob(db, { stage: "scout", idempotencyKey: "one" }).job.id, "w", "fake");
+    const job = enqueueJob(db, { stage: "scout", idempotencyKey: "two" }).job;
+    expect(selectHarness(db, getSettings(db), job, { runners: map })).toMatchObject({ kind: "wait" });
+    const s = getSettings(db);
+    setSetting(db, "harnesses", { ...s.harnesses, fake: { ...s.harnesses.fake!, concurrency: 2 } });
+    expect(selectHarness(db, getSettings(db), job, { runners: map })).toMatchObject({ kind: "run", harnessId: "fake" });
+  });
+
   it("uses the SPEC defaults for stage limits", () => {
     expect(DEFAULT_SETTINGS.stageLimits.scout?.maxTurns).toBeGreaterThan(0);
   });

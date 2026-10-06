@@ -1,12 +1,14 @@
 import { ChevronRight, RefreshCw } from "lucide-react";
-import { allHarnessStatuses, desc, eq, getSettings, schema } from "@oe/core";
+import { ROUTABLE_STAGES, allHarnessStatuses, desc, eq, getSettings, schema } from "@oe/core";
 import type { RateLimitInfo } from "@oe/runner";
-import { clearHarnessCooldown, redetect, reorderHarnesses, saveHarnessModels, setHarnessEnabled, testConnection } from "../actions";
+import { clearHarnessCooldown, redetect, reorderHarnesses, saveHarnessModels, saveParallelism, saveStageRouting, setHarnessEnabled, testConnection } from "../actions";
 import { ActionButton, AutoRefresh } from "../components/client";
 import { PageHeader, Status } from "../components/ui";
 import { db } from "../../lib/db";
 import { CAPABILITY_ROWS, POLICY_STAGES, policyMatrix, runnersFor } from "../../lib/runners";
+import { stageLabel } from "../../lib/meta";
 import { HarnessList, type HarnessRow } from "./list";
+import { ParallelSettings, StageRouting, type ParallelView, type StageRouteView } from "./routing";
 
 export const metadata = { title: "Harnesses" };
 
@@ -55,13 +57,29 @@ export default async function HarnessesPage() {
     };
   });
   const adapters = [...runners.entries()];
+  const configured = Object.entries(s.harnesses).map(([id, h]) => ({ id, label: h.definition.label ?? id, ranked: s.harnessPriority.includes(id), limit: h.concurrency ?? null }));
+  const parallel: ParallelView = {
+    concurrency: s.worker.concurrency,
+    perHarness: s.worker.perHarnessConcurrency,
+    harnesses: configured.map(({ id, label, limit }) => ({ id, label, limit })),
+  };
+  const routes: StageRouteView[] = ROUTABLE_STAGES.map((stage) => {
+    const o = s.stageOverrides[stage];
+    return {
+      stage,
+      label: stageLabel(stage),
+      harness: o?.harness && s.harnesses[o.harness] ? o.harness : "",
+      fallback: o?.fallback ?? false,
+      ...(stage === "verify" ? { crossCheck: o?.preferDifferentFromStage === "scout" } : {}),
+    };
+  });
 
   return (
     <div className="page">
       <AutoRefresh ms={5000} />
       <PageHeader
         title="Harnesses"
-        description="The coding-agent CLIs that run each stage. Jobs use the first available one in this order; on a quota, rate-limit or login error it cools down and the job restarts on the next. Verify prefers a different one than Scout used."
+        description="The coding-agent CLIs that run each stage. Jobs use the first available one in this order, unless you chose a harness for the stage below; on a quota, rate-limit or login error it cools down and the job restarts on the next. Verify prefers a different one than Scout used."
         actions={
           <ActionButton action={redetect} icon={<RefreshCw aria-hidden />} title="Re-run the version and login checks for every harness" success="Checked every harness">
             Re-check all
@@ -77,6 +95,11 @@ export default async function HarnessesPage() {
         clearCooldown={clearHarnessCooldown}
         saveModels={saveHarnessModels}
       />
+
+      <div className="stack" style={{ marginTop: 16 }}>
+        <ParallelSettings initial={parallel} save={saveParallelism} />
+        <StageRouting initial={routes} harnesses={configured.map(({ id, label, ranked }) => ({ id, label, ranked }))} save={saveStageRouting} />
+      </div>
 
       <details className="archive">
         <summary>

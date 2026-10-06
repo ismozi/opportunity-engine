@@ -63,6 +63,8 @@ export const HarnessSettingsSchema = z.object({
   rateLimitCooldownMin: z.number().positive(),
   /** Per-stage model / reasoning overrides, e.g. {"scout": {"model": "opus", "effort": "max"}}. */
   stageModels: z.record(z.string(), z.object({ model: z.string().optional(), effort: z.string().optional() })).optional(),
+  /** Jobs this harness may run at once. Unset = `worker.perHarnessConcurrency`. */
+  concurrency: z.number().int().positive().max(20).optional(),
 });
 export type HarnessSettings = z.infer<typeof HarnessSettingsSchema>;
 
@@ -77,6 +79,13 @@ export const SettingsSchema = z.object({
   stageOverrides: z.record(
     z.string(),
     z.object({
+      /**
+       * The harness that runs this stage, chosen on the Harnesses page. Takes precedence over `priority` and the
+       * cross-check below. With `fallback`, the stage moves on to the global order when it is unavailable;
+       * without, the job waits for it.
+       */
+      harness: z.string().optional(),
+      fallback: z.boolean().optional(),
       priority: z.array(z.string()).optional(),
       /** Prefer a harness other than the one that ran this stage on the same opportunity (Verify → "scout"). */
       preferDifferentFromStage: z.string().optional(),
@@ -101,8 +110,10 @@ export const SettingsSchema = z.object({
   evidence: z.object({ minSources: z.number().int().positive(), maxAgeDays: z.number().int().positive() }),
   dedupeThreshold: z.number().min(0).max(1),
   worker: z.object({
-    concurrency: z.number().int().positive(),
-    perHarnessConcurrency: z.number().int().positive(),
+    /** Jobs the worker runs at once, across every harness. */
+    concurrency: z.number().int().positive().max(20),
+    /** Default jobs at once on one harness (a harness's own `concurrency` overrides it). */
+    perHarnessConcurrency: z.number().int().positive().max(20),
     maxFailures: z.number().int().positive(),
   }),
   notifications: z.object({ desktop: z.boolean() }),
@@ -273,6 +284,24 @@ export function updateHarnessSettings(db: Tx, id: string, patch: Partial<Harness
 export function setKillSwitch(db: Tx, engaged: boolean, reason = ""): void {
   setSetting(db, "killSwitch", { engaged, at: engaged ? nowIso() : null, reason });
 }
+
+/** Jobs a harness may run at once: its own limit, else the worker default. */
+export function harnessConcurrency(s: Settings, id: string): number {
+  return s.harnesses[id]?.concurrency ?? s.worker.perHarnessConcurrency;
+}
+
+/**
+ * The order of harnesses a stage tries: the harness chosen for it (alone, or first with the rest of the global
+ * order as fallback), else its own priority list, else the global order.
+ */
+export function stageHarnessOrder(s: Settings, stage: string): string[] {
+  const o = s.stageOverrides[stage];
+  if (o?.harness) return o.fallback ? [o.harness, ...s.harnessPriority.filter((id) => id !== o.harness)] : [o.harness];
+  return o?.priority ?? s.harnessPriority;
+}
+
+/** Stages whose harness can be chosen (agent stages; `publish` runs no agent, connection tests are pinned). */
+export const ROUTABLE_STAGES = ["scout", "verify", "pitch", "concept", "assets", "design", "audit"] as const;
 
 /** Model and reasoning level for a stage on a harness: per-stage override, else the harness default. */
 export function modelFor(h: HarnessSettings | undefined, stage: string): { model?: string; effort?: string } {

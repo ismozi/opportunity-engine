@@ -13,6 +13,7 @@ import {
   updatePlan,
   cancelJob,
   clearCooldown,
+  ROUTABLE_STAGES,
   getSettings,
   listOpportunities,
   markNotificationRead,
@@ -46,6 +47,7 @@ import {
   requestDesign,
   requestAudit,
   requestScout,
+  requestScouts,
   requestTestConnection,
   retryJob,
   snapshotPrompt,
@@ -56,9 +58,15 @@ import { detectAll } from "../lib/runners";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
-export async function runScout(): Promise<void> {
-  const { job } = requestScout(getDb(), "manual");
-  redirect(`/jobs/${job.id}`);
+export async function runScout(count = 1): Promise<void> {
+  const db = getDb();
+  if (count <= 1) {
+    const { job } = requestScout(db, "manual");
+    redirect(`/jobs/${job.id}`);
+  }
+  // Several runs side by side: their jobs are listed together on the Jobs page.
+  requestScouts(db, count);
+  redirect("/jobs");
 }
 
 export async function toggleKillSwitch(engaged: boolean): Promise<void> {
@@ -210,6 +218,59 @@ export async function saveHarnessModels(
     return { ok: true };
   } catch (err) {
     return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** "Parallel runs" on the Harnesses page: jobs at once overall and per harness. */
+export async function saveParallelism(v: {
+  concurrency: number;
+  perHarness: number;
+  harnesses: Array<{ id: string; limit: number | null }>;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const db = getDb();
+    const s = getSettings(db);
+    setSetting(db, "worker", { ...s.worker, concurrency: v.concurrency, perHarnessConcurrency: v.perHarness });
+    const harnesses = { ...s.harnesses };
+    for (const { id, limit } of v.harnesses) {
+      if (!harnesses[id]) continue;
+      const { concurrency: _old, ...rest } = harnesses[id]!;
+      harnesses[id] = limit == null ? rest : { ...rest, concurrency: limit };
+    }
+    setSetting(db, "harnesses", harnesses);
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** "Harness for each stage" on the Harnesses page. Other keys of a stage's override (a priority list) are kept. */
+export async function saveStageRouting(
+  routes: Array<{ stage: string; harness: string; fallback: boolean; crossCheck?: boolean }>,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const db = getDb();
+    const s = getSettings(db);
+    const overrides = { ...s.stageOverrides };
+    for (const r of routes) {
+      if (!(ROUTABLE_STAGES as readonly string[]).includes(r.stage)) throw new Error(`unknown stage ${r.stage}`);
+      if (r.harness && !s.harnesses[r.harness]) throw new Error(`unknown harness ${r.harness}`);
+      const { harness: _h, fallback: _f, ...rest } = overrides[r.stage] ?? {};
+      const next: (typeof overrides)[string] = r.harness ? { ...rest, harness: r.harness, fallback: r.fallback } : { ...rest };
+      if (r.crossCheck !== undefined) {
+        if (r.crossCheck) next.preferDifferentFromStage = "scout";
+        else delete next.preferDifferentFromStage;
+      }
+      if (Object.keys(next).length) overrides[r.stage] = next;
+      else delete overrides[r.stage];
+    }
+    setSetting(db, "stageOverrides", overrides);
+    reevaluateBlocked(db);
+    revalidatePath("/harnesses");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
 
