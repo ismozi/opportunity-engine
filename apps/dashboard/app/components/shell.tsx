@@ -55,10 +55,13 @@ export interface ShellProps {
   killSwitch: boolean;
   demo: boolean;
   opportunities: Array<{ id: number; title: string; state: string }>;
-  runScout: () => Promise<void>;
+  runScout: (count?: number) => Promise<void>;
   toggleKillSwitch: (engaged: boolean) => Promise<void>;
   markAllRead: () => Promise<void>;
 }
+
+/** Scout runs one click can start (`MAX_SCOUT_BATCH` in @oe/stages caps it server-side). */
+const SCOUT_COUNTS = [1, 2, 3, 4, 5];
 
 export function LogoMark({ size = 16 }: { size?: number }) {
   return (
@@ -148,7 +151,8 @@ export function Shell(props: ShellProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const scout = () => startScout(async () => runScout());
+  const [scoutCount, setScoutCount] = useState(1);
+  const scout = () => startScout(async () => runScout(scoutCount));
   const ThemeIcon = THEME_ICON[theme];
 
   return (
@@ -170,10 +174,27 @@ export function Shell(props: ShellProps) {
           </span>
         </Link>
         <div className="stack-sm" style={{ marginBottom: 10 }}>
-          <button type="button" className="btn primary block" onClick={scout} disabled={scoutPending || killSwitch} title={killSwitch ? "Everything is paused" : "Research new opportunities (uses agent quota)"}>
-            {scoutPending ? <LoaderCircle className="spin" aria-hidden /> : <Play aria-hidden />}
-            Run scout
-          </button>
+          <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+            <button type="button" className="btn primary block" onClick={scout} disabled={scoutPending || killSwitch} title={killSwitch ? "Everything is paused" : "Research new opportunities (uses agent quota)"} style={{ flex: 1, minWidth: 0 }}>
+              {scoutPending ? <LoaderCircle className="spin" aria-hidden /> : <Play aria-hidden />}
+              {scoutCount > 1 ? `Run ${scoutCount} scouts` : "Run scout"}
+            </button>
+            <select
+              className="select"
+              aria-label="Scout runs to start"
+              title="Scout runs to start side by side (each uses agent quota; how many run at once is set on the Harnesses page)"
+              value={scoutCount}
+              onChange={(e) => setScoutCount(Number(e.target.value))}
+              disabled={scoutPending || killSwitch}
+              style={{ width: 64, flex: "none" }}
+            >
+              {SCOUT_COUNTS.map((n) => (
+                <option key={n} value={n}>
+                  ×{n}
+                </option>
+              ))}
+            </select>
+          </div>
           <button type="button" className="btn block" onClick={() => setPaletteOpen(true)} style={{ justifyContent: "flex-start", color: "var(--text-3)" }}>
             <Search aria-hidden />
             Search or jump to…

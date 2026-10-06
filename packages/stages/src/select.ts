@@ -1,4 +1,4 @@
-import { getOpportunity, harnessStatus, type HarnessStatus, type Job, type Settings, type Tx } from "@oe/core";
+import { getOpportunity, harnessConcurrency, harnessStatus, stageHarnessOrder, type HarnessStatus, type Job, type Settings, type Tx } from "@oe/core";
 import type { AgentRunner } from "@oe/runner";
 import { STRICT_POLICY_STAGES, defaultPolicy } from "./prompt";
 
@@ -20,25 +20,26 @@ export interface SelectOptions {
 }
 
 /**
- * SPEC 4.5: global priority order + per-stage overrides; skip disabled / not installed / not authenticated /
+ * SPEC 4.5: global priority order + per-stage overrides (a chosen harness, alone or with fallback, or a priority list); skip disabled / not installed / not authenticated /
  * cooling down / capped / busy harnesses. Verify prefers a harness other than the one that ran Scout on the same
  * opportunity; it waits while that harness is merely busy and falls back to the same one (flagged) only when no
  * other harness is usable. Build/Deploy never run on an adapter that cannot enforce their policy.
  */
 export function selectHarness(db: Tx, s: Settings, job: Job, opts: SelectOptions): Selection {
   const now = opts.now ?? new Date();
-  const perHarness = s.worker.perHarnessConcurrency;
+  const limit = (id: string) => harnessConcurrency(s, id);
 
   if (job.pinnedHarness) {
     const id = job.pinnedHarness;
     const st = harnessStatus(db, s, id, now);
     if (!opts.runners.has(id)) return { kind: "blocked", reason: `${id}: no adapter`, until: null, statuses: [st] };
-    if (st.busy >= perHarness) return { kind: "wait", reason: `${id} is busy` };
+    if (st.busy >= limit(id)) return { kind: "wait", reason: `${id} is busy` };
     // A pinned job (test connection) runs even while cooling down or unauthenticated: that is how you re-check it.
     return { kind: "run", harnessId: id };
   }
 
-  const order = s.stageOverrides[job.stage]?.priority ?? s.harnessPriority;
+  const chosen = s.stageOverrides[job.stage]?.harness;
+  const order = stageHarnessOrder(s, job.stage);
   const statuses = order.map((id) => harnessStatus(db, s, id, now));
   let usable = statuses.filter((h) => h.status === "available" && opts.runners.has(h.id));
   const refused: string[] = [];
@@ -56,10 +57,16 @@ export function selectHarness(db: Tx, s: Settings, job: Job, opts: SelectOptions
   const fresh = usable.filter((h) => !failedOn.includes(h.id));
   if (fresh.length) usable = fresh;
 
-  const free = (list: HarnessStatus[]) => list.find((h) => h.busy < perHarness);
+  const free = (list: HarnessStatus[]) => list.find((h) => h.busy < limit(h.id));
+
+  // A harness you chose for the stage wins over the cross-check: run it (or wait while it is busy).
+  if (chosen) {
+    const own = usable.find((h) => h.id === chosen);
+    if (own) return own.busy < limit(own.id) ? { kind: "run", harnessId: own.id } : { kind: "wait", reason: `${own.id} is busy (chosen for ${job.stage})` };
+  }
 
   const differentFrom = s.stageOverrides[job.stage]?.preferDifferentFromStage;
-  if (differentFrom === "scout" && job.opportunityId) {
+  if (!chosen && differentFrom === "scout" && job.opportunityId) {
     const avoid = getOpportunity(db, job.opportunityId)?.scoutHarness;
     if (avoid) {
       const others = usable.filter((h) => h.id !== avoid);
@@ -71,7 +78,7 @@ export function selectHarness(db: Tx, s: Settings, job: Job, opts: SelectOptions
       }
       const same = usable.find((h) => h.id === avoid);
       if (same) {
-        if (same.busy >= perHarness) return { kind: "wait", reason: `${avoid} is busy` };
+        if (same.busy >= limit(same.id)) return { kind: "wait", reason: `${avoid} is busy` };
         const why = statuses.filter((h) => h.id !== avoid).map(describe).join("; ") || "no other harness configured";
         return { kind: "run", harnessId: avoid, note: `No other harness available (${why}); verifying on ${avoid}, the same harness as Scout. Flagged: no cross-model check.` };
       }

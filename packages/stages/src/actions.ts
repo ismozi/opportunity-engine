@@ -58,6 +58,27 @@ export function requestScout(db: Tx, trigger: "manual" | "schedule" = "manual"):
   return res;
 }
 
+/** Most Scout runs one click can start. */
+export const MAX_SCOUT_BATCH = 10;
+
+/**
+ * "Run scout ×N": starts `count` new Scout runs that run side by side (as many at once as the worker and harness
+ * limits allow). Unlike `requestScout`, runs already in progress don't stop new ones; each run dedupes against the
+ * opportunities stored when it finishes.
+ */
+export function requestScouts(db: Tx, count: number): Job[] {
+  if (!Number.isInteger(count) || count < 1 || count > MAX_SCOUT_BATCH) throw new Error(`Start between 1 and ${MAX_SCOUT_BATCH} Scout runs`);
+  const at = nowIso();
+  const maxFailures = getSettings(db).worker.maxFailures;
+  const out: Job[] = [];
+  for (let i = 1; i <= count; i++) {
+    const { job } = enqueueJob(db, { stage: "scout", idempotencyKey: `scout:manual:${at}:${i}`, payload: { trigger: "manual", batch: { index: i, of: count } }, priority: 0, maxFailures });
+    systemEvent(db, job.id, count > 1 ? `Scout requested (manual, ${i} of ${count} started together).` : "Scout requested (manual).");
+    out.push(job);
+  }
+  return out;
+}
+
 /** "Test connection": a tiny pinned job on one harness. */
 export function requestTestConnection(db: Tx, harnessId: string): { job: Job; created: boolean } {
   const existing = activeJob(db, "test_connection", harnessId);

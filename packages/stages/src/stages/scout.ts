@@ -71,6 +71,20 @@ export function scoutBreadthErrors(output: ScoutOutput): string[] {
   return errors;
 }
 
+/**
+ * Scout runs started together (`requestScouts`) see the same context and can't see each other's candidates. Each
+ * gets its own share of the mechanism families to start from, so they spread out instead of finding the same ideas.
+ */
+export function parallelRunNote(payload: Record<string, unknown> | null | undefined): string {
+  const batch = payload?.batch as { index?: unknown; of?: unknown } | undefined;
+  const index = Number(batch?.index);
+  const of = Number(batch?.of);
+  if (!Number.isInteger(index) || !Number.isInteger(of) || of < 2 || index < 1 || index > of) return "";
+  const share = FAMILY_KEYS.filter((_, i) => i % of === (index - 1) % FAMILY_KEYS.length);
+  const start = share.length ? share : [FAMILY_KEYS[(index - 1) % FAMILY_KEYS.length]!];
+  return `- This is one of ${of} research runs started together with the same context; the others can't see your candidates. Start your search with these mechanism families: ${start.join(", ")}. Leave the others to the other runs unless your best find is there.`;
+}
+
 export const scoutStage: StageModule<ScoutOutput> = {
   stage: "scout",
   promptName: "scout",
@@ -96,6 +110,7 @@ export const scoutStage: StageModule<ScoutOutput> = {
       shape_keys: SHAPE_KEYS.join(", "),
       consumer_shape: CONSUMER_SHAPE,
       revenue_scale: REVENUE_CEILING_SCALE,
+      parallel_runs: parallelRunNote(ctx.job.payload),
     };
   },
 
