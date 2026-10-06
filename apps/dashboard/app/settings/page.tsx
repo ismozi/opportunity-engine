@@ -182,7 +182,7 @@ export default async function SettingsPage() {
           <section className="settings-group" id="spending">
             <header>
               <h2>Spending and limits</h2>
-              <p>Hard caps on agent spend and run size. Subscription harnesses are capped by runs and time per day on the Harnesses page.</p>
+              <p>Hard caps on agent spend and run size. Subscription harnesses are limited by their own quota.</p>
             </header>
             {card(
               "Agent spend caps",
@@ -249,7 +249,7 @@ export default async function SettingsPage() {
             {card(
               "Harness definitions",
               ["harnesses"],
-              [{ key: "harnesses", path: [], label: "Every harness", type: "json", rows: 18, help: "enabled, billing (auto | subscription | api), daily caps, cooldowns, and the adapter definition (model, command, error patterns, auth variable names)." }],
+              [{ key: "harnesses", path: [], label: "Every harness", type: "json", rows: 18, help: "enabled, billing (auto | subscription | api), optional daily USD and token caps, cooldowns, and the adapter definition (model, command, error patterns, auth variable names)." }],
             )}
           </section>
         </div>

@@ -82,7 +82,7 @@ export default async function BudgetPage() {
       <AutoRefresh ms={8000} />
       <PageHeader
         title="Budget"
-        description="Real USD comes from API-billed harnesses and counts toward the caps. Subscription harnesses report a notional price that isn't money spent; they're limited by runs and time per day instead."
+        description="Real USD comes from API-billed harnesses and counts toward the caps. Subscription harnesses report a notional price that isn't money spent; they're limited by their own quota instead."
         actions={
           <Link href="/settings#spending" className="btn">
             Change the caps

@@ -22,7 +22,7 @@ export interface HarnessRow {
   configured: boolean;
   busy: number;
   usage: { runs: number; minutes: number; inputTokens: number; outputTokens: number; usdReal: number; usdNotional: number };
-  caps: { runsPerDay: number; minutesPerDay: number; usdPerDay?: number; tokensPerDay?: number } | null;
+  caps: { usdPerDay?: number; tokensPerDay?: number } | null;
   windows: Array<{ name: string; utilization?: number; resetsAt?: string }>;
   rateStatus: string | null;
   lastTest: { jobId: number; status: string; at: string } | null;
@@ -216,10 +216,10 @@ export function HarnessList({
                   <div className="subpanel">
                     <div className="subpanel-title">
                       <Gauge aria-hidden />
-                      Today, against its caps
+                      Today
                     </div>
-                    <UsageRow label="Runs" value={r.usage.runs} max={r.caps.runsPerDay} text={`${r.usage.runs} / ${r.caps.runsPerDay}`} />
-                    <UsageRow label="Agent time" value={r.usage.minutes} max={r.caps.minutesPerDay} text={`${minutes(r.usage.minutes)} / ${r.caps.minutesPerDay} min`} />
+                    <UsageRow label="Runs" value={r.usage.runs} text={String(r.usage.runs)} />
+                    <UsageRow label="Agent time" value={r.usage.minutes} text={minutes(r.usage.minutes)} />
                     <div className="row xs faint" style={{ justifyContent: "space-between" }}>
                       <span>
                         {num(r.usage.inputTokens + r.usage.outputTokens)} tokens{r.caps.tokensPerDay ? ` / ${num(r.caps.tokensPerDay)}` : ""}

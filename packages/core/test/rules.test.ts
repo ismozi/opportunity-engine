@@ -200,7 +200,7 @@ describe("settings, caps and harness status", () => {
     expect(status()).toBe("disabled");
   });
 
-  it("caps runs per day and treats subscription USD as notional", () => {
+  it("has no run or time cap, caps tokens when set, and treats subscription USD as notional", () => {
     recordDetect(db, "claude-code", { installed: true, authenticated: true, billing: "subscription" });
     const { job } = enqueueJob(db, { stage: "scout", idempotencyKey: "k" });
     const start = new Date().toISOString();
@@ -213,7 +213,8 @@ describe("settings, caps and harness status", () => {
     expect(u).toMatchObject({ runs: 3, usdReal: 0, usdNotional: 15 });
     const s = getSettings(db);
     expect(checkGlobalSpend(db, s).ok).toBe(true); // $15 notional does not trip the $10/day cap
-    expect(checkHarnessCaps({ ...s.harnesses["claude-code"]!, caps: { runsPerDay: 3, minutesPerDay: 100 } }, u)).toMatchObject({ ok: false });
+    expect(checkHarnessCaps(s.harnesses["claude-code"]!, u)).toEqual({ ok: true }); // the harness's own quota is the limit
+    expect(checkHarnessCaps({ ...s.harnesses["claude-code"]!, caps: { tokensPerDay: 1 } }, { ...u, inputTokens: 5 })).toMatchObject({ ok: false });
     expect(runUsdLimit(s, 2, "subscription", { dayUsd: 0, monthUsd: 0 })).toBeUndefined();
     expect(runUsdLimit(s, 2, "api", { dayUsd: 9.5, monthUsd: 9.5 })).toBe(0.5);
   });

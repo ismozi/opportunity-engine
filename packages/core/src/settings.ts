@@ -50,9 +50,11 @@ export const HarnessSettingsSchema = z.object({
   definition: HarnessDefinitionSchema,
   /** "auto" uses what detect() reports (claude.ai / ChatGPT login = subscription). */
   billing: z.enum(["auto", "subscription", "api"]),
+  /**
+   * Optional daily caps. There is no run or time cap: a subscription harness is limited by its own quota, and its
+   * quota/rate-limit errors put it in a cooldown (`defaultCooldownMin`, `rateLimitCooldownMin`).
+   */
   caps: z.object({
-    runsPerDay: z.number().int().positive(),
-    minutesPerDay: z.number().positive(),
     /** Real USD per day (API billing). Unset = no per-harness USD cap. */
     usdPerDay: z.number().positive().optional(),
     tokensPerDay: z.number().int().positive().optional(),
@@ -159,7 +161,7 @@ const defaultHarness = (definition: HarnessDefinition, extra: Partial<HarnessSet
   enabled: true,
   definition,
   billing: "auto",
-  caps: { runsPerDay: 30, minutesPerDay: 240 },
+  caps: {},
   defaultCooldownMin: 60,
   rateLimitCooldownMin: 5,
   ...extra,

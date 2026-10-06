@@ -76,8 +76,6 @@ export interface CapCheck {
 export function checkHarnessCaps(h: HarnessSettings, usage: Usage, now: Date = new Date()): CapCheck {
   const until = startOfNextLocalDay(now).toISOString();
   const c = h.caps;
-  if (usage.runs >= c.runsPerDay) return { ok: false, reason: `daily run cap reached (${usage.runs}/${c.runsPerDay})`, until };
-  if (usage.minutes >= c.minutesPerDay) return { ok: false, reason: `daily time cap reached (${Math.round(usage.minutes)}/${c.minutesPerDay} min)`, until };
   if (c.usdPerDay !== undefined && usage.usdReal >= c.usdPerDay) return { ok: false, reason: `daily USD cap reached ($${usage.usdReal.toFixed(2)}/$${c.usdPerDay})`, until };
   if (c.tokensPerDay !== undefined && usage.inputTokens + usage.outputTokens >= c.tokensPerDay) {
     return { ok: false, reason: `daily token cap reached (${usage.inputTokens + usage.outputTokens}/${c.tokensPerDay})`, until };
