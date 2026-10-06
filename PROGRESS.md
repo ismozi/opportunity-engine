@@ -11,6 +11,39 @@
 ### Known issues / next steps
 - `packages/stages/test/audit.test.ts` ("reads the page files read-only…") fails on main too; not touched here.
 
+## Landing pages tailored to each product (2026-10-06, requested)
+Requested: the last 14 pitches were different ideas but looked the same; every page should be made for its product.
+
+### What we saw
+All 14 shared one house style: dark forest green or cream, a serif headline, small monospace labels, a split first
+screen with a "PRODUCT SKETCH · example data" card beside the headline, a "Join the waitlist ↗" button, and soft
+compound names (Mewleaf, Leafward, Threadleaf, Notefold, Dayfold, Monthkeep). The shared prompt section caused it:
+it prescribed "one picture … labelled as a sketch" on the first screen (read as: a card beside the headline), its
+examples of a product's world were all paper documents, "not tech blue or purple" sent every run to the same
+green, and "what would make them leave (hype …)" made every page quiet whatever the product.
+
+### What changed
+- "Design it for these people" (shared word for word by `prompts/assets.md`, `pitch.md`, `design.md`) rewritten:
+  every decision comes from the product and its people; the test is "cover the name and the words: could someone
+  who read the research guess the product?"; steps: the people, the product's character (energy set to match:
+  playful, official, loud, calm…), its world and the form the product really has (phone app, sheet, board, map…),
+  three different directions and keep the most specific, a first-screen picture in the product's own form with a
+  free composition (full screen, headline above, try-it, or beside only when it truly fits). Both the generic SaaS
+  page and the quiet "tasteful" default the runs converged on are named as looks to use only with a reason.
+- Name rule in "What the page must say": drawn from what the product does or its people's world, not a soft
+  compound (-leaf, -fold, -keep, -ly).
+- `landing.brief.concept` (max 600) now asks where the visual idea comes from and the directions left behind.
+- Test: `prompts.test.ts` checks the tailoring steps stay in the shared section.
+
+### Decisions (and why)
+- No comparison with earlier pages (tried and dropped at the user's request): a page should be tailored to its own
+  product, not defined by what others look like. Diversity follows from tailoring.
+- No new code check for "looks generic": it can't be judged reliably from pixels; the brief records the reasoning.
+
+### Next steps
+- Re-run Pitch on a few ideas (re-runs are on request) and compare with the old pages; if a new default appears,
+  name it in the shared section the same way.
+
 ## Parallel jobs and a harness per stage (2026-10-06, requested)
 Requested: run jobs in parallel, choose how many to start, and choose which harness runs each pipeline step.
 

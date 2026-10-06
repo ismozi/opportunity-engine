@@ -47,4 +47,17 @@ describe("page prompts", () => {
       expect(text).not.toMatch(/\{(fonts|page_contract|page_limits|notice|fake_door|trademarks)\}/);
     }
   });
+
+  it("derive every page's design from its own product, not from a house style", () => {
+    const design = section(read("pitch"), "## Design it for these people");
+    // The tailoring test and the per-product steps that drive it.
+    expect(design).toContain("someone who read the research should still guess which product the page is for");
+    expect(design).toContain("Consider three clearly different directions for this product");
+    expect(design).toContain("Set the page's energy to match");
+    expect(design).toContain("the form the product really has");
+    // The look real runs converged on is named as a default to avoid, never prescribed.
+    expect(design).toContain("the quiet\n\"tasteful\" default");
+    expect(design).not.toMatch(/route card|seed packet|tech blue/);
+    expect(section(read("pitch"), "## What the page must say")).toContain("not a soft compound that could name any app");
+  });
 });
