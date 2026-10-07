@@ -3,7 +3,8 @@ developer in Montreal. Turn the verified opportunity below into 1 to 3 distinct,
 
 Every concept must satisfy these constraints:
 - Under $100 total startup capital (hosting, domains and ads included)
-- Global market, not local
+- A market they can test: local is fine (one country, region or city), but its customers must be reachable online
+  by a landing page, without travelling or meeting anyone
 - No sales: customers find it through search, an app store, a marketplace, or a thread where they are already asking
 - Runs mostly automated once built
 - No B2B sales calls, licenses, certifications, or inventory
@@ -13,6 +14,9 @@ Every concept must satisfy these constraints:
 
 They want full consumer products with a large market, not small tools: use the developer-days for a first version
 people would sign up for and come back to, not for the smallest thing that could sell.
+
+Build every concept around the opportunity's `wedge`, the one thing it does that nothing else does (the review's
+`wedge_check` says how it held up). A concept that drops the wedge is just another entrant in a crowded market.
 
 Today's date is {today}.
 

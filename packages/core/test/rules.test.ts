@@ -14,6 +14,8 @@ import {
   enqueueJob,
   familyCoverage,
   findDuplicate,
+  nearest,
+  stripBrand,
   getSettings,
   harnessStatus,
   jsonSchemaFor,
@@ -100,6 +102,29 @@ describe("dedupe and kill list", () => {
     expect(findDuplicate({ title: "Subtitle translator for indie game mods", oneLiner: "Translate mod text", mechanismFamily: "language_format_barrier" }, existing, 0.6)).toBeUndefined();
   });
 
+  it("compares descriptions, not the made-up product names in front of them", () => {
+    expect(stripBrand("Beacon - personal shutdown radar for the connected things you own")).toBe("personal shutdown radar for the connected things you own");
+    expect(stripBrand("SecondWind — consumer rescue for orphaned, cloud-killed smart-home devices")).toBe("consumer rescue for orphaned, cloud-killed smart-home devices");
+    expect(stripBrand("ScanCheck: rebuttal kit for AI-scanner rental-car damage bills")).toBe("rebuttal kit for AI-scanner rental-car damage bills");
+    expect(stripBrand("Public Charge Readiness - green-card risk check")).toBe("Public Charge Readiness - green-card risk check"); // three words: a description, not a brand
+    expect(stripBrand("Tone")).toBe("Tone");
+  });
+
+  it("ranks a rephrased duplicate first among real neighbours, by the words that are rare", () => {
+    // Titles and one-liners from real runs (2026-10-06/07): the same smart-device shutdown idea under three names.
+    const pool = [
+      { id: 1, title: "Beacon - personal shutdown radar for the connected things you own", oneLiner: "Photograph or import the smart devices, gadgets and subscriptions in your home; Beacon matches them against a ledger of vendor shutdowns." },
+      { id: 2, title: "Greenwash Sentinel", oneLiner: "A consumer app and browser extension that scans product pages and on-pack eco claims and flags banned ones." },
+      { id: 3, title: "RMD Sentinel", oneLiner: "A retirement-distribution guard that watches every IRA and 401(k) and computes each required distribution." },
+      { id: 4, title: "Ember — patient-owned IVF/IUI treatment companion", oneLiner: "An app that pulls a fertility patient's scattered cycle record into one timeline." },
+    ];
+    const target = { title: "SecondWind — consumer rescue for orphaned, cloud-killed smart-home devices", oneLiner: "An app that inventories the smart devices in your home, tells you which ones will die when their maker turns off the cloud." };
+    const ranked = nearest(target, pool, 3);
+    expect(ranked[0]!.item.id).toBe(1);
+    expect(ranked.length).toBeLessThanOrEqual(3);
+    expect(nearest({ title: "", oneLiner: "" }, pool, 3)).toEqual([]);
+  });
+
   it("matches the kill list across word forms", () => {
     expect(matchKillList({ title: "Migrate Weebly sites to static hosting", oneLiner: "one-click export" }, ["Weebly migration"])).toBe("Weebly migration");
     expect(matchKillList({ title: "Weebly theme marketplace", oneLiner: "themes" }, ["Weebly migration"])).toBeUndefined();
@@ -169,8 +194,25 @@ describe("constraints", () => {
   it("no longer check first revenue, but old outputs keep showing the window they were judged against", () => {
     expect(CandidateSchema.parse(makeCandidate("Alpha")).constraint_check).not.toHaveProperty("first_revenue");
     const ok = { pass: true, note: "" };
-    expect(constraintRows({ global: ok }).map((r) => r.key)).toEqual(["capital_under_100", "global", "no_sales", "mostly_automated", "no_b2b_calls_licenses_inventory", "not_dependent_on_bad_ai"]);
-    expect(constraintRows({ global: ok, first_revenue: ok, revenue_30d: ok }).map((r) => r.key).slice(-2)).toEqual(["first_revenue", "revenue_30d"]);
+    const current = ["capital_under_100", "testable_market", "no_sales", "mostly_automated", "no_b2b_calls_licenses_inventory", "not_dependent_on_bad_ai"];
+    expect(constraintRows({ testable_market: ok }).map((r) => r.key)).toEqual(current);
+    expect(constraintRows({ testable_market: ok, first_revenue: ok, revenue_30d: ok }).map((r) => r.key).slice(-2)).toEqual(["first_revenue", "revenue_30d"]);
+  });
+
+  it("replaced the global-market rule with a testable market; old outputs keep showing it", () => {
+    const c = CandidateSchema.parse(makeCandidate("Alpha")).constraint_check;
+    expect(c).toHaveProperty("testable_market");
+    expect(c).not.toHaveProperty("global");
+    const ok = { pass: true, note: "" };
+    expect(constraintRows({ global: ok }).map((r) => r.key)).toEqual([
+      "capital_under_100",
+      "testable_market",
+      "no_sales",
+      "mostly_automated",
+      "no_b2b_calls_licenses_inventory",
+      "not_dependent_on_bad_ai",
+      "global",
+    ]);
   });
 });
 

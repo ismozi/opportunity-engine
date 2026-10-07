@@ -1,5 +1,65 @@
 # PROGRESS.md — handoff log
 
+## Ideas that impress: a capability lens, a wedge gate, a testable market, semantic duplicates (2026-10-07, requested)
+Requested after an analysis of the 114 real opportunities (none impressed the user; 19 pitches passed as "not
+interesting enough", 77 undecided): do the capability lens, the wedge gate, the market rule and the duplicates.
+
+### What we saw (real DB, 2026-10-07)
+- 92 ideas since 2026-10-06, all scouted by deepseek-v4.1-flash: 42% "reads your notice/letter/export", 30% "drafts
+  an appeal/claim/packet", 22% rule navigators, 16% shutdown rescues, 27% condition companions.
+- Verify passed crowded ideas: 44 of 57 passed had a competition gap of 2, with about 11 named competitors each, and
+  verdicts like "the claimed broad feature gap is not real". The average let demand and timing carry them.
+- "Global market" killed the top scorers (4.3, 4.2, 4.0, 4.0, 4.0) when Scout wrote "US only", while US-only ideas
+  that wrote "downloadable worldwide" passed.
+- Rephrased duplicates got through: Beacon / AfterCloud / SecondWind (smart-device shutdowns), two CGM apps, two
+  CPAP apps, two sewing-fit apps, two choir apps. Word overlap scored them 0.17–0.35, below unrelated pairs
+  ("Greenwash Sentinel" / "RMD Sentinel" 0.43).
+
+### What changed
+- **Market:** constraint `global` → `testable_market` ("local is fine, but its customers must be reachable online by
+  a landing page, without travelling or meeting anyone"). Same wording in scout, verify, concept and pitch prompts and
+  SPEC section 1. `global` moved to `LEGACY_CONSTRAINT_KEYS` so old checks still display.
+- **Capability lens:** candidates carry `lens` ("capability" | "need"); `scoutBreadthErrors()` wants at least a third
+  "capability" (`MIN_CAPABILITY_SHARE`). The Scout prompt adds "Two ways in" (a need, or something AI can newly do
+  that people would want even if nothing were broken), names the repeated patterns (letter→appeal co-pilots, shutdown
+  rescues, condition companions, rule navigators) as defaults to avoid, and says recent demand is enough evidence
+  (no trigger needed). SPEC Appendix A synced (test checks it verbatim).
+- **Wedge gate:** candidates carry `wedge` (one thing nothing else does; a feature bundle, "cheaper", "simpler" or
+  "all in one" is not one). Verify writes `wedge_check {holds, note}`. `assessScoreBar(…, wedge)`: a wedge that
+  doesn't hold caps the competition gap at `NO_WEDGE_GAP` (2), and a gap under `MIN_COMPETITION_GAP` (3) fails
+  whatever the overall. Reason: "No wedge: … (competition gap 2, needs 3; overall 4.2)" or "Crowded: …". A judgment
+  kill (revivable, pitched under "judged"). Outputs without a wedge check (older ones) keep the average-only bar.
+  Concept and Pitch get the wedge and the check (`opportunityBrief`); Pitch is told to lead the page with it.
+- **Duplicates:** `stripBrand()` drops one- or two-word product names before the dash in Scout's word match.
+  `nearest()` (core/dedupe.ts: cosine over rare-word-weighted title + one-liner) and
+  `similarEarlierOpportunities()` pick the 5 closest *earlier* ideas; Verify sees them (`{similar_opportunities}`)
+  and may answer `duplicate {id, why}`. Only an id it was shown counts: then KILLED with `duplicate_of`, actor the
+  agent (revivable), outcome `duplicate`, no pitch, not counted by calibration. Any other id is ignored and noted
+  (`verification.duplicateIgnored`).
+- **Dashboard:** the wedge and "starts from" on the overview and the pitch's full picture; Verify's wedge check in the
+  review card; heads "No wedge / Crowded: competition gap N (needs 3)" and "A repeat of #N" (with a link); brief chip
+  "No wedge" / "Crowded" / "Repeats #N"; the Competition tile says whether the wedge holds.
+
+### Decisions (and why)
+- The wedge is a gate in the rules, not a kill reason: Verify still researches and doesn't kill for competition
+  ("competition alone is not a kill" stays in the prompt); the rules act on its wedge check and scores.
+- Duplicates are judged by Verify from a short list, not by a threshold: on real data no TF-IDF threshold separated
+  rephrased duplicates from neighbours. Earlier ids only, so two parallel siblings can't each call the other the copy.
+- No migration of old rows: old ideas keep their verdicts. Rule kills by the old "global" scout check stay final
+  (rule kills are never revived); re-scouting finds them again under the new rule if they are still good.
+
+### Verified
+- `pnpm typecheck`; `pnpm test` all green except the known `audit.test.ts` workdir failure (fails on main too).
+- New tests: gap gate units, `stripBrand`/`nearest` on real titles, capability share and required lens/wedge,
+  prompts (no "global market", wedge/duplicate placeholders), duplicate kill end to end (no pitch, calibration,
+  revivable) and an ignored unknown id; the demo's rulebook idea now dies as "No wedge".
+
+### Known issues / next steps
+- Worth a real Scout run (needs the user's approval: it spends quota) to see what the lens and the wedge produce,
+  ideally on a stronger model than deepseek-v4.1-flash, with Verify on a different one.
+- Not done (from the analysis, not requested this time): feed the user's pass notes back to Scout, soften the
+  "least-tested families" rotation, put Scout/Verify on stronger and different models.
+
 ## No daily run or time cap per harness (2026-10-06, requested: "the cap is the harness's limit")
 
 ### What changed

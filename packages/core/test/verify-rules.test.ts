@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessKillReasons, assessScoreBar, belowBarReason, verifyContractErrors, type Scores, type VerifyOutput } from "../src";
+import { assessKillReasons, assessScoreBar, belowBarReason, MIN_COMPETITION_GAP, verifyContractErrors, type Scores, type VerifyOutput } from "../src";
 import { makeCandidate, makeVerifyOutput } from "../src/testing";
 
 const candidate = makeCandidate("Palm memo exporter", { one_liner: "Exports Palm OS memos to modern formats for long-time PDA users." });
@@ -14,7 +14,7 @@ describe("a kill must stand on quotes that can be pointed at", () => {
 
   it("accepts a quote that is literally in the opportunity, ignoring case, quotes and spacing", () => {
     const out = base({
-      kill_reasons: [{ criterion: "constraint", constraint: "global", reason: "It is local by design.", evidence: [{ from: "opportunity", quote: "exports palm os   memos to modern formats" }] }],
+      kill_reasons: [{ criterion: "constraint", constraint: "testable_market", reason: "It can only be sold in person.", evidence: [{ from: "opportunity", quote: "exports palm os   memos to modern formats" }] }],
     });
     expect(assessKillReasons(out, candidate).supported).toHaveLength(1);
   });
@@ -89,3 +89,34 @@ describe("the score bar decides weak-but-not-fatal ideas", () => {
     );
   });
 });
+
+describe("the gap gate: a wedge and a competition gap of 3, whatever the average", () => {
+  // Strong everywhere but competition: an average of 4.2, the kind of idea that used to pass with a dozen competitors.
+  const strong: Scores = { demand_visibility: 5, structural_reason: 5, why_now_strength: 5, competition_gap: 2, solo_feasibility: 4, revenue_ceiling: 4 };
+  const holds = { holds: true, note: "Nothing found does it." };
+  const taken = { holds: false, note: "Tell Mel already runs multilingual phone interviews for the same families." };
+
+  it("drops a crowded idea however good its average", () => {
+    const r = assessScoreBar(strong, strong, [], 3, holds);
+    expect(r).toMatchObject({ score: 4.2, pass: false, gap: { floor: MIN_COMPETITION_GAP, value: 2, pass: false } });
+    expect(belowBarReason(r)).toBe("Crowded: Nothing found does it (competition gap 2, needs 3; overall 4.2).");
+  });
+
+  it("caps the competition gap at 2 when the wedge doesn't hold, and leads the reason with what already does it", () => {
+    const r = assessScoreBar({ ...strong, competition_gap: 4 }, { ...strong, competition_gap: 4 }, [], 3, taken);
+    expect(r.counted.competition_gap).toBe(2);
+    expect(r.pass).toBe(false);
+    expect(belowBarReason(r)).toBe("No wedge: Tell Mel already runs multilingual phone interviews for the same families (competition gap 2, needs 3; overall 4.2).");
+  });
+
+  it("passes a wedge that holds with a gap of 3 or more", () => {
+    expect(assessScoreBar({ ...strong, competition_gap: 3 }, { ...strong, competition_gap: 3 }, [], 3, holds)).toMatchObject({ pass: true, gap: { value: 3, pass: true } });
+  });
+
+  it("leaves outputs from before the wedge check to the average alone", () => {
+    const r = assessScoreBar(strong, strong, [], 3);
+    expect(r).toMatchObject({ score: 4.2, pass: true });
+    expect(r.gap).toBeUndefined();
+  });
+});
+

@@ -19,6 +19,8 @@ export function makeCandidate(title: string, overrides: Partial<CandidateInput> 
     mechanism_family: "abandoned_tool",
     product_shape: "file_conversion",
     community: `${title} users`,
+    lens: "need",
+    wedge: `${title} imports the old format, which nothing else does.`,
     mechanism: "The vendor stopped maintaining it while users still depend on it.",
     why_now: "A platform change broke the old tool this quarter.",
     first_principle: "Users with sunk data need a way out. Incumbents have no incentive. One developer can bridge the format.",
@@ -32,7 +34,7 @@ export function makeCandidate(title: string, overrides: Partial<CandidateInput> 
     live_targets: [{ name: "forum thread", evidence_url: `https://forum.example.org/${slug}/thread`, note: "active this month" }],
     constraint_check: {
       capital_under_100: pass(),
-      global: pass(),
+      testable_market: pass(),
       no_sales: pass(),
       mostly_automated: pass(),
       no_b2b_calls_licenses_inventory: pass(),
@@ -51,10 +53,13 @@ export function makeCandidate(title: string, overrides: Partial<CandidateInput> 
 
 export function makeScoutOutput(titles: string[]): ScoutOutput {
   // Spread like a real run has to be (scoutBreadthErrors): at least half consumer products, the rest one shape each;
-  // communities differ by title.
+  // communities differ by title; a third start from a capability.
   const others = SHAPE_KEYS.filter((k) => k !== "consumer_app");
   const consumer = Math.ceil(titles.length / 2);
-  const candidates = titles.map((t, i) => makeCandidate(t, { product_shape: i < consumer ? "consumer_app" : others[(i - consumer) % others.length]! }));
+  const capability = Math.ceil(titles.length / 3);
+  const candidates = titles.map((t, i) =>
+    makeCandidate(t, { product_shape: i < consumer ? "consumer_app" : others[(i - consumer) % others.length]!, lens: i < capability ? "capability" : "need" }),
+  );
   return {
     shortlist: [
       ...candidates.map((c) => ({ title: c.title, mechanism_family: "abandoned_tool", product_shape: c.product_shape, status: "chosen" as const, reason: "strong evidence" })),
@@ -75,6 +80,8 @@ export function makeVerifyOutput(
     /** Corrected scores (default: the candidate's); give a reason for each change in scoreChanges. */
     scores?: Partial<VerifyOutput["corrected_scores"]>;
     scoreChanges?: VerifyOutput["score_changes"];
+    wedge?: VerifyOutput["wedge_check"];
+    duplicate?: VerifyOutput["duplicate"];
   } = {},
 ): VerifyOutput {
   const competitor = "https://alternative.example.com/pricing";
@@ -91,6 +98,8 @@ export function makeVerifyOutput(
     additional_evidence: [],
     competition: [{ name: "Generic Alternative", url: competitor, pricing: "free", gap: "no import", found_via: "search: tool alternative" }],
     competition_verdict: "The gap is real.",
+    wedge_check: opts.wedge ?? { holds: true, note: "No product found imports the old format." },
+    duplicate: opts.duplicate ?? null,
     constraint_check: candidate.constraint_check,
     corrected_scores: { ...candidate.scores, ...opts.scores },
     score_changes: opts.scoreChanges ?? [],

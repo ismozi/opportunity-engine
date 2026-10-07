@@ -7,7 +7,7 @@ import type { Tx } from "./db/client";
 import { jobs, runs, transitions } from "./db/schema";
 import type { Settings } from "./settings";
 
-export type VerifyOutcome = "passed" | "borderline" | "killed" | "below_bar" | "evidence_killed";
+export type VerifyOutcome = "passed" | "borderline" | "killed" | "below_bar" | "evidence_killed" | "duplicate";
 
 export interface CalibrationRow {
   harness: string;
@@ -33,7 +33,7 @@ export interface CalibrationRow {
 export function verifyOutcome(result: Record<string, unknown> | null | undefined): VerifyOutcome | null {
   if (!result) return null;
   const o = result.outcome;
-  if (o === "passed" || o === "borderline" || o === "killed" || o === "below_bar" || o === "evidence_killed") return o;
+  if (o === "passed" || o === "borderline" || o === "killed" || o === "below_bar" || o === "evidence_killed" || o === "duplicate") return o;
   if (result.decision === "VERIFIED") return "passed";
   if (result.decision === "KILLED") return String(result.reason ?? "").startsWith("Evidence rule") ? "evidence_killed" : "killed";
   return null;
@@ -78,7 +78,8 @@ export function verifyCalibration(db: Tx, s: Pick<Settings, "verifyCalibration">
   return [...groups.entries()]
     .map(([key, all]) => {
       const [harness, model] = key.split("\u0000") as [string, string];
-      const judgedAll = all.filter((x) => x.outcome !== "evidence_killed");
+      // A duplicate says nothing about how harsh the verifier is, like an evidence-rule kill.
+      const judgedAll = all.filter((x) => x.outcome !== "evidence_killed" && x.outcome !== "duplicate");
       const recent = judgedAll.slice(-window);
       // Both kinds of kill count: a verifier that scores everything below the bar is as miscalibrated as one that kills.
       const killed = recent.filter((x) => x.outcome === "killed" || x.outcome === "below_bar");

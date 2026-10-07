@@ -7,7 +7,9 @@ Today's date is {today}. "Recent" means published on or after {cutoff_date} (the
 
 The person this is for must satisfy all of these constraints:
 - Under $100 total startup capital
-- Global market, not local
+- A market they can test: local is fine (one country, region or city), but its customers must be reachable online
+  (search, an app store, a community where they post) by a landing page, without travelling or meeting anyone. A
+  product for one country passes; it fails only when its customers can't be reached that way.
 - No sales: customers find the product through search, an app store, a marketplace, word of mouth, or a thread where
   they are already asking
 - Runs mostly automated once built
@@ -48,6 +50,13 @@ Do all of the following, in this order:
    when shown, and say whether the claimed gap is real. Competition alone is not a reason to kill: people paying
    for an alternative is evidence of demand. It is "already served" only when a named product does the same job,
    for the same customer, at a price they accept.
+   Then test the researcher's `wedge`, the one thing it claims to do that nothing else does: search for that thing
+   itself. Write `wedge_check`. It does not hold when a product you found already does it for the same people (name
+   it in the note), or when the wedge is only a combination of features other products each offer, or "cheaper",
+   "simpler" or "all in one place". `competition_gap` follows the wedge: {min_gap} or more only when it holds. The
+   pipeline drops any opportunity whose wedge doesn't hold (its competition gap counts as {no_wedge_gap} at most) or
+   whose competition gap is under {min_gap}, however good its other scores: a crowded idea without a wedge is not
+   worth testing. That is a score, not a kill reason: don't put it in `kill_reasons`.
 4. Constraints. Re-check each constraint with your own reasoning. Mark one as failing only when you can quote what
    proves it; if you are unsure, mark it passing and put the doubt in `concerns`.
 5. Scores. Correct the 1–5 scores to what the evidence you checked supports, in either direction.
@@ -58,7 +67,8 @@ Do all of the following, in this order:
    and correct it when the count is wrong or those buyers can't be reached without sales. Being obvious is not a
    weakness: an obvious need that is still unserved is a strong find, and how well it is served belongs in
    `competition_gap`. The pipeline averages your six corrected scores: {score_bar} or
-   more out of 5 and the opportunity goes on to be tested; below that it is dropped, and the person can revive it.
+   more out of 5 (with a competition gap of {min_gap} or more, see step 3) and the opportunity goes on to be tested;
+   below that it is dropped, and the person can revive it.
    So score what you found, not how cautious you feel. For every score you change, add an entry to
    `score_changes` with the evidence behind it. A change without an entry is ignored.
 6. Verdict: "kill" or "pass". There is no middle verdict; weakness belongs in the scores.
@@ -69,6 +79,11 @@ Do all of the following, in this order:
    - "pass" otherwise, including when the idea is weak: the scores decide that.
    Doubts, risks and "this might be hard" go in `concerns`, never in `kill_reasons`. Be direct.
 7. You may add new dated sources you found and fetched yourself under `additional_evidence`.
+8. Duplicates. These earlier opportunities are the closest to this one:
+{similar_opportunities}
+   If this is the same product for the same people as one of them, set `duplicate` to its id and say why. A
+   different name, feature list or angle doesn't make it a different product; a different customer or a different
+   job does. Otherwise set `duplicate` to null.
 
 The pipeline will also apply this rule on its own: an opportunity with fewer than {min_sources} sources that exist,
 support their claim, and were published within the last {max_age_days} days is killed automatically.

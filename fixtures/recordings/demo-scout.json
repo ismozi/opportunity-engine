@@ -302,6 +302,8 @@
         "mechanism_family": "cost_collapse",
         "product_shape": "consumer_app",
         "community": "Worship band volunteers",
+        "lens": "capability",
+        "wedge": "It transposes a photo or scan of a chord chart without retyping it, which no chord app does.",
         "mechanism": "Transposing a scanned chord chart used to mean retyping it; on-device OCR plus a small chord parser now does it for free.",
         "why_now": "The most-used free transposer site ended its free tier this quarter, and on-device text recognition became reliable on ordinary laptops.",
         "first_principle": "Volunteer musicians get charts as scans in the wrong key every week. Retyping is the bottleneck, not the transposition. Cheap local OCR removes the bottleneck for one developer to package.",
@@ -370,9 +372,9 @@
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
           },
-          "global": {
+          "testable_market": {
             "pass": true,
-            "note": "Same need in every English-speaking market; UI is language-agnostic."
+            "note": "Its customers search for it and ask in public forums, so a landing page can reach them online."
           },
           "no_sales": {
             "pass": true,
@@ -426,6 +428,8 @@
         "mechanism_family": "language_format_barrier",
         "product_shape": "file_conversion",
         "community": "Indie board-game designers",
+        "lens": "capability",
+        "wedge": "It translates a rulebook and puts the text back into the same layout, with the game's own term glossary.",
         "mechanism": "Rulebooks are layout-heavy PDFs; agencies charge per word plus desktop-publishing fees that indie publishers cannot afford.",
         "why_now": "Crowdfunding platforms added multi-language backer surveys this year, and machine translation now respects a game glossary.",
         "first_principle": "Small publishers lose international backers because translation plus re-layout costs more than a print run. The layout is the barrier, not the words. Keeping layout while translating is now automatable.",
@@ -493,9 +497,9 @@
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
           },
-          "global": {
+          "testable_market": {
             "pass": true,
-            "note": "Same need in every English-speaking market; UI is language-agnostic."
+            "note": "Its customers search for it and ask in public forums, so a landing page can reach them online."
           },
           "no_sales": {
             "pass": true,
@@ -549,6 +553,8 @@
         "mechanism_family": "new_regulation",
         "product_shape": "web_tool",
         "community": "Nonprofit admins",
+        "lens": "need",
+        "wedge": "It makes a flat PDF form fillable and accessible in minutes, at a price per form a small nonprofit can pay.",
         "mechanism": "New accessibility requirements cover public-facing forms; remediation agencies price per page far above small nonprofits' budgets.",
         "why_now": "An accessibility deadline for public-facing documents takes effect next quarter.",
         "first_principle": "A rule created a need for many small organizations at once. Agencies are priced for enterprises. Automated tagging is now good enough for simple forms.",
@@ -600,9 +606,9 @@
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
           },
-          "global": {
+          "testable_market": {
             "pass": true,
-            "note": "Same need in every English-speaking market; UI is language-agnostic."
+            "note": "Its customers search for it and ask in public forums, so a landing page can reach them online."
           },
           "no_sales": {
             "pass": true,
@@ -653,6 +659,8 @@
         "mechanism_family": "trapped_data",
         "product_shape": "consumer_app",
         "community": "Palm OS users",
+        "lens": "need",
+        "wedge": "It reads old Palm desktop backups directly, which no maintained tool does.",
         "mechanism": "Old PDA backups use a proprietary database format nobody maintains.",
         "why_now": "A popular emulator dropped its export plugin last month.",
         "first_principle": "People keep decades of notes in dead formats. The vendor is gone. A converter is a weekend of format work.",
@@ -703,9 +711,9 @@
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
           },
-          "global": {
+          "testable_market": {
             "pass": true,
-            "note": "Same need in every English-speaking market; UI is language-agnostic."
+            "note": "Its customers search for it and ask in public forums, so a landing page can reach them online."
           },
           "no_sales": {
             "pass": true,
@@ -756,6 +764,8 @@
         "mechanism_family": "end_of_life",
         "product_shape": "consumer_app",
         "community": "Weebly site owners",
+        "lens": "need",
+        "wedge": "One-click move of a Weebly site to a static host.",
         "mechanism": "Hosting platform changes push users to migrate.",
         "why_now": "Recent pricing changes.",
         "first_principle": "Users want out; exports are clumsy; a converter helps.",
@@ -804,9 +814,9 @@
             "pass": true,
             "note": "Static site + free tiers; a domain is optional."
           },
-          "global": {
+          "testable_market": {
             "pass": true,
-            "note": "Same need in every English-speaking market; UI is language-agnostic."
+            "note": "Its customers search for it and ask in public forums, so a landing page can reach them online."
           },
           "no_sales": {
             "pass": true,

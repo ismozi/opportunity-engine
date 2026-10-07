@@ -26,7 +26,8 @@ export const CONSTRAINT_LABELS: Record<string, string> = {
   capital_under_100: "under $100 capital",
   first_revenue: "first revenue within 90 days (dropped 2026-10-05)",
   revenue_30d: "revenue within 30 days (the rule until 2026-10-04)",
-  global: "global market",
+  testable_market: "a market I can test",
+  global: "global market (replaced 2026-10-07)",
   no_sales: "no sales",
   mostly_automated: "mostly automated",
   no_b2b_calls_licenses_inventory: "no B2B calls, licenses, or inventory",
@@ -39,12 +40,18 @@ export const MAX_PER_SHAPE = 2;
 export const CONSUMER_SHAPE = "consumer_app";
 /** At least this share of a run's candidates must be full consumer products (rounded up). */
 export const MIN_CONSUMER_SHARE = 0.5;
+/**
+ * At least this share of a run's candidates (rounded up) must start from a capability (`lens`), not from a gap. Every
+ * real run before 2026-10-07 started from gaps (a shutdown, a rule, a letter to answer) and none of it excited.
+ */
+export const MIN_CAPABILITY_SHARE = 1 / 3;
 const isGeneralSearch = (community: string) => /^\s*general\s+search\s*$/i.test(community);
 
 /**
  * A run's candidates must be spread out: one per community (a run once returned three Affinity scripts) and at most
  * MAX_PER_SHAPE of one product shape. Full consumer products are exempt from the shape cap and must be at least half
- * the run: left alone, runs returned small converters and add-ons for one hobby group. Errors trigger the repair run.
+ * the run: left alone, runs returned small converters and add-ons for one hobby group. A third must start from a
+ * capability (MIN_CAPABILITY_SHARE). Errors trigger the repair run.
  */
 export function scoutBreadthErrors(output: ScoutOutput): string[] {
   const errors: string[] = [];
@@ -65,6 +72,11 @@ export function scoutBreadthErrors(output: ScoutOutput): string[] {
   }
   const consumer = byShape.get(CONSUMER_SHAPE)?.length ?? 0;
   const minConsumer = Math.ceil(cs.length * MIN_CONSUMER_SHARE);
+  const capability = cs.filter((c) => c.lens === "capability").length;
+  const minCapability = Math.ceil(cs.length * MIN_CAPABILITY_SHARE);
+  if (capability < minCapability) {
+    errors.push(`only ${capability} of ${cs.length} candidates start from a capability (lens "capability"), at least ${minCapability} must: replace your weakest gap-driven candidates with products built on something AI can newly do that people will want`);
+  }
   if (consumer < minConsumer) {
     errors.push(`only ${consumer} of ${cs.length} candidates are full consumer products (product_shape "${CONSUMER_SHAPE}"), at least ${minConsumer} must be: replace your weakest small tools with your best consumer products for different communities`);
   }

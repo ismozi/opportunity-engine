@@ -119,14 +119,19 @@
       }
     ],
     "competition_verdict": "The gap holds: nobody found does exactly this.",
+    "wedge_check": {
+      "holds": true,
+      "note": "No product found does the wedge for these people; the alternatives each miss it."
+    },
+    "duplicate": null,
     "constraint_check": {
       "capital_under_100": {
         "pass": true,
         "note": "Static site + free tiers; a domain is optional."
       },
-      "global": {
+      "testable_market": {
         "pass": true,
-        "note": "Same need in every English-speaking market; UI is language-agnostic."
+        "note": "Its customers search for it and ask in public forums, so a landing page can reach them online."
       },
       "no_sales": {
         "pass": true,
@@ -213,14 +218,19 @@
         }
       ],
       "competition_verdict": "The gap holds: nobody found does exactly this.",
+      "wedge_check": {
+        "holds": true,
+        "note": "No product found does the wedge for these people; the alternatives each miss it."
+      },
+      "duplicate": null,
       "constraint_check": {
         "capital_under_100": {
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
         },
-        "global": {
+        "testable_market": {
           "pass": true,
-          "note": "Same need in every English-speaking market; UI is language-agnostic."
+          "note": "Its customers search for it and ask in public forums, so a landing page can reach them online."
         },
         "no_sales": {
           "pass": true,
@@ -309,14 +319,19 @@
         }
       ],
       "competition_verdict": "LayoutLingo now keeps layouts for $29 a document, and its showcase is a card-game rulebook. Not identical (no term glossary), but close.",
+      "wedge_check": {
+        "holds": false,
+        "note": "LayoutLingo already keeps the layout when it translates a rulebook; a glossary on top is a feature, not a wedge."
+      },
+      "duplicate": null,
       "constraint_check": {
         "capital_under_100": {
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
         },
-        "global": {
+        "testable_market": {
           "pass": true,
-          "note": "Same need in every English-speaking market; UI is language-agnostic."
+          "note": "Its customers search for it and ask in public forums, so a landing page can reach them online."
         },
         "no_sales": {
           "pass": true,
@@ -402,14 +417,19 @@
         }
       ],
       "competition_verdict": "The gap holds: nobody found does exactly this.",
+      "wedge_check": {
+        "holds": true,
+        "note": "No product found does the wedge for these people; the alternatives each miss it."
+      },
+      "duplicate": null,
       "constraint_check": {
         "capital_under_100": {
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
         },
-        "global": {
+        "testable_market": {
           "pass": true,
-          "note": "Same need in every English-speaking market; UI is language-agnostic."
+          "note": "Its customers search for it and ask in public forums, so a landing page can reach them online."
         },
         "no_sales": {
           "pass": true,
@@ -480,14 +500,19 @@
         }
       ],
       "competition_verdict": "Already well served by free tools.",
+      "wedge_check": {
+        "holds": true,
+        "note": "No product found does the wedge for these people; the alternatives each miss it."
+      },
+      "duplicate": null,
       "constraint_check": {
         "capital_under_100": {
           "pass": true,
           "note": "Static site + free tiers; a domain is optional."
         },
-        "global": {
+        "testable_market": {
           "pass": true,
-          "note": "Same need in every English-speaking market; UI is language-agnostic."
+          "note": "Its customers search for it and ask in public forums, so a landing page can reach them online."
         },
         "no_sales": {
           "pass": true,

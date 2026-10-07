@@ -20,7 +20,7 @@ import {
   verifyCalibration,
   type DB,
 } from "@oe/core";
-import { applyScoreBar, awaitsVerifyDecision, markVerified, requestScout, requestVerify, reviveOpportunity, scoreBarPreview } from "../src";
+import { applyScoreBar, awaitsVerifyDecision, markVerified, requestScout, requestVerify, reviveOpportunity, scoreBarPreview, similarLines } from "../src";
 import { pipeline, type PipelineOptions } from "./helpers";
 
 const A = "Offline chord transposer for volunteer church musicians";
@@ -86,10 +86,10 @@ describe("kills need quotes that can be pointed at", () => {
   });
 
   it("doesn't kill on a constraint marked failing without proof", async () => {
-    const dir = recordingsWith({ [A]: (o) => ({ ...o, constraint_check: { ...o.constraint_check, global: { pass: false, note: "the audience may be mostly in one country" } } }) });
+    const dir = recordingsWith({ [A]: (o) => ({ ...o, constraint_check: { ...o.constraint_check, testable_market: { pass: false, note: "the audience may be hard to reach online" } } }) });
     const { opp } = await scouted({ recordingsDir: dir });
     expect(opp(A).state).toBe("DISCOVERED");
-    expect((opp(A).verification as { review: string[] }).review).toEqual([expect.stringMatching(/global market as failing without quoting proof/)]);
+    expect((opp(A).verification as { review: string[] }).review).toEqual([expect.stringMatching(/a market I can test as failing without quoting proof/)]);
   });
 
   it("asks for one repair when a kill comes with no reasons at all", async () => {
@@ -111,6 +111,42 @@ describe("kills need quotes that can be pointed at", () => {
   });
 });
 
+describe("duplicates Scout's word match missed", () => {
+  /** An earlier opportunity (#1) that D (the rulebook translator) rephrases; Scout's word match lets it through. */
+  const earlier = (db: DB) =>
+    createOpportunity(
+      db,
+      { title: "Lingua — layout-keeping rulebook translation for tabletop publishers", oneLiner: "Translates a board-game rulebook and keeps its layout.", mechanismFamily: "cost_collapse", state: "VERIFIED" },
+      { actor: { type: "system", name: "test" }, reason: "seeded" },
+    );
+
+  it("kills a repeat of an earlier opportunity Verify was shown, as a revivable judgment with no pitch of its own", async () => {
+    const dir = recordingsWith({ [D]: (o) => ({ ...o, duplicate: { id: 1, why: "Both translate board-game rulebooks and keep the layout, for the same publishers." } }) });
+    const { db, opp } = await scouted({ recordingsDir: dir }, earlier);
+    const d = opp(D);
+    expect(d).toMatchObject({ state: "KILLED", duplicateOf: 1 });
+    expect(d.killReason).toBe('Duplicate of #1 "Lingua — layout-keeping rulebook translation for tabletop publishers": Both translate board-game rulebooks and keep the layout, for the same publishers.');
+    expect(transitionsFor(db, d.id).at(-1)).toMatchObject({ actorType: "agent" });
+    expect(listJobs(db).some((j) => j.stage === "pitch" && j.opportunityId === d.id)).toBe(false);
+    expect(listJobs(db).some((j) => j.stage === "pitch" && j.opportunityId === opp(A).id)).toBe(true);
+    // A duplicate doesn't count toward the verifier's kill rate: only A (passed) and C (killed) were judged.
+    expect(verifyCalibration(db, { verifyCalibration: { window: 20, minSample: 1, maxKillRate: 0.9 } }).reduce((n, r) => n + r.judged, 0)).toBe(2);
+    expect(reviveOpportunity(db, d.id, "Different job: Lingua is for publishers, this one for designers")).toEqual({ to: "DISCOVERED" });
+  });
+
+  it("ignores a duplicate that names an opportunity it wasn't shown", async () => {
+    const { opp } = await scouted({ recordingsDir: recordingsWith({ [A]: (o) => ({ ...o, duplicate: { id: 1, why: "Both are about printed material for volunteers." } }) }) }, earlier);
+    expect(opp(A)).toMatchObject({ state: "VERIFIED", duplicateOf: null });
+    expect((opp(A).verification as { duplicateIgnored: string }).duplicateIgnored).toMatch(/duplicate of #1, which is not one of the earlier opportunities it was shown/);
+  });
+
+  it("shows Verify only earlier opportunities that share telling words, closest first", async () => {
+    const { db, opp } = await scouted({}, earlier);
+    expect(similarLines(db, opp(D).id)).toBe("  - id 1: Lingua — layout-keeping rulebook translation for tabletop publishers — Translates a board-game rulebook and keeps its layout.");
+    expect(similarLines(db, opp(A).id)).toBe("  (none: this is the first)");
+  });
+});
+
 describe("the score bar", () => {
   it("kills a weak opportunity below the bar as a judgment you can revive", async () => {
     const { db, opp } = await scouted();
@@ -127,15 +163,16 @@ describe("the score bar", () => {
   });
 
   it("ignores score changes the verifier gave no reason for", async () => {
-    const { opp } = await scouted({ recordingsDir: recordingsWith({ [D]: (o) => ({ ...o, score_changes: [] }) }) });
+    const holds = { holds: true, note: "The term glossary turns out to be the one thing nobody offers." };
+    const { opp } = await scouted({ recordingsDir: recordingsWith({ [D]: (o) => ({ ...o, score_changes: [], wedge_check: holds }) }) });
     expect(opp(D)).toMatchObject({ state: "VERIFIED", overallScore: 4 }); // Scout's scores stand
     expect(opp(D).verifiedScores).toMatchObject({ competition_gap: 4 });
   });
 
   it("is a setting", async () => {
-    const { db, opp } = await scouted({}, (db) => setSetting(db, "verifyBar", 2.5));
-    expect(opp(D).state).toBe("VERIFIED");
-    expect(transitionsFor(db, opp(D).id).at(-1)!.reason).toMatch(/^Survived review: 2\.7 after Verify \(bar 2\.5\), 3 verified sources/);
+    const { db, opp } = await scouted({}, (db) => setSetting(db, "verifyBar", 4.5));
+    expect(opp(A).state).toBe("KILLED");
+    expect(transitionsFor(db, opp(A).id).at(-1)!.reason).toMatch(/^Below the bar: 4\.0 after Verify \(needs 4\.5\)/);
   });
 
   it("decides an opportunity judged borderline before the bar existed, from its stored scores", async () => {
