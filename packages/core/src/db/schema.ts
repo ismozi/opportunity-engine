@@ -305,6 +305,36 @@ export const pitches = sqliteTable(
   (t) => [index("pitches_opportunity").on(t.opportunityId)],
 );
 
+/**
+ * A video: a short vertical motion film for a pitch, written by an agent as a composition (HTML/CSS/JS on oe/video.js)
+ * and rendered to an MP4 without tokens (headless Chromium frames, a Web Audio score, ffmpeg). Like the pitch, a
+ * preview for you; the file lives in the videos dir (OE_VIDEOS_DIR), the composition in the row.
+ */
+export const videos = sqliteTable(
+  "videos",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    opportunityId: integer("opportunity_id").notNull().references(() => opportunities.id, { onDelete: "cascade" }),
+    pitchId: integer("pitch_id").notNull(),
+    jobId: integer("job_id"),
+    runId: integer("run_id"),
+    /** The agent's output.json (zod VideoOutputSchema): title, storyboard, caption, brief. */
+    meta: text("meta_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** The composition (path → text). */
+    files: text("files_json", { mode: "json" }).$type<Record<string, string>>().notNull(),
+    /** The render report (VideoReport in @oe/stages). */
+    report: text("report_json", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** File names inside the videos dir. */
+    file: text("file").notNull(),
+    poster: text("poster"),
+    durationSec: real("duration_sec").notNull(),
+    /** current | superseded */
+    status: text("status").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("videos_pitch").on(t.pitchId), index("videos_opportunity").on(t.opportunityId)],
+);
+
 export const assetBundles = sqliteTable(
   "asset_bundles",
   {
@@ -477,6 +507,7 @@ export type Concept = typeof concepts.$inferSelect;
 export type AssetBundle = typeof assetBundles.$inferSelect;
 export type Audit = typeof audits.$inferSelect;
 export type Pitch = typeof pitches.$inferSelect;
+export type Video = typeof videos.$inferSelect;
 export type Approval = typeof approvals.$inferSelect;
 export type TestRow = typeof tests.$inferSelect;
 export type TestEvent = typeof testEvents.$inferSelect;

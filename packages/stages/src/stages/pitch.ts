@@ -14,6 +14,7 @@ import {
   type Tx,
 } from "@oe/core";
 import type { StageContext, StageModule } from "../types";
+import { requestVideo } from "../videos";
 import { opportunityBrief } from "./concept";
 import { checksOf, pagePolicy, pagePromptVars, validatePage } from "./page-common";
 
@@ -102,6 +103,8 @@ export const pitchStage: StageModule<PagePitchOutput> = {
       jobId: ctx.job.id,
       runId: run.runId,
     });
+    // A motion film for the new pitch (its own job: an agent writes it, the renderer turns it into an MP4).
+    if (ctx.settings.autoChain.video) requestVideo(tx, pitch.id, `job:${ctx.job.id}`);
     // One unread notification at a time: a scout's ideas arrive as a batch of pitches.
     notify(tx, {
       kind: "info",

@@ -13,6 +13,7 @@ import { dateShort } from "../../../lib/format";
 import { briefFor, type Brief } from "../../../lib/first-look";
 import { PreviewFrame } from "../../opportunities/[id]/m2-client";
 import { Decide } from "../client";
+import { PitchFilm } from "./film";
 import { FullPicture } from "./full-picture";
 
 type Params = { params: Promise<{ id: string }> };
@@ -68,6 +69,7 @@ export default async function FirstLookPage({ params }: Params) {
   const prevHref = at > 0 ? href(at - 1) : null;
   const nextHref = at >= 0 ? href(at + 1) : href(0);
   const pitchJob = activeJob(database, opp.id, ["pitch"]);
+  const videoJob = activeJob(database, opp.id, ["video"]);
   const laterJob = activeJob(database, opp.id, ["concept", "assets", "design"]);
   const landing = brief.landing as LandingInput | null;
   const product = landing?.product_name ?? opp.title;
@@ -158,7 +160,7 @@ export default async function FirstLookPage({ params }: Params) {
 
   return (
     <div className="page wide first-look">
-      {(pitchJob || laterJob?.status === "running") && <AutoRefresh ms={3000} />}
+      {(pitchJob || videoJob || laterJob?.status === "running") && <AutoRefresh ms={3000} />}
       <nav className="crumbs" aria-label="Breadcrumb">
         <Link href="/pitches">Pitches</Link>
         <span aria-hidden>›</span>
@@ -219,6 +221,8 @@ export default async function FirstLookPage({ params }: Params) {
               <ArrowRight aria-hidden />
             </Link>
           )}
+
+          {pitch && <PitchFilm database={database} pitch={pitch} />}
 
           <section className="fl-sec" aria-label="At a glance">
             <Tiles brief={brief} />

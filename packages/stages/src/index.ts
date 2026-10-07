@@ -28,3 +28,6 @@ export { serveSite } from "./landing/serve";
 export { readSiteDir } from "./landing/site-dir";
 export { checkPage, staticPageErrors, CHECKS_VERSION, type PageCheckReport, type PageCheckInput, type CheckItem } from "./landing/checks";
 export { pagePolicy, pagePromptVars, validatePage, SITE_DIR } from "./stages/page-common";
+export { videoStage, videoName, VIDEO_DIR } from "./stages/video";
+export * from "./videos";
+export { renderVideo, videoStills, ffmpegPath, videoSiteFiles, staticVideoErrors, videosDir, checkFfmpeg, VIDEO_CONTRACT, VIDEO_SIZE, VIDEO_FPS, FfmpegMissingError, FFMPEG_HINT, type VideoReport, type RenderVideoInput } from "./video/render";

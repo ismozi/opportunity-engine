@@ -113,16 +113,19 @@ describe("Scout → Verify end to end on fake harnesses", () => {
       expect(r.usd).toBeGreaterThan(0);
       expect(r.inputTokens).toBeGreaterThan(0);
       expect(r.durationMs).not.toBeNull();
-      expect(r.promptVersion).toMatch(/^(scout|verify|pitch)@[0-9a-f]{12}$/);
+      expect(r.promptVersion).toMatch(/^(scout|verify|pitch|video)@[0-9a-f]{12}$/);
       expect(r.model).toMatch(/^fake-model-/);
     }
     // The prompt text of every version used is kept.
-    expect(db.select().from(schema.promptVersions).all().map((p) => p.name).sort()).toEqual(["pitch", "scout", "verify"]);
+    expect(db.select().from(schema.promptVersions).all().map((p) => p.name).sort()).toEqual(["pitch", "scout", "verify", "video"]);
 
     // Every idea Verify judged gets a pitch (its landing page, for your first look); rule kills never do.
     const pitched = new Set(db.select().from(schema.pitches).all().map((p) => p.opportunityId));
     expect([A, C, D].every((t) => pitched.has(opps[t]!.id))).toBe(true);
     expect([B, E].some((t) => pitched.has(opps[t]!.id))).toBe(false);
+    // …and every pitch gets its video.
+    const filmed = new Set(db.select().from(schema.videos).all().map((v) => v.pitchId));
+    expect(db.select().from(schema.pitches).all().every((p) => filmed.has(p.id))).toBe(true);
   });
 
   it("is idempotent: applying the same scout output twice creates nothing new", async () => {

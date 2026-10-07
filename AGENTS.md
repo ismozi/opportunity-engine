@@ -22,6 +22,7 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm demo:m1`, `pnpm demo:m2` | Scripted, non-interactive acceptance demos on fakes; print PASS/FAIL per criterion |
 | `pnpm demo:data` | Replace `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` (stop it first) |
 | `pnpm landing:gallery [--checks] [--legacy] [--serve]` | Render the sample agent pages (`fixtures/landing/`) into `data/landing-gallery/`; `--checks` runs the code checks, `--legacy` adds the old template samples, `--serve` on :3300 |
+| `pnpm video:render <dir> [--stills t1,t2] [--check] [--pitch N]` | Render a video composition folder (`fixtures/video/<name>/`: output.json + video/) to `data/videos/`; `--stills` PNGs, `--check` checks only, `--pitch` attaches it to a pitch as a hand-made Video job |
 | `pnpm browser:install` | Download the headless Chromium the page checks use (once per machine; the user's call, ~100 MB) |
 | `pnpm edge:dev` | The edge Worker in `wrangler dev` (workerd + local D1, port `OE_EDGE_PORT` or 8787) |
 | `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup on the **user's** account. Only the user runs it (it needs their token) |
@@ -38,21 +39,22 @@ packages/runner   Harness abstraction (SPEC 4). AgentRunner interface + adapters
 packages/core     SQLite via Drizzle (schema, migrations), zod schemas for every stage's I/O,
                   pipeline state machine, table-backed job queue, settings, budget/caps, evidence rule,
                   Verify's kill rules and calibration, dedupe, notifications, seed.
-packages/stages   One module per stage (scout, verify, pitch, concept, assets, design, audit, test-connection) + the
+packages/stages   One module per stage (scout, verify, pitch, video, concept, assets, design, audit, test-connection) + the
                   engine that selects a harness, runs it, streams events to the DB, validates output (zod + the
                   stage's `validate`: honesty lint, the code checks on pages), repairs once, fails over, and applies
                   the state transition atomically. Never imports a specific adapter. Also `src/landing/`: agent pages
                   (`page.ts` renderer + `PAGE_CONTRACT`, `static/oe.js`, `fonts.ts`, `csp.ts`, `checks.ts` code checks
                   in headless Chromium, `site-dir.ts`), the old template kept for older bundles (`render.ts`,
                   `theme.ts`, art directions), and the non-agent `publish` task, deployers and edge client
-                  (`src/publish.ts`).
+                  (`src/publish.ts`). `src/video/`: the motion-video runtime (`static/oe-video.js`) and renderer
+                  (`render.ts`: headless Chromium frames + Web Audio score + ffmpeg → MP4).
 apps/worker       Polls jobs and runs them through the engine. Recovers stale jobs; pulls edge data (sync).
 apps/dashboard    Next.js 16 (app router), localhost only. Reads/writes the same SQLite DB via @oe/core.
 infra/edge        Cloudflare Worker + D1: cookieless events, waitlist, survey, unsubscribe/delete, authenticated
                   sync. `src/app.ts` runs on workerd; `src/local.ts` serves the same code on SQLite for tests/demo.
 prompts/*.md      Harness-neutral stage prompts (versioned by content hash).
 fixtures/         Fake-adapter recordings, sample agent pages (`landing/<name>/`), pages that must fail the checks
-                  (`pages-bad/`), the old template's samples (`landing-template/`).
+                  (`pages-bad/`), the old template's samples (`landing-template/`), sample films (`video/<name>/`).
 scripts/          demo, db, fixture and edge-setup tooling.
 ```
 Dependency direction: `runner` ← `core` ← `stages` ← `worker`/`dashboard`. Stages get runners from a registry
@@ -62,7 +64,8 @@ Runtime data:
 - DB: `OE_DB_PATH` (default `data/oe.sqlite`, gitignored).
 - Agent workdirs: `OE_RUNS_DIR` (default `~/.opportunity-engine/runs`). They are deliberately **outside this repo**,
   so agents never auto-load this file or `CLAUDE.md` during pipeline runs.
-- Rendered sites: `OE_SITES_DIR` (default `data/sites/<testId>`). Edge: `OE_EDGE_URL` + `OE_EDGE_SECRET` in `.env`;
+- Rendered sites: `OE_SITES_DIR` (default `data/sites/<testId>`). Rendered videos: `OE_VIDEOS_DIR` (default
+  `data/videos/job-<id>.mp4` + `.jpg` poster); ffmpeg from `OE_FFMPEG_PATH` or the PATH. Edge: `OE_EDGE_URL` + `OE_EDGE_SECRET` in `.env`;
   `pnpm dev:demo` serves an in-process edge on 8788 (`data/demo-edge.sqlite`); `pnpm edge:dev` keeps its D1 state in
   `data/edge-local`.
 
@@ -158,6 +161,25 @@ Runtime data:
   deeper on a judgment kill is a revive and needs a reason; the evidence rule is re-checked whenever it leaves
   DISCOVERED. Concept 1 of the next Concept run gets `pitchId`; its Assets run starts with the pitch's files in
   `site/` (`{pitch_page}` explains); Concept's prompt gets `{pitch_section}`.
+
+### Pitch videos
+- Every new pitch gets a short vertical motion film (`settings.autoChain.video`, on by default): Pitch's `apply` queues a
+  `video` job (`requestVideo()`, `packages/stages/src/videos.ts`; one active job per pitch). The agent
+  (`prompts/video.md`, `stages/video.ts`) reads the pitch page (copied read-only into `page/`) and writes a composition
+  into `video/` (HTML/CSS/JS/SVG, same bundle limits as pages) plus `VideoOutputSchema` metadata (storyboard, caption,
+  brief). No web access.
+- Rendering is never an agent action and spends no tokens: `renderVideo()` (`src/video/render.ts`) serves the
+  composition on 127.0.0.1 with a CSP that allows its own files only, seeks the timeline frame by frame in headless
+  Chromium (1080×1920, 30 fps), renders the soundtrack from the composition's `OE.score()` in an OfflineAudioContext,
+  and encodes H.264 + AAC with ffmpeg (measured gain to -14 LUFS + limiter: keep the film's dynamics). It runs as the
+  stage's validation: errors (script errors, timers, outside requests, the honesty lint on every text shown, the
+  concept notice on the last frame, a silent score, the wrong length) go to the repair run; a missing ffmpeg or
+  browser fails the job with the install hint.
+- The runtime contract (`VIDEO_CONTRACT`, `static/oe-video.js`: `OE.define/onFrame/score`, the sound kit `S`, seeded
+  randomness, frozen clocks) is what agent compositions depend on: keep it stable, add to it rather than change it.
+- A video is a preview like its pitch: never published, shown in the dashboard from `/videos/<job-id>.mp4` (only names
+  matching `VIDEO_FILE_NAME`). The sample film is `fixtures/video/told/` (the demo recording uses it; every change to
+  the runtime must keep it passing `video.test.ts`). Check a composition with `pnpm video:render <dir> --stills …`.
 
 ### Landing pages, publishing and the edge (M2)
 - **Agents write the page; the server sets the CSP; code checks and the audit run before the human approval.** The

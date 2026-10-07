@@ -34,6 +34,7 @@ import { STRICT_POLICY_STAGES, loadPrompt, renderPrompt, snapshotPrompt } from "
 import { BrowserMissingError } from "./landing/browser";
 import type { PageCheckInput, PageCheckReport } from "./landing/checks";
 import { readSiteDir } from "./landing/site-dir";
+import { FfmpegMissingError } from "./video/render";
 import { STAGES } from "./registry";
 import type { StageContext, StageModule, ValidateResult } from "./types";
 
@@ -49,6 +50,8 @@ export interface EngineDeps {
   heartbeatMs?: number;
   /** The code checks on agent-written pages (default: real headless Chromium). Tests may pass a faster one. */
   checkPage?: (input: PageCheckInput) => Promise<PageCheckReport>;
+  /** The video renderer (default: real headless Chromium + ffmpeg). Tests may pass a faster one. */
+  renderVideo?: StageContext["renderVideo"];
 }
 
 export type JobOutcome =
@@ -148,7 +151,7 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
     return { status: "requeued", reason: `no runner for ${harnessId}` };
   }
   const now = deps.now?.() ?? new Date();
-  const ctx: StageContext = { db, job, settings: getSettings(db), now, today: localYmd(now), checkPage: deps.checkPage };
+  const ctx: StageContext = { db, job, settings: getSettings(db), now, today: localYmd(now), checkPage: deps.checkPage, renderVideo: deps.renderVideo };
   const beat = setInterval(() => heartbeat(db, jobId), deps.heartbeatMs ?? 5_000);
 
   const onAbort = (): JobOutcome => {
@@ -217,18 +220,18 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
       let files: PageFiles | undefined;
       let extra: Record<string, unknown> | undefined;
       if (check.ok && stage.writesPage) {
-        const site = readSiteDir(path.join(result.workdir, "site"));
+        const site = readSiteDir(path.join(result.workdir, stage.siteDir ?? "site"));
         files = site.files;
         if (site.errors.length) check = { ok: false, errors: site.errors.map((e) => `- ${e}`).join("\n"), raw: readFileSync(result.outputPath, "utf8") };
       }
       if (check.ok && stage.validate) {
-        if (stage.writesPage) systemEvent(db, jobId, "Running the code checks on the page (headless Chromium, local edge)…", "info", result.runId);
+        if (stage.writesPage) systemEvent(db, jobId, stage.validatingNote ?? "Running the code checks on the page (headless Chromium, local edge)…", "info", result.runId);
         let findings: ValidateResult;
         try {
           findings = await stage.validate(ctx, check.value, { files });
         } catch (err) {
-          // A missing browser is the machine's problem, not the agent's: no repair run, no failover.
-          if (err instanceof BrowserMissingError) {
+          // A missing browser or ffmpeg is the machine's problem, not the agent's: no repair run, no failover.
+          if (err instanceof BrowserMissingError || err instanceof FfmpegMissingError) {
             failJob(db, jobId, err.message);
             systemEvent(db, jobId, err.message, "error");
             return { status: "failed", error: err.message };
