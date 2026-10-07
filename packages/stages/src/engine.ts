@@ -236,7 +236,9 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
             systemEvent(db, jobId, err.message, "error");
             return { status: "failed", error: err.message };
           }
-          throw err;
+          // Anything else thrown while checking the agent's files (its script crashing the renderer, say) is a finding
+          // for the repair run on the same workdir, not a reason to throw the whole run away and start over.
+          findings = { errors: [`checking your files failed: ${redact(firstLine((err as Error).message))}`], warnings: [] };
         }
         extra = findings.extra;
         if (findings.errors.length) {

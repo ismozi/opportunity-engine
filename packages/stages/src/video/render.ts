@@ -73,6 +73,14 @@ const CSP = [
 /** Seeks the composition (expressions as strings: this file is compiled without the DOM types, and tsx would add helpers a page can't see). */
 const seek = (page: import("playwright-core").Page, t: number) => page.evaluate(`window.__oeVideo.seek(${JSON.stringify(t)})`);
 
+/** The first line of a page error, with the composition's own stack frame (file:line) when there is one. */
+function scriptError(err: Error): string {
+  const msg = err.message.replace(/^page\.evaluate: /, "");
+  const first = msg.split("\n")[0]!.slice(0, 240);
+  const frame = /https?:\/\/127\.0\.0\.1:\d+\/((?!oe\/)[^\s)]+:\d+:\d+)/.exec(msg)?.[1];
+  return frame ? `${first} (at ${frame})` : first;
+}
+
 export function readVideoStatic(): string {
   return readFileSync(path.join(repoRoot(), "packages", "stages", "src", "video", "static", "oe-video.js"), "utf8");
 }
@@ -209,7 +217,11 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
     // Text: what the video shows, sampled every half second (opacity aside: the lint reads everything visible in layout).
     const texts = new Set<string>();
     for (let t = 0; t <= duration!; t += 0.5) {
-      await seek(page, t);
+      const failed = await seek(page, t).then(() => null, (err: Error) => scriptError(err));
+      if (failed) {
+        report.errors.push(`OE.onFrame failed at ${t} s: ${failed}`);
+        return done();
+      }
       for (const line of ((await page.evaluate("document.body.innerText")) as string).split("\n")) if (line.trim()) texts.add(line.trim());
     }
     report.visibleText = [...texts].join("\n");
@@ -226,8 +238,13 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
     }
 
     // Sound.
-    const audio = (await page.evaluate("window.__oeVideo.renderAudio(48000)")) as { peak: number; rms: number; perSec: number[]; base64: string; sampleRate: number } | null;
-    if (!audio) report.errors.push("no soundtrack");
+    const audio = (await page.evaluate("window.__oeVideo.renderAudio(48000)").catch((err: Error) => {
+      report.errors.push(`the soundtrack failed: ${scriptError(err)}`);
+      return null;
+    })) as { peak: number; rms: number; perSec: number[]; base64: string; sampleRate: number } | null;
+    if (!audio) {
+      if (!report.errors.some((e) => e.startsWith("the soundtrack failed"))) report.errors.push("no soundtrack");
+    }
     else {
       report.audio = { peak: audio.peak, rms: audio.rms, perSec: audio.perSec };
       if (!(audio.rms > MIN_RMS)) report.errors.push(`the soundtrack is (nearly) silent (RMS ${audio.rms.toFixed(5)})`);

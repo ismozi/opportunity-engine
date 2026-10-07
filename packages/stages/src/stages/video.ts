@@ -18,7 +18,7 @@ import {
 import { fontCatalog } from "../landing/fonts";
 import { defaultPolicy } from "../prompt";
 import type { StageContext, StageModule } from "../types";
-import { VIDEO_CONTRACT, renderVideo, type VideoReport } from "../video/render";
+import { VIDEO_CONTRACT, readVideoStatic, renderVideo, type VideoReport } from "../video/render";
 import { opportunityBrief } from "./concept";
 import { writeFilesInto } from "./page-common";
 
@@ -32,6 +32,7 @@ import { writeFilesInto } from "./page-common";
 
 export const VIDEO_DIR = "video";
 export const PAGE_REF_DIR = "page";
+export const RUNTIME_REF_DIR = "reference";
 
 function pitchFor(ctx: StageContext): Pitch {
   const id = Number(ctx.job.payload?.pitchId);
@@ -61,6 +62,8 @@ export const videoStage: StageModule<VideoOutput> = {
     const pitch = pitchFor(ctx);
     if (pitch.site) writeFilesInto(workdir, PAGE_REF_DIR, pitch.site, true);
     writeFilesInto(workdir, PAGE_REF_DIR, { "landing.json": JSON.stringify(pitch.landing, null, 2) }, true);
+    // The runtime, to read (real runs went looking for it): the renderer adds the real one as video/oe/video.js.
+    writeFilesInto(workdir, RUNTIME_REF_DIR, { "oe-video.js": readVideoStatic() }, true);
   },
 
   promptVars(ctx) {
