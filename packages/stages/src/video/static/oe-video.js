@@ -400,6 +400,56 @@
       filter,
       noise: noiseSrc,
     };
+    return guard(S);
+  }
+
+  /**
+   * Agents mix up argument orders (S.pad(notes, t, dur), S.keys(note, t)) and pass NaN times. The kit accepts a note
+   * or chord first and reorders it, and anything else that isn't a finite time fails with the signature in the error.
+   */
+  const SIG = {
+    pad: "S.pad(t, dur, notes, opts)", keys: "S.keys(t, note, opts)", pluck: "S.pluck(t, note, opts)", bass: "S.bass(t, note, opts)", chime: "S.chime(t, note, opts)",
+    whoosh: "S.whoosh(t, dur, opts)", riser: "S.riser(t, dur, opts)", swell: "S.swell(t, dur, opts)", crackle: "S.crackle(t, dur, opts)", fadeOut: "S.fadeOut(t, dur)",
+  };
+  const TIME_ONLY = ["kick", "snare", "hat", "shaker", "impact", "tick", "pop", "paper", "duck"];
+  function guard(S) {
+    const isNote = (v) => typeof v === "string" || Array.isArray(v);
+    const check = (name, what, v) => {
+      if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`S.${name}: ${what} must be a finite number of seconds, got ${JSON.stringify(v)}. Use ${SIG[name] || `S.${name}(t, opts)`}`);
+    };
+    const wrap = (name, fix) => {
+      const fn = S[name];
+      S[name] = (...a) => fn(...fix(a));
+    };
+    wrap("pad", (a) => {
+      let [t, dur, notes, opts] = a;
+      if (isNote(t)) [notes, t, dur, opts] = a;
+      check("pad", "t", t);
+      check("pad", "dur", dur);
+      if (!isNote(notes)) throw new Error(`S.pad: notes must be an array of note names, got ${JSON.stringify(notes)}. Use ${SIG.pad}`);
+      return [t, dur, Array.isArray(notes) ? notes : [notes], opts];
+    });
+    for (const name of ["keys", "pluck", "bass", "chime"]) {
+      wrap(name, (a) => {
+        let [t, note, opts] = a;
+        if (isNote(t) && typeof note === "number") [note, t] = [t, note];
+        check(name, "t", t);
+        return [t, note, opts];
+      });
+    }
+    for (const name of ["whoosh", "riser", "swell", "crackle", "fadeOut"]) {
+      wrap(name, (a) => {
+        check(name, "t", a[0]);
+        if (a[1] !== undefined && typeof a[1] !== "object") check(name, "dur", a[1]);
+        return a;
+      });
+    }
+    for (const name of TIME_ONLY) {
+      wrap(name, (a) => {
+        check(name, "t", a[0]);
+        return a;
+      });
+    }
     return S;
   }
 

@@ -57,7 +57,7 @@ export interface ClaudeCodeOptions {
   parentEnv?: NodeJS.ProcessEnv;
 }
 
-const DEFAULT_HARNESS_ENV = ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR", "ANTHROPIC_BASE_URL"];
+const DEFAULT_HARNESS_ENV = ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_MAX_OUTPUT_TOKENS"];
 
 function normalizeRel(p: string): string {
   return p.replace(/^\.?\/+/, "");
@@ -292,6 +292,9 @@ function toRateLimitInfo(info: Record<string, unknown>): RateLimitInfo {
   };
 }
 
+/** Per-response output cap passed to the CLI (CLAUDE_CODE_MAX_OUTPUT_TOKENS, named in its own error message). */
+export const CLAUDE_MAX_OUTPUT_TOKENS = "64000";
+
 export class ClaudeCodeRunner implements AgentRunner {
   readonly id: string;
   readonly adapter = "claude-code" as const;
@@ -361,6 +364,10 @@ export class ClaudeCodeRunner implements AgentRunner {
     const stderr = new TailBuffer(40);
     const args = buildClaudeArgs(req, { model: this.opts.model, effort: this.opts.effort, extraArgs: this.opts.extraArgs });
     const env = this.env(req.policy.credentials, ensureRunTmp(req.workdir));
+    // The CLI caps one response at 32k output tokens for models it doesn't know yet (seen with claude-haiku-5-5 on
+    // 2.1.282: "exceeded the 32000 output token maximum", tagged unrecognized_model), and a run that hits it is lost
+    // whole. Raise it unless you set it yourself.
+    env.CLAUDE_CODE_MAX_OUTPUT_TOKENS ??= CLAUDE_MAX_OUTPUT_TOKENS;
     for await (const ev of spawnLines({
       command: this.command,
       args,

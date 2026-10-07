@@ -1,9 +1,11 @@
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { requestBacklogVideos, requestScout, requestVideo, videoBacklog } from "../src";
-import { currentPitches, currentVideo, eq, getSettings, schema, setSetting, type DB } from "./helpers";
-import { pipeline } from "./helpers";
+import { currentPitches, currentVideo, eq, getSettings, repoRoot, schema, setSetting, type DB } from "./helpers";
+import { pipeline, quickRenderVideo } from "./helpers";
+import { VideoOutputSchema } from "@oe/core";
+import { Scheduler } from "../src";
 
 /** The Video stage in the pipeline: every new pitch gets a film, made by an agent and rendered without tokens. */
 
@@ -60,4 +62,41 @@ describe("video stage", () => {
     expect(currentVideo(db, pitches[0]!.id)!.id).not.toBe(old.id);
     expect(db.select().from(schema.videos).where(eq(schema.videos.id, old.id)).get()!.status).toBe("superseded");
   }, 60_000);
+
+  it("sends a check that crashes to the repair run on the same workdir, not to a fresh run", async () => {
+    const { db, runners, runsDir, scheduler: first } = await pipeline();
+    setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
+    requestScout(db);
+    await first.runUntilIdle({ timeoutMs: 30_000 });
+    let calls = 0;
+    const scheduler = new Scheduler({
+      db,
+      runners,
+      runsDir,
+      workerId: "t",
+      heartbeatMs: 50,
+      renderVideo: async (input) => {
+        if (calls++ === 0) throw new Error("page.evaluate: TypeError: Failed to execute 'setValueAtTime' on 'AudioParam'");
+        return quickRenderVideo(input);
+      },
+    });
+    await scheduler.detectAll();
+    const pitch = [...currentPitches(db).values()][0]!;
+    const { job } = requestVideo(db, pitch.id);
+    await scheduler.runUntilIdle({ timeoutMs: 30_000 });
+    const runs = runsOf(db, job.id);
+    expect(runs.map((r) => r.isRepair)).toEqual([false, true]);
+    expect(runs[1]!.workdir).toBe(runs[0]!.workdir);
+    expect(db.select().from(schema.jobs).where(eq(schema.jobs.id, job.id)).get()).toMatchObject({ status: "done", failures: 0 });
+  }, 60_000);
+
+  it("accepts a storyboard whose start times are called time or start", () => {
+    const base = VideoOutputSchema.parse({ ...JSON.parse(JSON.stringify(sample())) });
+    const renamed = { ...sample(), storyboard: sample().storyboard.map(({ at_sec, ...rest }, i) => (i % 2 ? { ...rest, time: at_sec } : { ...rest, start: String(at_sec) })) };
+    expect(VideoOutputSchema.parse(renamed).storyboard.map((s) => s.at_sec)).toEqual(base.storyboard.map((s) => s.at_sec));
+  });
 });
+
+function sample() {
+  return JSON.parse(readFileSync(path.join(repoRoot(), "fixtures", "video", "told", "output.json"), "utf8")) as { storyboard: Array<{ at_sec: number; scene: string; sound: string }> };
+}

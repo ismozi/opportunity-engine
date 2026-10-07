@@ -1,8 +1,8 @@
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { FakeRunner, buildAgentEnv, collectSecrets, createRedactor, spawnLines, type RunEvent, type RunRequest } from "../src";
+import { CLAUDE_MAX_OUTPUT_TOKENS, ClaudeCodeRunner, FakeRunner, buildAgentEnv, collectSecrets, createRedactor, spawnLines, type RunEvent, type RunRequest } from "../src";
 
 const NODE = process.execPath;
 const tmp = () => mkdtempSync(path.join(os.tmpdir(), "oe-runner-test-"));
@@ -183,5 +183,31 @@ describe("fake adapter", () => {
     const r2 = request();
     await collect(fake.run(r2));
     expect(JSON.parse(readFileSync(r2.outputPath, "utf8")).ok).toBe(true);
+  });
+});
+
+describe("claude-code adapter env", () => {
+  // A stand-in CLI that echoes the output cap it was given as a stream-json result.
+  function fakeClaude(): string {
+    const file = path.join(tmp(), "claude");
+    writeFileSync(
+      file,
+      `#!${process.execPath}\nprocess.stdin.resume();process.stdin.on("end",()=>{const cap="cap="+(process.env.CLAUDE_CODE_MAX_OUTPUT_TOKENS??"none");console.log(JSON.stringify({type:"assistant",message:{model:"m",content:[{type:"text",text:cap}]}}));console.log(JSON.stringify({type:"result",subtype:"success",is_error:false,result:cap,num_turns:1}));});\n`,
+    );
+    chmodSync(file, 0o755);
+    return file;
+  }
+  const run = async (parentEnv: NodeJS.ProcessEnv) => {
+    const dir = tmp();
+    const runner = new ClaudeCodeRunner({ command: fakeClaude(), parentEnv });
+    const events = await collect(
+      runner.run({ stage: "video", prompt: "x", workdir: dir, outputPath: path.join(dir, "output.json"), policy: { web: "none", shell: false, writePaths: ["output.json"], network: "none", credentials: [] }, limits: { maxTurns: 2, timeoutSec: 20 } }),
+    );
+    return JSON.stringify(events);
+  };
+
+  it("raises the CLI's per-response output cap (32k for models it doesn't know: a run that hit it was lost whole), unless you set one", async () => {
+    expect(await run({ PATH: process.env.PATH })).toContain(`cap=${CLAUDE_MAX_OUTPUT_TOKENS}`);
+    expect(await run({ PATH: process.env.PATH, CLAUDE_CODE_MAX_OUTPUT_TOKENS: "20000" })).toContain("cap=20000");
   });
 });

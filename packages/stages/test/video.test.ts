@@ -95,6 +95,15 @@ describe("video renderer", () => {
     expect(tooShort.errors.join("\n")).toMatch(/keep it between 12 and 45 s/);
   }, 120_000);
 
+  it("accepts the sound kit with the note first (a real run wrote S.pad(notes, t, dur)) and reports a bad time as a fixable error", async () => {
+    const swapped = await check(tiny({ script: `OE.define({ duration: 12 }); OE.score(async (ctx, S) => { S.pad(["C3","E3","G3"], 0, 6); S.keys("C4", 1); S.kick(0); });` }));
+    expect(swapped.errors).toEqual([]);
+    const nan = await check(tiny({ script: `OE.define({ duration: 12 }); OE.score(async (ctx, S) => { S.kick(0); S.pad(undefined * 2, 6, ["C3"]); });` }));
+    expect(nan.errors.join("\n")).toMatch(/the soundtrack failed: .*S\.pad: t must be a finite number of seconds, got null\. Use S\.pad\(t, dur, notes, opts\) \(at f\.js:1:\d+\)/);
+    const frame = await check(tiny({ script: `${tiny()["f.js"]}\nOE.onFrame((t) => { if (t > 3) null.x; });` }));
+    expect(frame.errors.join("\n")).toMatch(/OE\.onFrame failed at 3\.5 s/);
+  }, 60_000);
+
   it("blocks requests to other sites and reports script errors", async () => {
     const r = await check(tiny({ script: `${tiny()["f.js"]}\nthrow new Error("boom");` }));
     expect(r.errors.join("\n")).toMatch(/script error: .*boom/);

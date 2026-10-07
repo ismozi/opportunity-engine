@@ -88,6 +88,12 @@ working directory:
 
 {video_contract}
 
+The runtime's source is in `reference/oe-video.js` (read-only) if you need to check a signature; don't copy it into
+`video/`. Mind the argument order of the sound kit: the time comes first (`S.pad(t, dur, notes)`, `S.keys(t, note)`).
+
+Write the composition in several files of moderate size (markup, styles, a script for the scenes, a script for the
+score) and write each file in one go; never put a whole file's worth of code in your reasoning first.
+
 Fonts you may list in `fonts` (they are added for you; nothing else loads):
 
 {fonts}
