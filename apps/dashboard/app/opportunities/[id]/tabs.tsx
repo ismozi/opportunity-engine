@@ -13,6 +13,9 @@ type Json = Record<string, unknown>;
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
+/** Where Scout started from (2026-10-07 on): a new capability or a need served badly. */
+export const lensLabel = (lens: unknown) => (lens === "capability" ? "Something AI can newly do" : lens === "need" ? "A need served badly" : "");
+
 const SCORE_ROWS: Array<[string, string, string]> = [
   ["demand_visibility", "Visible demand", "People are asking for it in public"],
   ["structural_reason", "Structural reason", "Why the gap exists and persists"],
@@ -96,8 +99,15 @@ export function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; tr
   const unsupported = arr<{ reason?: KillReasonView; why?: string[] }>(v.unsupportedKills);
   const revived = yours?.fromState === "KILLED";
   const at = (b: ScoreBarAssessment) => `${b.score.toFixed(1)} after Verify (${b.pass ? "bar" : "needs"} ${b.bar.toFixed(1)})`;
-  const head = evidenceKill
+  const wedge = (v.wedge_check ?? null) as { holds?: boolean; note?: string } | null;
+  const duplicateKill = opp.state === "KILLED" && opp.duplicateOf != null && (opp.killReason ?? "").startsWith("Duplicate of");
+  const gapFail = bar?.gap && !bar.gap.pass ? bar.gap : undefined;
+  const head = duplicateKill
+    ? { tone: "crit" as const, icon: CircleX, title: `A repeat of #${opp.duplicateOf}` }
+    : evidenceKill
     ? { tone: "crit" as const, icon: CircleX, title: verdict === "kill" ? "Killed: the evidence rule and the reviewer both said no" : "The reviewer let it through, but the evidence rule killed it" }
+    : gapFail && !bar!.pass && !revived
+      ? { tone: "crit" as const, icon: Gauge, title: `${gapFail.wedge.holds ? "Crowded" : "No wedge"}: competition gap ${gapFail.value} (needs ${gapFail.floor})` }
     : bar && !bar.pass
       ? { tone: revived ? ("warn" as const) : ("crit" as const), icon: Gauge, title: revived ? "Below the bar: you revived it" : `Below the bar: ${at(bar)}` }
       : review.length > 0 && verdict !== "borderline"
@@ -111,7 +121,12 @@ export function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; tr
     <section className="stack">
       <Callout tone={head.tone} icon={head.icon} title={head.title}>
         <p style={{ marginTop: 2 }}>{str(v.summary)}</p>
-        {evidenceKill && <p className="muted" style={{ marginTop: 6 }}>{opp.killReason}</p>}
+        {(evidenceKill || duplicateKill) && <p className="muted" style={{ marginTop: 6 }}>{opp.killReason}</p>}
+        {duplicateKill && (
+          <p style={{ marginTop: 6 }}>
+            <Link href={`/opportunities/${opp.duplicateOf}`}>Open #{opp.duplicateOf}</Link>
+          </p>
+        )}
         {review.length > 0 && !evidenceKill && !yours && (
           <ul style={{ marginTop: 6 }}>
             {review.map((r) => (
@@ -138,7 +153,7 @@ export function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; tr
             </p>
           </Card>
         )}
-        {(reasons.length > 0 || concerns.length > 0 || str(v.competition_verdict)) && (
+        {(reasons.length > 0 || concerns.length > 0 || str(v.competition_verdict) || wedge) && (
           <Card title={reasons.length ? "Why it was killed" : "Concerns"} hint={reasons.length ? "each reason with its proof" : "they never kill on their own"}>
             <div className="stack">
               {reasons.length > 0 && <KillReasons reasons={reasons} />}
@@ -151,6 +166,12 @@ export function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; tr
                 </ul>
               )}
               {str(v.competition_verdict) && <p className="small muted">Competition: {str(v.competition_verdict)}</p>}
+              {wedge && (
+                <p className="small">
+                  <strong>{wedge.holds ? "The wedge holds" : "The wedge doesn't hold"}</strong>
+                  <span className="muted"> — {str(wedge.note)}</span>
+                </p>
+              )}
             </div>
           </Card>
         )}
@@ -312,6 +333,8 @@ export function OverviewTab({ opp, transitions }: { opp: Opportunity; transition
   const targets = arr<Json>(c.live_targets);
   const why: Array<[string, string]> = (
     [
+      ["The wedge", str(c.wedge)],
+      ["Starts from", lensLabel(c.lens)],
       ["Mechanism", str(c.mechanism) || str(c.mechanism_family_text)],
       ["Why now", str(c.why_now)],
       ["First principle", str(c.first_principle)],

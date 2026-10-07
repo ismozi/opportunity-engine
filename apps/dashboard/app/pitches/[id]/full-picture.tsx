@@ -9,7 +9,7 @@ import { dateShort } from "../../../lib/format";
 import type { Brief } from "../../../lib/first-look";
 import { shapeRows } from "../../../lib/prize";
 import { writePitchAction } from "../../actions";
-import { CompetitionTable, ConstraintsCard, ScoresCard, Verdict, competitionOf } from "../../opportunities/[id]/tabs";
+import { CompetitionTable, ConstraintsCard, ScoresCard, Verdict, competitionOf, lensLabel } from "../../opportunities/[id]/tabs";
 
 type Json = Record<string, unknown>;
 const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
@@ -80,6 +80,8 @@ export function FullPicture({ opp, pitch, brief, sources, transitions, canRewrit
   const demand = sources.filter((s) => s.kind === "demand").length;
   const idea = (
     [
+      ["The wedge", str(c.wedge)],
+      ["Starts from", lensLabel(c.lens)],
       ["The mechanism", str(c.mechanism)],
       ["Why now", str(c.why_now)],
       ["First principle", str(c.first_principle)],

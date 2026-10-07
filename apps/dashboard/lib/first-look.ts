@@ -28,6 +28,7 @@ import { prizeOf, usdShort } from "./prize";
 
 type Json = Record<string, unknown>;
 const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export interface Chip {
   tone: Tone;
@@ -50,6 +51,9 @@ export function verdictChip(db: DB, opp: Opportunity): Chip {
         : { tone: "crit", label: "Rule kill · final", title: opp.killReason ?? reason };
     }
     if (/^Below the bar/.test(reason) && bar) return { tone: "crit", label: `Below the bar · ${bar.score.toFixed(1)}`, title: reason };
+    if (/^No wedge/.test(reason)) return { tone: "crit", label: "No wedge", title: reason };
+    if (/^Crowded/.test(reason)) return { tone: "crit", label: "Crowded", title: reason };
+    if (/^Duplicate of/.test(reason)) return { tone: "crit", label: `Repeats #${opp.duplicateOf ?? "?"}`, title: reason };
     if (last?.actorType === "human") return { tone: "muted", label: /^Not for me/.test(reason) ? "You passed" : "Killed by you", title: reason };
     const first = arr<{ criterion?: string }>(v?.kill_reasons)[0];
     return { tone: "crit", label: `Verify killed it${first?.criterion ? ` · ${CRITERION[first.criterion] ?? first.criterion}` : ""}`, title: reason };
@@ -126,6 +130,7 @@ export function briefFor(db: DB, opp: Opportunity, pitch: Pitch | undefined = la
   const { shape, guessed: shapeGuessed } = shapeOf(opp);
   const community = typeof c.community === "string" ? c.community : "";
   const landing = (pitch?.landing ?? null) as LandingInput | null;
+  const wedge = (v?.wedge_check ?? null) as { holds: boolean; note: string } | null;
 
   const tiles: Tile[] = [
     {
@@ -133,7 +138,7 @@ export function briefFor(db: DB, opp: Opportunity, pitch: Pitch | undefined = la
       value: score != null ? score.toFixed(1) : "—",
       unit: score != null ? "/ 5" : undefined,
       sub: score == null ? "not scored" : bar ? `bar ${bar.bar.toFixed(1)}${scoutScore != null && Math.abs(scoutScore - score) >= 0.05 ? ` · Scout ${scoutScore.toFixed(1)}` : ""}` : `bar ${s.verifyBar.toFixed(1)}`,
-      tone: score == null ? undefined : score >= s.verifyBar ? "good" : "crit",
+      tone: score == null ? undefined : (bar ? bar.pass : score >= s.verifyBar) ? "good" : "crit",
       title: "Overall of the six scores after Verify's corrections (1–5)",
     },
     {
@@ -159,8 +164,9 @@ export function briefFor(db: DB, opp: Opportunity, pitch: Pitch | undefined = la
     {
       label: "Competition",
       value: String(competitors.size),
-      sub: competitors.size === 1 ? "product found" : "products found",
-      title: "What Scout and Verify found already exists",
+      sub: `${competitors.size === 1 ? "product found" : "products found"}${wedge ? (wedge.holds ? " · the wedge holds" : " · no wedge") : ""}`,
+      tone: bar?.gap && !bar.gap.pass ? "crit" : undefined,
+      title: [str(c.wedge) && `The wedge: ${str(c.wedge)}`, wedge?.note && `Verify: ${wedge.note}`].filter(Boolean).join("\n") || "What Scout and Verify found already exists",
     },
     {
       label: "Constraints",
