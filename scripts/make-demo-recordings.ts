@@ -593,6 +593,26 @@ write("demo-pitch", {
   },
 });
 
+// A pitch video: the Told film (fixtures/video/told), rendered for real by the stage's validation.
+write("demo-video", {
+  version: 1,
+  source: SOURCE,
+  stage: "video",
+  model: "fake-model",
+  events: [
+    msg(400, "Reading the pitch page: its words, colors and type."),
+    usage(300, 14_000, 600, 0.04, 2),
+    msg(500, "Storyboard on a 96 BPM grid, then the scenes and the score."),
+    tool(300, "file_write", "./video/index.html"),
+    tool(200, "file_write", "./video/film.js"),
+    tool(200, "file_write", "./output.json"),
+    usage(200, 15_500, 9_800, 0.12, 4),
+  ],
+  output: JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "video", "told", "output.json"), "utf8")),
+  siteDir: "../video/told/video",
+  siteTarget: "video",
+});
+
 // Going deeper on Capo Sheet: its concept keeps the pitched product, and its test page starts from the pitch page.
 const QA_THREAD = "https://qa.example.com/questions/transpose-scanned-chord-chart";
 const conceptCapoSheet = {

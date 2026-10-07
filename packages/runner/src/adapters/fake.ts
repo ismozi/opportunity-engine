@@ -66,6 +66,8 @@ export const RecordingSchema = z.object({
    */
   siteDir: z.string().optional(),
   siteDirByKey: z.record(z.string(), z.string()).optional(),
+  /** The workdir folder the files are copied into (default "site"; "video" for video compositions). */
+  siteTarget: z.string().regex(/^[a-z]+$/).optional(),
 });
 export type Recording = z.infer<typeof RecordingSchema>;
 
@@ -269,7 +271,7 @@ export class FakeRunner implements AgentRunner {
     const site = siteKey !== undefined ? rec.siteDirByKey![siteKey] : rec.siteDir;
     if (site) {
       const from = path.resolve(this.opts.siteBase ?? this.opts.recordingsDir, site);
-      cpSync(from, path.join(req.workdir, "site"), { recursive: true });
+      cpSync(from, path.join(req.workdir, rec.siteTarget ?? "site"), { recursive: true });
     }
     if (body !== undefined) {
       const tmp = `${req.outputPath}.tmp`;

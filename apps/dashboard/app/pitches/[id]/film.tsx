@@ -1,0 +1,82 @@
+import Link from "next/link";
+import { Clapperboard, Download, LoaderCircle, RefreshCw } from "lucide-react";
+import { currentVideo, type DB, type Pitch } from "@oe/core";
+import { activeVideoJob } from "@oe/stages";
+import { makeVideoAction } from "../../actions";
+import { ActionButton, CopyButton, Elapsed } from "../../components/client";
+
+/**
+ * The pitch's motion film, beside its page: what someone scrolling a feed would see first. Rendered by the Video stage
+ * (an agent writes it, the renderer turns it into an MP4); served from the videos dir by /videos/<file>.
+ */
+export function PitchFilm({ database, pitch }: { database: DB; pitch: Pitch }) {
+  const video = currentVideo(database, pitch.id);
+  const job = activeVideoJob(database, pitch.id);
+  const meta = (video?.meta ?? {}) as { title?: string; caption?: string; hook?: string };
+  const making = job && (
+    <p className="small muted fl-film-status">
+      <LoaderCircle className="spin" aria-hidden /> {video ? "Making another" : "Making its video"}
+      {job.status === "running" ? (
+        <>
+          {" "}
+          on {job.currentHarness} · <Elapsed since={job.startedAt ?? job.updatedAt} />
+        </>
+      ) : (
+        ` · ${job.status.replace(/_/g, " ")}`
+      )}{" "}
+      <Link href={`/jobs/${job.id}`} className="link">
+        Watch
+      </Link>
+    </p>
+  );
+
+  if (!video) {
+    return (
+      <section className="fl-sec" aria-label="Video">
+        <h2 className="fl-h">
+          <Clapperboard aria-hidden /> Video
+        </h2>
+        {making || (
+          <div className="fl-film-empty">
+            <p className="small muted">A short vertical film for feeds: an agent writes it from this page, then it&apos;s rendered here with its soundtrack. No web access.</p>
+            <ActionButton action={makeVideoAction.bind(null, pitch.id)} className="btn sm" icon={<Clapperboard aria-hidden />}>
+              Make its video
+            </ActionButton>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <section className="fl-sec" aria-label="Video">
+      <h2 className="fl-h">
+        <Clapperboard aria-hidden /> Video
+        <span className="faint xs">{Math.round(video.durationSec)} s · sound on</span>
+      </h2>
+      <div className="fl-film">
+        <video className="fl-film-player" src={`/videos/${video.file}`} poster={video.poster ? `/videos/${video.poster}` : undefined} controls playsInline preload="metadata" aria-label={meta.title ?? "Pitch video"} />
+        <div className="fl-film-side">
+          {meta.title && <p className="fl-film-title">{meta.title}</p>}
+          {meta.caption && (
+            <>
+              <p className="small">{meta.caption}</p>
+              <CopyButton text={meta.caption} label="Copy caption" className="btn sm" />
+            </>
+          )}
+          <div className="fl-film-actions">
+            <a className="btn sm" href={`/videos/${video.file}?download`} download>
+              <Download aria-hidden /> MP4
+            </a>
+            {!job && (
+              <ActionButton action={makeVideoAction.bind(null, pitch.id)} className="btn sm ghost" icon={<RefreshCw aria-hidden />} title="An agent writes a new film; this one is kept until it's done">
+                Make another
+              </ActionButton>
+            )}
+          </div>
+          {making}
+        </div>
+      </div>
+    </section>
+  );
+}

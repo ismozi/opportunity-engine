@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { previewSrc } from "../../lib/preview";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, History, LoaderCircle, Megaphone, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronRight, Clapperboard, History, LoaderCircle, Megaphone, Sparkles } from "lucide-react";
 import { currentPitches, getOpportunity, inArray, listJobs, schema, type DB, type Opportunity, type Pitch, type PitchDigest } from "@oe/core";
-import { firstLookQueue, pitchBacklog } from "@oe/stages";
-import { writeBacklogPitchesAction } from "../actions";
+import { firstLookQueue, pitchBacklog, videoBacklog } from "@oe/stages";
+import { makeBacklogVideosAction, writeBacklogPitchesAction } from "../actions";
 import { ActionButton, AutoRefresh, Elapsed, RelTime } from "../components/client";
 import { EmptyState, PageHeader, SectionHead } from "../components/ui";
 import { db } from "../../lib/db";
@@ -43,6 +43,7 @@ export default async function PitchesPage() {
   const waiting = new Set(queue.map((i) => i.opp.id));
   const writing = listJobs(database, { statuses: ["queued", "running", "blocked_no_harness", "paused"] }).filter((j) => j.stage === "pitch");
   const backlog = pitchBacklog(database);
+  const unfilmed = videoBacklog(database).length;
   const looked = [...currentPitches(database).values()]
     .filter((p) => !waiting.has(p.opportunityId))
     .sort((a, b) => (b.decidedAt ?? b.createdAt).localeCompare(a.decidedAt ?? a.createdAt))
@@ -114,6 +115,28 @@ export default async function PitchesPage() {
             }}
           >
             Write {backlog.length === 1 ? "it" : `all ${backlog.length}`}
+          </ActionButton>
+        </div>
+      )}
+
+      {unfilmed > 0 && (
+        <div className="callout backlog" style={{ marginBottom: 28 }}>
+          <Clapperboard aria-hidden />
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div className="callout-title">{unfilmed === 1 ? "1 pitch has" : `${unfilmed} pitches have`} no video yet</div>
+            <p className="small">New pitches get a short vertical film automatically. These came before, or while videos were off. You can also make one from a pitch&apos;s page.</p>
+          </div>
+          <ActionButton
+            action={makeBacklogVideosAction}
+            className="btn"
+            icon={<Clapperboard aria-hidden />}
+            confirm={{
+              title: `Make ${unfilmed} video${unfilmed === 1 ? "" : "s"}?`,
+              body: `${unfilmed} agent run${unfilmed === 1 ? "" : "s"} on your harnesses (uses quota; no web access), then about a minute of local rendering each. Nothing is published.`,
+              confirmLabel: "Make them",
+            }}
+          >
+            Make {unfilmed === 1 ? "it" : `all ${unfilmed}`}
           </ActionButton>
         </div>
       )}

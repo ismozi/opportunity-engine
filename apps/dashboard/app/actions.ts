@@ -32,7 +32,9 @@ import {
   goDeeper,
   passOnIdea,
   requestBacklogPitches,
+  requestBacklogVideos,
   requestPitch,
+  requestVideo,
   closeStoppedTests,
   edgeFromEnv,
   loadPrompt,
@@ -470,6 +472,28 @@ export async function writeBacklogPitchesAction(): Promise<ActionResult> {
     const jobs = requestBacklogPitches(getDb());
     revalidatePath("/", "layout");
     return { ok: true, message: jobs.length ? `Writing ${jobs.length} pitch page${jobs.length === 1 ? "" : "s"}. They appear here as each one finishes.` : "Nothing left to pitch." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** Make (or remake) a pitch's video. */
+export async function makeVideoAction(pitchId: number): Promise<ActionResult> {
+  try {
+    const { created } = requestVideo(getDb(), pitchId);
+    revalidatePath("/", "layout");
+    return { ok: true, message: created ? "Making its video. It appears here when it's rendered." : "Its video is already being made." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** Videos for every current pitch that has none. */
+export async function makeBacklogVideosAction(): Promise<ActionResult> {
+  try {
+    const jobs = requestBacklogVideos(getDb());
+    revalidatePath("/", "layout");
+    return { ok: true, message: jobs.length ? `Making ${jobs.length} video${jobs.length === 1 ? "" : "s"}. Each one is an agent run plus about a minute of rendering.` : "Every pitch has its video." };
   } catch (err) {
     return { ok: false, error: (err as Error).message };
   }

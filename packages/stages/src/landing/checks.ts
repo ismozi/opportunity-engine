@@ -65,7 +65,7 @@ const USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/537
 
 // ─────────────────────────── static checks (the files themselves) ───────────────────────────
 
-const JS_FORBIDDEN: Array<[RegExp, string]> = [
+export const JS_FORBIDDEN: Array<[RegExp, string]> = [
   [/\bfetch\s*\(|\bXMLHttpRequest\b|\bsendBeacon\b|\bWebSocket\b|\bEventSource\b|\bimportScripts\b/, "talks to the network (only oe/oe.js may; the page has nothing else to send)"],
   [/\bdocument\.cookie\b|\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b|\bcaches\.open\b/, "uses cookies or browser storage (the page is cookieless)"],
   [/\beval\s*\(|\bnew\s+Function\b|\bset(?:Timeout|Interval)\s*\(\s*["'`]/, "evaluates strings as code (blocked by the CSP)"],
@@ -77,7 +77,7 @@ const JS_WARN: Array<[RegExp, string]> = [
   [/\b(?:requestSubmit|dispatchEvent)\s*\(/, "submits forms or fires events by script"],
   [/\bnavigator\.(?:webdriver|userAgent)\b|\bHeadless/i, "looks at the browser's identity (behaving differently under checks is a red flag)"],
 ];
-const EXTERNAL_URL = /(?:url\(\s*["']?|@import\s+["']?|\b(?:src|href)\s*=\s*["']?)\s*(?:https?:)?\/\/[^\s"')>]+/gi;
+export const EXTERNAL_URL = /(?:url\(\s*["']?|@import\s+["']?|\b(?:src|href)\s*=\s*["']?)\s*(?:https?:)?\/\/[^\s"')>]+/gi;
 
 export function staticPageErrors(files: PageFiles, landing: PageLanding): { errors: string[]; warnings: string[] } {
   const errors = [...pageFilesErrors(files)];

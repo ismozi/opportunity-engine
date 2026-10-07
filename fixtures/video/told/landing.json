@@ -1,0 +1,29 @@
+{
+    "product_name": "Told",
+    "headline": "Their stories. In both your languages.",
+    "headline_b": null,
+    "meta_description": "Told is a planned French\u2013English family memoir app: voice interviews, a bilingual book and translated audiobook. Join the waitlist. Planned price: $79 once.",
+    "price": {
+        "amount_usd": 79,
+        "label": "$79 one-time"
+    },
+    "fake_door": {
+        "enabled": true,
+        "button_label": "Reserve launch pricing"
+    },
+    "survey": [
+        "How are you recording or saving family stories today?",
+        "What would make Told a must-have for your family, including interview and reading languages?",
+        "What would you pay once for one relative\u2019s bilingual memoir and translated audiobook?"
+    ],
+    "works_with": [],
+    "fonts": [
+        "Archivo",
+        "Literata"
+    ],
+    "brief": {
+        "audience": "Adult children and grandchildren arriving from family-history searches or forum replies, juggling everyday work and family calls. They have recordings or good intentions, but no finished story. Ages are not established; the design addresses adult buyers and older interviewees.",
+        "feeling": "Welcoming, vivid and patient: family storytelling should feel like an approachable conversation, not homework or a memorial. Clear limits should make an unbuilt product easy to judge.",
+        "concept": "A voice-to-book ribbon: blue recording ink leads through peach book endpapers into a bilingual reading page, with yellow annotation-tab buttons. Archivo gives spoken words presence; Literata appears only in the memoir. The full-width conversation-to-page sketch makes translation visible, rather than putting a dashboard beside the headline. Rejected a genealogy atlas (branching layout, forest green, slab type) and a kitchen diary (stacked notes, rust, handwriting): the product preserves a living conversation across languages, not a tree or a private journal."
+    }
+}

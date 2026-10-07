@@ -118,6 +118,7 @@ export default async function SettingsPage() {
                 },
                 { key: "autoChain", path: ["verifyToConcept"], label: "Start Concept when Verify passes", type: "switch", help: "Off by default: Concept starts when you choose Go deeper on a pitch." },
                 { key: "autoChain", path: ["conceptToAssets"], label: "Write landing pages right after Concept", type: "switch", help: "On by default. Pages still wait for your approval before anything is published." },
+                { key: "autoChain", path: ["video"], label: "Make a video for every new pitch", type: "switch", help: "On by default. One agent run per pitch (no web access), then a local render with ffmpeg; never published." },
               ],
             )}
             {card(

@@ -11,6 +11,8 @@ export interface StageContext {
   today: string;
   /** The code checks for agent-written pages, when the engine was given another implementation (tests). */
   checkPage?: (input: import("./landing/checks").PageCheckInput) => Promise<import("./landing/checks").PageCheckReport>;
+  /** The video renderer, when the engine was given another implementation (tests). */
+  renderVideo?: (input: import("./video/render").RenderVideoInput) => Promise<import("./video/render").VideoReport>;
 }
 
 export interface RunInfo {
@@ -65,6 +67,10 @@ export interface StageModule<T = unknown> {
    * the agent write `site/**`.
    */
   writesPage?: boolean;
+  /** The folder the agent writes its files into (default "site"; the video stage uses "video"). */
+  siteDir?: string;
+  /** The progress line shown while `validate` runs on the files. */
+  validatingNote?: string;
   /** Applies the output inside a DB transaction. Must be idempotent. Returns the job result summary. */
   apply(tx: Tx, ctx: StageContext, output: T, run: RunInfo): Record<string, unknown>;
 }

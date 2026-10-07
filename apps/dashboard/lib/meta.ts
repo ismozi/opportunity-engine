@@ -40,6 +40,7 @@ export const STAGE_LABEL: Record<string, string> = {
   scout: "Scout",
   verify: "Verify",
   pitch: "Pitch",
+  video: "Video",
   concept: "Concept",
   assets: "Assets",
   design: "Design",

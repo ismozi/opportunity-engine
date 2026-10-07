@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "source": "hand-authored demo data (not a real run); regenerate with scripts/make-demo-recordings.ts",
+  "stage": "video",
+  "model": "fake-model",
+  "events": [
+    {
+      "delayMs": 400,
+      "event": {
+        "type": "message",
+        "text": "Reading the pitch page: its words, colors and type."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "usage",
+        "inputTokens": 14000,
+        "outputTokens": 600,
+        "usd": 0.04,
+        "turns": 2
+      }
+    },
+    {
+      "delayMs": 500,
+      "event": {
+        "type": "message",
+        "text": "Storyboard on a 96 BPM grid, then the scenes and the score."
+      }
+    },
+    {
+      "delayMs": 300,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./video/index.html"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./video/film.js"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "tool",
+        "name": "file_write",
+        "summary": "./output.json"
+      }
+    },
+    {
+      "delayMs": 200,
+      "event": {
+        "type": "usage",
+        "inputTokens": 15500,
+        "outputTokens": 9800,
+        "usd": 0.12,
+        "turns": 4
+      }
+    }
+  ],
+  "output": {
+    "title": "Told — the story nobody wrote down",
+    "duration_sec": 35,
+    "fonts": [
+      "Archivo",
+      "Literata"
+    ],
+    "hook": "A recording light and a voice line start as the words land one by one: “Every family has a story nobody wrote down.”",
+    "storyboard": [
+      {
+        "at_sec": 0,
+        "scene": "Night-blue frame, REC timer and a peach voice line drawing across; the hook rises word by word through masks, “down.” in peach italic serif.",
+        "sound": "Room tone and crackle, a felt-piano arpeggio in B minor, a soft tick per word."
+      },
+      {
+        "at_sec": 3.45,
+        "scene": "Blue wipes up. “You know how their story begins.” Then “Not what happened next.” slams in, the frame shakes, sound rings pulse behind.",
+        "sound": "Whoosh, then a sub impact with the music ducking; a riser and swell build."
+      },
+      {
+        "at_sec": 7.25,
+        "scene": "Peach and blue irises open; the Told mark draws bar by bar, the letters bounce up, the peach dot pops. The tagline follows.",
+        "sound": "The drop: impact, kick and bass enter; pops on each bar, a chime on the dot, a mallet melody."
+      },
+      {
+        "at_sec": 12.2,
+        "scene": "Peach pushes in. An interview card: a live blue waveform, the French memory lights up word by word with an English gloss, then the AI follow-up question pops in.",
+        "sound": "Half-time groove, typing ticks under the words, a pop and chime on the follow-up."
+      },
+      {
+        "at_sec": 18.75,
+        "scene": "The card flips into a book page with peach endpapers: “The kitchen table” in English, then the language pill slides and it becomes French.",
+        "sound": "A page turn; the full groove returns with hats; a tick on the switch."
+      },
+      {
+        "at_sec": 23.7,
+        "scene": "Yellow drops in; headphones draw themselves and pulse on the beat above a narration player.",
+        "sound": "Two pops for the ear cups; the groove continues."
+      },
+      {
+        "at_sec": 26.25,
+        "scene": "Three hard cuts on the beat: “One conversation.” (night blue), “A chapter.” (peach, italic serif), “Something to pass on.” (blue and yellow).",
+        "sound": "An impact and kick on each cut, a quickening kick roll and a riser."
+      },
+      {
+        "at_sec": 30,
+        "scene": "End card: the mark, “Their stories. In both your languages.”, a yellow “Join the waitlist” button a pointer taps, pulsing rings, and the in-development notice.",
+        "sound": "Resolution on D major with chimes, a pop on the tap, the final chord rings out."
+      }
+    ],
+    "caption": "Every family has stories nobody wrote down. Told is a planned app that would interview a parent or grandparent in French or English and turn it into a bilingual book and audiobook. It is in development: join the waitlist to hear first.",
+    "brief": {
+      "concept": "From the page: blue recording ink, peach endpapers, yellow tabs, Archivo for the spoken word and Literata for the memoir. The film follows the product's own path, a voice becoming a page in two languages, so the waveform, the typed French words, the flip into a book and the language switch carry the story. The score is a warm felt-piano progression (Bm–G–D–A) that turns from an intimate room to a hopeful pop pulse, cut on a 96 BPM grid.",
+      "rejected": "A slow sepia photo-album film (memorial mood; the page asks for warm, not mournful) and a fast UI walkthrough (the product doesn't exist yet and would read as a demo)."
+    }
+  },
+  "siteDir": "../video/told/video",
+  "siteTarget": "video"
+}

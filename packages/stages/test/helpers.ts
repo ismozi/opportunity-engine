@@ -4,7 +4,7 @@ import path from "node:path";
 import { FakeRunner, RecordingSchema, type AgentRunner, type FakeFault } from "@oe/runner";
 import { PageLandingSchema, demoHarnesses, lintPageText, openTestDb, recordingsDir, repoRoot, setSetting, type DB } from "@oe/core";
 import { readSiteDir } from "../src/landing/site-dir";
-import { CHECKS_VERSION, Scheduler, staticPageErrors, type PageCheckInput, type PageCheckReport } from "../src";
+import { CHECKS_VERSION, Scheduler, staticPageErrors, staticVideoErrors, type PageCheckInput, type PageCheckReport, type RenderVideoInput, type VideoReport } from "../src";
 
 export * from "@oe/core";
 export { FakeRunner };
@@ -80,7 +80,32 @@ export async function quickCheckPage(input: PageCheckInput): Promise<PageCheckRe
   };
 }
 
+/**
+ * Tests' stand-in for the video renderer: the static file checks and the lint on the composition's text, no browser
+ * and no ffmpeg (a real render takes most of a minute). It reports a file name but writes nothing. The real renderer
+ * has its own tests (video.test.ts) and runs wherever a test passes `realVideo: true`.
+ */
+export async function quickRenderVideo(input: RenderVideoInput): Promise<VideoReport> {
+  const errors = staticVideoErrors(input.files, input.fonts);
+  const text = (input.files["index.html"] ?? "").replace(/<[^>]+>/g, " ").replace(/&[a-z0-9#]+;/gi, " ").replace(/\s+/g, " ").trim();
+  errors.push(...lintPageText(text, input.landing, input.trademarks).errors.filter((e) => e.startsWith("page:")));
+  const ok = !errors.length && !!input.name;
+  return {
+    ranAt: new Date().toISOString(),
+    errors,
+    warnings: [],
+    durationSec: input.durationSec ?? null,
+    frames: 0,
+    audio: null,
+    visibleText: text,
+    renderMs: 0,
+    ...(ok ? { file: `${input.name}.mp4`, poster: `${input.name}.jpg` } : {}),
+  };
+}
+
 export interface PipelineOptions {
+  /** Render videos for real (slow) instead of the quick stand-in. */
+  realVideo?: boolean;
   /** Run the real browser checks on pages (slow) instead of the quick stand-in. */
   realChecks?: boolean;
   recordings?: Partial<Record<"fake" | "fake-b", Record<string, string | string[]>>>;
@@ -105,7 +130,7 @@ export async function pipeline(opts: PipelineOptions = {}): Promise<Pipeline> {
   const runsDir = mkdtempSync(path.join(os.tmpdir(), "oe-engine-"));
   setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   setSetting(db, "harnesses", demoHarnesses(opts.speed ?? 0));
-  const defaults = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design", audit: "demo-audit" };
+  const defaults = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", video: "demo-video", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design", audit: "demo-audit" };
   const make = (id: "fake" | "fake-b", model: string) =>
     new FakeRunner({
       id,
@@ -132,6 +157,7 @@ export async function pipeline(opts: PipelineOptions = {}): Promise<Pipeline> {
     deployer: opts.deployer,
     edge: opts.edge,
     checkPage: opts.realChecks ? undefined : quickCheckPage,
+    renderVideo: opts.realVideo ? undefined : quickRenderVideo,
   });
   await scheduler.detectAll();
   return { db, runners, scheduler, runsDir };
