@@ -71,11 +71,28 @@ export interface ScoreChange {
   counted: boolean;
 }
 
+/**
+ * The gap gate (2026-10-07): an idea needs a wedge, one thing it does that nothing else does, and a competition gap of
+ * at least this much, however good its other scores. Averaging let strong demand and timing carry ideas Verify itself
+ * called crowded: 44 of the first 57 it passed had a competition gap of 2 and about eleven named competitors.
+ */
+export const MIN_COMPETITION_GAP = 3;
+/** When the wedge doesn't hold, the competition gap counts as at most this. */
+export const NO_WEDGE_GAP = 2;
+
+export interface WedgeCheck {
+  holds: boolean;
+  note: string;
+}
+
 export interface ScoreBarAssessment {
   /** Overall score of the counted scores (what the bar is compared with). */
   score: number;
   bar: number;
+  /** Overall at or above the bar and, when the gap gate applies, the gap gate passed. */
   pass: boolean;
+  /** Set when the gap gate applied (outputs with a wedge check): whether the counted competition gap cleared it. */
+  gap?: { floor: number; value: number; pass: boolean; wedge: WedgeCheck };
   /** Corrected scores, except changes without a reason, which keep the researcher's value. */
   counted: Scores;
   changes: ScoreChange[];
@@ -84,9 +101,17 @@ export interface ScoreBarAssessment {
 /**
  * The score bar: weak-but-not-fatal ideas are decided by the verifier's corrected scores, not by a free-form verdict.
  * Like a kill reason without a quote, a score change without a reason doesn't count. `reasons` undefined means an
- * output from before score_changes existed (its changes are explained in prose and all count).
+ * output from before score_changes existed (its changes are explained in prose and all count). With a `wedge` check
+ * (outputs from 2026-10-07 on) the gap gate applies too: a wedge that doesn't hold caps the competition gap at
+ * NO_WEDGE_GAP, and a gap under MIN_COMPETITION_GAP fails whatever the overall.
  */
-export function assessScoreBar(corrected: Scores, scout: Partial<Record<string, number>> | null | undefined, reasons: Array<{ score: ScoreKey; why: string }> | undefined, bar: number): ScoreBarAssessment {
+export function assessScoreBar(
+  corrected: Scores,
+  scout: Partial<Record<string, number>> | null | undefined,
+  reasons: Array<{ score: ScoreKey; why: string }> | undefined,
+  bar: number,
+  wedge?: WedgeCheck,
+): ScoreBarAssessment {
   const counted = { ...corrected };
   const changes: ScoreChange[] = [];
   if (scout) {
@@ -99,12 +124,26 @@ export function assessScoreBar(corrected: Scores, scout: Partial<Record<string, 
       changes.push({ key, from, to: corrected[key], why, counted: ok });
     }
   }
+  if (wedge && !wedge.holds && counted.competition_gap > NO_WEDGE_GAP) counted.competition_gap = NO_WEDGE_GAP;
   const score = overallScore(counted);
-  return { score, bar, pass: score >= bar, counted, changes };
+  const gap = wedge ? { floor: MIN_COMPETITION_GAP, value: counted.competition_gap, pass: counted.competition_gap >= MIN_COMPETITION_GAP, wedge } : undefined;
+  return { score, bar, pass: score >= bar && (gap?.pass ?? true), counted, changes, ...(gap ? { gap } : {}) };
 }
 
-/** "Below the bar: 2.3 after Verify (needs 3.0). Competition gap 2→1: …" — the counted changes that hurt most first. */
+const clip = (s: string, n: number) => {
+  const t = s.trim().replace(/[.;\s]+$/, "");
+  return t.length > n ? `${t.slice(0, n)}…` : t;
+};
+
+/**
+ * "Below the bar: 2.3 after Verify (needs 3.0). Competition gap 2→1: …" — the counted changes that hurt most first.
+ * A failed gap gate leads: "No wedge: … (competition gap 2, needs 3)".
+ */
 export function belowBarReason(bar: ScoreBarAssessment): string {
+  if (bar.gap && !bar.gap.pass) {
+    const head = bar.gap.wedge.holds ? "Crowded" : "No wedge";
+    return `${head}: ${clip(bar.gap.wedge.note, 220)} (competition gap ${bar.gap.value}, needs ${bar.gap.floor}; overall ${bar.score.toFixed(1)}).`;
+  }
   const hurt = bar.changes
     .filter((c) => c.counted && c.to < c.from)
     .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from))

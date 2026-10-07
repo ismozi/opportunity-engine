@@ -10,6 +10,8 @@ import {
   notify,
   verifyCalibration,
   verifyContractErrors,
+  MIN_COMPETITION_GAP,
+  NO_WEDGE_GAP,
   type VerifyOutcome,
   daysBetween,
   getOpportunity,
@@ -17,6 +19,7 @@ import {
   normalizeUrl,
   nowIso,
   schema,
+  similarEarlierOpportunities,
   sourcesFor,
   transition,
   type Actor,
@@ -35,9 +38,22 @@ function cutoffDate(today: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Whether a Verify outcome gets a pitch: "judged" = all but rule kills; "survivors" = passed or your call. */
+/** How many earlier opportunities Verify is shown to judge whether this one repeats one of them. */
+export const SIMILAR_SHOWN = 5;
+
+/** The earlier opportunities shown to Verify, one line each with the id it answers with. */
+export function similarLines(db: Parameters<typeof similarEarlierOpportunities>[0], opportunityId: number): string {
+  const similar = similarEarlierOpportunities(db, opportunityId, SIMILAR_SHOWN);
+  if (!similar.length) return "  (none: this is the first)";
+  return similar.map((o) => `  - id ${o.id}: ${o.title} — ${o.oneLiner}${o.community ? ` [community: ${o.community}]` : ""}`).join("\n");
+}
+
+/**
+ * Whether a Verify outcome gets a pitch: "judged" = all but rule kills; "survivors" = passed or your call. Never for
+ * a duplicate: its first look is the idea it repeats.
+ */
 export function pitchAfterVerify(outcome: VerifyOutcome, mode: Settings["autoChain"]["pitch"]): boolean {
-  if (mode === "off" || outcome === "evidence_killed") return false;
+  if (mode === "off" || outcome === "evidence_killed" || outcome === "duplicate") return false;
   return mode === "judged" || outcome === "passed" || outcome === "borderline";
 }
 
@@ -63,6 +79,9 @@ export const verifyStage: StageModule<VerifyOutput> = {
       score_bar: ctx.settings.verifyBar.toFixed(1),
       revenue_scale: REVENUE_CEILING_SCALE,
       candidate_json: JSON.stringify(opp.candidate ?? { title: opp.title, one_liner: opp.oneLiner }, null, 2),
+      similar_opportunities: similarLines(ctx.db, opp.id),
+      min_gap: String(MIN_COMPETITION_GAP),
+      no_wedge_gap: String(NO_WEDGE_GAP),
     };
   },
 
@@ -114,11 +133,14 @@ export const verifyStage: StageModule<VerifyOutput> = {
     // A kill must stand on quotes that can be pointed at. Weak-but-not-fatal is decided by the score bar, and a score
     // change without a reason doesn't count toward it.
     const kills = assessKillReasons(output, opp.candidate ?? { title: opp.title, one_liner: opp.oneLiner });
-    const bar = assessScoreBar(output.corrected_scores, opp.scoutScores, output.score_changes, ctx.settings.verifyBar);
+    const bar = assessScoreBar(output.corrected_scores, opp.scoutScores, output.score_changes, ctx.settings.verifyBar, output.wedge_check);
+    // A duplicate only counts when it names one of the earlier opportunities it was shown.
+    const shown = similarEarlierOpportunities(tx, oppId, SIMILAR_SHOWN);
+    const dupOf = output.duplicate ? shown.find((o) => o.id === output.duplicate!.id) : undefined;
     const label = (k: string) => CONSTRAINT_LABELS[k] ?? k;
     const review: string[] = [];
     // Your call only when the verifier wanted a kill it couldn't prove and the scores clear the bar anyway.
-    if (rule.pass && kills.supported.length === 0 && bar.pass) {
+    if (rule.pass && !dupOf && kills.supported.length === 0 && bar.pass) {
       if (output.verdict === "kill") {
         review.push("The verifier wanted to kill it, but none of its reasons was backed by a quote it could point to.");
         for (const u of kills.unsupported) review.push(`Unsupported: “${u.reason.reason}” (${u.why.join("; ")})`);
@@ -126,12 +148,14 @@ export const verifyStage: StageModule<VerifyOutput> = {
       if (kills.unbackedConstraints.length) review.push(`It marked ${kills.unbackedConstraints.map(label).join(", ")} as failing without quoting proof.`);
     }
     const needsReview = review.length > 0;
+    const duplicateIgnored = output.duplicate && !dupOf ? `It called this a duplicate of #${output.duplicate.id}, which is not one of the earlier opportunities it was shown; ignored.` : null;
     tx.update(schema.opportunities)
       .set({
-        verification: { ...output, review: needsReview ? review : [], unsupportedKills: kills.unsupported, scoreBar: bar } as unknown as Record<string, unknown>,
+        verification: { ...output, review: needsReview ? review : [], unsupportedKills: kills.unsupported, scoreBar: bar, duplicateIgnored } as unknown as Record<string, unknown>,
         verifiedScores: bar.counted,
         overallScore: bar.score,
         crossCheck: opp.scoutHarness ? crossCheck : null,
+        ...(dupOf ? { duplicateOf: dupOf.id } : {}),
         updatedAt: at,
       })
       .where(eq(schema.opportunities.id, oppId))
@@ -144,6 +168,10 @@ export const verifyStage: StageModule<VerifyOutput> = {
     if (!rule.pass) {
       decision = { to: "KILLED", actor: { type: "system", name: "system:evidence-rule" }, reason: rule.killReason! };
       outcome = "evidence_killed";
+    } else if (dupOf) {
+      // A judgment, so revivable, but it gets no pitch of its own.
+      decision = { to: "KILLED", actor: agent, reason: `Duplicate of #${dupOf.id} "${dupOf.title}": ${output.duplicate!.why}` };
+      outcome = "duplicate";
     } else if (kills.supported.length > 0) {
       const ignored = kills.unsupported.length ? ` (${kills.unsupported.length} more reason${kills.unsupported.length === 1 ? "" : "s"} without a checkable quote ignored)` : "";
       decision = { to: "KILLED", actor: agent, reason: `Verifier: ${kills.supported.map((r) => r.reason).join("; ")}${ignored}` };

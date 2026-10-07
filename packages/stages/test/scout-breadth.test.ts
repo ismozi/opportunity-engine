@@ -46,6 +46,22 @@ describe("a Scout run's candidates are spread out", () => {
   });
 });
 
+describe("a Scout run starts from capabilities too, not only from gaps", () => {
+  it("wants at least a third of the candidates to start from a capability", () => {
+    const out = makeScoutOutput(["Alpha", "Beta", "Gamma", "Delta", "Epsilon"]);
+    expect(out.candidates.map((c) => c.lens)).toEqual(["capability", "capability", "need", "need", "need"]);
+    expect(scoutBreadthErrors(parse(out))).toEqual([]);
+    out.candidates[1]!.lens = "need";
+    expect(scoutBreadthErrors(parse(out))).toEqual([expect.stringMatching(/^only 1 of 5 candidates start from a capability \(lens "capability"\), at least 2 must/)]);
+  });
+
+  it("requires a lens and a wedge on every candidate", () => {
+    const { lens: _l, wedge: _w, ...bare } = makeCandidate("Alpha");
+    const issues = ScoutOutputSchema.safeParse({ shortlist: [], candidates: [bare, makeCandidate("Beta"), makeCandidate("Gamma")] }).error?.issues ?? [];
+    expect(issues.map((i) => i.path.join("."))).toEqual(expect.arrayContaining(["candidates.0.lens", "candidates.0.wedge"]));
+  });
+});
+
 describe("the Scout prompt's context", () => {
   it("lists prior opportunities with their shape (guessed for older ones) and community, and counts shapes", () => {
     const db = openTestDb();
@@ -75,6 +91,22 @@ describe("ambition", () => {
       expect(text, file).not.toMatch(/(first revenue|first sale)[^.]{0,30}within \d+ days/i);
       expect(text, file).not.toMatch(/\b10 (developer-)?days\b/i);
     }
+  });
+
+  it("no prompt asks for a global market (replaced by a market that can be tested, 2026-10-07)", () => {
+    for (const [file, text] of prompts()) expect(text, file).not.toMatch(/global market/i);
+    const byName = Object.fromEntries(prompts());
+    for (const file of ["scout.md", "verify.md", "concept.md"]) expect(byName[file], file).toMatch(/local is fine/);
+  });
+
+  it("asks Scout for a wedge and a capability lens, and Verify to test the wedge and look for duplicates", () => {
+    const byName = Object.fromEntries(prompts());
+    expect(byName["scout.md"]).toContain("From a capability:");
+    expect(byName["scout.md"]).toContain("`lens` \"capability\"");
+    expect(byName["scout.md"]).toContain("Every candidate states its `wedge`");
+    for (const v of ["{similar_opportunities}", "{min_gap}", "{no_wedge_gap}", "`wedge_check`", "`duplicate`"]) expect(byName["verify.md"], v).toContain(v);
+    // Competition alone still isn't a kill reason: the wedge is a score the rules act on.
+    expect(byName["verify.md"]).toContain("Competition alone is not a reason to kill");
   });
 
   it("Scout and Verify score the revenue ceiling on the same scale, from the schema", () => {

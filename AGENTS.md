@@ -88,6 +88,15 @@ Runtime data:
   clear the bar. Keep the prompt's "case for first", "competition alone is not a kill" and "willingness to pay is a
   question for the test". Only a human can revive, and only judgment kills: rule kills (`system:*` actors, evidence
   rule included) stay final.
+- The gap gate (`MIN_COMPETITION_GAP`, `NO_WEDGE_GAP` in `verify-rules.ts`): every candidate states a `wedge`, Verify
+  checks it (`wedge_check`), and a wedge that doesn't hold or a competition gap under 3 drops the idea whatever its
+  average (Verify passed crowded "feature bundle" ideas before). Verify also judges duplicates from the closest
+  earlier opportunities it is shown (`similarEarlierOpportunities()`): a revivable kill with no pitch.
+- The market constraint is `testable_market` (local is fine, but a landing page must reach its customers online);
+  "global market" was dropped on 2026-10-07 (old checks show under `LEGACY_CONSTRAINT_KEYS`).
+- Scout starts from capabilities as well as needs: at least a third of a run has `lens` "capability"
+  (`MIN_CAPABILITY_SHARE`). Keep the prompt's list of repeated patterns (letter→appeal co-pilots, shutdown rescues,
+  condition companions, rule navigators) as defaults to avoid; add to it when real runs converge on a new one.
 - Scout looks for full consumer products (`consumer_app` shape), not small tools: at least half of a run's candidates
   are consumer apps (`MIN_CONSUMER_SHARE`), with no per-shape cap on them. It spreads out by community and by the other
   shapes (`packages/core/src/schemas/shapes.ts`, `scoutBreadthErrors()`): one candidate per community, at most two of

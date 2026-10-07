@@ -8,7 +8,7 @@ export * from "./actions";
 export * from "./first-look";
 export { STAGES } from "./registry";
 export { scoutStage, scoutBreadthErrors, parallelRunNote, CONSTRAINT_LABELS } from "./stages/scout";
-export { verifyStage, pitchAfterVerify } from "./stages/verify";
+export { verifyStage, pitchAfterVerify, similarLines } from "./stages/verify";
 export { pitchStage, pitchBrief, citableSources } from "./stages/pitch";
 export { conceptStage, opportunityBrief, pitchForConcept } from "./stages/concept";
 export { assetsStage, pitchPageSection } from "./stages/assets";

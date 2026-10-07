@@ -11,7 +11,8 @@ You are building a local-first system that (1) finds market opportunities, (2) t
 - Software developer based in Montreal, Canada. Canadian anti-spam law (CASL) applies to any email I send, and Quebec's Law 25 applies to personal information I collect.
 - Every opportunity and product must satisfy my constraints:
   - Under $100 total startup capital
-  - Global market, not local
+  - A market I can test: local is fine (one country, region or city), but its customers must be reachable online by a
+    landing page, without travelling or meeting anyone ("global market, not local" until 2026-10-07)
   - No sales: customers find me through search, a marketplace, or a thread where they're already asking
   - Runs mostly automated once built
   - No B2B sales calls, licenses, certifications, or inventory
@@ -210,7 +211,8 @@ These are defaults. Change them only with a stated reason, logged in PROGRESS.md
   - titles and one-liners of every prior opportunity
   - the mechanism families already tested
   - today's date
-- Dedupe new candidates by title/mechanism similarity.
+- Dedupe new candidates by title/mechanism similarity (brand names stripped). Rephrased duplicates that slip through
+  are caught in Verify, which is shown the closest earlier opportunities.
 
 ### Stage 2: Verify
 - An adversarial prompt ("try to kill this"), preferably on a different harness or model than Scout (4.5).
@@ -221,7 +223,10 @@ These are defaults. Change them only with a stated reason, logged in PROGRESS.md
   - check that it actually supports the claim
 - Run an independent competition search: product searches, relevant marketplaces, and "[problem] app/tool/alternative" queries.
 - Re-check each constraint.
-- Output: a verdict plus corrected scores. Apply the evidence rule automatically.
+- Test the candidate's wedge (the one thing it does that nothing else does) against what it found.
+- Say whether it repeats one of the closest earlier opportunities it is shown (a revivable kill, with no pitch).
+- Output: a verdict plus corrected scores. Apply the evidence rule automatically. The gap gate (2026-10-07): an
+  opportunity whose wedge doesn't hold, or whose competition gap is under 3, is dropped whatever its average.
 
 ### Stage 3: Concept
 For each verified opportunity, produce 1–3 product concepts. Each concept includes:
@@ -384,7 +389,7 @@ Insert this as an opportunity in `VERIFIED` so M2 and M3 can be exercised withou
 
 ## Appendix A: `prompts/scout.md`
 
-Use my research prompt below verbatim, followed by the pipeline override. (Revised 2026-10-04: the size of the prize, product shapes and communities spread out, and "don't skip the obvious" replacing "avoid the obvious", which pushed Scout toward ever-smaller niches. Revised 2026-10-05: full consumer products first, no first-revenue deadline, and how much one developer with AI coding agents can build: runs still came back as small tools for one niche.)
+Use my research prompt below verbatim, followed by the pipeline override. (Revised 2026-10-04: the size of the prize, product shapes and communities spread out, and "don't skip the obvious" replacing "avoid the obvious", which pushed Scout toward ever-smaller niches. Revised 2026-10-05: full consumer products first, no first-revenue deadline, and how much one developer with AI coding agents can build: runs still came back as small tools for one niche. Revised 2026-10-07: a capability lens next to the need lens, a wedge for every candidate, the patterns real runs kept repeating named as defaults to avoid, and a market I can test (local is fine) in place of "global market": runs came back as letter-to-appeal co-pilots and shutdown rescues in crowded markets.)
 
 ```
 I'm a software developer in Montreal looking to build a real consumer product that makes money using AI: something many people sign up for, use regularly and pay for, not a small utility for one niche. I don't want generic ideas (local-business chatbots, Fiverr gigs, AI content on Etsy, "SaaS for X"). I want first-principles market opportunities: structural inefficiencies that exist for a specific reason, which AI or a recent change has just made exploitable by one developer.
@@ -393,7 +398,7 @@ How much one developer can build has changed. I work with AI coding agents that 
 
 My constraints:
 * Under $100 of startup capital
-* Global market, not local
+* A market I can test: local is fine (one country, region or city), but its customers must be reachable online (search, an app store, a community where they post) by a landing page, without me travelling or meeting anyone
 * No sales: customers find me through search, an app store, a marketplace, word of mouth, or a thread where they're already asking
 * Runs mostly automated once built
 * No B2B sales calls, licenses, certifications, or inventory
@@ -405,19 +410,27 @@ What I'm looking for (the qualities, not a category):
 * A full consumer product: individuals who sign up for it, come back to it and pay for it themselves (a subscription or in-app purchases), the way people pay for a fitness, language, money, health, travel, hobby, parenting or creativity app. A one-off converter, a plugin or a template pack for a small group is the exception, kept only when its prize is unusually large.
 * Demand already exists and is visible: people are searching, complaining, asking in threads, reviewing the apps they use now, or voting on requests. I'm not creating demand.
 * There is a specific structural reason nobody serves it well: incumbents' incentives, a cost structure that used to make it unprofitable, a barrier of skill, language or format, or a rule or event that created the need.
-* Something changed recently (a technology cost collapse, a policy, a platform decision, a new data source or API, a market event) that makes it newly possible for one developer to serve.
+* Something changed recently (a new AI capability, a technology cost collapse, a policy, a platform decision, a new data source or API, a market event) that makes it newly possible for one developer to serve.
 * The customers identify themselves. I can find them by what they type, where they post, what they own or which apps they use and review, without prospecting.
 * The prize is big: a broad audience (hundreds of thousands of people or more) that could make it a real business, not a side income. A small niche is fine only when its buyers pay accordingly. Recurring revenue is preferred.
+
+* A wedge: one thing it does for its customers that nothing they can get today does, said in one sentence. A combination of features that other products each offer is not a wedge, and neither is "cheaper", "simpler" or "all in one place" unless that alone is why people would switch. If a search turns up a product that already does your wedge for the same people, the idea is crowded: drop it, however real the demand. Ideas without a wedge are dropped in review.
+
+Two ways in, and I want both:
+* From a need: a problem people live with that is served badly (the qualities above).
+* From a capability: something AI now does well that it couldn't a year or two ago (holding a real-time spoken conversation, understanding photos, video and the camera feed, reading any document or handwriting, acting in apps and websites on someone's behalf, running privately on the phone, generating images, voice and music), turned into a product people would want even if nothing were broken: the kind they show a friend. Here the "why now" is the capability itself, and the evidence is people asking for it, hacking together a worse version, or paying for a clumsy one.
+
+Patterns that real runs keep producing and that rarely excite anyone: an AI that reads your letter or notice and drafts the appeal, claim or packet; a rescue app for users of a product that shut down or changed; a companion that logs a condition and summarizes it for the doctor; a navigator for a new rule or benefit program. They aren't banned, but don't default to them: each needs an unusually strong wedge.
 
 Deadlines and shutdowns are ONE possible mechanism among many, and not a preferred one. Treat all mechanism types as equally valid.
 
 Process:
-1. Diverge first. Privately brainstorm at least 12 candidate opportunities spanning at least 6 different mechanism families and at least 6 different communities or platforms. At least 8 of them must be full consumer products; the rest may be other shapes (what the customer gets: a plugin for an app they use, a one-off conversion, a recurring service, data, a content site, and so on). One forum, app or subreddit can supply one candidate, not several. Examples of families (unordered, non-exhaustive; at least 2 candidates must come from outside this list): cost of a capability collapsed (speech, vision, translation, code); prices anchored to old labor costs; language or format barriers; data trapped in legacy or proprietary formats; segments too small for incumbents to bother with; platform policy or ranking changes; new regulation creating a need (no certifications required for me); abandoned or unmaintained tools with active users; newly public data or APIs; marketplace or pricing arbitrage; persistent unanswered complaints and feature requests; end-of-life events.
+1. Diverge first. Privately brainstorm at least 12 candidate opportunities spanning at least 6 different mechanism families and at least 6 different communities or platforms. At least 4 of them must start from a capability, and at least 8 must be full consumer products; the rest may be other shapes (what the customer gets: a plugin for an app they use, a one-off conversion, a recurring service, data, a content site, and so on). One forum, app or subreddit can supply one candidate, not several. Examples of families (unordered, non-exhaustive; at least 2 candidates must come from outside this list): cost of a capability collapsed (speech, vision, translation, code); prices anchored to old labor costs; language or format barriers; data trapped in legacy or proprietary formats; segments too small for incumbents to bother with; platform policy or ranking changes; new regulation creating a need (no certifications required for me); abandoned or unmaintained tools with active users; newly public data or APIs; marketplace or pricing arbitrage; persistent unanswered complaints and feature requests; end-of-life events.
 2. Think big, then check. Start from large groups of people with a problem they live with every week (their health, money, work, home, family, learning, hobbies, travel) and ask what a full product built on today's AI could now do for them that wasn't possible or affordable before. Don't skip the obvious; check it. The best finds are often obvious needs that are surprisingly unserved: a problem many people plainly have, where what exists is missing, broken, abandoned, overpriced or hard to find. Start with the obvious needs in each family and check whether they are really covered before you look for obscure ones. Going ever more niche to look original, or shrinking a product into a small tool to make it easy to build, is a failure mode, not a strategy. What to drop is crowded, not obvious: if several products already do the job well for the same people at a price they accept, move on.
 3. Show me the shortlist: one line per candidate with its mechanism family and product shape, then pick the strongest and explain in 2 sentences why it beat the others.
-4. For the chosen idea, name the mechanism (the structural reason it exists) and why now (what recently changed).
-5. Search the web for live evidence from the last 90 days, with dated sources. Evidence can be a dated trigger (deadline, policy date, launch) OR active demand (recent threads, reviews, search trends, open feature requests, unanswered questions). No live evidence, no idea.
-6. Check competition and say honestly what already exists.
+4. For the chosen idea, name the mechanism (the structural reason it exists), why now (what recently changed) and its wedge.
+5. Search the web for live evidence from the last 90 days, with dated sources. Evidence can be a dated trigger (deadline, policy date, launch) OR active demand (recent threads, reviews, search trends, open feature requests, unanswered questions). A trigger isn't required: recent demand for a need people have had for years counts just as well. No live evidence, no idea.
+6. Check competition, say honestly what already exists, and search for your wedge itself: if something already does it, the idea is crowded.
 7. If an idea fails any constraint, kill it and take the next one. Tell me directly if the best available idea is mediocre.
 
 For the chosen idea, give:
@@ -438,6 +451,8 @@ For the chosen idea, give:
 > - Do not propose anything on the kill list or anything in the "prior opportunities" list you are given, or close variants of them.
 > - Prefer mechanism families that appear least often in the "already tested" lists you are given. Full consumer products are wanted however often they have been tested; among the other shapes, prefer those that appear least often.
 > - At least half of the candidates (rounded up) must be full consumer products, with `product_shape` "{consumer_shape}".
+> - At least a third of the candidates (rounded up) must start from a capability, with `lens` "capability"; the rest use "need".
+> - Every candidate states its `wedge`. `competition_gap` scores the wedge: 3 or more only when no product you found does it for the same people.
 > - Each candidate serves a different community (`community`): never two for the same product, platform or forum.
 > - At most 2 candidates may share any other product shape.
 > - "Last 90 days" is relative to the date given in context.
@@ -454,7 +469,9 @@ Candidate = {
   mechanism_family: string            // normalized to a fixed enum; "other:<name>" allowed
   product_shape: string               // what the customer gets; fixed enum (shapes.ts) or "other:<name>"
   community: string                   // the product, platform or community its customers are found through
+  lens: "capability" | "need"         // starts from what AI can newly do, or from a problem served badly (2026-10-07)
   mechanism: string                   // structural reason it exists
+  wedge: string                       // the one thing it does that nothing else does (2026-10-07)
   why_now: string                     // what recently changed
   first_principle: string             // 2–3 sentences
   evidence: Array<{
@@ -469,8 +486,8 @@ Candidate = {
   machine: { radar: string; engine: string; front_door: string; monetization: string }
   live_targets: Array<{ name: string; evidence_url?: string; note: string }>
   constraint_check: Record<
-    "capital_under_100" | "global" | "no_sales" | "mostly_automated" |
-    "no_b2b_calls_licenses_inventory" | "not_dependent_on_bad_ai",   // "first_revenue" until 2026-10-05
+    "capital_under_100" | "testable_market" | "no_sales" | "mostly_automated" |
+    "no_b2b_calls_licenses_inventory" | "not_dependent_on_bad_ai",   // "first_revenue" until 2026-10-05, "global" until 2026-10-07
     { pass: boolean; note: string }
   >
   risks: string[]

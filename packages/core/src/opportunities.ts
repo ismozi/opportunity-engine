@@ -1,5 +1,6 @@
-import { asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { asc, desc, eq, inArray, isNotNull, lt } from "drizzle-orm";
 import { nowIso, type Tx } from "./db/client";
+import { nearest } from "./dedupe";
 import { jobs, opportunities, runs, sources, transitions, type Opportunity, type Run, type Source, type Transition } from "./db/schema";
 import { shapeOf } from "./schemas/shapes";
 import { logCreation, type Actor, type State } from "./state-machine";
@@ -199,6 +200,37 @@ export function priorOpportunities(db: Tx): PriorOpportunity[] {
       const community = typeof candidate?.community === "string" ? candidate.community : null;
       return { ...o, shape, shapeGuessed: guessed, community };
     });
+}
+
+export interface SimilarOpportunity {
+  id: number;
+  title: string;
+  oneLiner: string;
+  community: string | null;
+  state: string;
+  score: number;
+}
+
+/**
+ * The earlier opportunities (lower ids) most like this one, for Verify to judge whether it repeats one. Only earlier
+ * ones: parallel Scout runs can't see each other, and two siblings must not each call the other the duplicate.
+ */
+export function similarEarlierOpportunities(db: Tx, opportunityId: number, n = 5): SimilarOpportunity[] {
+  const me = db.select().from(opportunities).where(eq(opportunities.id, opportunityId)).get();
+  if (!me) return [];
+  const pool = db
+    .select({ id: opportunities.id, title: opportunities.title, oneLiner: opportunities.oneLiner, state: opportunities.state, candidate: opportunities.candidate })
+    .from(opportunities)
+    .where(lt(opportunities.id, opportunityId))
+    .all();
+  return nearest({ title: me.title, oneLiner: me.oneLiner }, pool, n).map(({ item, score }) => ({
+    id: item.id,
+    title: item.title,
+    oneLiner: item.oneLiner,
+    community: typeof item.candidate?.community === "string" ? item.candidate.community : null,
+    state: item.state,
+    score: Math.round(score * 100) / 100,
+  }));
 }
 
 export interface FamilyCoverage {

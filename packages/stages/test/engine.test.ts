@@ -75,9 +75,10 @@ describe("Scout → Verify end to end on fake harnesses", () => {
     const opps = byTitle(db);
     expect(Object.keys(opps)).toHaveLength(5);
     expect(opps[A]).toMatchObject({ state: "VERIFIED", crossCheck: true });
-    // D: weak but not fatal, so its corrected scores decide: 2.7 is below the 3.0 bar (a judgment kill, revivable).
+    // D: weak but not fatal, so its corrected scores decide. Its wedge doesn't hold (LayoutLingo already keeps the
+    // layout), so the gap gate drops it whatever the overall (a judgment kill, revivable).
     expect(opps[D]).toMatchObject({ state: "KILLED", crossCheck: true, overallScore: 2.7 });
-    expect(opps[D]!.killReason).toMatch(/^Below the bar: 2\.7 after Verify \(needs 3\.0\)\. Competition gap 4→1: LayoutLingo/);
+    expect(opps[D]!.killReason).toMatch(/^No wedge: LayoutLingo already keeps the layout .* \(competition gap 1, needs 3; overall 2\.7\)\.$/);
     expect(listNotifications(db).some((n) => n.title.startsWith("Your call"))).toBe(false);
     expect(opps[B]!.state).toBe("KILLED");
     expect(opps[B]!.killReason).toMatch(/^Evidence rule: 0 verified sources/);

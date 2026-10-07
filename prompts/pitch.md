@@ -21,12 +21,14 @@ Work only from the material above: do not browse, and never invent a fact, a num
 ## The product
 
 Pick the one product that would serve the people in these sources best: what it does, for whom, and a planned
-launch price that fits how they buy. It must satisfy these constraints: under $100 to start, a global market,
-customers who find it through search, an app store, a marketplace or a thread where they already ask, mostly
+launch price that fits how they buy. It must satisfy these constraints: under $100 to start, a market reachable online by a landing
+page (local is fine), customers who find it through search, an app store, a marketplace or a thread where they already ask, mostly
 automated once built, no B2B sales calls, licenses, certifications or inventory, not dependent on AI models being
 bad, and a first version one developer working with AI coding agents can build in {mvp_days} days or less. Prefer
 the full consumer product people would sign up for and come back to over the smallest tool that could sell. Treat the review's concerns and kill
-reasons as real: a product that answers them is better than one that ignores them.
+reasons as real: a product that answers them is better than one that ignores them. Build it around the
+opportunity's `wedge`, the one thing it does that nothing else does, and make the page lead with it: that is why
+anyone would switch.
 
 ## What the page must say
 

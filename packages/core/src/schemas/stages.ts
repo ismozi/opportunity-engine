@@ -40,10 +40,13 @@ const Check = z.object({ pass: z.boolean(), note: z.string() });
 /**
  * The constraints every opportunity must satisfy (SPEC section 1). "first_revenue" (first revenue within 90 days,
  * 30 days before 2026-10-04) was dropped on 2026-10-05: it held Scout to small tools that could sell in weeks.
+ * "global" (global market, not local) was replaced on 2026-10-07 by "testable_market": a market can be one country or
+ * city, as long as a landing page can reach its customers online. Verify applied "global" unevenly (US-only ideas that
+ * argued "the app is downloadable worldwide" passed, the ones that said "US only" were killed).
  */
 export const CONSTRAINT_KEYS = [
   "capital_under_100",
-  "global",
+  "testable_market",
   "no_sales",
   "mostly_automated",
   "no_b2b_calls_licenses_inventory",
@@ -51,7 +54,7 @@ export const CONSTRAINT_KEYS = [
 ] as const;
 export type ConstraintKey = (typeof CONSTRAINT_KEYS)[number];
 /** Constraints older outputs were checked against: still shown on those opportunities, under their own labels. */
-export const LEGACY_CONSTRAINT_KEYS = ["first_revenue", "revenue_30d"] as const;
+export const LEGACY_CONSTRAINT_KEYS = ["global", "first_revenue", "revenue_30d"] as const;
 type StoredCheck = { pass: boolean; note?: string };
 /** Stored checks in display order: the current constraints, then any retired one the output was checked against. */
 export function constraintRows(checks: Record<string, StoredCheck | undefined>): Array<{ key: string; check: StoredCheck | undefined }> {
@@ -60,7 +63,7 @@ export function constraintRows(checks: Record<string, StoredCheck | undefined>):
 }
 export const ConstraintCheckSchema = z.object({
   capital_under_100: Check,
-  global: Check,
+  testable_market: Check,
   no_sales: Check,
   mostly_automated: Check,
   no_b2b_calls_licenses_inventory: Check,
@@ -106,6 +109,12 @@ export const RevenueCeilingSchema = z.object({
   basis: z.string().meta({ description: "The sources or numbers behind the estimate." }),
 });
 
+/**
+ * Where a candidate starts. Added 2026-10-07: every real run started from a gap (a shutdown, a rule, a letter to
+ * answer), which produced repair products nobody gets excited about. Scout must also start from what AI can newly do.
+ */
+export const LENSES = ["capability", "need"] as const;
+
 /** Appendix B: Candidate. */
 export const CandidateSchema = z.object({
   title: z.string().min(3),
@@ -115,7 +124,13 @@ export const CandidateSchema = z.object({
   community: z.string().min(2).meta({
     description: "The one product, platform or community most of its customers are found through, by name (\"Affinity\", \"Foundry VTT\", \"r/sewing\", \"Shopify sellers\"), or \"general search\" when no single one dominates.",
   }),
+  lens: z.enum(LENSES).meta({
+    description: '"capability": it starts from something AI can newly do that people will want. "need": it starts from a problem people have that is served badly.',
+  }),
   mechanism: z.string().meta({ description: "The structural reason it exists." }),
+  wedge: z.string().min(10).meta({
+    description: "In one sentence, the one thing it does for its customers that nothing they can get today does. A combination of features other products each offer is not a wedge.",
+  }),
   why_now: z.string().meta({ description: "What recently changed." }),
   first_principle: z.string().meta({ description: "2-3 sentences." }),
   evidence: z.array(EvidenceSchema).min(1),
@@ -185,6 +200,17 @@ export const VerifyOutputSchema = z.object({
     z.object({ name: z.string(), url: z.string().optional(), pricing: z.string().optional(), gap: z.string(), found_via: z.string() }),
   ),
   competition_verdict: z.string().meta({ description: "Is the claimed gap real? Be specific." }),
+  wedge_check: z
+    .object({
+      holds: z.boolean().meta({ description: "False when a product you found already does that one thing for these people, or the wedge is only a combination of features other products each offer." }),
+      note: z.string().min(10).meta({ description: "Why, naming the product that already does it when it doesn't hold." }),
+    })
+    .meta({ description: "Does the researcher's `wedge` survive your competition search?" }),
+  duplicate: z
+    .object({ id: z.number().int(), why: z.string().min(10) })
+    .nullable()
+    .default(null)
+    .meta({ description: "When this is the same product for the same people as one of the earlier opportunities you were shown: its id and why. Otherwise null." }),
   constraint_check: ConstraintCheckSchema,
   corrected_scores: ScoresSchema,
   score_changes: z
