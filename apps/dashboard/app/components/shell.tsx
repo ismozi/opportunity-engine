@@ -11,6 +11,7 @@ import {
   FileText,
   LoaderCircle,
   Megaphone,
+  Clapperboard,
   Menu as MenuIcon,
   Monitor,
   Moon,
@@ -72,9 +73,10 @@ export function LogoMark({ size = 16 }: { size?: number }) {
   );
 }
 
-const NAV: Array<{ href: string; label: string; icon: LucideIcon; key: "pipeline" | "pitches" | "jobs" | "budget" | "coverage" }> = [
+const NAV: Array<{ href: string; label: string; icon: LucideIcon; key: "pipeline" | "pitches" | "reels" | "jobs" | "budget" | "coverage" }> = [
   { href: "/", label: "Pipeline", icon: SquareKanban, key: "pipeline" },
   { href: "/pitches", label: "Pitches", icon: Megaphone, key: "pitches" },
+  { href: "/reels", label: "Reels", icon: Clapperboard, key: "reels" },
   { href: "/jobs", label: "Jobs", icon: Activity, key: "jobs" },
   { href: "/budget", label: "Budget", icon: Wallet, key: "budget" },
   { href: "/coverage", label: "Coverage", icon: Radar, key: "coverage" },

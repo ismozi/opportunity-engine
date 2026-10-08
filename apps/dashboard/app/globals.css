@@ -80,6 +80,14 @@
   --log-dim: #8f8d86;
   --log-line: rgb(255 255 255 / 0.06);
 
+  /* reels: a video surface (dark in both themes) */
+  --reel-bg: #0b0b0a;
+  --reel-ink: #ffffff;
+  --reel-ink-2: rgb(255 255 255 / 0.84);
+  --reel-scrim: rgb(0 0 0 / 0.78);
+  --reel-chrome: rgb(255 255 255 / 0.18);
+  --reel-chrome-2: rgb(255 255 255 / 0.32);
+
   --shadow-sm: 0 1px 2px rgb(16 16 14 / 0.05);
   --shadow-md: 0 1px 2px rgb(16 16 14 / 0.04), 0 4px 14px rgb(16 16 14 / 0.07);
   --shadow-lg: 0 2px 6px rgb(16 16 14 / 0.06), 0 18px 48px rgb(16 16 14 / 0.16);
@@ -4054,3 +4062,298 @@ dialog.palette {
 .audit-issue { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 .audit-issue:first-child { padding-top: 0; border-top: 0; }
 .audit-quote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--line-3); background: var(--sunken); font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+
+/* ─────────────────────────── reels ─────────────────────────── */
+/* Pitch videos as a vertical feed: one per screen, snapped. The stage is a video surface, dark in both themes. */
+
+.reels-page {
+  position: relative;
+  height: 100dvh;
+}
+.reels {
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.reels::-webkit-scrollbar {
+  display: none;
+}
+.reel {
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  justify-content: center;
+  padding: 20px 0;
+}
+.reel-frame {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-width: 0;
+}
+.reel-stage {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  background: var(--reel-bg);
+  color: var(--reel-ink);
+  box-shadow: var(--shadow-lg);
+  isolation: isolate;
+}
+.reel-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--reel-bg);
+}
+.reel-progress {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  height: 3px;
+  background: var(--reel-chrome);
+  pointer-events: none;
+}
+.reel-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--reel-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.reel-tap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.reel-tap:focus-visible {
+  outline: 2px solid var(--reel-ink);
+  outline-offset: -4px;
+}
+.reel-paused {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 999px;
+  background: var(--reel-scrim);
+  color: var(--reel-ink);
+}
+.reel-paused svg {
+  width: 28px;
+  height: 28px;
+  margin-left: 3px;
+}
+.reel-scrim {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 42%;
+  z-index: 1;
+  background: linear-gradient(to top, var(--reel-scrim), transparent);
+  pointer-events: none;
+}
+.reel-info {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 20px;
+  pointer-events: none;
+}
+.reel-info a,
+.reel-info button {
+  pointer-events: auto;
+}
+.reel-author {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.reel-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1.5px solid var(--reel-ink);
+  background: var(--reel-chrome);
+  font-weight: 700;
+  font-size: 14px;
+}
+.reel-handle {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--reel-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reel-author .pill {
+  flex: none;
+}
+.reel-caption {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--reel-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.reel-caption.open {
+  display: block;
+}
+.reel-more {
+  align-self: flex-start;
+  margin-top: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--reel-ink-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.reel-waiting {
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--reel-chrome);
+  color: var(--reel-ink);
+}
+.reel-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+.reel-act {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.reel-act-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  transition: background 120ms var(--ease);
+}
+.reel-act:hover .reel-act-icon {
+  background: var(--line-2);
+}
+.reel-act-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.reels-nav {
+  position: absolute;
+  top: 50%;
+  right: 28px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.reels-nav-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.reels-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.reels-count {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.reel-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (max-width: 900px) {
+  .reels-page {
+    height: calc(100dvh - var(--mobile-bar-h, 57px));
+  }
+}
+/* Phone: the reel fills the screen, the actions sit on it, like the apps it imitates. */
+@media (max-width: 640px) {
+  .reel {
+    padding: 0;
+  }
+  .reel-frame {
+    position: relative;
+    width: 100%;
+  }
+  .reel-stage {
+    width: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .reel-info {
+    padding-right: 72px;
+  }
+  .reel-rail {
+    position: absolute;
+    right: 8px;
+    bottom: 20px;
+    z-index: 3;
+    padding: 0;
+  }
+  .reel-act {
+    color: var(--reel-ink);
+    text-shadow: 0 1px 2px var(--reel-scrim);
+  }
+  .reel-act-icon,
+  .reel-act:hover .reel-act-icon {
+    background: var(--reel-chrome);
+  }
+  .reels-nav {
+    display: none;
+  }
+}
