@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Capo Sheet — the key change</title>
+  <link rel="stylesheet" href="oe/video.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="oe/video.js"></script>
+  <script src="cues.js" defer></script>
+  <script src="film.js" defer></script>
+  <script src="score.js" defer></script>
+</head>
+<body>
+  <div id="cam">
+    <div id="paper"></div>
+
+    <!-- Hook: Thursday night, the chart for Sunday -->
+    <div class="block" id="hook">
+      <p class="hand big" id="hook1">Sunday’s chart</p>
+      <p class="hand mid" id="hook2"><span id="h2a">is in the </span><span class="wk"><span id="h2b">wrong key.</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path id="ul1" d="M2 8 C 30 4, 60 12, 98 6"/><path id="ul2" d="M6 18 C 35 13, 70 21, 96 15"/></svg></span></p>
+    </div>
+
+    <!-- Frustration: rewriting every chord by hand -->
+    <div class="block" id="rewrite">
+      <p class="hand big" id="rw1">So you rewrite</p>
+      <p class="hand mid" id="rw2">every chord by hand.</p>
+      <svg class="cross" viewBox="0 0 900 330" aria-hidden="true"><path id="x1" d="M20 40 C 300 120, 600 210, 880 300"/><path id="x2" d="M30 300 C 320 220, 610 110, 870 30"/></svg>
+    </div>
+
+    <!-- The promise, after the capo -->
+    <div class="block" id="change"><p class="print huge" id="ch1">Change</p><p class="print huge purple" id="ch2">the key.</p></div>
+    <div class="block" id="scan"><p class="hand big" id="sc1">of the scan</p><p class="hand big" id="sc2">you were sent.</p></div>
+    <div class="block" id="noretype"><p class="print huge" id="nr1">No</p><p class="print huge purple" id="nr2">retyping.</p></div>
+    <div class="block" id="slash"><p class="hand big" id="sl1">Slash chords</p><p class="hand big" id="sl2">move too.</p></div>
+
+    <!-- The sung line, drawn in pencil above the chart -->
+    <svg id="melody" viewBox="0 0 900 240" aria-hidden="true">
+      <g id="staff"><path d="M20 60H880"/><path d="M20 84H880"/><path d="M20 108H880"/><path d="M20 132H880"/><path d="M20 156H880"/></g>
+      <path id="range" d="M600 192H890"/>
+      <g id="ledgers"><path id="led1" d="M655 180H705M775 180H825"/><path id="led2" d="M775 204H825"/></g>
+      <g id="notes"></g>
+      <path id="check" d="M842 170 l14 18 l28 -44"/>
+    </svg>
+    <p class="hand note" id="toolow">too low to sing</p>
+    <svg id="arrow" viewBox="0 0 320 80" aria-hidden="true"><path id="arrowp" d="M6 50 C 110 70, 210 64, 300 28 M276 22 l26 4 l-12 22"/></svg>
+    <svg id="strike" viewBox="0 0 420 40" aria-hidden="true"><path id="strikep" d="M4 24 C 140 14, 280 30, 414 16"/></svg>
+
+    <!-- The chart: a scan on the music stand -->
+    <div id="chart">
+      <div class="head"><span>Example chart · verse</span><span class="badge">Key: <b id="keyname">G</b></span></div>
+      <div class="bars">
+        <div class="bar"><i class="hl"></i><b class="chord">G</b><span class="pen">A</span></div>
+        <div class="bar"><i class="hl"></i><b class="chord">D/F#</b><span class="pen">E/G#</span></div>
+        <div class="bar"><i class="hl"></i><b class="chord">Em</b><span class="pen">F#m</span></div>
+        <div class="bar"><i class="hl"></i><b class="chord">C</b></div>
+        <div class="bar"><i class="hl"></i><b class="chord">G/B</b></div>
+        <div class="bar"><i class="hl"></i><b class="chord">Am7</b></div>
+        <div class="bar"><i class="hl"></i><b class="chord">Dsus4</b></div>
+        <div class="bar"><i class="hl"></i><b class="chord">D</b></div>
+      </div>
+      <svg id="erase" viewBox="0 0 940 300" aria-hidden="true">
+        <path d="M60 60 l40 30 l-40 10 l44 26 l-40 8 l40 22"/>
+        <path d="M268 60 l52 30 l-52 10 l56 26 l-52 8 l52 22"/>
+        <path d="M500 60 l44 30 l-44 10 l48 26 l-44 8 l44 22"/>
+        <ellipse id="circ1" cx="345" cy="88" rx="104" ry="58"/>
+        <ellipse id="circ2" cx="115" cy="226" rx="104" ry="58"/>
+      </svg>
+      <div class="keys"><span class="label">Key</span><span class="pill">G</span><span class="pill">E</span><span class="pill">D</span><span class="pill">A</span>
+        <svg id="pick" viewBox="0 0 120 80" aria-hidden="true"><ellipse cx="60" cy="40" rx="52" ry="32"/></svg></div>
+      <div class="scanfx"></div>
+    </div>
+
+    <!-- The capo: the film's anchor -->
+    <svg id="capo" viewBox="0 0 980 170" aria-hidden="true">
+      <rect class="pad" x="20" y="70" width="880" height="44" rx="22"/>
+      <rect class="bar-top" x="10" y="44" width="900" height="40" rx="20"/>
+      <path class="lever" d="M900 64 C 950 64, 968 100, 952 140 C 940 166, 900 160, 892 132"/>
+      <circle class="pin" cx="900" cy="64" r="16"/>
+    </svg>
+
+    <!-- End card, on the same paper -->
+    <div id="end">
+      <svg id="logo" viewBox="0 0 32 32" aria-hidden="true"><path id="lg1" d="M6 24V8l18-3v16"/><path id="lg2" d="M6 12l18-3"/><circle id="lg3" cx="6" cy="24" r="3.5"/><circle id="lg4" cx="24" cy="21" r="3.5"/></svg>
+      <p class="print name" id="name">Capo Sheet</p>
+      <p class="hand promise" id="promise">Any scanned chart. Any key.</p>
+      <div class="cta" id="cta"><span>Join the waitlist</span><svg viewBox="0 0 620 200" aria-hidden="true"><path id="ctaring" d="M300 14 C 520 8, 610 60, 600 104 C 588 160, 420 190, 290 186 C 130 182, 14 150, 20 98 C 26 44, 160 16, 330 20"/></svg></div>
+      <p class="notice" id="notice">In development. Coming soon.</p>
+    </div>
+  </div>
+  <div class="grain"></div>
+</body>
+</html>

@@ -170,10 +170,14 @@ export function craftErrors(samples: readonly Sample[], duration: number, frame:
         if (a.anc.includes(b.id) || b.anc.includes(a.id) || a.text === b.text) continue;
         const ratio = Math.max(a.px, b.px) / Math.max(1, Math.min(a.px, b.px));
         if (ratio > 2.5) continue; // a huge background word behind a line is layering, not a collision
+        // A text's box includes its leading and descenders: tight display type (line-height under 1) makes stacked
+        // lines' boxes touch. Compare the ink, roughly: trim a fifth of the font size off the top and the bottom.
+        const [ay, ah] = [a.y + a.px * 0.2, Math.max(1, a.h - a.px * 0.4)];
+        const [by, bh] = [b.y + b.px * 0.2, Math.max(1, b.h - b.px * 0.4)];
         const ix = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-        const iy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        const iy = Math.min(ay + ah, by + bh) - Math.max(ay, by);
         if (ix <= 0 || iy <= 0) continue;
-        if ((ix * iy) / Math.min(a.w * a.h, b.w * b.h) < 0.25) continue;
+        if ((ix * iy) / Math.min(a.w * ah, b.w * bh) < 0.25) continue;
         const key = [a.text, b.text].sort().join("\u0000");
         if (seenOverlap.has(key)) continue;
         seenOverlap.add(key);
