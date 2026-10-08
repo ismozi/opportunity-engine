@@ -1,5 +1,35 @@
 # PROGRESS.md — handoff log
 
+## Reels: the pitch videos as a vertical feed (2026-10-08, requested)
+Requested: "add a tab that is an instagram reel clone to view the pitch videos".
+
+### What changed
+- New sidebar tab **Reels** (`/reels`, after Pitches). `lib/reels.ts` `reelFeed()`: every current pitch with a
+  current video, the first-look queue first (its order), then the rest newest first. Stored data only.
+- `app/reels/client.tsx`: one reel per screen with scroll snap (wheel, swipe, ↑/↓ or J/K, the arrows on the right).
+  The reel on screen plays and loops, the others pause and rewind; only the active reel and its neighbours load the
+  MP4 (posters otherwise). Tap pauses. Sound is one switch for the feed (M); if the browser refuses autoplay with
+  sound it falls back to muted and the button shows it. Overlay: handle, verdict chip (always a label), the film's
+  caption (`videos.meta.caption`, else the digest's tl;dr) with "more", "Waiting for your first look". Right rail:
+  Details (the pitch's first-look page, O), comments = the people asking (quotes + signals with their sources, in a
+  dialog), sound, MP4 download. A thin progress line runs along the bottom. `?at=<opportunityId>` follows the reel on
+  screen, so a refresh or coming back from Details lands on it.
+- Empty state: offers "Make N videos" (`makeBacklogVideosAction`, with the usual quota confirm) when pitches have none.
+- Tokens `--reel-*` (a video surface, dark in both themes). Phone (≤ 640 px): full-bleed reel with the rail on it.
+
+### Decisions (and why)
+- No decisions (Go deeper / Not for me) and no likes in the feed: SPEC's game-mode note keeps pipeline decisions in
+  normal mode; "Details" is the way out. Likes would need a stored signal nobody reads yet.
+- Videos are shown with `object-fit: contain`: the concept notice is on the last frame and must not be cropped.
+
+### Checked
+- Typecheck, tests (410; `video.test.ts` can time out at 120 s if a dev server runs alongside on 4 cores). In headless Chromium (light/dark, 1440 and 375 px) against the demo DB with the "Told" film
+  attached to three pitches (`pnpm video:render fixtures/video/told --pitch N`). Playwright's Chromium has no H.264,
+  so the check served a WebM transcode of the same film; real Chrome/Safari/Edge play the MP4 directly.
+
+### Next steps
+- Try it on a phone over LAN (`OE_DASHBOARD_LAN=1`): swipe feel and autoplay-with-sound on iOS Safari.
+
 ## Video job #248 (AloneTime, Haiku) took three runs: fixed what threw two away (2026-10-07, requested)
 
 ### What happened (claude-code 2.1.282, claude-haiku-5-5, effort xhigh, subscription billing)
