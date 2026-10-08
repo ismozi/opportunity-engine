@@ -9,6 +9,14 @@ describe("hostKind", () => {
     for (const h of ["192.168.1.20:3000", "10.0.0.5", "172.16.4.2:3000", "172.31.255.1", "my-mac.local:3000"]) expect(hostKind(h)).toBe("lan");
     for (const h of ["evil.example.com:3000", "8.8.8.8:3000", "172.32.0.1", "192.168.1.20.nip.io", "", "a.b.local"]) expect(hostKind(h)).toBe("other");
   });
+
+  it("counts Tailscale addresses (100.64.0.0/10) as LAN, but not the rest of 100.x or tailnet names", () => {
+    for (const h of ["100.64.0.1", "100.125.202.46:3000", "100.127.255.254:3000"]) expect(hostKind(h)).toBe("lan");
+    for (const h of ["100.63.255.255", "100.128.0.1:3000", "100.1.2.3", "my-mac.tail1234.ts.net:3000", "100.125.202.46.nip.io"]) expect(hostKind(h)).toBe("other");
+    expect(decideAccess({ host: "100.125.202.46:3000" }, TOKEN)).toMatchObject({ kind: "deny", status: 401 });
+    expect(decideAccess({ host: "100.125.202.46:3000", cookie: TOKEN }, TOKEN)).toEqual({ kind: "allow" });
+    expect(decideAccess({ host: "100.125.202.46:3000", cookie: TOKEN }, undefined)).toMatchObject({ kind: "deny", status: 403 });
+  });
 });
 
 describe("decideAccess", () => {

@@ -15,21 +15,27 @@ export const PAIR_COOKIE_MAX_AGE = 400 * 24 * 60 * 60;
 
 const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 const PRIVATE_V4 = /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/;
+// Tailscale (100.64.0.0/10, shared address space): reachable only from devices on your own tailnet.
+const TAILSCALE_V4 = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}$/;
 // mDNS names such as my-mac.local: they only resolve on the local network.
 const MDNS = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?\.local$/i;
 
 export type HostKind = "loopback" | "lan" | "other";
 
 /**
- * Classifies a Host header. Only IP literals in private ranges and .local names count as LAN: a DNS-rebinding page
- * reaches the server under its own domain name, which lands in "other" and is refused.
+ * Classifies a Host header. Only IP literals in private ranges (Tailscale's included) and .local names count as LAN:
+ * a DNS-rebinding page reaches the server under its own domain name, which lands in "other" and is refused. Tailscale
+ * names (*.ts.net) are domain names too, so a tailnet device uses the 100.x address.
  */
 export function hostKind(host: string): HostKind {
   if (LOOPBACK.test(host)) return "loopback";
   const name = host.replace(/:\d+$/, "");
-  if (PRIVATE_V4.test(name) || MDNS.test(name)) return "lan";
+  if (PRIVATE_V4.test(name) || TAILSCALE_V4.test(name) || MDNS.test(name)) return "lan";
   return "other";
 }
+
+/** A Tailscale address (for labelling the pairing links). */
+export const isTailscale = (ip: string) => TAILSCALE_V4.test(ip);
 
 export function tokenMatches(given: string | undefined, token: string): boolean {
   if (!given || !token) return false;

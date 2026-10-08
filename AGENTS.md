@@ -119,7 +119,9 @@ Runtime data:
   `agentRules: false` in next.config stops Next from generating a nested AGENTS.md/CLAUDE.md; keep it that way.
 - The dashboard is localhost-only unless the user opts in with `OE_DASHBOARD_LAN=1`: then `scripts/serve.ts` binds
   0.0.0.0 and `proxy.ts` lets in private-network hosts only with the pairing cookie (`lib/lan.ts`, tested in
-  `apps/dashboard/test`). Keep loopback the default, keep the token check, and never accept a non-private Host.
+  `apps/dashboard/test`). Private means RFC 1918 IP literals, Tailscale's 100.64.0.0/10 and `.local` names; never a
+  domain name (`*.ts.net` included: DNS rebinding). Keep loopback the default, keep the token check, and never accept
+  a non-private Host.
 - Telemetry stays off (`NEXT_TELEMETRY_DISABLED=1` in `apps/dashboard/scripts/serve.ts` and the build script, `send_metrics: false` for wrangler).
 
 ### Dashboard UI
