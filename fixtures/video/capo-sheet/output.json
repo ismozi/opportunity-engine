@@ -1,0 +1,26 @@
+{
+  "title": "Capo Sheet — the key change",
+  "duration_sec": 24,
+  "fonts": ["Nunito", "Caveat"],
+  "form": "ink-doodle",
+  "visual_anchor": "A capo, drawn in ink, that clamps onto the chart and moves every chord, then becomes the bar across the logo.",
+  "look": "Cream staff paper, pencil handwriting in Caveat, the scanned chart in Nunito with purple chords and a yellow highlighter, red pencil corrections, grain.",
+  "tempo_bpm": 100,
+  "hook": "Pencil writes “Sunday’s chart is in the wrong key.” over a scanned chord chart as the camera pushes in; red pencil underlines it.",
+  "storyboard": [
+    { "at_sec": 0, "scene": "Push onto a music stand: “Sunday’s chart” and “is in the wrong key.” write themselves in pencil above a scanned chord chart; a double red underline.", "sound": "A worship-band chord in G heard through a wall, pencil scribbles, a snap on the underline." },
+    { "at_sec": 2.4, "scene": "Each chord lights up with a highlighter as it’s played; the singer’s line is drawn as note heads that sink below a dashed range line: “too low to sing”.", "sound": "A piano chord per beat, a sung ‘oh’ melody that croaks on the last low note." },
+    { "at_sec": 4.8, "scene": "“So you rewrite every chord by hand.” Pencil zigzags erase the chords one by one and scribble new ones above them.", "sound": "The band muffled and dragging, a clock ticking, eraser scribbles." },
+    { "at_sec": 7.2, "scene": "Red pencil crosses it all out. Silence. An inked capo floats down over the chart, lifts like a breath…", "sound": "Two snaps, then nothing but two heartbeats and a rising swell." },
+    { "at_sec": 9.6, "scene": "…and clamps onto the chart: the frame punches and shakes, every chord flips to A a 16th note apart, the note heads rise onto the range line. “Change / the key.”", "sound": "The drop a whole step up: impact, metal clink, kick, clap, 808, choir, a tick for each chord flipping." },
+    { "at_sec": 12, "scene": "“of the scan / you were sent.” The same line sung again, now in range; a purple check, “too low” struck through.", "sound": "The sung melody in A over the groove, a glass ding on the check." },
+    { "at_sec": 14.4, "scene": "“No / retyping.” A red pencil ring jumps across the key pills: D, E, back to A; the whole chart flips with it each time.", "sound": "A stab in each new key, a tick roll per flip." },
+    { "at_sec": 16.8, "scene": "“Slash chords / move too.” Purple circles around E/G# and A/C#.", "sound": "Scribbles, a riser into the end." },
+    { "at_sec": 19.2, "scene": "End card on the same paper: the chart drops away, the capo flies onto the drawn logo’s neck; “Capo Sheet”, “Any scanned chart. Any key.”, a purple “Join the waitlist” circled in red pencil, the notice.", "sound": "A keys arpeggio in A, D–E–A cadence, the final chord rings with a chime." }
+  ],
+  "caption": "Sunday’s chart came in the wrong key again. Capo Sheet is a planned app that would change the key of a scanned or photographed chord chart on your own computer, slash chords too, without retyping it. It is in development: join the waitlist to hear when it’s ready.",
+  "brief": {
+    "concept": "From the page’s music stand: the film is a chord chart under pencil, and its rule is that the music is the chart. The chords you see are the chords you hear; when the capo clamps on, the chart and the song both change key (G to A) on the same downbeat. The page’s audience are volunteer church musicians, so the joke and the relief are musical: a melody that sits too low, then fits.",
+    "rejected": "A one-shape interface film (the key pill morphing through the steps): precise, but it would look like any app and miss the music. A wordless short with a tired guitarist at a kitchen table: warmer, but it needs a person and more time than the idea does."
+  }
+}

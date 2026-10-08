@@ -1,11 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PageLandingSchema, VideoOutputSchema, repoRoot } from "@oe/core";
-import { ffmpegPath, launchBrowser, readSiteDir, renderVideo, staticVideoErrors, videoSiteFiles } from "../src";
+import { ffmpegPath, launchBrowser, readSiteDir, renderVideo, staticVideoErrors, videoSiteFiles, videoStills } from "../src";
 
 /**
  * The video renderer on real compositions: the Told sample passes every check; broken films fail on what is wrong
@@ -17,6 +17,9 @@ const told = readSiteDir(path.join(dir, "video")).files;
 const toldOut = VideoOutputSchema.parse(JSON.parse(readFileSync(path.join(dir, "output.json"), "utf8")));
 const landing = PageLandingSchema.parse(JSON.parse(readFileSync(path.join(dir, "landing.json"), "utf8")));
 
+/** Keeps a test film's frame alive (the craft checks fail a film where nothing changes for seconds). */
+const DRIFT = `OE.onFrame((t) => { document.getElementById("h").style.transform = "translateY(" + -t * 4 + "px)"; });`;
+
 /** A minimal 12-second film: one line of type, the notice, a two-chord score. */
 function tiny(over: { script?: string; html?: string } = {}): Record<string, string> {
   return {
@@ -25,7 +28,7 @@ function tiny(over: { script?: string; html?: string } = {}): Record<string, str
     "f.js":
       over.script ??
       `OE.define({ duration: 12 });
-OE.onFrame((t) => { document.getElementById("h").style.transform = "translateY(" + (1 - OE.range(t, 0, 1, OE.ease.outCubic)) * 200 + "px)"; });
+OE.onFrame((t) => { document.getElementById("h").style.transform = "translateY(" + ((1 - OE.range(t, 0, 1, OE.ease.outCubic)) * 200 - t * 4) + "px)"; });
 OE.score(async (ctx, S) => { S.pad(0, 6, ["C3","E3","G3"]); S.pad(6, 6, ["F3","A3","C4"]); S.kick(0); S.chime(1, "E6"); });`,
   };
 }
@@ -55,6 +58,20 @@ describe("video renderer", () => {
     expect(r.audio!.rms).toBeGreaterThan(0.01);
     expect(r.audio!.perSec).toHaveLength(35);
   }, 60_000);
+
+  it("passes every sample film, each in a different form, with the checks a real run gets", async () => {
+    const root = path.join(repoRoot(), "fixtures", "video");
+    const forms = new Set<string>();
+    for (const name of readdirSync(root)) {
+      const out = VideoOutputSchema.parse(JSON.parse(readFileSync(path.join(root, name, "output.json"), "utf8")));
+      const page = PageLandingSchema.parse(JSON.parse(readFileSync(path.join(root, name, "landing.json"), "utf8")));
+      const r = await renderVideo({ files: readSiteDir(path.join(root, name, "video")).files, fonts: out.fonts, landing: page, trademarks: [], durationSec: out.duration_sec, browser });
+      expect(r.errors, name).toEqual([]);
+      expect(r.visibleText, name).toContain("In development. Coming soon.");
+      forms.add(out.form);
+    }
+    expect(forms.size).toBe(readdirSync(root).length);
+  }, 180_000);
 
   it("refuses timers, the network, outside files and media elements before running anything", () => {
     const errors = staticVideoErrors(
@@ -96,13 +113,13 @@ describe("video renderer", () => {
   }, 120_000);
 
   it("accepts the sound kit with the note first (a real run wrote S.pad(notes, t, dur)) and reports a bad time as a fixable error", async () => {
-    const swapped = await check(tiny({ script: `OE.define({ duration: 12 }); OE.score(async (ctx, S) => { S.pad(["C3","E3","G3"], 0, 6); S.keys("C4", 1); S.kick(0); });` }));
+    const swapped = await check(tiny({ script: `OE.define({ duration: 12 }); ${DRIFT} OE.score(async (ctx, S) => { S.pad(["C3","E3","G3"], 0, 6); S.keys("C4", 1); S.kick(0); });` }));
     expect(swapped.errors).toEqual([]);
     const nan = await check(tiny({ script: `OE.define({ duration: 12 }); OE.score(async (ctx, S) => { S.kick(0); S.pad(undefined * 2, 6, ["C3"]); });` }));
     expect(nan.errors.join("\n")).toMatch(/the soundtrack failed: .*S\.pad: t must be a finite number of seconds, got null\. Use S\.pad\(t, dur, notes, opts\) \(at f\.js:1:\d+\)/);
     const frame = await check(tiny({ script: `${tiny()["f.js"]}\nOE.onFrame((t) => { if (t > 3) null.x; });` }));
-    expect(frame.errors.join("\n")).toMatch(/OE\.onFrame failed at 3\.5 s/);
-  }, 60_000);
+    expect(frame.errors.join("\n")).toMatch(/OE\.onFrame failed at 3\.25 s/);
+  }, 120_000);
 
   it("blocks requests to other sites and reports script errors", async () => {
     const r = await check(tiny({ script: `${tiny()["f.js"]}\nthrow new Error("boom");` }));
@@ -111,6 +128,88 @@ describe("video renderer", () => {
     expect(String(site._headers)).toMatch(/connect-src 'none'/);
     expect(Object.keys(site).some((k) => k.startsWith("fonts/"))).toBe(true);
   }, 60_000);
+
+  it("gives compositions springs, a beat grid, split text, drawn lines and stop-motion time, all pure functions of t", async () => {
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>t</title><link rel="stylesheet" href="oe/video.css"><link rel="stylesheet" href="s.css"><script src="oe/video.js"></script><script src="f.js" defer></script></head><body>
+<h1 id="h">Change the key</h1><svg width="1080" height="400"><path id="p" d="M100 200 C 400 0, 700 400, 1000 200" stroke="#fff" stroke-width="12" fill="none"/></svg><p id="out"></p><p class="n">In development. Coming soon.</p></body></html>`;
+    const script = `OE.define({ duration: 12 });
+const g = OE.grid(120, { offset: 0.5 });
+const chars = OE.split(document.getElementById("h"), "chars");
+const path = document.getElementById("p");
+const rnd = OE.seeded(7);
+const jitter = Array.from({ length: 5 }, () => rnd());
+OE.onFrame((t) => {
+  chars.forEach((c, i) => { c.style.transform = "translateY(" + OE.spring(t, 0.2 + i * 0.05, 120, 0, { freq: 2.5, damping: 0.6 }) + "px)"; });
+  OE.draw(path, OE.range(t, 1, 3, OE.ease.outCubic));
+  const x = OE.springs(t, [[0, 0], [2, 300], [2.3, 100]]) + OE.boil(t, 1, 3) + OE.shake(t, 4).x;
+  const y = OE.tween(t, [[0, 0], [5, 200, OE.ease.outExpo], [10, 50]]);
+  document.getElementById("out").textContent = [g.index(t), g.phase(t).toFixed(3), g.pulse(t).toFixed(3), OE.steps(t, 12).toFixed(3), Math.round(x), Math.round(y), OE.mix("#000", "#ffffff", 0.5), jitter[0].toFixed(4)].join(" ");
+  document.body.style.background = OE.mix("#123456", "#654321", OE.scene(t, 0, 12).p);
+});
+OE.score(async (ctx, S) => { S.pad(0, 12, ["C3", "E3", "G3"]); });`;
+    const files = { "index.html": html, "s.css": `${tiny()["s.css"]} #out{font-size:40px}`, "f.js": script };
+    const r = await check(files);
+    expect(r.errors).toEqual([]);
+    expect(r.visibleText).toContain("Change the key");
+    expect(r.visibleText).toMatch(/rgb\(128, 128, 128\)/);
+    // Seeking back and forth gives the same frame.
+    const [a, , b] = await videoStills(files, ["Archivo"], [5.3, 9.1, 5.3], { browser });
+    expect(Buffer.compare(a!, b!)).toBe(0);
+  }, 120_000);
+
+  it("plays every instrument, effect and mix move of the sound kit", async () => {
+    const score = `OE.score(async (ctx, S) => {
+  S.muffle(0, 400); S.unmuffle(4);
+  S.strings(0, 3, ["C3", "G3"]); S.choir(1, 3, ["E4"], { vowel: "o" }); S.organ(2, 2, ["C4", "E4"]);
+  S.stab(3, ["C4", "E4", "G4"]); S.bass808(3.5, "C2", { glide: "G2" }); S.musicBox(4, "E5"); S.chip(4.5, "C5", { wave: "pulse", slide: 2, vibrato: 20 });
+  S.arp(5, 2, ["C4", "E4", "G4"], { bpm: 120, instrument: "chip", order: "updown", octaves: 2 });
+  S.pattern(6, 120, "x...x...x.x.X...", (t, v) => S.kick(t, { gain: v }), { bars: 2 });
+  S.pump(6, 10, 120);
+  S.glitch(7); S.typewriter(7.5, { bell: true }); S.scribble(8, 0.5); S.boing(8.5); S.heartbeat(9); S.glass(9.5, "E6"); S.thud(10); S.zap(10.2); S.coin(10.4); S.snap(10.6); S.shutter(10.8);
+  S.strings(["A3"], 11, 1);
+});`;
+    const r = await check(tiny({ script: `OE.define({ duration: 12 }); ${DRIFT} ${score}` }));
+    expect(r.errors).toEqual([]);
+    expect(r.audio!.perSec.every((db) => db > -60)).toBe(true);
+    const bad = await check(tiny({ script: `OE.define({ duration: 12 }); ${DRIFT} OE.score(async (ctx, S) => { S.pattern(0, "fast", "x...", () => 0); });` }));
+    expect(bad.errors.join("\n")).toMatch(/S\.pattern: bpm must be a positive number/);
+  }, 120_000);
+
+  it("fails what a viewer sees at once: lines on top of each other, a sentence off the frame, dead time", async () => {
+    const page = (body: string, script = DRIFT) => ({
+      "index.html": `<!doctype html><html><head><meta charset="utf-8"><title>t</title><link rel="stylesheet" href="oe/video.css"><link rel="stylesheet" href="s.css"><script src="oe/video.js"></script><script src="f.js" defer></script></head><body><h1 id="h">Moving</h1>${body}<p class="n">In development. Coming soon.</p></body></html>`,
+      "s.css": `${tiny()["s.css"]} .a,.b{position:absolute;left:80px;top:700px;font-size:90px;margin:0;width:900px} .b{top:720px} .wide{position:absolute;left:300px;top:1000px;font-size:90px;margin:0;white-space:nowrap}`,
+      "f.js": `OE.define({ duration: 12 }); ${script} OE.score(async (ctx, S) => { S.pad(0, 12, ["C3", "E3", "G3"]); });`,
+    });
+    const overlap = await check(page(`<p class="a">Every family has a story</p><p class="b">nobody ever wrote down</p>`));
+    expect(overlap.errors.join("\n")).toMatch(/“Every family has a story” and “nobody ever wrote down” sit on top of each other/);
+    const off = await check(page(`<p class="wide">Keep every chart in your own key forever</p>`));
+    expect(off.errors.join("\n")).toMatch(/“Keep every chart in your own key forever” runs off the frame/);
+    const dead = await check(page("", `OE.onFrame((t) => { document.getElementById("h").style.opacity = String(OE.range(t, 0, 0.5)); });`));
+    expect(dead.errors.join("\n")).toMatch(/nothing on screen changes from 0\.5 s to 11\.\d+ s/);
+  }, 120_000);
+
+  it("blends sub-frames for motion blur and leaves a contact sheet for the repair run", async () => {
+    const sheet = path.join(videos, "review", "contact-sheet.png");
+    const r = await renderVideo({
+      files: tiny({ script: tiny()["f.js"]!.replace("OE.define({ duration: 12 });", "OE.define({ duration: 12, motionBlur: 2 });") }),
+      fonts: ["Archivo"],
+      landing,
+      trademarks: [],
+      durationSec: 12,
+      name: "job-2",
+      browser,
+      frameStep: 10,
+      contactSheet: sheet,
+    });
+    expect(r.errors).toEqual([]);
+    expect(r.motionBlur).toBe(2);
+    const probe = spawnSync(ffmpegPath().replace(/ffmpeg$/, "ffprobe"), ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.join(videos, "job-2.mp4")], { encoding: "utf8" }).stdout;
+    expect(Number(probe)).toBeGreaterThan(11.5);
+    expect(readFileSync(sheet).subarray(1, 4).toString()).toBe("PNG");
+    const bad = await check(tiny({ script: tiny()["f.js"]!.replace("OE.define({ duration: 12 });", "OE.define({ duration: 12, motionBlur: 9 });") }));
+    expect(bad.errors.join("\n")).toMatch(/motionBlur is true or 2–4 sub-frames/);
+  }, 120_000);
 
   it("encodes an H.264 + AAC vertical MP4 and a poster", async () => {
     const r = await renderVideo({ files: tiny(), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, name: "job-1", browser, frameStep: 6 });

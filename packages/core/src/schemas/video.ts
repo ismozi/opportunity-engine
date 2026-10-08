@@ -13,7 +13,11 @@ export const VideoOutputSchema = z.object({
   title: text(80, "A working title for the film (for you, not shown in it)."),
   duration_sec: z.number().min(VIDEO_DURATION.min).max(VIDEO_DURATION.max).meta({ description: `Length in seconds (${VIDEO_DURATION.min}–${VIDEO_DURATION.max}); the same number your script passes to OE.define.` }),
   fonts: z.array(z.string().trim().min(1)).max(3).meta({ description: "Font families from the font list the film uses (at most 3)." }),
-  hook: text(140, "What the first two seconds show, the reason someone stops scrolling."),
+  form: text(80, 'The film\'s form: an id from the forms list (e.g. "continuous-zoom"), or "own: <a short name>" for a form of your own.'),
+  visual_anchor: text(200, "The one object or gesture from these people's world that carries the film from the first frame to the end card."),
+  look: text(240, "The look in one line: palette, material, texture, type."),
+  tempo_bpm: z.number().min(40).max(200).meta({ description: "The tempo of the grid the cuts and the score share, in beats per minute." }),
+  hook: text(140, "What the first second shows, the reason someone stops scrolling."),
   storyboard: z
     .array(
       // Seen in a real run: the start time written as "time" / "start" instead of "at_sec". Accepted, not repaired.
@@ -30,7 +34,7 @@ export const VideoOutputSchema = z.object({
   caption: text(300, "The post text to publish with the film: plain, honest, no hashtag lists, no link (it is added when the page is published)."),
   brief: z.object({
     concept: text(600, "The visual and sound idea and where it comes from (the product, its people, the page)."),
-    rejected: text(300, "The other directions you considered and why you left them."),
+    rejected: text(400, "The other concepts you pitched yourself (their forms) and why this one won."),
   }),
 });
 export type VideoOutput = z.infer<typeof VideoOutputSchema>;

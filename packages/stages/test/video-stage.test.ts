@@ -1,7 +1,8 @@
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { requestBacklogVideos, requestScout, requestVideo, videoBacklog } from "../src";
+import { renderPrompt, requestBacklogVideos, requestScout, requestVideo, videoBacklog, videoStage } from "../src";
+import type { StageContext } from "../src/types";
 import { currentPitches, currentVideo, eq, getSettings, repoRoot, schema, setSetting, type DB } from "./helpers";
 import { pipeline, quickRenderVideo } from "./helpers";
 import { VideoOutputSchema } from "@oe/core";
@@ -88,6 +89,32 @@ describe("video stage", () => {
     expect(runs.map((r) => r.isRepair)).toEqual([false, true]);
     expect(runs[1]!.workdir).toBe(runs[0]!.workdir);
     expect(db.select().from(schema.jobs).where(eq(schema.jobs.id, job.id)).get()).toMatchObject({ status: "done", failures: 0 });
+  }, 60_000);
+
+  it("deals each film three forms the recent films didn't use, and shows it the recent films to stay away from", async () => {
+    const { db, scheduler } = await pipeline();
+    requestScout(db);
+    await scheduler.runUntilIdle({ timeoutMs: 30_000 });
+    const [first, second] = [...currentPitches(db).values()];
+    // Make the latest film a pixel-sprite one, as a real run would have recorded it.
+    const latest = currentVideo(db, first!.id)!;
+    db.update(schema.videos).set({ meta: { ...(latest.meta as object), form: "pixel-sprite", look: "Green LCD pixels", visual_anchor: "a stylus" } }).where(eq(schema.videos.id, latest.id)).run();
+    const ctx = { db, job: { id: 999, payload: { pitchId: second!.id } }, settings: getSettings(db), now: new Date(), today: "2026-10-08", renderVideo: quickRenderVideo } as unknown as StageContext;
+    const vars = videoStage.promptVars(ctx);
+    expect(vars.recent_films).toMatch(/Pixel-art sprite story\. Green LCD pixels \(anchor: a stylus\)/);
+    expect(vars.recent_films).toMatch(/own: kinetic type/);
+    const dealt = [...vars.dealt_forms!.matchAll(/\(`([a-z-]+)`\)/g)].map((m) => m[1]);
+    expect(dealt).toHaveLength(3);
+    expect(dealt).not.toContain("pixel-sprite");
+    expect(vars.film_forms).toContain("(`continuous-zoom`)");
+    const prompt = renderPrompt(readFileSync(path.join(repoRoot(), "prompts", "video.md"), "utf8"), { ...vars, output_path: "output.json", output_schema: "{}" });
+    expect(prompt).not.toMatch(/\{(film_forms|dealt_forms|recent_films|video_contract|fonts|notice|trademarks)\}/);
+    expect(prompt).toContain("the piece that opens your showreel");
+    expect(prompt).toContain(`Dealt for this film: ${vars.dealt_forms}`);
+    // A film that repeats a recent form is accepted with a warning, not sent back.
+    const output = VideoOutputSchema.parse({ ...sample(), form: "pixel-sprite" });
+    const found = await videoStage.validate!(ctx, output, { files: { "index.html": "<p>x</p>" } });
+    expect(found.warnings.join("\n")).toMatch(/form "pixel-sprite" repeats a recent film/);
   }, 60_000);
 
   it("accepts a storyboard whose start times are called time or start", () => {

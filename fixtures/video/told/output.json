@@ -2,6 +2,10 @@
   "title": "Told — the story nobody wrote down",
   "duration_sec": 35,
   "fonts": ["Archivo", "Literata"],
+  "form": "own: kinetic type on the product’s surfaces",
+  "visual_anchor": "The peach voice line of a recording, which becomes the lines of a book page.",
+  "look": "Night blue, peach and yellow full-bleed fields from the page; Archivo for the spoken word, Literata for the memoir; light grain.",
+  "tempo_bpm": 96,
   "hook": "A recording light and a voice line start as the words land one by one: “Every family has a story nobody wrote down.”",
   "storyboard": [
     { "at_sec": 0, "scene": "Night-blue frame, REC timer and a peach voice line drawing across; the hook rises word by word through masks, “down.” in peach italic serif.", "sound": "Room tone and crackle, a felt-piano arpeggio in B minor, a soft tick per word." },

@@ -1,0 +1,16 @@
+/* Memo Lift: a monochrome handheld screen at 180×320 pixels, scaled ×6. Type sits on the pixel grid. */
+:root { --ink: #1b2310; --lcd: #c6d1a3; --key: #d9612b; }
+body { background: var(--lcd); }
+#cam { position: absolute; inset: 0; }
+#lcd { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; image-rendering: pixelated; }
+p { margin: 0; }
+.cap { position: absolute; left: 66px; top: 246px; width: 960px; font-family: Silkscreen, monospace; font-size: 96px; line-height: 108px; color: var(--ink); visibility: hidden; }
+.cap .l2 { margin-top: 12px; }
+.cap.over { top: 330px; text-align: center; left: 0; width: 1080px; font-size: 108px; }
+.cap.brand { left: 0; width: 1080px; text-align: center; font-size: 132px; line-height: 132px; top: 300px; }
+.tag { position: absolute; left: 0; top: 0; font-family: Silkscreen, monospace; font-size: 36px; line-height: 36px; color: var(--ink); visibility: hidden; }
+#end { position: absolute; inset: 0; visibility: hidden; }
+#end .name { position: absolute; left: 0; right: 0; top: 246px; text-align: center; font-family: Silkscreen, monospace; font-size: 132px; line-height: 132px; color: var(--ink); }
+#end .sub { position: absolute; left: 0; right: 0; top: 420px; text-align: center; font-family: "Space Mono", monospace; font-weight: 700; font-size: 54px; line-height: 66px; color: var(--ink); }
+#end .btn { position: absolute; left: 330px; top: 852px; width: 420px; padding: 24px 0; text-align: center; font-family: Silkscreen, monospace; font-size: 60px; line-height: 66px; color: #1b1007; background: var(--key); box-shadow: 0 6px 0 #1b1007, 6px 0 0 #1b1007, -6px 0 0 #1b1007, 0 -6px 0 #1b1007; }
+#end .notice { position: absolute; left: 0; right: 0; top: 1338px; text-align: center; font-family: "Space Mono", monospace; font-weight: 700; font-size: 36px; color: var(--ink); }
