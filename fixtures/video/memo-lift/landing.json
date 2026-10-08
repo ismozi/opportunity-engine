@@ -1,0 +1,20 @@
+{
+  "product_name": "Memo Lift",
+  "headline": "Get decades of Palm memos out in one go",
+  "headline_b": "Your old Palm notes, readable again",
+  "meta_description": "Memo Lift is in development: it would export memos, contacts and calendars from old Palm Desktop backups. Concept test.",
+  "price": { "amount_usd": 12, "label": "$12 one-time" },
+  "fake_door": { "enabled": true, "button_label": "Reserve launch pricing" },
+  "survey": [
+    "What have you tried to get your memos out?",
+    "What would make Memo Lift a must-have?",
+    "What would you pay for it, one-time?"
+  ],
+  "works_with": ["Reads Palm Desktop backup folders", "Exports TXT, CSV, vCard and ICS"],
+  "fonts": ["Silkscreen", "Space Mono"],
+  "brief": {
+    "audience": "Long-time PDA users and retro-computing fans with backups from the early 2000s, technical enough to find the files, tired of dead links and abandoned shareware.",
+    "feeling": "Finally, a tool that just reads the files, made by someone who remembers.",
+    "concept": "The page is the handheld: a greenish monochrome screen with pixel labels for short headings, the memo list on the left becoming plain files on the right."
+  }
+}
