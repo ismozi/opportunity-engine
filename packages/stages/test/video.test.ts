@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { Browser } from "playwright-core";
@@ -58,6 +58,20 @@ describe("video renderer", () => {
     expect(r.audio!.rms).toBeGreaterThan(0.01);
     expect(r.audio!.perSec).toHaveLength(35);
   }, 60_000);
+
+  it("passes every sample film, each in a different form, with the checks a real run gets", async () => {
+    const root = path.join(repoRoot(), "fixtures", "video");
+    const forms = new Set<string>();
+    for (const name of readdirSync(root)) {
+      const out = VideoOutputSchema.parse(JSON.parse(readFileSync(path.join(root, name, "output.json"), "utf8")));
+      const page = PageLandingSchema.parse(JSON.parse(readFileSync(path.join(root, name, "landing.json"), "utf8")));
+      const r = await renderVideo({ files: readSiteDir(path.join(root, name, "video")).files, fonts: out.fonts, landing: page, trademarks: [], durationSec: out.duration_sec, browser });
+      expect(r.errors, name).toEqual([]);
+      expect(r.visibleText, name).toContain("In development. Coming soon.");
+      forms.add(out.form);
+    }
+    expect(forms.size).toBe(readdirSync(root).length);
+  }, 180_000);
 
   it("refuses timers, the network, outside files and media elements before running anything", () => {
     const errors = staticVideoErrors(

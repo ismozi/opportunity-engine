@@ -1,0 +1,24 @@
+{
+  "title": "Memo Lift — the last level",
+  "duration_sec": 24,
+  "fonts": ["Silkscreen", "Space Mono"],
+  "form": "pixel-sprite",
+  "visual_anchor": "An orange lift, the only color in the green handheld screen, that carries the trapped notes up and out.",
+  "look": "A 180×320 monochrome handheld screen in four greens scaled ×6, Silkscreen captions on the pixel grid; color arrives a floor at a time.",
+  "tempo_bpm": 120,
+  "hook": "The screen powers on: little paper memos with faces bounce trapped inside it as “DECADES / OF NOTES” slams in.",
+  "storyboard": [
+    { "at_sec": 0, "scene": "Power-on wipe; memos, a contact card and a calendar bounce off the screen’s edges. “DECADES / OF NOTES”, then “STUCK IN / A BACKUP.”", "sound": "Chip arpeggio in A minor, a tick for every wall the hero memo hits, a slam on each caption." },
+    { "at_sec": 4, "scene": "The things slump into a pile; the hero memo runs to a door marked INSTALL, jumps, bonks: an X on the door. “THE OLD APP / WON’T INSTALL.” Then EXPORT: bonk. “THE EXPORT / IS GONE.”", "sound": "Footstep ticks, a jump blip, a falling zap and thud on each bonk." },
+    { "at_sec": 8, "scene": "The screen dims in a dither; everyone falls asleep. “GAME OVER?” blinks.", "sound": "The classic falling game-over line, then a long low note and silence." },
+    { "at_sec": 10, "scene": "DING: an orange lift drops onto the floor in a puff of dust. “MEMO LIFT”. The doors open; everyone hops in.", "sound": "Elevator ding and impact; the tune returns in A major with drums; a coin per hop." },
+    { "at_sec": 12, "scene": "The lift rides up past floors: at TXT the memos hop out into a folder, at CSV · VCF the card, at ICS the calendar. The greens warm into color a floor at a time.", "sound": "A riser between floors, a ding at each, coins, the chip hook over the groove." },
+    { "at_sec": 18, "scene": "Top floor: a computer. The hero hops onto its screen, lines of text appear. “ON YOUR / OWN COMPUTER.”", "sound": "Ding, typewriter keys." },
+    { "at_sec": 20, "scene": "Iris out and in: the lift three times bigger, doors shut, “JOIN THE WAITLIST” on them; “MEMO LIFT”, “Your old notes, readable again.”, the notice; the hero waves beside it.", "sound": "A chip fanfare, a coin on the button, the final A chord with a soft choir and a chime." }
+  ],
+  "caption": "Decades of notes stuck in an old PDA backup? Memo Lift is a planned tool that would export your memos, contacts and calendar from old desktop backups as text, CSV, vCard and calendar files, on your own computer. It’s in development: join the waitlist.",
+  "brief": {
+    "concept": "From the page, which is itself a handheld’s green screen: the film is a level of an old handheld game where the notes are trapped characters. The product’s name gives the anchor, a lift, drawn in the page’s orange key color as the only color on the screen; each floor is an export format, and the palette gains color as the notes rise into a modern computer.",
+    "rejected": "A continuous zoom from a dusty drawer into the device’s memory (beautiful but slow to reach the product), and a retro-broadcast infomercial for the device (funny, but it would sell nostalgia instead of getting the notes out)."
+  }
+}
