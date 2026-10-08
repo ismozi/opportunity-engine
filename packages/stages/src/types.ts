@@ -35,6 +35,8 @@ export interface ValidateResult {
 /** What `validate` sees besides the output: the page files, when the stage writes a page. */
 export interface ValidateInput {
   files?: PageFiles;
+  /** The run's working directory (the repair run works in the same one): where a check can leave files for it. */
+  workdir?: string;
 }
 
 export interface PrepareDeps {

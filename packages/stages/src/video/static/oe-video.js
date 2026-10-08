@@ -29,6 +29,7 @@
   const frameHooks = [];
   let scoreFn = null;
   let duration = null;
+  let motionBlur = 1;
 
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, p) => a + (b - a) * p;
@@ -60,6 +61,167 @@
     const u = f * f * (3 - 2 * f);
     return lerp(h(i), h(i + 1), u) * 2 - 1;
   };
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Motion helpers. All are pure functions of time, so seeking anywhere gives the same frame.
+  // ---------------------------------------------------------------------------------------------------------------
+  /**
+   * A damped spring released at `at`, moving from → to (closed-form step response). freq: oscillations per second
+   * (higher is snappier); damping: 1 = no overshoot, 0.7 = a small one, 0.4 = bouncy.
+   */
+  function spring(t, at, from, to, { freq = 2.2, damping = 0.72 } = {}) {
+    const tau = t - at;
+    if (!(tau > 0)) return from;
+    const w = 2 * Math.PI * freq;
+    const z = Math.max(0.05, damping);
+    let x;
+    if (z >= 1) x = (1 + w * tau) * Math.exp(-w * tau);
+    else {
+      const wd = w * Math.sqrt(1 - z * z);
+      x = Math.exp(-z * w * tau) * (Math.cos(wd * tau) + ((z * w) / wd) * Math.sin(wd * tau));
+    }
+    return to + (from - to) * x;
+  }
+  /**
+   * A value that springs to a new target at each key: keys = [[t0, v0], [t1, v1], …] (v0 is the value before t1).
+   * It is the sum of one spring per change, so a change in mid-flight carries its momentum.
+   */
+  function springs(t, keys, opts) {
+    if (!keys.length) return 0;
+    let v = keys[0][1];
+    for (let i = 1; i < keys.length; i++) v += spring(t, keys[i][0], 0, keys[i][1] - keys[i - 1][1], opts);
+    return v;
+  }
+  /** Keyframes: keys = [[t, value], …] with an easing per segment (the default, or a function as the 3rd item of the key it moves to). */
+  function tween(t, keys, fn = ease.inOutCubic) {
+    if (!keys.length) return 0;
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) {
+      const [t1, v1, f] = keys[i];
+      const [t0, v0] = keys[i - 1];
+      if (t < t1) return lerp(v0, v1, (f || fn)(clamp((t - t0) / Math.max(1e-6, t1 - t0))));
+    }
+    return keys[keys.length - 1][1];
+  }
+  /** A tempo grid: g.at(bar, beat), g.index(t) (beats since the offset), g.phase(t) (0..1 in the beat), g.pulse(t) (1 on each beat, decaying). */
+  function grid(bpm, { offset = 0, beatsPerBar = 4 } = {}) {
+    const beat = 60 / bpm;
+    return {
+      bpm,
+      beat,
+      bar: beat * beatsPerBar,
+      at: (bar, b = 0) => offset + (bar * beatsPerBar + b) * beat,
+      index: (t) => Math.floor((t - offset) / beat + 1e-6),
+      phase: (t) => {
+        const x = (t - offset) / beat;
+        return x - Math.floor(x);
+      },
+      /** 1 on every `every`-th beat, falling off exponentially (decay = seconds to ~5%). 0 before the offset. */
+      pulse: (t, { decay = 0.25, every = 1 } = {}) => {
+        if (t < offset) return 0;
+        const period = beat * every;
+        const since = (t - offset) % period;
+        return Math.exp((-3 * since) / decay);
+      },
+    };
+  }
+  /** Progress (0..1) of the i-th item of a staggered entrance. */
+  const stagger = (t, start, i, { step = 0.06, dur = 0.5, fn = ease.outCubic } = {}) => range(t, start + i * step, start + i * step + dur, fn);
+  /** Where t is in a scene: { on, p (0..1 through it), local (seconds since it began) }. */
+  const scene = (t, from, to) => ({ on: t >= from && t < to, p: clamp((t - from) / (to - from)), local: t - from });
+  /** Time stepped to a lower frame rate, for stop-motion and hand-drawn feels: OE.steps(t, 12) moves "on twos". */
+  const steps = (t, fps = 12) => Math.floor(t * fps + 1e-6) / fps;
+  /** Hand-drawn line boil: a jitter in -amp..amp that holds for 1/fps s, then jumps (seeded per channel). */
+  const boil = (t, channel = 0, amp = 2, fps = 8) => {
+    const s = Math.sin((Math.floor(t * fps + 1e-6) + 1) * 12.9898 + channel * 78.233) * 43758.5453;
+    return ((s - Math.floor(s)) * 2 - 1) * amp;
+  };
+  /** A decaying shake that starts at `at`: { x, y, r } offsets in px and degrees. */
+  function shake(t, at, { amp = 18, dur = 0.35, freq = 26 } = {}) {
+    const tau = t - at;
+    if (tau < 0 || tau > dur) return { x: 0, y: 0, r: 0 };
+    const k = Math.pow(1 - tau / dur, 2) * amp;
+    return { x: noise(tau * freq, 11) * k, y: noise(tau * freq, 23) * k, r: noise(tau * freq, 37) * k * 0.08 };
+  }
+  /** An independent seeded generator (mulberry32): OE.seeded(42)() → 0..1, the same sequence on every render. */
+  function seeded(s) {
+    let a = s | 0;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let r = Math.imul(a ^ (a >>> 15), 1 | a);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  /** Mixes two colors ("#rgb", "#rrggbb" or "rgb(…)") → "rgb(r, g, b)". */
+  function mix(a, b, p) {
+    const parse = (c) => {
+      const s = String(c).trim();
+      if (s[0] === "#") {
+        const h = s.length === 4 ? s.slice(1).split("").map((x) => x + x).join("") : s.slice(1, 7);
+        return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+      }
+      const m = s.match(/[\d.]+/g);
+      if (!m || m.length < 3) throw new Error(`OE.mix: not a color: ${c}`);
+      return m.slice(0, 3).map(Number);
+    };
+    const [x, y] = [parse(a), parse(b)];
+    return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], clamp(p)))).join(", ")})`;
+  }
+  /**
+   * Splits an element's text into spans, one per character ("chars") or word ("words"), and returns them (call it
+   * once, when the script loads, not inside onFrame). Spaces stay text, so the words still read as words. Calling it
+   * again on the same element returns the same spans.
+   */
+  function split(el, by = "chars") {
+    if (!el) throw new Error("OE.split: no element");
+    if (el.__oeSplit) return el.__oeSplit;
+    const text = el.textContent;
+    el.textContent = "";
+    const out = [];
+    const parts = text.split(/(\s+)/);
+    for (const part of parts) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) {
+        el.append(part);
+        continue;
+      }
+      if (by === "words") {
+        const s = document.createElement("span");
+        s.className = "oe-word";
+        s.style.display = "inline-block";
+        s.textContent = part;
+        el.append(s);
+        out.push(s);
+      } else {
+        const w = document.createElement("span");
+        w.className = "oe-word";
+        w.style.display = "inline-block";
+        w.style.whiteSpace = "nowrap";
+        for (const ch of part) {
+          const s = document.createElement("span");
+          s.className = "oe-char";
+          s.style.display = "inline-block";
+          s.textContent = ch;
+          w.append(s);
+          out.push(s);
+        }
+        el.append(w);
+      }
+    }
+    el.__oeSplit = out;
+    return out;
+  }
+  /** Draws an SVG path, line, circle… on: p = 0 hidden, 1 fully drawn (stroke-dash). from: 0..1 to erase from the start. */
+  function draw(el, p, from = 0) {
+    if (!el) return;
+    if (el.__oeLen === undefined) el.__oeLen = typeof el.getTotalLength === "function" ? el.getTotalLength() : 1000;
+    const len = el.__oeLen;
+    const a = clamp(from) * len;
+    const b = clamp(p) * len;
+    el.style.strokeDasharray = `0 ${a} ${Math.max(0, b - a)} ${len + 1}`;
+    el.style.strokeDashoffset = "0";
+  }
 
   function seek(t) {
     now = t;
@@ -110,7 +272,12 @@
     // Buses: music (can duck), fx, and a shared reverb.
     const music = ctx.createGain();
     const duckGain = ctx.createGain();
-    music.connect(duckGain).connect(master);
+    // The music bus's own low-pass (open by default): S.muffle / S.unmuffle, the "underwater until the drop" move.
+    const musicLp = ctx.createBiquadFilter();
+    musicLp.type = "lowpass";
+    musicLp.frequency.value = 20000;
+    musicLp.Q.value = 0.9;
+    music.connect(musicLp).connect(duckGain).connect(master);
     const fx = ctx.createGain();
     fx.connect(master);
     const reverb = ctx.createConvolver();
@@ -175,6 +342,25 @@
       b.frequency.value = f;
       b.Q.value = q;
       return b;
+    };
+
+    let lpAt = 20000;
+    const driveCurve = (k) => {
+      const c = new Float32Array(1024);
+      for (let i = 0; i < c.length; i++) {
+        const x = (i / (c.length - 1)) * 2 - 1;
+        c[i] = Math.tanh(k * x) / Math.tanh(k);
+      }
+      return c;
+    };
+    let pulse = null;
+    const pulseWave = () => {
+      if (pulse) return pulse;
+      const n = 64;
+      const real = new Float32Array(n);
+      const imag = new Float32Array(n);
+      for (let i = 1; i < n; i++) real[i] = (2 / (i * Math.PI)) * Math.sin(i * Math.PI * 0.25);
+      return (pulse = ctx.createPeriodicWave(real, imag));
     };
 
     const S = {
@@ -392,6 +578,280 @@
         music.gain.setValueAtTime(1, t);
         music.gain.linearRampToValueAtTime(0.0001, t + dur);
       },
+      // ----- More instruments: pick the ones that suit the film's world, not the same felt piano every time. -----
+      /** Bowed string ensemble: slow attack, vibrato (cents), soft low-pass. */
+      strings(t, dur, notes, { gain = 0.07, attack = 0.6, release = 1.0, wet = 0.55, vibrato = 6, cutoff = 2600 } = {}) {
+        const out = voice(music, { gain, wet });
+        const lp = filter("lowpass", cutoff, 0.6);
+        const amp = ctx.createGain();
+        env(amp.gain, t, { attack, hold: Math.max(0, dur - attack), release, curve: "lin" });
+        lp.connect(amp).connect(out);
+        const depth = ctx.createGain();
+        depth.gain.value = vibrato;
+        osc("sine", 5.2, t, dur + release).connect(depth);
+        notes.forEach((n, i) => {
+          for (const d of [-9, 0, 9]) {
+            const o = osc("sawtooth", hz(n), t, dur + release, d + i);
+            depth.connect(o.detune);
+            o.connect(lp);
+          }
+        });
+      },
+      /** Wordless voices ("aah", "ooh"…): vowel "a" | "e" | "i" | "o" | "u". */
+      choir(t, dur, notes, { gain = 0.1, vowel = "a", attack = 0.5, release = 1.2, wet = 0.6 } = {}) {
+        const F = { a: [730, 1090, 2440], e: [530, 1840, 2480], i: [270, 2290, 3010], o: [570, 840, 2410], u: [300, 870, 2240] }[vowel] || [730, 1090, 2440];
+        const out = voice(music, { gain, wet });
+        const amp = ctx.createGain();
+        env(amp.gain, t, { attack, hold: Math.max(0, dur - attack), release, curve: "lin" });
+        amp.connect(out);
+        const bank = F.map((f, k) => {
+          const b = filter("bandpass", f, 8);
+          const g = ctx.createGain();
+          g.gain.value = [5, 2.6, 1.4][k];
+          b.connect(g).connect(amp);
+          return b;
+        });
+        const depth = ctx.createGain();
+        depth.gain.value = 9;
+        osc("sine", 4.8, t, dur + release).connect(depth);
+        notes.forEach((n, i) => {
+          for (const d of [-6, 6]) {
+            const o = osc("sawtooth", hz(n), t, dur + release, d + i * 2);
+            depth.connect(o.detune);
+            for (const b of bank) o.connect(b);
+          }
+        });
+      },
+      /** A short chord stab (brass / house / synth): bright saws through a closing filter. */
+      stab(t, notes, { gain = 0.12, dur = 0.35, cutoff = 3200, wet = 0.25, pan = 0 } = {}) {
+        const out = voice(music, { gain, wet, pan });
+        const lp = filter("lowpass", cutoff, 1.2);
+        lp.frequency.setValueAtTime(cutoff, t);
+        lp.frequency.exponentialRampToValueAtTime(Math.max(200, cutoff / 6), t + dur);
+        const g = ctx.createGain();
+        env(g.gain, t, { attack: 0.005, hold: dur * 0.3, release: dur * 0.8 });
+        lp.connect(g).connect(out);
+        for (const n of Array.isArray(notes) ? notes : [notes]) for (const d of [-12, 0, 12]) osc("sawtooth", hz(n), t, dur * 1.2, d).connect(lp);
+      },
+      /** 808 bass: a sine with a pitch drop (or a glide from another note) and some drive. */
+      bass808(t, note, { gain = 0.45, dur = 0.9, glide = null, drive = 2.2 } = {}) {
+        const out = voice(music, { gain });
+        const f = hz(note);
+        const o = osc("sine", f, t, dur + 0.1);
+        o.frequency.setValueAtTime(glide ? hz(glide) : f * 2.2, t);
+        o.frequency.exponentialRampToValueAtTime(f, t + (glide ? Math.min(0.25, dur * 0.4) : 0.05));
+        const ws = ctx.createWaveShaper();
+        ws.curve = driveCurve(drive);
+        const g = ctx.createGain();
+        env(g.gain, t, { attack: 0.003, hold: dur * 0.5, release: dur * 0.5 });
+        o.connect(ws).connect(g).connect(out);
+      },
+      /** Music-box tine: bright, tiny, a little metallic. */
+      musicBox(t, note, { gain = 0.13, dur = 1.6, wet = 0.45, pan = 0 } = {}) {
+        const f = hz(note);
+        const out = voice(music, { gain, wet, pan });
+        [[1, 1, 1], [3.01, 0.22, 0.3], [5.17, 0.1, 0.15], [8.2, 0.05, 0.08]].forEach(([mult, amp, life]) => {
+          const g = ctx.createGain();
+          env(g.gain, t, { attack: 0.001, release: dur * life, peak: amp });
+          osc("sine", f * mult, t, dur * life).connect(g).connect(out);
+        });
+      },
+      /** Organ: additive drawbars with a slow tremolo. */
+      organ(t, dur, notes, { gain = 0.06, wet = 0.35, tremolo = 0.18, attack = 0.03, release = 0.25 } = {}) {
+        const out = voice(music, { gain, wet });
+        const amp = ctx.createGain();
+        env(amp.gain, t, { attack, hold: Math.max(0, dur - attack), release, curve: "lin" });
+        const trem = ctx.createGain();
+        trem.gain.value = 1 - tremolo;
+        const tg = ctx.createGain();
+        tg.gain.value = tremolo;
+        osc("sine", 6.2, t, dur + release).connect(tg).connect(trem.gain);
+        amp.connect(trem).connect(out);
+        for (const n of notes) {
+          [[0.5, 0.6], [1, 1], [2, 0.6], [3, 0.35], [4, 0.25]].forEach(([mult, a]) => {
+            const g = ctx.createGain();
+            g.gain.value = a;
+            osc("sine", hz(n) * mult, t, dur + release).connect(g).connect(amp);
+          });
+        }
+      },
+      /** 8-bit voice: wave "square" | "pulse" (25%) | "triangle" | "sawtooth"; slide in semitones over the note; vibrato in cents. */
+      chip(t, note, { gain = 0.08, dur = 0.18, wave = "square", slide = 0, vibrato = 0, pan = 0 } = {}) {
+        const out = voice(music, { gain, pan });
+        const o = ctx.createOscillator();
+        if (wave === "pulse") o.setPeriodicWave(pulseWave());
+        else o.type = wave;
+        const f = hz(note);
+        o.frequency.setValueAtTime(f, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(f * Math.pow(2, slide / 12), t + dur);
+        if (vibrato) {
+          const depth = ctx.createGain();
+          depth.gain.value = vibrato;
+          osc("sine", 6, t, dur).connect(depth).connect(o.detune);
+        }
+        o.start(t);
+        o.stop(t + dur + 0.05);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(1, t + 0.004);
+        g.gain.setValueAtTime(1, t + dur * 0.75);
+        g.gain.linearRampToValueAtTime(0.0001, t + dur);
+        o.connect(g).connect(out);
+      },
+      /** Arpeggio over [t, t + dur]: rate notes per beat at bpm, on an instrument ("pluck", "chip", "keys", "musicBox"). */
+      arp(t, dur, notes, { bpm = 120, rate = 4, instrument = "pluck", order = "up", octaves = 1, gain } = {}) {
+        let seq = [];
+        for (let k = 0; k < octaves; k++) for (const n of notes) seq.push(hz(n) * Math.pow(2, k));
+        if (order === "down") seq = seq.reverse();
+        else if (order === "updown") seq = seq.concat(seq.slice(1, -1).reverse());
+        const step = 60 / bpm / rate;
+        const play = S[instrument] || S.pluck;
+        const opts = gain === undefined ? {} : { gain };
+        for (let i = 0, x = t; x < t + dur - 1e-6; i++, x += step) play(x, seq[i % seq.length], { ...opts, dur: instrument === "chip" ? step * 0.9 : Math.max(0.3, step * 4) });
+      },
+      /**
+       * A step sequence: one character per step (a 16th note by default) from t0 at bpm, repeated over `bars`:
+       * "X" accent, "x" hit, "o" ghost, "." or "-" rest ("|" and spaces are ignored). Calls fn(time, velocity, step).
+       * Returns the end time. e.g. S.pattern(0, 120, "x...x...x...x...", (t) => S.kick(t), { bars: 4 })
+       */
+      pattern(t0, bpm, pat, fn, { bars = 1, stepsPerBeat = 4 } = {}) {
+        const step = 60 / bpm / stepsPerBeat;
+        const chars = String(pat).replace(/[\s|]/g, "");
+        const total = Math.round(bars * 4 * stepsPerBeat);
+        if (chars.length) {
+          for (let i = 0; i < total; i++) {
+            const c = chars[i % chars.length];
+            if (c === "." || c === "-") continue;
+            fn(t0 + i * step, c === "X" ? 1 : c === "o" ? 0.45 : 0.75, i);
+          }
+        }
+        return t0 + total * step;
+      },
+      // ----- More sound design. -----
+      /** Digital stutter: chopped square blips and noise for a glitch cut. */
+      glitch(t, dur = 0.3, { gain = 0.12, pan = 0 } = {}) {
+        const out = voice(fx, { gain, pan });
+        for (let x = t, i = 0; x < t + dur; x += 0.028 + random() * 0.03, i++) {
+          const g = ctx.createGain();
+          env(g.gain, x, { attack: 0.001, hold: 0.012, release: 0.006, curve: "lin" });
+          (i % 2 ? noiseSrc(x, 0.03).connect(filter("bandpass", 1200 + random() * 5000, 2)) : osc("square", 200 + random() * 1600, x, 0.03)).connect(g).connect(out);
+        }
+      },
+      /** A typewriter key (and the carriage bell with { bell: true }). */
+      typewriter(t, { gain = 0.16, bell = false, pan = 0 } = {}) {
+        const out = voice(fx, { gain, pan, wet: 0.08 });
+        const c = ctx.createGain();
+        env(c.gain, t, { attack: 0.0008, release: 0.03 });
+        noiseSrc(t, 0.05).connect(filter("highpass", 2800, 0.7)).connect(c).connect(out);
+        const th = ctx.createGain();
+        env(th.gain, t + 0.004, { attack: 0.001, release: 0.06, peak: 0.6 });
+        osc("sine", 170 + random() * 40, t + 0.004, 0.08).connect(th).connect(out);
+        if (bell) S.chime(t + 0.02, 2650, { gain: gain * 0.7, dur: 1.4, wet: 0.2 });
+      },
+      /** A pen or pencil scribbling on paper for dur seconds. */
+      scribble(t, dur = 0.6, { gain = 0.14, pan = 0 } = {}) {
+        const out = voice(fx, { gain, pan, wet: 0.05 });
+        const bp = filter("bandpass", 3200, 0.9);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        for (let x = t; x < t + dur; x += 0.05 + random() * 0.06) {
+          g.gain.linearRampToValueAtTime(0.4 + random() * 0.6, x + 0.015);
+          g.gain.linearRampToValueAtTime(0.05, x + 0.045);
+        }
+        g.gain.linearRampToValueAtTime(0.0001, t + dur);
+        noiseSrc(t, dur).connect(bp).connect(g).connect(out);
+      },
+      /** Cartoon spring. */
+      boing(t, { gain = 0.14, pitch = 160, dur = 0.5, pan = 0 } = {}) {
+        const out = voice(fx, { gain, pan, wet: 0.1 });
+        const o = osc("triangle", pitch, t, dur);
+        o.frequency.setValueAtTime(pitch, t);
+        o.frequency.exponentialRampToValueAtTime(pitch * 2.4, t + dur);
+        const depth = ctx.createGain();
+        depth.gain.setValueAtTime(pitch * 0.35, t);
+        depth.gain.exponentialRampToValueAtTime(1, t + dur);
+        osc("sine", 17, t, dur).connect(depth).connect(o.frequency);
+        const g = ctx.createGain();
+        env(g.gain, t, { attack: 0.005, release: dur });
+        o.connect(g).connect(out);
+      },
+      /** Lub-dub. */
+      heartbeat(t, { gain = 0.5 } = {}) {
+        const out = voice(fx, { gain });
+        [[0, 1], [0.19, 0.7]].forEach(([d, a]) => {
+          const g = ctx.createGain();
+          env(g.gain, t + d, { attack: 0.004, release: 0.16, peak: a });
+          const o = osc("sine", 70, t + d, 0.2);
+          o.frequency.exponentialRampToValueAtTime(42, t + d + 0.15);
+          o.connect(g).connect(out);
+        });
+      },
+      /** A glass clink (inharmonic, bright). */
+      glass(t, note = "E6", { gain = 0.1, dur = 1.2, wet = 0.4, pan = 0 } = {}) {
+        const f = hz(note);
+        const out = voice(fx, { gain, wet, pan });
+        [[1, 1, 1], [2.32, 0.5, 0.6], [4.25, 0.3, 0.35], [6.63, 0.15, 0.2]].forEach(([mult, amp, life]) => {
+          const g = ctx.createGain();
+          env(g.gain, t, { attack: 0.0008, release: dur * life, peak: amp });
+          osc("sine", f * mult, t, dur * life).connect(g).connect(out);
+        });
+      },
+      /** Something soft and heavy lands (a body, a box, a foot). */
+      thud(t, { gain = 0.4, pitch = 90 } = {}) {
+        const out = voice(fx, { gain, wet: 0.12 });
+        const o = osc("sine", pitch, t, 0.35);
+        o.frequency.exponentialRampToValueAtTime(pitch / 2, t + 0.2);
+        const g = ctx.createGain();
+        env(g.gain, t, { attack: 0.002, release: 0.28 });
+        o.connect(g).connect(out);
+        const n = ctx.createGain();
+        env(n.gain, t, { attack: 0.001, release: 0.08, peak: 0.5 });
+        noiseSrc(t, 0.1).connect(filter("lowpass", 700)).connect(n).connect(out);
+      },
+      /** 8-bit laser / falling zap. */
+      zap(t, { gain = 0.08, from = 1800, to = 120, dur = 0.25, pan = 0 } = {}) {
+        const out = voice(fx, { gain, pan });
+        const o = osc("square", from, t, dur);
+        o.frequency.exponentialRampToValueAtTime(to, t + dur);
+        const g = ctx.createGain();
+        env(g.gain, t, { attack: 0.002, hold: dur * 0.6, release: dur * 0.4, curve: "lin" });
+        o.connect(g).connect(out);
+      },
+      /** 8-bit pickup: two quick square notes. */
+      coin(t, { gain = 0.07, pan = 0 } = {}) {
+        S.chip(t, "B5", { gain, dur: 0.07, pan });
+        S.chip(t + 0.07, "E6", { gain, dur: 0.28, pan });
+      },
+      /** Finger snap. */
+      snap(t, { gain = 0.2, pan = 0 } = {}) {
+        const out = voice(fx, { gain, pan, wet: 0.15 });
+        const g = ctx.createGain();
+        env(g.gain, t, { attack: 0.0005, release: 0.06 });
+        noiseSrc(t, 0.08).connect(filter("bandpass", 2400, 1.6)).connect(g).connect(out);
+      },
+      /** A camera shutter. */
+      shutter(t, { gain = 0.18 } = {}) {
+        S.tick(t, { gain, pitch: 3200 });
+        S.tick(t + 0.07, { gain: gain * 0.8, pitch: 2200 });
+        S.thud(t + 0.01, { gain: gain * 0.4, pitch: 160 });
+      },
+      // ----- Mix moves. -----
+      /** Muffle the music (low-pass to cutoff Hz) from t: "heard through a wall" until S.unmuffle at the drop. Call in time order. */
+      muffle(t, cutoff = 500, ramp = 0.08) {
+        musicLp.frequency.setValueAtTime(lpAt, t);
+        musicLp.frequency.exponentialRampToValueAtTime(Math.max(60, cutoff), t + Math.max(0.005, ramp));
+        lpAt = Math.max(60, cutoff);
+      },
+      unmuffle(t, ramp = 0.05) {
+        musicLp.frequency.setValueAtTime(lpAt, t);
+        musicLp.frequency.exponentialRampToValueAtTime(20000, t + Math.max(0.005, ramp));
+        lpAt = 20000;
+      },
+      /** Sidechain pump: duck the music on every beat over [from, to) at bpm. */
+      pump(from, to, bpm, { depth = 0.5 } = {}) {
+        const b = 60 / bpm;
+        for (let x = from; x < to - 1e-6; x += b) S.duck(x, { depth, release: b * 0.7 });
+      },
       /** Raw access for custom synthesis: connect your nodes to S.out(...) */
       out: (opts) => voice(music, opts),
       fxOut: (opts) => voice(fx, opts),
@@ -410,8 +870,12 @@
   const SIG = {
     pad: "S.pad(t, dur, notes, opts)", keys: "S.keys(t, note, opts)", pluck: "S.pluck(t, note, opts)", bass: "S.bass(t, note, opts)", chime: "S.chime(t, note, opts)",
     whoosh: "S.whoosh(t, dur, opts)", riser: "S.riser(t, dur, opts)", swell: "S.swell(t, dur, opts)", crackle: "S.crackle(t, dur, opts)", fadeOut: "S.fadeOut(t, dur)",
+    strings: "S.strings(t, dur, notes, opts)", choir: "S.choir(t, dur, notes, opts)", organ: "S.organ(t, dur, notes, opts)", arp: "S.arp(t, dur, notes, opts)",
+    stab: "S.stab(t, notes, opts)", bass808: "S.bass808(t, note, opts)", musicBox: "S.musicBox(t, note, opts)", chip: "S.chip(t, note, opts)", glass: "S.glass(t, note, opts)",
+    glitch: "S.glitch(t, dur, opts)", scribble: "S.scribble(t, dur, opts)", muffle: "S.muffle(t, cutoff, ramp)", unmuffle: "S.unmuffle(t, ramp)",
+    pump: "S.pump(from, to, bpm, opts)", pattern: 'S.pattern(t0, bpm, "x...x...", (t, velocity, step) => …, { bars })',
   };
-  const TIME_ONLY = ["kick", "snare", "hat", "shaker", "impact", "tick", "pop", "paper", "duck"];
+  const TIME_ONLY = ["kick", "snare", "hat", "shaker", "impact", "tick", "pop", "paper", "duck", "typewriter", "boing", "heartbeat", "thud", "zap", "coin", "snap", "shutter"];
   function guard(S) {
     const isNote = (v) => typeof v === "string" || Array.isArray(v);
     const check = (name, what, v) => {
@@ -421,15 +885,42 @@
       const fn = S[name];
       S[name] = (...a) => fn(...fix(a));
     };
-    wrap("pad", (a) => {
-      let [t, dur, notes, opts] = a;
-      if (isNote(t)) [notes, t, dur, opts] = a;
-      check("pad", "t", t);
-      check("pad", "dur", dur);
-      if (!isNote(notes)) throw new Error(`S.pad: notes must be an array of note names, got ${JSON.stringify(notes)}. Use ${SIG.pad}`);
-      return [t, dur, Array.isArray(notes) ? notes : [notes], opts];
+    for (const name of ["pad", "strings", "choir", "organ", "arp"]) {
+      wrap(name, (a) => {
+        let [t, dur, notes, opts] = a;
+        if (isNote(t)) [notes, t, dur, opts] = a;
+        check(name, "t", t);
+        check(name, "dur", dur);
+        if (!isNote(notes)) throw new Error(`S.${name}: notes must be an array of note names, got ${JSON.stringify(notes)}. Use ${SIG[name]}`);
+        return [t, dur, Array.isArray(notes) ? notes : [notes], opts];
+      });
+    }
+    wrap("stab", (a) => {
+      let [t, notes, opts] = a;
+      if (isNote(t) && typeof notes === "number") [notes, t] = [t, notes];
+      check("stab", "t", t);
+      return [t, notes, opts];
     });
-    for (const name of ["keys", "pluck", "bass", "chime"]) {
+    wrap("pattern", (a) => {
+      const [t0, bpm, pat, fn] = a;
+      check("pattern", "t0", t0);
+      if (typeof bpm !== "number" || !(bpm > 0)) throw new Error(`S.pattern: bpm must be a positive number, got ${JSON.stringify(bpm)}. Use ${SIG.pattern}`);
+      if (typeof pat !== "string" || typeof fn !== "function") throw new Error(`S.pattern: needs a pattern string and a function. Use ${SIG.pattern}`);
+      return a;
+    });
+    wrap("pump", (a) => {
+      check("pump", "from", a[0]);
+      check("pump", "to", a[1]);
+      if (typeof a[2] !== "number" || !(a[2] > 0)) throw new Error(`S.pump: bpm must be a positive number. Use ${SIG.pump}`);
+      return a;
+    });
+    for (const name of ["muffle", "unmuffle"]) {
+      wrap(name, (a) => {
+        check(name, "t", a[0]);
+        return a;
+      });
+    }
+    for (const name of ["keys", "pluck", "bass", "chime", "bass808", "musicBox", "chip", "glass"]) {
       wrap(name, (a) => {
         let [t, note, opts] = a;
         if (isNote(t) && typeof note === "number") [note, t] = [t, note];
@@ -437,7 +928,7 @@
         return [t, note, opts];
       });
     }
-    for (const name of ["whoosh", "riser", "swell", "crackle", "fadeOut"]) {
+    for (const name of ["whoosh", "riser", "swell", "crackle", "fadeOut", "glitch", "scribble"]) {
       wrap(name, (a) => {
         check(name, "t", a[0]);
         if (a[1] !== undefined && typeof a[1] !== "object") check(name, "dur", a[1]);
@@ -496,10 +987,18 @@
     fps: CONFIG.fps,
     /** The landing page's address when it is published (null before): show it on the end card if you like. */
     url: CONFIG.url,
-    /** Required: the video's length in seconds. */
+    /**
+     * Required: the video's length in seconds. Optional motionBlur: 2–4 sub-frames blended per frame (a camera shutter
+     * for fast moves; the render takes that many times longer).
+     */
     define(opts) {
       if (!opts || typeof opts.duration !== "number") throw new Error("OE.define needs { duration: seconds }");
       duration = opts.duration;
+      if (opts.motionBlur !== undefined && opts.motionBlur !== false) {
+        const n = opts.motionBlur === true ? 3 : Number(opts.motionBlur);
+        if (!Number.isInteger(n) || n < 1 || n > 4) throw new Error("OE.define: motionBlur is true or 2–4 sub-frames");
+        motionBlur = n;
+      }
     },
     get duration() {
       return duration;
@@ -519,6 +1018,19 @@
     noise,
     random,
     hz,
+    spring,
+    springs,
+    tween,
+    grid,
+    stagger,
+    scene,
+    steps,
+    boil,
+    shake,
+    seeded,
+    mix,
+    split,
+    draw,
   };
   window.OE = OE;
 
@@ -526,7 +1038,7 @@
   window.__oeVideo = {
     seek,
     renderAudio,
-    info: () => ({ duration, hasScore: !!scoreFn, hooks: frameHooks.length }),
+    info: () => ({ duration, hasScore: !!scoreFn, hooks: frameHooks.length, motionBlur }),
   };
 
   // The frame is exactly the video's size.

@@ -228,7 +228,7 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
         if (stage.writesPage) systemEvent(db, jobId, stage.validatingNote ?? "Running the code checks on the page (headless Chromium, local edge)…", "info", result.runId);
         let findings: ValidateResult;
         try {
-          findings = await stage.validate(ctx, check.value, { files });
+          findings = await stage.validate(ctx, check.value, { files, workdir: result.workdir });
         } catch (err) {
           // A missing browser or ffmpeg is the machine's problem, not the agent's: no repair run, no failover.
           if (err instanceof BrowserMissingError || err instanceof FfmpegMissingError) {
