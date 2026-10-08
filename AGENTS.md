@@ -166,20 +166,34 @@ Runtime data:
 - Every new pitch gets a short vertical motion film (`settings.autoChain.video`, on by default): Pitch's `apply` queues a
   `video` job (`requestVideo()`, `packages/stages/src/videos.ts`; one active job per pitch). The agent
   (`prompts/video.md`, `stages/video.ts`) reads the pitch page (copied read-only into `page/`) and writes a composition
-  into `video/` (HTML/CSS/JS/SVG, same bundle limits as pages) plus `VideoOutputSchema` metadata (storyboard, caption,
-  brief). No web access.
+  into `video/` (HTML/CSS/JS/SVG, same bundle limits as pages) plus `VideoOutputSchema` metadata (form, visual anchor,
+  look, tempo, storyboard, caption, brief). No web access.
+- **Every film is made in a form, tailored to its product** (`src/video/forms.ts`, `FILM_FORMS`: continuous zoom, one
+  shape never cut, typographic architecture, paper theatre, pixel sprite, sound machine…). The prompt has the whole
+  catalog, a hand of three dealt per job (`dealForms()`, seeded by the job id, never a form the last four films used)
+  and the recent films (`recentVideos()`) to stay away from. The agent pitches itself three concepts and keeps one
+  formal rule and one visual anchor to the end card. Keep the prompt's showreel stakes, its list of machine-made looks
+  to avoid and "the page is not a style guide you must copy". When real runs converge on a look, add a form or name
+  the look as one to avoid; don't tighten the forms into templates. A repeated form is a warning, not an error.
 - Rendering is never an agent action and spends no tokens: `renderVideo()` (`src/video/render.ts`) serves the
   composition on 127.0.0.1 with a CSP that allows its own files only, seeks the timeline frame by frame in headless
   Chromium (1080×1920, 30 fps), renders the soundtrack from the composition's `OE.score()` in an OfflineAudioContext,
   and encodes H.264 + AAC with ffmpeg (measured gain to -14 LUFS + limiter: keep the film's dynamics). It runs as the
   stage's validation: errors (script errors, timers, outside requests, the honesty lint on every text shown, the
   concept notice on the last frame, a silent score, the wrong length) go to the repair run; a missing ffmpeg or
-  browser fails the job with the install hint.
-- The runtime contract (`VIDEO_CONTRACT`, `static/oe-video.js`: `OE.define/onFrame/score`, the sound kit `S`, seeded
-  randomness, frozen clocks) is what agent compositions depend on: keep it stable, add to it rather than change it.
+  browser fails the job with the install hint. Craft checks (`src/video/craft.ts`, sampled every 0.25 s) catch what a
+  viewer sees at once: a held sentence off the frame, similar-size texts on top of each other, words under 20 px,
+  dead time over 2.5 s, a still opening. Keep them conservative (each one costs a repair run) and test new rules with
+  a real film. The repair run gets `review/contact-sheet.png` (one still per second). `OE.define({ motionBlur })`
+  blends 2–4 sub-frames per frame (render time × n).
+- The runtime contract (`VIDEO_CONTRACT`, `static/oe-video.js`: `OE.define/onFrame/score`, the motion helpers
+  (springs, tween, grid, split, draw, steps, boil, shake…), the sound kit `S` (instruments, drums and `S.pattern`,
+  effects, muffle/pump), seeded randomness, frozen clocks) is what agent compositions depend on: keep it stable, add to
+  it rather than change it.
 - A video is a preview like its pitch: never published, shown in the dashboard from `/videos/<job-id>.mp4` (only names
-  matching `VIDEO_FILE_NAME`). The sample film is `fixtures/video/told/` (the demo recording uses it; every change to
-  the runtime must keep it passing `video.test.ts`). Check a composition with `pnpm video:render <dir> --stills …`.
+  matching `VIDEO_FILE_NAME`). Sample films in `fixtures/video/`, each in a different form: `told/` (kinetic type; the
+  demo recording uses it), `capo-sheet/` (ink doodle with a key change), `memo-lift/` (pixel sprite). Every change to
+  the runtime must keep them all passing `video.test.ts`. Check a composition with `pnpm video:render <dir> --stills …`.
 - **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`): the current videos as an Instagram-Reels-style vertical feed,
   one per screen (waiting-for-first-look first). It only plays and links: decisions stay on the pitch's page ("Details").
   It reads stored data only; viewing never runs an agent.
