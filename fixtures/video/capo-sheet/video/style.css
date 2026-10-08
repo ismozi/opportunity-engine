@@ -1,0 +1,83 @@
+/* Capo Sheet: a chord chart on a music stand, pencil in the margins. Paper, staff lines, ink, purple, a highlighter. */
+:root {
+  --paper: #fbf6ea;
+  --card: #fffdf7;
+  --ink: #241d3a;
+  --ink-2: #554d6b;
+  --staff: #e6dcc2;
+  --purple: #4b2fa6;
+  --marker: #ffe066;
+  --pencil: #5f5848;
+  --red: #c8412c;
+}
+body { background: var(--paper); color: var(--ink); font-family: Nunito, system-ui, sans-serif; }
+#cam { position: absolute; inset: 0; transform-origin: 540px 1000px; }
+#paper {
+  position: absolute; left: -320px; top: -420px; width: 1720px; height: 2760px;
+  background: var(--paper) repeating-linear-gradient(to bottom, transparent 0 58px, var(--staff) 58px 60px);
+}
+.grain { position: absolute; inset: 0; background: url(grain.svg); mix-blend-mode: multiply; opacity: .45; pointer-events: none; }
+
+p { margin: 0; }
+.block { position: absolute; left: 90px; top: 268px; width: 920px; }
+.hand { font-family: Caveat, cursive; font-weight: 700; color: var(--pencil); line-height: 1; }
+.print { font-weight: 900; letter-spacing: -0.02em; line-height: .95; }
+.big { font-size: 140px; }
+.mid { font-size: 104px; margin-top: 10px; }
+.huge { font-size: 172px; }
+.purple { color: var(--purple); }
+#hook1 { color: var(--ink); }
+.wk { position: relative; display: inline-block; color: var(--ink); }
+.wk svg { position: absolute; left: -8px; right: -8px; bottom: -26px; width: calc(100% + 16px); height: 34px; overflow: visible; }
+.wk path, .cross path, #strike path { fill: none; stroke: var(--red); stroke-width: 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cross { position: absolute; left: -10px; top: -10px; width: 920px; height: 300px; overflow: visible; }
+#sc2 { margin-top: 6px; }
+
+#melody { position: absolute; left: 90px; top: 612px; width: 900px; height: 240px; overflow: visible; }
+#melody path, #melody line { fill: none; stroke: var(--pencil); stroke-width: 3.2; stroke-linecap: round; }
+#range { stroke-dasharray: 10 12; stroke: var(--purple) !important; stroke-width: 3 !important; }
+#check { stroke: var(--purple) !important; stroke-width: 7 !important; stroke-linejoin: round; }
+#notes ellipse { fill: var(--ink); }
+#notes path { stroke: var(--ink) !important; stroke-width: 4 !important; }
+.note { position: absolute; left: 110px; top: 850px; font-size: 64px; }
+#arrow { position: absolute; left: 470px; top: 806px; width: 320px; height: 80px; overflow: visible; }
+#arrow path { fill: none; stroke: var(--pencil); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+#strike { position: absolute; left: 100px; top: 862px; width: 380px; height: 40px; overflow: visible; }
+
+#chart {
+  position: absolute; left: 70px; top: 948px; width: 940px; height: 520px; padding: 26px 30px;
+  background: var(--card); border-radius: 18px; box-shadow: 0 3px 0 var(--staff), 0 40px 60px -40px rgba(36, 29, 58, .55);
+}
+.head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 34px; margin-bottom: 18px; color: var(--ink-2); }
+.badge { color: var(--ink); }
+.badge b { display: inline-block; min-width: 1.6em; text-align: center; background: var(--marker); padding: 0 10px; border-radius: 8px; }
+.bars { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 4px solid var(--ink); border-left: 4px solid var(--ink); }
+.bar { position: relative; height: 140px; border-right: 4px solid var(--ink); border-bottom: 4px solid var(--ink); display: grid; place-items: center; perspective: 600px; }
+.hl { position: absolute; left: 14px; right: 14px; top: 38px; height: 64px; background: var(--marker); border-radius: 6px; transform-origin: left center; transform: scaleX(0); opacity: .9; }
+.chord { position: relative; font-size: 66px; font-weight: 900; color: var(--purple); letter-spacing: -0.02em; }
+.pen { position: absolute; right: 6px; top: -50px; font-family: Caveat, cursive; font-weight: 700; font-size: 50px; color: var(--pencil); opacity: 0; }
+#erase { position: absolute; left: 30px; top: 96px; width: 880px; height: 290px; overflow: visible; pointer-events: none; }
+#erase path, #erase ellipse { fill: none; stroke: var(--pencil); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+#erase ellipse { stroke: var(--purple); stroke-width: 5; }
+.keys { position: relative; display: flex; align-items: center; gap: 18px; margin-top: 30px; font-weight: 800; font-size: 44px; }
+.label { color: var(--ink-2); font-size: 36px; margin-right: 6px; }
+.pill { display: inline-grid; place-items: center; width: 96px; height: 70px; border: 4px solid var(--ink); border-radius: 999px; }
+#pick { position: absolute; left: 0; top: -6px; width: 128px; height: 84px; overflow: visible; }
+#pick ellipse { fill: none; stroke: var(--red); stroke-width: 6; stroke-linecap: round; }
+.scanfx { position: absolute; inset: 0; border-radius: 18px; background: linear-gradient(100deg, rgba(36, 29, 58, .05), transparent 30%, transparent 70%, rgba(36, 29, 58, .07)); pointer-events: none; }
+
+#capo { position: absolute; left: 30px; top: 0; width: 980px; height: 170px; overflow: visible; transform-origin: 470px 90px; }
+#capo .pad { fill: #3b3350; }
+#capo .bar-top { fill: var(--ink); stroke: var(--ink); stroke-width: 6; }
+#capo .lever { fill: none; stroke: var(--ink); stroke-width: 22; stroke-linecap: round; }
+#capo .pin { fill: var(--marker); stroke: var(--ink); stroke-width: 6; }
+
+#end { position: absolute; inset: 0; }
+#logo { position: absolute; left: 400px; top: 300px; width: 280px; height: 280px; overflow: visible; }
+#logo path, #logo circle { fill: none; stroke: var(--purple); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.name { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-size: 150px; color: var(--ink); }
+.promise { position: absolute; left: 0; right: 0; top: 820px; text-align: center; font-size: 92px; }
+.cta { position: absolute; left: 240px; top: 1010px; width: 600px; height: 150px; display: grid; place-items: center; border-radius: 999px; background: var(--purple); color: #fff; font-weight: 800; font-size: 64px; }
+.cta svg { position: absolute; left: -10px; top: -25px; width: 620px; height: 200px; overflow: visible; }
+.cta path { fill: none; stroke: var(--red); stroke-width: 6; stroke-linecap: round; }
+.notice { position: absolute; left: 50%; top: 1240px; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: var(--paper); font-weight: 800; font-size: 40px; padding: 14px 30px; border-radius: 999px; }

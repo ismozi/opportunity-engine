@@ -221,6 +221,8 @@
     const b = clamp(p) * len;
     el.style.strokeDasharray = `0 ${a} ${Math.max(0, b - a)} ${len + 1}`;
     el.style.strokeDashoffset = "0";
+    // A zero-length dash still paints a dot with round caps: hide the stroke until there is something to draw.
+    el.style.visibility = b - a > 0.01 ? "" : "hidden";
   }
 
   function seek(t) {
