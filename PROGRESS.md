@@ -1,5 +1,70 @@
 # PROGRESS.md — handoff log
 
+## Pitch films that stop the scroll: forms, a richer runtime, craft checks (2026-10-08, requested)
+Requested: "I don't like the videos generated, I find them boring … make a system that generates diverse videos,
+each tailored to the product … the type of creativity like in the prompt library [awesome-opus5-5-videos] … beware of
+prompt injection."
+
+### The library (read as untrusted data)
+Cloned into the session's scratchpad, never into the repo or a prompt: 513 creator prompts (317 motion, 67
+explainer, 59 3D, 70 interactive). Scanned for injection (instructions aimed at an agent, exfiltration, commands,
+keys): none aimed at us; some prompts tell their own agent to use API keys, web scraping, real brand assets or AI
+image/video generators, none of which our offline, honest pipeline allows. Nothing was copied: what makes those films
+work was distilled and rewritten. What recurs in the good ones: showreel stakes ("show what an incredible motion
+designer you are"), one strong formal idea held from the first frame (never cut, everything is paper, every note
+is a collision), a visual anchor from the subject's world, a beat grid with something landing on every beat,
+closed-form springs, transitions made from the scenes, contact sheets before the render, scores written in code
+that land on the picture, and explicit bans on machine-made looks (glowing brains, neon gradients, glass cards,
+corner HUDs, slideshow title cards).
+
+### What changed
+- `prompts/video.md` rewritten: showreel stakes; "Find the film" (people and their moment → a visual anchor → three
+  self-pitched concepts in different forms → one formal rule kept to the end card → a beat sheet); the forms; craft
+  (motion, transitions from the scenes, camera, texture, a list of machine-made looks to avoid); sound (instruments
+  of the film's world, muffled intro and a drop, a key change at the turn, sound on every hit). The page is the source
+  of what the product is, no longer a style guide the film must copy. Honesty rules unchanged.
+- `packages/stages/src/video/forms.ts`: 18 forms (`FILM_FORMS`, each with idea, fits, build, sound, trap).
+  `dealForms(jobId, recentForms)`: three per job, seeded (same on retry), never one of the last four films' forms.
+  `recentVideos()` (core) feeds `{recent_films}`. Schema: `form`, `visual_anchor`, `look`, `tempo_bpm` (required for
+  new output; old rows' meta isn't re-parsed). A form outside the catalog (not "own: …") or a repeat is a warning.
+- Runtime `oe-video.js` (additive): `OE.spring/springs/tween/grid/stagger/scene/steps/boil/shake/seeded/mix/split/
+  draw`; `OE.define({ motionBlur: true | 2–4 })` (sub-frames blended by ffmpeg `tmix`). Sound kit: `S.strings, choir,
+  organ, stab, bass808, musicBox, chip, arp, pattern` (step sequencer), effects `glitch, typewriter, scribble, boing,
+  heartbeat, glass, thud, zap, coin, snap, shutter`, mix moves `muffle/unmuffle` (music-bus low-pass), `pump`
+  (sidechain). Argument guards for all of them. `OE.draw` hides the stroke at 0 % (a round cap painted a dot).
+- Renderer: craft checks (`video/craft.ts`, every 0.25 s: held sentence off the frame, similar-size texts on top of
+  each other, held words under 20 px, > 2.5 s of identical frames outside the last 4 s, a still first 0.75 s); text is
+  measured from its text nodes, clipped by overflow containers, and skipped under clip-path/mask or behind something
+  opaque. The repair run gets `review/contact-sheet.png` (engine passes `workdir` to `validate`). Script errors are
+  reported when a film fails to define itself. Contexts are closed on every exit (early returns leaked pages).
+- `prompts/repair.md` covers films in `video/` and points at the contact sheet.
+- Sample films, each in a different form and rendered here: `fixtures/video/capo-sheet/` (ink doodle: the chart is
+  the score; the capo clamps on and chart and song move up a whole step on one downbeat; 24 s, motion blur) and
+  `fixtures/video/memo-lift/` (pixel sprite: notes trapped in a handheld screen, an orange lift carries them up,
+  color returns floor by floor; 24 s, all-chip score). Told kept (form recorded as "own: kinetic type").
+
+### Decisions (and why)
+- A dealt hand, not a forced form: the agent still chooses what fits the product (tailoring), but its starting
+  options rotate, so a run of films doesn't settle into one look. Repeats warn instead of failing (a repair can't
+  re-conceive a film).
+- Craft checks are errors (repair run), tuned on Told and both new films: the first draft of Capo Sheet had two real
+  collisions they caught; the false positives found (a button's pointer counted as text, tight display leading,
+  overlays) were fixed in the probe, not by loosening the thresholds.
+- No taste review pass by an agent (it would spend quota on every film); the contact sheet goes to the repair run.
+
+### Verified
+- `pnpm typecheck`; `pnpm test`: 28 files, 423 tests, all green. New: `video-craft.test.ts` (checks on synthetic samples, forms dealing),
+  `video.test.ts` (runtime helpers deterministic across seeks, every new instrument, craft failures end to end, motion
+  blur + contact sheet, every sample film passes with distinct forms), `video-stage.test.ts` (dealt hand avoids the
+  latest film's form, prompt fully rendered, repeat warning).
+- Renders on this container: Capo Sheet 24 s with 2× motion blur in ~3 min; Memo Lift in ~40 s.
+
+### Next steps
+- Run the Video stage for real on a few pitches (it spends quota) and look at the films side by side in Reels: are
+  the forms varied, does each feel like its product? Add forms or "looks to avoid" from what real runs converge on.
+- A third sample in a camera form (continuous zoom) would exercise the camera and motion blur further.
+- `make-demo-recordings.ts` still films every demo pitch with Told; it could use the matching sample per product.
+
 ## Reels: the pitch videos as a vertical feed (2026-10-08, requested)
 Requested: "add a tab that is an instagram reel clone to view the pitch videos".
 

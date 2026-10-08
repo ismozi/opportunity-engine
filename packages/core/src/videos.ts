@@ -53,5 +53,8 @@ export function currentVideos(db: Tx): Map<number, Video> {
   return out;
 }
 
+/** The latest videos made, newest first (any status): what the next film should not repeat. */
+export const recentVideos = (db: Tx, limit = 6): Video[] => db.select().from(videos).orderBy(desc(videos.id)).limit(limit).all();
+
 /** Whether a file name is one the videos dir may serve (what createVideo stores: `job-<id>.mp4` / `.jpg`). */
 export const VIDEO_FILE_NAME = /^job-\d{1,9}\.(mp4|jpg)$/;

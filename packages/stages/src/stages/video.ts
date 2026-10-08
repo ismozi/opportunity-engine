@@ -1,3 +1,4 @@
+import path from "node:path";
 import {
   CONCEPT_NOTICE,
   PageLandingSchema,
@@ -9,6 +10,7 @@ import {
   getPitch,
   lintPageText,
   notify,
+  recentVideos,
   schema,
   trademarkTermsFor,
   type PageLanding,
@@ -18,6 +20,7 @@ import {
 import { fontCatalog } from "../landing/fonts";
 import { defaultPolicy } from "../prompt";
 import type { StageContext, StageModule } from "../types";
+import { FILM_FORMS, dealForms, filmFormsText, formOf } from "../video/forms";
 import { VIDEO_CONTRACT, readVideoStatic, renderVideo, type VideoReport } from "../video/render";
 import { opportunityBrief } from "./concept";
 import { writeFilesInto } from "./page-common";
@@ -46,6 +49,41 @@ const landingOf = (pitch: Pitch): PageLanding => PageLandingSchema.parse(pitch.l
 /** The render's base name in the videos dir: one per job, so a retry overwrites its own file only. */
 export const videoName = (jobId: number) => `job-${jobId}`;
 
+/** Where the checks leave one still per second for the repair run (in the workdir, next to video/). */
+export const CONTACT_SHEET = "review/contact-sheet.png";
+
+/** How many recent films a new one is kept apart from (their forms aren't dealt, and the prompt lists them). */
+const RECENT_FILMS = 6;
+const RECENT_FORMS = 4;
+
+interface RecentFilm {
+  product: string;
+  form: string;
+  look: string;
+  anchor: string;
+  concept: string;
+}
+
+function recentFilms(ctx: StageContext): RecentFilm[] {
+  return recentVideos(ctx.db, RECENT_FILMS).map((v) => {
+    const meta = (v.meta ?? {}) as Partial<VideoOutput>;
+    const pitch = getPitch(ctx.db, v.pitchId);
+    const product = (pitch?.landing as { product_name?: string } | undefined)?.product_name ?? `pitch #${v.pitchId}`;
+    return { product, form: meta.form ?? "", look: meta.look ?? "", anchor: meta.visual_anchor ?? "", concept: meta.brief?.concept ?? "" };
+  });
+}
+
+function recentFilmsText(films: readonly RecentFilm[]): string {
+  if (!films.length) return "None yet: this is the first film.";
+  return films
+    .map((f) => {
+      const form = f.form ? (formOf(f.form)?.name ?? f.form) : "form not recorded";
+      const rest = f.look || f.concept.slice(0, 160);
+      return `- ${f.product}: ${form}${rest ? `. ${rest}` : ""}${f.anchor ? ` (anchor: ${f.anchor})` : ""}`;
+    })
+    .join("\n");
+}
+
 export const videoStage: StageModule<VideoOutput> = {
   stage: "video",
   promptName: "video",
@@ -71,6 +109,8 @@ export const videoStage: StageModule<VideoOutput> = {
     const opp = getOpportunity(ctx.db, pitch.opportunityId);
     if (!opp) throw new Error(`video job #${ctx.job.id}: opportunity ${pitch.opportunityId} not found`);
     const landing = landingOf(pitch);
+    const recent = recentFilms(ctx);
+    const dealt = dealForms(ctx.job.id, recent.slice(0, RECENT_FORMS).map((f) => f.form));
     return {
       today: ctx.today,
       product_name: landing.product_name,
@@ -84,10 +124,13 @@ export const videoStage: StageModule<VideoOutput> = {
       min_sec: String(VIDEO_DURATION.min),
       max_sec: String(VIDEO_DURATION.max),
       trademarks: trademarkTermsFor(ctx.settings, opp).join(", "),
+      film_forms: filmFormsText(),
+      dealt_forms: dealt.map((f) => `**${f.name}** (\`${f.id}\`)`).join(", "),
+      recent_films: recentFilmsText(recent),
     };
   },
 
-  async validate(ctx, output, { files }) {
+  async validate(ctx, output, { files, workdir }) {
     if (!files) return { errors: [`${VIDEO_DIR}/ is missing: write the composition into ${VIDEO_DIR}/`], warnings: [] };
     const pitch = pitchFor(ctx);
     const opp = getOpportunity(ctx.db, pitch.opportunityId);
@@ -100,12 +143,19 @@ export const videoStage: StageModule<VideoOutput> = {
       trademarks,
       durationSec: output.duration_sec,
       name: videoName(ctx.job.id),
+      contactSheet: workdir ? path.join(workdir, CONTACT_SHEET) : undefined,
     });
     const caption = lintPageText(output.caption, landing, trademarks).errors.filter((e) => e.startsWith("page:")).map((e) => e.replace(/^page:/, "caption:"));
     if (/https?:\/\/|www\./i.test(output.caption)) caption.push("caption: no link (it is added when the page is published)");
     const errors = [...report.errors, ...caption];
     if (!errors.length && !report.file) errors.push("the video was not written (render produced no file)");
-    return { errors, warnings: report.warnings, extra: { video: report } };
+    if (errors.length && workdir) errors.push(`${CONTACT_SHEET} in your working directory shows the film as it rendered, one still per second: look at it before you fix anything`);
+    const warnings = [...report.warnings];
+    const form = output.form.trim().toLowerCase();
+    if (!formOf(form) && !form.startsWith("own")) warnings.push(`form "${output.form}" is neither a listed form (${FILM_FORMS.map((f) => f.id).join(", ")}) nor "own: …"`);
+    const repeats = recentFilms(ctx).slice(0, RECENT_FORMS).filter((f) => f.form && f.form.trim().toLowerCase() === form);
+    if (repeats.length) warnings.push(`form "${output.form}" repeats a recent film (${repeats.map((f) => f.product).join(", ")})`);
+    return { errors, warnings, extra: { video: report } };
   },
 
   apply(tx, ctx, output, run) {
