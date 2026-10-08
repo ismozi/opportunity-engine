@@ -180,6 +180,9 @@ Runtime data:
 - A video is a preview like its pitch: never published, shown in the dashboard from `/videos/<job-id>.mp4` (only names
   matching `VIDEO_FILE_NAME`). The sample film is `fixtures/video/told/` (the demo recording uses it; every change to
   the runtime must keep it passing `video.test.ts`). Check a composition with `pnpm video:render <dir> --stills …`.
+- **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`): the current videos as an Instagram-Reels-style vertical feed,
+  one per screen (waiting-for-first-look first). It only plays and links: decisions stay on the pitch's page ("Details").
+  It reads stored data only; viewing never runs an agent.
 
 ### Landing pages, publishing and the edge (M2)
 - **Agents write the page; the server sets the CSP; code checks and the audit run before the human approval.** The
