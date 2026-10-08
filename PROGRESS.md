@@ -1,5 +1,17 @@
 # PROGRESS.md — handoff log
 
+## Dashboard over Tailscale (2026-10-08, requested)
+
+- `lib/lan.ts`: `hostKind()` counts Tailscale's 100.64.0.0/10 IP literals as LAN, so with `OE_DASHBOARD_LAN=1` a
+  tailnet device gets in after pairing, exactly like Wi-Fi (no cookie → 401). `lanAddresses()` and so Next's
+  `allowedDevOrigins` pick up the 100.x address, so the page hydrates there. `pnpm dev` prints a labelled Tailscale
+  pairing link after the Wi-Fi one (the QR code stays on Wi-Fi).
+- Decision: IP literals only. `*.ts.net` names stay refused, like every domain name (DNS rebinding); the rest of 100.x
+  stays refused. The pairing cookie is per host, so a phone pairs once per address it uses.
+- Verified: `apps/dashboard/test/lan.test.ts` (Tailscale range bounds, pairing over 100.x), and on the real stack
+  `http://100.125.202.46:3000`: 401 without cookie, pair link 307, 200 with cookie, page hydrates (headless Chromium).
+- Next: the user opens the Tailscale pairing link on the phone once (Tailscale app on, same account).
+
 ## Pitch films that stop the scroll: forms, a richer runtime, craft checks (2026-10-08, requested)
 Requested: "I don't like the videos generated, I find them boring … make a system that generates diverse videos,
 each tailored to the product … the type of creativity like in the prompt library [awesome-opus5-5-videos] … beware of

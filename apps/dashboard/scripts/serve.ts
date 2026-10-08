@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseEnv } from "node:util";
 import QRCode from "qrcode";
-import { lanAddresses, PAIR_PARAM } from "../lib/lan";
+import { isTailscale, lanAddresses, PAIR_PARAM } from "../lib/lan";
 
 const mode = process.argv[2];
 if (mode !== "dev" && mode !== "start") {
@@ -51,14 +51,15 @@ function storedToken(): string {
 }
 
 async function printPairing(token: string) {
-  const ips = lanAddresses();
+  // Wi-Fi addresses first (the QR code), Tailscale ones after.
+  const ips = lanAddresses().sort((a, b) => Number(isTailscale(a)) - Number(isTailscale(b)));
   if (ips.length === 0) {
     console.log("\n[dashboard] LAN access is on, but this machine has no private network address. Is Wi-Fi connected?\n");
     return;
   }
-  const links = ips.map((ip) => `http://${ip}:${port}/?${PAIR_PARAM}=${token}`);
+  const links = ips.map((ip) => `http://${ip}:${port}/?${PAIR_PARAM}=${token}${isTailscale(ip) ? "   (Tailscale: from anywhere on your tailnet)" : ""}`);
   console.log("\n[dashboard] LAN access is on. Scan with your phone (same Wi-Fi) to pair it once:\n");
-  console.log(await QRCode.toString(links[0]!, { type: "terminal", small: true }));
+  console.log(await QRCode.toString(links[0]!.split(" ")[0]!, { type: "terminal", small: true }));
   console.log(`  ${links.join("\n  ")}`);
   console.log(`  Paired devices then use http://${ips[0]}:${port}. To unpair all, delete data/dashboard-token.\n`);
 }
