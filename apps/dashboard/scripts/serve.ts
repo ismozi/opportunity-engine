@@ -61,5 +61,8 @@ async function printPairing(token: string) {
   console.log("\n[dashboard] LAN access is on. Scan with your phone (same Wi-Fi) to pair it once:\n");
   console.log(await QRCode.toString(links[0]!.split(" ")[0]!, { type: "terminal", small: true }));
   console.log(`  ${links.join("\n  ")}`);
-  console.log(`  Paired devices then use http://${ips[0]}:${port}. To unpair all, delete data/dashboard-token.\n`);
+  console.log(`  Paired devices then use http://${ips[0]}:${port}. To unpair all, delete data/dashboard-token.`);
+  // The Android app (apps/android) pairs from this link: Tailscale first, since it works off your Wi-Fi too.
+  const appIp = ips.find(isTailscale) ?? ips[0]!;
+  console.log(`  Android app: oeapp://connect?u=${encodeURIComponent(`http://${appIp}:${port}/?${PAIR_PARAM}=${token}`)}  (Settings → Phone app)\n`);
 }
