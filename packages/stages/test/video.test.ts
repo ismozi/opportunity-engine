@@ -5,7 +5,7 @@ import path from "node:path";
 import type { Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PageLandingSchema, VideoOutputSchema, repoRoot } from "@oe/core";
-import { ffmpegPath, launchBrowser, readSiteDir, renderVideo, staticVideoErrors, videoSiteFiles, videoStills } from "../src";
+import { ensureMusic, fakeMusicProvider, ffmpegPath, launchBrowser, readSiteDir, renderVideo, staticVideoErrors, trackPcm, videoSiteFiles, videoStills, type RenderVideoInput } from "../src";
 
 /**
  * The video renderer on real compositions: the Told sample passes every check; broken films fail on what is wrong
@@ -48,6 +48,12 @@ afterAll(async () => {
 
 const check = (files: Record<string, string>, durationSec = 12) => renderVideo({ files, fonts: ["Archivo"], landing, trademarks: ["Apple"], durationSec, browser });
 
+/** A generated track from the fake provider, as the Video stage hands it to the renderer. */
+async function fakeMusic(brief: NonNullable<ReturnType<typeof VideoOutputSchema.parse>["music"]>, bpm: number, durationSec: number): Promise<RenderVideoInput["music"]> {
+  const t = await ensureMusic(fakeMusicProvider(), { brief, bpm, durationSec });
+  return { cues: t.cues, track: trackPcm(t.file, durationSec), provider: t.provider, hash: t.hash, generated: t.generated };
+}
+
 describe("video renderer", () => {
   it("passes the Told sample film: its text, the notice on the last frame and a real soundtrack", async () => {
     const r = await renderVideo({ files: told, fonts: toldOut.fonts, landing, trademarks: [], durationSec: toldOut.duration_sec, browser });
@@ -65,12 +71,15 @@ describe("video renderer", () => {
     for (const name of readdirSync(root)) {
       const out = VideoOutputSchema.parse(JSON.parse(readFileSync(path.join(root, name, "output.json"), "utf8")));
       const page = PageLandingSchema.parse(JSON.parse(readFileSync(path.join(root, name, "landing.json"), "utf8")));
-      const r = await renderVideo({ files: readSiteDir(path.join(root, name, "video")).files, fonts: out.fonts, landing: page, trademarks: [], durationSec: out.duration_sec, browser });
+      const music = out.music ? await fakeMusic(out.music, out.tempo_bpm, out.duration_sec) : undefined;
+      const r = await renderVideo({ files: readSiteDir(path.join(root, name, "video")).files, fonts: out.fonts, landing: page, trademarks: [], durationSec: out.duration_sec, browser, music });
       expect(r.errors, name).toEqual([]);
       expect(r.visibleText, name).toContain("In development. Coming soon.");
-      forms.add(out.form);
+      // A film on a generated track may re-score a kit film (capo-sheet-music): the kit films each have their own form.
+      if (!out.music) forms.add(out.form);
+      else expect(r.music, name).toMatchObject({ provider: "fake", sections: out.music.sections.map((s) => expect.objectContaining({ name: s.name })) });
     }
-    expect(forms.size).toBe(readdirSync(root).length);
+    expect(forms.size).toBe(readdirSync(root).filter((n) => !JSON.parse(readFileSync(path.join(root, n, "output.json"), "utf8")).music).length);
   }, 180_000);
 
   it("refuses timers, the network, outside files and media elements before running anything", () => {
@@ -209,6 +218,29 @@ OE.score(async (ctx, S) => { S.pad(0, 12, ["C3", "E3", "G3"]); });`;
     expect(readFileSync(sheet).subarray(1, 4).toString()).toBe("PNG");
     const bad = await check(tiny({ script: tiny()["f.js"]!.replace("OE.define({ duration: 12 });", "OE.define({ duration: 12, motionBlur: 9 });") }));
     expect(bad.errors.join("\n")).toMatch(/motionBlur is true or 2–4 sub-frames/);
+  }, 120_000);
+
+  it("plays a generated track with no score of its own, and gives the picture its cues in OE.music", async () => {
+    const brief = { styles: ["a", "b", "c"], avoid: [], sections: [{ name: "intro", duration_sec: 6, styles: ["soft"], avoid: [] }, { name: "drop", duration_sec: 6, styles: ["full band drop"], avoid: [] }] };
+    const music = await fakeMusic(brief, 120, 12);
+    const script = `OE.define({ duration: 12 });
+const drop = OE.music.section("drop").start;
+document.getElementById("h").dataset.drop = String(drop);
+OE.onFrame((t) => { document.getElementById("h").style.transform = "scale(" + (1 + 0.05 * OE.music.pulse(t)) + ") translateY(" + (t >= drop ? -200 : -t * 4) + "px)"; });`;
+    const r = await renderVideo({ files: tiny({ script }), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, browser, music });
+    expect(r.errors).toEqual([]);
+    expect(r.audio!.rms).toBeGreaterThan(0.01);
+    expect(r.music).toMatchObject({ provider: "fake", bpm: expect.closeTo(120, 0), sections: [{ name: "intro", start: 0 }, { name: "drop", start: expect.closeTo(6, 1) }] });
+    // Kit effects mix over it, and the mix moves shape the track: a fade-out from 3 s leaves the rest near silent.
+    const faded = await renderVideo({ files: tiny({ script: `${script}\nOE.score(async (ctx, S) => { S.fadeOut(3, 0.2); S.chime(1, "E6"); });` }), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, browser, music });
+    expect(faded.errors).toEqual([]);
+    expect(Math.max(...faded.audio!.perSec.slice(5))).toBeLessThan(Math.max(...r.audio!.perSec.slice(5)) - 30);
+    // A section the brief doesn't have is a script error naming the ones it has.
+    const wrong = await renderVideo({ files: tiny({ script: script.replace('section("drop")', 'section("chorus")') }), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, browser, music });
+    expect(wrong.errors.join("\n")).toMatch(/OE\.music\.section\("chorus"\): the music brief has "intro", "drop"/);
+    // Without a track OE.music is null, and a film still needs its own score.
+    const none = await renderVideo({ files: tiny({ script: 'OE.define({ duration: 12 }); if (OE.music !== null) throw new Error("music"); ' + DRIFT }), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, browser });
+    expect(none.errors).toContain("no soundtrack: call OE.score(async (ctx, S) => { … })");
   }, 120_000);
 
   it("encodes an H.264 + AAC vertical MP4 and a poster", async () => {
