@@ -144,7 +144,28 @@ export default async function SettingsPage() {
                   help: "Without a key, or once today's tracks are used, films fall back to the synth kit. Repair runs reuse the track.",
                 },
                 { key: "videoMusic", path: ["maxPerDay"], label: "Tracks per day", type: "int", unit: "max", help: "ElevenLabs tracks generated per day (local time); later films that day use the synth kit." },
+                { key: "videoMusic", path: ["usdPerMinute"], label: "Cost of a minute of music", type: "currency", unit: "/ min", help: "What your ElevenLabs plan pays per minute (Creator: $22 for about 134 min ≈ $0.17). Counted in each film's budget." },
                 { key: "videoMusic", path: ["model"], label: "ElevenLabs model", type: "text", placeholder: "music_v2_5", help: "music_v2_5 by default; music_v1 uses the older plan format." },
+              ],
+            )}
+            {card(
+              "Pitch film media",
+              ["videoMedia"],
+              [
+                {
+                  key: "videoMedia",
+                  path: ["provider"],
+                  label: "Images and sound effects for pitch films",
+                  type: "choice",
+                  options: [
+                    { value: "fal", title: "fal.ai", desc: "Krea 2 images (with cutouts and depth maps) and sound effects, commissioned by the agent's treatment and generated before it builds the film. Needs FAL_KEY in .env." },
+                    { value: "off", title: "None", desc: "Films are made in code: shapes, type, WebGL and the synth kit. No API call." },
+                    { value: "fake", title: "Stand-ins", desc: "Local placeholder images and sounds, for trying the flow without spending anything." },
+                  ],
+                  help: "A film with music or media is made in two agent runs: a treatment, then the film. Repair runs and failovers reuse what was made.",
+                },
+                { key: "videoMedia", path: ["budgetUsd"], label: "Budget per film", type: "currency", unit: "max", row: "m", help: "Everything generated for one film, music included. Never above $0.20." },
+                { key: "videoMedia", path: ["maxUsdPerDay"], label: "Per day", type: "currency", unit: "max", row: "m", help: "Generation stops for the rest of the day (local time) once reached." },
               ],
             )}
             {card(

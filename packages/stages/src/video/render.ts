@@ -391,7 +391,7 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
     const ff = spawn(
       ffmpegPath(),
       ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(fps * blur), "-c:v", "mjpeg", "-i", "-", "-i", wav,
-        "-map", "0:v", "-map", "1:a", ...blurFilter, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", String(VIDEO_FPS),
+        "-map", "0:v", "-map", "1:a", ...blurFilter, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p", "-r", String(VIDEO_FPS),
         "-af", loudnormFilter(wav), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-shortest", mp4],
       { stdio: ["pipe", "ignore", "pipe"] },
     );
