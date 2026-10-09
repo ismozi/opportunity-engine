@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dashboard background tokens (globals.css), so launch never flashes a different color. -->
+    <color name="bg">#f7f7f5</color>
+    <color name="ink">#141413</color>
+    <color name="icon_bg">#141413</color>
+</resources>
