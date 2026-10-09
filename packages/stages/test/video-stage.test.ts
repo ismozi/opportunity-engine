@@ -27,7 +27,7 @@ describe("video stage", () => {
       const v = currentVideo(db, p.id)!;
       expect(v, `pitch #${p.id}`).toBeDefined();
       expect(v.file).toBe(`job-${v.jobId}.mp4`);
-      expect(v.durationSec).toBe(35);
+      expect(v.durationSec).toBe(24);
       expect(Object.keys(v.files)).toContain("film.js");
       expect((v.meta as { caption: string }).caption).toMatch(/in development/i);
     }
@@ -105,7 +105,7 @@ describe("video stage", () => {
     const ctx = { db, job: { id: 999, payload: { pitchId: second!.id } }, settings: getSettings(db), now: new Date(), today: "2026-10-08", renderVideo: quickRenderVideo } as unknown as StageContext;
     const vars = videoStage.promptVars(ctx);
     expect(vars.recent_films).toMatch(/Pixel-art sprite story\. Green LCD pixels \(anchor: a stylus\)/);
-    expect(vars.recent_films).toMatch(/own: kinetic type/);
+    expect(vars.recent_films).toMatch(/Hand-drawn ink and pencil/);
     const dealt = [...vars.dealt_forms!.matchAll(/\(`([a-z-]+)`\)/g)].map((m) => m[1]);
     expect(dealt).toHaveLength(3);
     expect(dealt).not.toContain("pixel-sprite");
@@ -118,11 +118,15 @@ describe("video stage", () => {
     const output = VideoOutputSchema.parse({ ...sample(), form: "pixel-sprite" });
     const found = await videoStage.validate!(ctx, output, { files: { "index.html": "<p>x</p>" } });
     expect(found.warnings.join("\n")).toMatch(/form "pixel-sprite" repeats a recent film/);
+    // New films run 25 s at most (older and sample films ran longer and still render).
+    const long = await videoStage.validate!(ctx, VideoOutputSchema.parse({ ...sample(), duration_sec: 35 }), { files: { "index.html": "<p>x</p>" } });
+    expect(long.errors.join("\n")).toMatch(/duration_sec: 35 s is too long: a film runs 12–25 s/);
   }, 60_000);
 
   it("scores with the synth kit when no music model is available, and says why once", async () => {
-    const key = process.env.FAL_KEY;
+    const keys = { FAL_KEY: process.env.FAL_KEY, ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY };
     delete process.env.FAL_KEY;
+    delete process.env.ELEVENLABS_API_KEY;
     try {
       const { db, scheduler } = await pipeline();
       setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
@@ -133,14 +137,14 @@ describe("video stage", () => {
       await scheduler.runUntilIdle({ timeoutMs: 30_000 });
       const done = db.select().from(schema.jobs).where(eq(schema.jobs.id, job.id)).get()!;
       expect(done.status).toBe("done");
-      expect(done.payload).toMatchObject({ music: { on: false, why: "no FAL_KEY in .env" } });
+      expect(done.payload).toMatchObject({ music: { on: false, why: "no ELEVENLABS_API_KEY in .env" } });
       const events = db.select().from(schema.events).where(eq(schema.events.jobId, job.id)).all().map((e) => e.text);
       expect(events.filter((e) => e.includes("Music: scored with the synth kit"))).toHaveLength(1);
       const vars = videoStage.promptVars({ db, job: done, settings: getSettings(db), now: new Date(), today: "2026-10-09" } as StageContext);
       expect(vars.sound_section).toContain("Leave `music` out of output.json");
       expect(vars.video_contract).toContain("A video without sound fails.");
     } finally {
-      if (key !== undefined) process.env.FAL_KEY = key;
+      for (const [k, v] of Object.entries(keys)) if (v !== undefined) process.env[k] = v;
     }
   }, 60_000);
 
@@ -158,6 +162,8 @@ describe("video stage", () => {
     expect(treatment?.promptName).toBe("film-treatment");
     const found = await treatment!.validate!(ctx, plan, {});
     expect(found.errors.join()).toMatch(/music: the sections add up to 21\.6 s but duration_sec is 20/);
+    const long = await treatment!.validate!(ctx, { ...plan, duration_sec: 30 }, {});
+    expect(long.errors.join()).toMatch(/duration_sec: 30 s is too long: a film runs 12–25 s/);
   }, 60_000);
 
   it("accepts a storyboard whose start times are called time or start", () => {
@@ -168,5 +174,5 @@ describe("video stage", () => {
 });
 
 function sample() {
-  return JSON.parse(readFileSync(path.join(repoRoot(), "fixtures", "video", "told", "output.json"), "utf8")) as { storyboard: Array<{ at_sec: number; scene: string; sound: string }> };
+  return JSON.parse(readFileSync(path.join(repoRoot(), "fixtures", "video", "capo-sheet", "output.json"), "utf8")) as { storyboard: Array<{ at_sec: number; scene: string; sound: string }> };
 }

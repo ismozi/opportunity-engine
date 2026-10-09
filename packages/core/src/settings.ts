@@ -149,7 +149,7 @@ export const SettingsSchema = z.object({
   edgeSyncIntervalSec: z.number().int().min(10),
   /**
    * Pitch films' music: a music model generates each film's track from the agent's brief, and the picture syncs to
-   * it (packages/stages/src/video/music.ts). "fal" is MiniMax Music 3 on fal.ai (FAL_KEY, $0.002 a second);
+   * it (packages/stages/src/video/music.ts). "fal" is Google's Lyria 3 Pro on fal.ai (FAL_KEY, $0.08 a track);
    * "elevenlabs" needs ELEVENLABS_API_KEY in .env (a paid plan); without the key, with "off",
    * or once `maxPerDay` tracks were generated today, films are scored with the synth kit as before. "fake" is a
    * local synthetic track (tests, demo; no API call).
@@ -237,7 +237,7 @@ export const DEFAULT_SETTINGS: Settings = {
   trademarks: ["Garmin", "BaseCamp", "Apple", "macOS", "Weebly", "Google", "Microsoft", "Amazon", "Reddit"],
   autoChain: { pitch: "judged", verifyToConcept: false, conceptToAssets: true, video: true },
   edgeSyncIntervalSec: 60,
-  videoMusic: { provider: "fal", model: "music_v2_5", maxPerDay: 10, usdPerMinute: 0.15 },
+  videoMusic: { provider: "elevenlabs", model: "music_v2_5", maxPerDay: 10, usdPerMinute: 0.15 },
   videoMedia: { provider: "fal", budgetUsd: 0.2, maxUsdPerDay: 3 },
   verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 },
   verifyBar: 3,

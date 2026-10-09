@@ -64,63 +64,68 @@
     }
   ],
   "output": {
-    "title": "Told — the story nobody wrote down",
-    "duration_sec": 35,
+    "title": "Capo Sheet — the key change",
+    "duration_sec": 24,
     "fonts": [
-      "Archivo",
-      "Literata"
+      "Nunito",
+      "Caveat"
     ],
-    "form": "own: kinetic type on the product’s surfaces",
-    "visual_anchor": "The peach voice line of a recording, which becomes the lines of a book page.",
-    "look": "Night blue, peach and yellow full-bleed fields from the page; Archivo for the spoken word, Literata for the memoir; light grain.",
-    "tempo_bpm": 96,
-    "hook": "A recording light and a voice line start as the words land one by one: “Every family has a story nobody wrote down.”",
+    "form": "ink-doodle",
+    "visual_anchor": "A capo, drawn in ink, that clamps onto the chart and moves every chord, then becomes the bar across the logo.",
+    "look": "Cream staff paper, pencil handwriting in Caveat, the scanned chart in Nunito with purple chords and a yellow highlighter, red pencil corrections, grain.",
+    "tempo_bpm": 100,
+    "hook": "Pencil writes “Sunday’s chart is in the wrong key.” over a scanned chord chart as the camera pushes in; red pencil underlines it.",
     "storyboard": [
       {
         "at_sec": 0,
-        "scene": "Night-blue frame, REC timer and a peach voice line drawing across; the hook rises word by word through masks, “down.” in peach italic serif.",
-        "sound": "Room tone and crackle, a felt-piano arpeggio in B minor, a soft tick per word."
+        "scene": "Push onto a music stand: “Sunday’s chart” and “is in the wrong key.” write themselves in pencil above a scanned chord chart; a double red underline.",
+        "sound": "A worship-band chord in G heard through a wall, pencil scribbles, a snap on the underline."
       },
       {
-        "at_sec": 3.45,
-        "scene": "Blue wipes up. “You know how their story begins.” Then “Not what happened next.” slams in, the frame shakes, sound rings pulse behind.",
-        "sound": "Whoosh, then a sub impact with the music ducking; a riser and swell build."
+        "at_sec": 2.4,
+        "scene": "Each chord lights up with a highlighter as it’s played; the singer’s line is drawn as note heads that sink below a dashed range line: “too low to sing”.",
+        "sound": "A piano chord per beat, a sung ‘oh’ melody that croaks on the last low note."
       },
       {
-        "at_sec": 7.25,
-        "scene": "Peach and blue irises open; the Told mark draws bar by bar, the letters bounce up, the peach dot pops. The tagline follows.",
-        "sound": "The drop: impact, kick and bass enter; pops on each bar, a chime on the dot, a mallet melody."
+        "at_sec": 4.8,
+        "scene": "“So you rewrite every chord by hand.” Pencil zigzags erase the chords one by one and scribble new ones above them.",
+        "sound": "The band muffled and dragging, a clock ticking, eraser scribbles."
       },
       {
-        "at_sec": 12.2,
-        "scene": "Peach pushes in. An interview card: a live blue waveform, the French memory lights up word by word with an English gloss, then the AI follow-up question pops in.",
-        "sound": "Half-time groove, typing ticks under the words, a pop and chime on the follow-up."
+        "at_sec": 7.2,
+        "scene": "Red pencil crosses it all out. Silence. An inked capo floats down over the chart, lifts like a breath…",
+        "sound": "Two snaps, then nothing but two heartbeats and a rising swell."
       },
       {
-        "at_sec": 18.75,
-        "scene": "The card flips into a book page with peach endpapers: “The kitchen table” in English, then the language pill slides and it becomes French.",
-        "sound": "A page turn; the full groove returns with hats; a tick on the switch."
+        "at_sec": 9.6,
+        "scene": "…and clamps onto the chart: the frame punches and shakes, every chord flips to A a 16th note apart, the note heads rise onto the range line. “Change / the key.”",
+        "sound": "The drop a whole step up: impact, metal clink, kick, clap, 808, choir, a tick for each chord flipping."
       },
       {
-        "at_sec": 23.7,
-        "scene": "Yellow drops in; headphones draw themselves and pulse on the beat above a narration player.",
-        "sound": "Two pops for the ear cups; the groove continues."
+        "at_sec": 12,
+        "scene": "“of the scan / you were sent.” The same line sung again, now in range; a purple check, “too low” struck through.",
+        "sound": "The sung melody in A over the groove, a glass ding on the check."
       },
       {
-        "at_sec": 26.25,
-        "scene": "Three hard cuts on the beat: “One conversation.” (night blue), “A chapter.” (peach, italic serif), “Something to pass on.” (blue and yellow).",
-        "sound": "An impact and kick on each cut, a quickening kick roll and a riser."
+        "at_sec": 14.4,
+        "scene": "“No / retyping.” A red pencil ring jumps across the key pills: D, E, back to A; the whole chart flips with it each time.",
+        "sound": "A stab in each new key, a tick roll per flip."
       },
       {
-        "at_sec": 30,
-        "scene": "End card: the mark, “Their stories. In both your languages.”, a yellow “Join the waitlist” button a pointer taps, pulsing rings, and the in-development notice.",
-        "sound": "Resolution on D major with chimes, a pop on the tap, the final chord rings out."
+        "at_sec": 16.8,
+        "scene": "“Slash chords / move too.” Purple circles around E/G# and A/C#.",
+        "sound": "Scribbles, a riser into the end."
+      },
+      {
+        "at_sec": 19.2,
+        "scene": "End card on the same paper: the chart drops away, the capo flies onto the drawn logo’s neck; “Capo Sheet”, “Any scanned chart. Any key.”, a purple “Join the waitlist” circled in red pencil, the notice.",
+        "sound": "A keys arpeggio in A, D–E–A cadence, the final chord rings with a chime."
       }
     ],
-    "caption": "Every family has stories nobody wrote down. Told is a planned app that would interview a parent or grandparent in French or English and turn it into a bilingual book and audiobook. It is in development: join the waitlist to hear first.",
+    "caption": "Sunday’s chart came in the wrong key again. Capo Sheet is a planned app that would change the key of a scanned or photographed chord chart on your own computer, slash chords too, without retyping it. It is in development: join the waitlist to hear when it’s ready.",
     "brief": {
-      "concept": "From the page: blue recording ink, peach endpapers, yellow tabs, Archivo for the spoken word and Literata for the memoir. The film follows the product's own path, a voice becoming a page in two languages, so the waveform, the typed French words, the flip into a book and the language switch carry the story. The score is a warm felt-piano progression (Bm–G–D–A) that turns from an intimate room to a hopeful pop pulse, cut on a 96 BPM grid.",
-      "rejected": "A slow sepia photo-album film (memorial mood; the page asks for warm, not mournful) and a fast UI walkthrough (the product doesn't exist yet and would read as a demo)."
+      "concept": "From the page’s music stand: the film is a chord chart under pencil, and its rule is that the music is the chart. The chords you see are the chords you hear; when the capo clamps on, the chart and the song both change key (G to A) on the same downbeat. The page’s audience are volunteer church musicians, so the joke and the relief are musical: a melody that sits too low, then fits.",
+      "rejected": "A one-shape interface film (the key pill morphing through the steps): precise, but it would look like any app and miss the music. A wordless short with a tired guitarist at a kitchen table: warmer, but it needs a person and more time than the idea does."
     }
   },
   "outputsByKey": {
@@ -305,7 +310,7 @@
       }
     }
   },
-  "siteDir": "../video/told/video",
+  "siteDir": "../video/capo-sheet/video",
   "siteDirByKey": {
     "This is the first of two runs": "",
     "the pipeline has now generated what you commissioned": "../video/capo-sheet-depth/video"

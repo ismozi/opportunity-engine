@@ -52,8 +52,8 @@ function paidFake(): MediaBackend & { calls: string[] } {
 }
 
 describe("film media: prices and the budget", () => {
-  it("prices a treatment line by line, music at the plan's rate per minute", () => {
-    const est = estimateFilm(plan(), { music: true, musicUsdPerMinute: 0.17 });
+  it("prices a treatment line by line, music at the track's price", () => {
+    const est = estimateFilm(plan(), { musicUsd: 0.08 });
     expect(est.lines.map((l) => l.item)).toEqual([
       "music (20 s)",
       "image stand (Krea 2 Medium)",
@@ -64,9 +64,9 @@ describe("film media: prices and the budget", () => {
       "sound clamp (1 s)",
       "sound boom (3 s)",
     ]);
-    expect(est.lines[0]!.usd).toBeCloseTo(0.0567, 4);
+    expect(est.lines[0]!.usd).toBe(0.08);
     expect(est.lines.find((l) => l.item.startsWith("image capo"))!.usd).toBe(0.035); // style_of costs a little more
-    expect(est.total).toBeCloseTo(0.1357, 4);
+    expect(est.total).toBeCloseTo(0.159, 4);
     expect(est.total).toBeLessThanOrEqual(DEFAULT_SETTINGS.videoMedia.budgetUsd);
   });
 
@@ -81,7 +81,7 @@ describe("film media: prices and the budget", () => {
     expect(() => FilmPlanSchema.parse({})).toThrow();
     const settings = DEFAULT_SETTINGS;
     expect(settings.videoMedia.budgetUsd).toBe(0.2);
-    expect(mediaCatalogText({ images: true, music: true, musicUsdPerMinute: 0.17, budgetUsd: 0.2, durationHint: 25 })).toMatch(/The film's budget for all of it: \$0\.20, a hard cap/);
+    expect(mediaCatalogText({ images: true, music: { usd: 0.08, price: "a flat price per track" }, budgetUsd: 0.2, durationHint: 25 })).toMatch(/The film's budget for all of it: \$0\.20, a hard cap/);
   });
 
   it("uses fal only with a key, under the day's cap; fake and off need none", () => {

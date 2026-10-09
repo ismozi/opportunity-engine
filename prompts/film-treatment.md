@@ -59,7 +59,7 @@ a number, a feature the page doesn't describe, a person or a quote.
    Keep the one that only this product could have, that would surprise someone who has seen a hundred product films,
    and that you can build well in code with the media you can afford. Don't settle for the first idea that works: the
    obvious one is usually the template.
-4. **The arc for a feed**, in {min_sec}–{max_sec} seconds (15 to 30 is usually right; shorter is stronger):
+4. **The arc for a feed**, in {min_sec}–{max_sec} seconds (15 to 20 is usually right; shorter is stronger):
    - 0–1 s: the hook. Motion on the first frame and something the viewer gets instantly: a striking image, a line in
      their own words (the pain, the wish, a surprising true thing from the research). No logo intro, no fade from
      black, no title card.
@@ -115,6 +115,8 @@ briefing a photographer or an illustrator:
   testimonial.
 - `role` says what the code will do with it ("the opening world: a depth plane the camera pushes into, then
   shatters into particles on the drop").
+
+{figures}
 
 ### Sound effects
 

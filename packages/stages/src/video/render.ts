@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { CONCEPT_NOTICE, lintPageText, pageFilesErrors, repoRoot, resolveFromRoot, type PageFiles, type PageLanding } from "@oe/core";
+import { CONCEPT_NOTICE, VIDEO_DURATION, VIDEO_DURATION_ACCEPTED, lintPageText, pageFilesErrors, repoRoot, resolveFromRoot, type PageFiles, type PageLanding } from "@oe/core";
 import type { Browser } from "playwright-core";
 import { launchBrowser } from "../landing/browser";
 import { EXTERNAL_URL, JS_FORBIDDEN } from "../landing/checks";
@@ -24,7 +24,8 @@ import { END_HOLD_SEC, LAYOUT_PROBE, MAX_STILL_SEC, MIN_TEXT_PX, OPENING_SEC, SA
 
 export const VIDEO_SIZE = { width: 1080, height: 1920 } as const;
 export const VIDEO_FPS = 30;
-export const VIDEO_SECONDS = { min: 12, max: 45 } as const;
+/** What the renderer accepts (older and sample films run to 45 s); new films are held to VIDEO_DURATION by the stage. */
+export const VIDEO_SECONDS = VIDEO_DURATION_ACCEPTED;
 /** The concept notice on the last frame: readable on a phone (px on the 1080-wide frame). */
 const MIN_NOTICE_PX = 28;
 const MIN_RMS = 0.004;
@@ -49,7 +50,7 @@ const MEDIA_LINES = (music: boolean) => `- **Generated media.** The film's image
 export function videoContract({ music = false, media = false }: { music?: boolean; media?: boolean } = {}): string {
   return `- The composition is \`video/index.html\` plus .css, .js and .svg files next to it (at most 20 files, 200 KB each, 600 KB in total, lowercase names, nothing starting with "_", no folders named \`oe/\` or \`fonts/\`). The frame is the page: exactly ${VIDEO_SIZE.width}×${VIDEO_SIZE.height} px (vertical 9:16, for phones), ${VIDEO_FPS} fps. Style \`html, body\` to that size with \`overflow: hidden\`; \`oe/video.css\` already does, and declares the font faces of the families you list in \`fonts\`.
 - In the head, in this order: \`<link rel="stylesheet" href="oe/video.css">\`, your stylesheets, \`<script src="oe/video.js"></script>\` (not deferred), then your scripts with \`defer\`, or \`type="module"\` (needed to import \`./oe/fx.js\`). The pipeline adds the oe files; don't write them.
-- Your script must call \`OE.define({ duration: seconds })\` (${VIDEO_SECONDS.min}–${VIDEO_SECONDS.max} s; it must match \`duration_sec\` in output.json) ${music ? MUSIC_SCORE_LINE : KIT_SCORE_LINE} \`OE.define({ duration, motionBlur: true })\` (or 2–4) blends sub-frames into each frame like a camera shutter: worth it for fast camera moves and whip pans, but the render takes that many times longer.
+- Your script must call \`OE.define({ duration: seconds })\` (${VIDEO_DURATION.min}–${VIDEO_DURATION.max} s; it must match \`duration_sec\` in output.json) ${music ? MUSIC_SCORE_LINE : KIT_SCORE_LINE} \`OE.define({ duration, motionBlur: true })\` (or 2–4) blends sub-frames into each frame like a camera shutter: worth it for fast camera moves and whip pans, but the render takes that many times longer.
 - Motion, option 1: CSS \`@keyframes\` animations. They all run on one timeline that starts at 0 s: time a scene with \`animation-delay\` (e.g. \`animation: rise .6s 3.2s both cubic-bezier(.2,.8,.2,1)\`). Use \`both\` fill so elements hold their first state before their delay and their last state after. Only animations that exist when the page loads are driven; don't add or remove animated classes later.
 - Motion, option 2 (more control): \`OE.onFrame((t) => { … })\` runs on every frame with the time in seconds: set styles, SVG attributes, text, or draw on a canvas from \`t\` alone. Helpers, all pure functions of t:
   - \`OE.range(t, start, end, OE.ease.outCubic)\` (0..1 progress), \`OE.lerp(a, b, p)\`, \`OE.clamp\`, \`OE.ease.{linear, inQuad, outQuad, inOutQuad, inCubic, outCubic, inOutCubic, outQuart, inOutQuart, outExpo, inOutExpo, outBack, outElastic}\`, \`OE.noise(x, channel)\` (smooth -1..1).
