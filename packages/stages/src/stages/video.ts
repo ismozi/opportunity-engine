@@ -275,6 +275,7 @@ function treatmentErrors(ctx: StageContext, plan: FilmPlan): { errors: string[];
   const warnings: string[] = [];
   const music = musicPlan(ctx);
   const media = mediaPlan(ctx);
+  if (plan.duration_sec > VIDEO_DURATION.max) errors.push(`duration_sec: ${plan.duration_sec} s is too long: a film runs ${VIDEO_DURATION.min}–${VIDEO_DURATION.max} s`);
   if (music.on) {
     if (!plan.music) errors.push("music: this film gets a music track: write its brief (see Music)");
     else errors.push(...musicBriefErrors(plan.music, plan.duration_sec));
@@ -521,6 +522,8 @@ export const videoStage: StageModule<VideoOutput> = {
     let music: RenderVideoInput["music"];
     let media: FilmMediaInput | undefined;
     const done = producedOf(ctx);
+    // New films run 25 s at most; a production run keeps the length its treatment already set (older ones ran longer).
+    if (!done && output.duration_sec > VIDEO_DURATION.max) return { errors: [`duration_sec: ${output.duration_sec} s is too long: a film runs ${VIDEO_DURATION.min}–${VIDEO_DURATION.max} s (OE.define and output.json)`], warnings: [] };
     if (done) {
       const errors: string[] = [];
       if (output.music) warnings.push("music brief in output.json ignored: the track was made from the treatment");
