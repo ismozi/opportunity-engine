@@ -93,15 +93,15 @@ function fromRaw(f: FieldSpec, raw: Raw): { value?: unknown; error?: string } {
         return { error: `${f.label}: not valid JSON (${(err as Error).message})` };
       }
     case "stage-limits": {
-      const out: Record<string, { maxTurns: number; timeoutSec: number; maxUsd?: number }> = {};
+      const out: Record<string, { maxTurns: number; timeoutSec?: number; maxUsd?: number }> = {};
       for (const [stage, r] of Object.entries(raw as Record<string, Record<string, string>>)) {
         const turns = Number(r.maxTurns);
-        const min = Number(r.timeoutMin);
+        const min = r.timeoutMin?.trim() ? Number(r.timeoutMin) : undefined;
         if (!Number.isInteger(turns) || turns <= 0) return { error: `${stage}: max turns must be a whole number above 0` };
-        if (!(min > 0)) return { error: `${stage}: the time limit must be above 0` };
+        if (min !== undefined && !(min > 0)) return { error: `${stage}: the time limit must be above 0 (or empty for none)` };
         const usd = r.maxUsd?.trim() ? Number(r.maxUsd) : undefined;
         if (usd !== undefined && !(usd > 0)) return { error: `${stage}: the USD limit must be above 0 (or empty)` };
-        out[stage] = { maxTurns: turns, timeoutSec: Math.round(min * 60), ...(usd !== undefined ? { maxUsd: usd } : {}) };
+        out[stage] = { maxTurns: turns, ...(min !== undefined ? { timeoutSec: Math.round(min * 60) } : {}), ...(usd !== undefined ? { maxUsd: usd } : {}) };
       }
       return { value: out };
     }
@@ -294,7 +294,7 @@ export function SettingsCard({
                             className="input sm"
                             inputMode="decimal"
                             value={r[k] ?? ""}
-                            placeholder={k === "maxUsd" ? "none" : undefined}
+                            placeholder={k === "maxTurns" ? undefined : "none"}
                             aria-label={`${STAGE_NAMES[stage] ?? stage}: ${k}`}
                             onChange={(e) => update(f, { ...rows, [stage]: { ...r, [k]: e.target.value } })}
                             style={{ maxWidth: 120 }}

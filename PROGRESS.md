@@ -1,5 +1,22 @@
 # PROGRESS.md — handoff log
 
+## No time limit on video runs (2026-10-09, requested)
+
+Jobs 301 and 302 (Cadence, SignCue) failed after Claude's session limit reset: their production runs planned for
+~13 minutes before writing the film and were killed at the 15-minute limit three times each. Their treatment and
+paid media are kept in the job payload (`prelude`) and the media cache, so Retry reuses them at no fal cost.
+
+### What changed
+- `stageLimits[stage].timeoutSec` is optional (unset = no time limit); the video stage has none. Max turns and
+  max USD still stop a run. `spawnLines()` only arms its timer when `timeoutMs` is set; the adapters pass it through.
+- Settings page: an empty time limit means none.
+
+### Known issues
+- `packages/stages/test/audit.test.ts` ("reads the page files read-only…") fails on `main` before this change too.
+
+### Next steps
+- After the quota resets, Retry jobs 301 and 302 from their job pages (a real run: the user's call).
+
 ## Pitch film music on fal: MiniMax Music 3 (2026-10-08, requested)
 A real film failed with ElevenLabs HTTP 402 `paid_plan_required`: the free ElevenLabs plan has no music API. ElevenLabs'
 own model on fal (`fal-ai/elevenlabs/music`) costs $0.60 per minute, rounded up to a whole minute: $0.60 a film, over

@@ -72,7 +72,8 @@ export type HarnessSettings = z.infer<typeof HarnessSettingsSchema>;
 
 const StageLimitSchema = z.object({
   maxTurns: z.number().int().positive(),
-  timeoutSec: z.number().int().positive(),
+  /** Unset = no time limit (the run still stops at max turns / max USD). */
+  timeoutSec: z.number().int().positive().optional(),
   maxUsd: z.number().positive().optional(),
 });
 
@@ -223,7 +224,8 @@ export const DEFAULT_SETTINGS: Settings = {
     design: { maxTurns: 20, timeoutSec: 10 * 60, maxUsd: 0.5 },
     pitch: { maxTurns: 20, timeoutSec: 10 * 60, maxUsd: 0.5 },
     audit: { maxTurns: 30, timeoutSec: 10 * 60, maxUsd: 0.5 },
-    video: { maxTurns: 30, timeoutSec: 15 * 60, maxUsd: 0.75 },
+    // No time limit: a production run can plan for over 15 minutes before it writes the film (2026-10-09).
+    video: { maxTurns: 30, maxUsd: 0.75 },
   },
   evidence: { minSources: 2, maxAgeDays: 90 },
   dedupeThreshold: 0.6,

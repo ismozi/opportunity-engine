@@ -244,7 +244,7 @@ export class FakeRunner implements AgentRunner {
         yield { type: "result", ok: false };
         return;
       }
-      if ((Date.now() - started) / 1000 > req.limits.timeoutSec) {
+      if (req.limits.timeoutSec !== undefined && (Date.now() - started) / 1000 > req.limits.timeoutSec) {
         yield { type: "error", kind: "timeout", raw: `timed out after ${req.limits.timeoutSec}s` };
         yield { type: "result", ok: false };
         return;

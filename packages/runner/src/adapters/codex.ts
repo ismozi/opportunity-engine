@@ -153,7 +153,7 @@ interface ExitInfo {
   aborted: boolean;
   spawnError?: string;
   stderrTail: string;
-  timeoutSec: number;
+  timeoutSec?: number;
   maxTurnsHit?: number;
 }
 
@@ -341,7 +341,7 @@ export class CodexRunner implements AgentRunner {
       cwd: req.workdir,
       env,
       stdin: req.prompt,
-      timeoutMs: req.limits.timeoutSec * 1000,
+      timeoutMs: req.limits.timeoutSec === undefined ? undefined : req.limits.timeoutSec * 1000,
       signal,
       onSpawn: req.onProcess,
     })) {

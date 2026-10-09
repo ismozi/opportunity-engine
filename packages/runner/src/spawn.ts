@@ -8,7 +8,8 @@ export interface SpawnSpec {
   env: Record<string, string>;
   /** Written to stdin, then stdin is closed. */
   stdin?: string;
-  timeoutMs: number;
+  /** Unset = no time limit. */
+  timeoutMs?: number;
   signal?: AbortSignal;
   /** Time between SIGTERM and SIGKILL. */
   killGraceMs?: number;
@@ -107,10 +108,13 @@ export async function* spawnLines(spec: SpawnSpec): AsyncGenerator<ProcEvent> {
     }, grace);
   };
 
-  const timer = setTimeout(() => {
-    timedOut = true;
-    terminate();
-  }, spec.timeoutMs);
+  const timer =
+    spec.timeoutMs === undefined
+      ? undefined
+      : setTimeout(() => {
+          timedOut = true;
+          terminate();
+        }, spec.timeoutMs);
 
   const onAbort = () => {
     aborted = true;
