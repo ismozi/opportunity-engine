@@ -237,7 +237,7 @@ export const DEFAULT_SETTINGS: Settings = {
   trademarks: ["Garmin", "BaseCamp", "Apple", "macOS", "Weebly", "Google", "Microsoft", "Amazon", "Reddit"],
   autoChain: { pitch: "judged", verifyToConcept: false, conceptToAssets: true, video: true },
   edgeSyncIntervalSec: 60,
-  videoMusic: { provider: "fal", model: "music_v2_5", maxPerDay: 10, usdPerMinute: 0.15 },
+  videoMusic: { provider: "elevenlabs", model: "music_v2_5", maxPerDay: 10, usdPerMinute: 0.15 },
   videoMedia: { provider: "fal", budgetUsd: 0.2, maxUsdPerDay: 3 },
   verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 },
   verifyBar: 3,

@@ -49,7 +49,7 @@ material: do not browse, and never invent a fact, a number, a feature the page d
   "{notice}".
 - **Work with the sound off** (most feeds start muted): the pictures and the few words on screen tell the whole
   story. **And reward the sound on**: a score and sound design that carry the emotion and land on the picture.
-- Length {min_sec}–{max_sec} seconds; 15 to 30 is usually right, and shorter is stronger in a feed. Every second
+- Length {min_sec}–{max_sec} seconds; 15 to 20 is usually right, and shorter is stronger in a feed. Every second
   must earn its place.
 
 ## Find the film (before any code)

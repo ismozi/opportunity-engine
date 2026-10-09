@@ -1,5 +1,30 @@
 # PROGRESS.md — handoff log
 
+## Pitch films: ElevenLabs music by default, new films 25 s at most (2026-10-09, requested)
+
+The user signed up to ElevenLabs ("change the pipeline to use that") and wants films of 25 s or less, for new films
+only ("dont need to cut existing films").
+
+### What changed
+- `settings.videoMusic.provider` defaults to `elevenlabs` (`music_v2_5`, $0.15 a minute: about $0.06 a 25 s film).
+  The local DB has no saved `videoMusic`, so the default applies after a worker restart. Lyria 3 Pro on fal stays
+  selectable in Settings.
+- `VIDEO_DURATION` = 12–25 s for new films: the prompts (`{max_sec}`, "15 to 20 is usually right"), the video
+  contract text, `treatmentErrors()` and the one-run `validate()` (a production run keeps its treatment's length).
+  `VIDEO_DURATION_ACCEPTED` (12–45 s) is what the zod schemas and the renderer accept, so stored films, stored
+  treatments (retries) and the 35 s `told` sample keep working.
+- The demo's one-run film is now `capo-sheet` (24 s) instead of `told` (35 s, which a new film can't be);
+  `fixtures/recordings/demo-video.json` regenerated. Tests for the cap in `video-stage.test.ts`.
+
+### Known issues
+- The ElevenLabs key is scoped (no `user_read`), so I couldn't check the plan. If it is the free plan, music calls
+  answer 402 and the film job fails (a music service error is not repaired): switch to Lyria or the kit in Settings.
+- The JSON schema shown to agents says 12–25 s in its description but allows up to 45 (for old data); a new film
+  over 25 s gets one repair run.
+
+### Next steps
+- Restart `pnpm dev` so the worker picks up the new default, then watch one real film's music.
+
 ## Pitch films: Lyria 3 Pro for music, figures from the image model (2026-10-09, requested)
 
 The user: MiniMax Music 3 sounds poor, use Lyria 3 (on fal); and the last film (job 302, SignCue) was good except its
