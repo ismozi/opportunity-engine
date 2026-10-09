@@ -35,6 +35,7 @@ import { BrowserMissingError } from "./landing/browser";
 import type { PageCheckInput, PageCheckReport } from "./landing/checks";
 import { readSiteDir } from "./landing/site-dir";
 import { FfmpegMissingError } from "./video/render";
+import { MusicServiceError } from "./video/music";
 import { STAGES } from "./registry";
 import type { StageContext, StageModule, ValidateResult } from "./types";
 
@@ -230,8 +231,9 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
         try {
           findings = await stage.validate(ctx, check.value, { files, workdir: result.workdir });
         } catch (err) {
-          // A missing browser or ffmpeg is the machine's problem, not the agent's: no repair run, no failover.
-          if (err instanceof BrowserMissingError || err instanceof FfmpegMissingError) {
+          // A missing browser or ffmpeg, or a music service that fails (key, credits, outage), is the machine's problem,
+          // not the agent's: no repair run, no failover.
+          if (err instanceof BrowserMissingError || err instanceof FfmpegMissingError || err instanceof MusicServiceError) {
             failJob(db, jobId, err.message);
             systemEvent(db, jobId, err.message, "error");
             return { status: "failed", error: err.message };

@@ -9,7 +9,7 @@
  * Without the renderer (opened in a browser) it plays the timeline in real time, without sound, for a quick look.
  */
 (() => {
-  /*OE_CONFIG*/ const CONFIG = { width: 1080, height: 1920, fps: 30, url: null };
+  /*OE_CONFIG*/ const CONFIG = { width: 1080, height: 1920, fps: 30, url: null, music: null };
 
   // Seeded randomness (mulberry32) and frozen clocks.
   let seed = 0x5eed1234;
@@ -946,12 +946,39 @@
     return S;
   }
 
+  // The generated music track (16-bit PCM from the renderer), when the film has one: it plays on the music bus, so
+  // S.duck / S.pump / S.muffle / S.fadeOut move it like any kit instrument.
+  let trackPcm = null;
+  function setTrack(base64, sampleRate, channels) {
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    trackPcm = { samples: new Int16Array(bytes.buffer, 0, bytes.length >> 1), sampleRate, channels };
+  }
+
   async function renderAudio(sampleRate = 48000) {
-    if (!scoreFn) return null;
+    if (!scoreFn && !trackPcm) return null;
     if (!duration) throw new Error("OE.define({ duration }) was never called");
     const ctx = new OfflineAudioContext(2, Math.ceil(duration * sampleRate), sampleRate);
     const S = makeKit(ctx);
-    await scoreFn(ctx, S);
+    S.track = null;
+    if (trackPcm) {
+      const { samples, channels } = trackPcm;
+      const frames = Math.floor(samples.length / channels);
+      const buf = ctx.createBuffer(2, frames, trackPcm.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = buf.getChannelData(c);
+        const src = Math.min(c, channels - 1);
+        for (let i = 0; i < frames; i++) d[i] = samples[i * channels + src] / 32768;
+      }
+      const node = ctx.createBufferSource();
+      node.buffer = buf;
+      S.track = ctx.createGain();
+      // The kit's master sits at 0.4 before its compressors: the track enters at the level of a kit score.
+      node.connect(S.track).connect(S.buses.music);
+      node.start(0);
+    }
+    if (scoreFn) await scoreFn(ctx, S);
     const buf = await ctx.startRendering();
     const L = buf.getChannelData(0);
     const R = buf.getChannelData(1);
@@ -983,12 +1010,58 @@
     return { sampleRate, channels: 2, peak, rms, perSec, base64: btoa(bin) };
   }
 
+  /**
+   * The generated music's cues (null when the film is scored with the kit): sync the picture to the track it got.
+   * Times in seconds. section(name) → { name, start, end }; beat(i) / bar(i) → the i-th beat / bar start (negative i
+   * counts from the end); nearestBeat(t), nextBeat(t); level(t) → loudness 0..1; pulse(t, decay) → 1 on each beat
+   * falling to 0 (for a visual throb).
+   */
+  function musicCues(c) {
+    if (!c) return null;
+    const pick = (list, i) => {
+      if (!list.length) return 0;
+      const k = i < 0 ? list.length + i : i;
+      return list[Math.max(0, Math.min(list.length - 1, k))];
+    };
+    const nearest = (t) => c.beats.reduce((b, x) => (Math.abs(x - t) < Math.abs(b - t) ? x : b), c.beats[0] ?? t);
+    return Object.freeze({
+      bpm: c.bpm,
+      duration: c.duration,
+      beats: c.beats.slice(),
+      downbeats: c.downbeats.slice(),
+      sections: c.sections.map((x) => Object.freeze({ ...x })),
+      hits: c.hits.map((x) => Object.freeze({ ...x })),
+      quiet: c.quiet.map((x) => Object.freeze({ ...x })),
+      section(name) {
+        const s = c.sections.find((x) => x.name.toLowerCase() === String(name).toLowerCase());
+        if (!s) throw new Error(`OE.music.section("${name}"): the music brief has ${c.sections.map((x) => `"${x.name}"`).join(", ")}`);
+        return { ...s };
+      },
+      beat: (i) => pick(c.beats, i),
+      bar: (i) => pick(c.downbeats, i),
+      nearestBeat: nearest,
+      nextBeat: (t) => c.beats.find((x) => x >= t - 1e-6) ?? c.duration,
+      level(t) {
+        const v = c.level.values;
+        const x = clamp(t / c.level.step, 0, v.length - 1);
+        const i = Math.floor(x);
+        return lerp(v[i] ?? 0, v[Math.min(v.length - 1, i + 1)] ?? 0, x - i);
+      },
+      pulse(t, decay = 6) {
+        let last = -Infinity;
+        for (const b of c.beats) if (b <= t + 1e-6) last = b;
+        return last === -Infinity ? 0 : Math.exp(-(t - last) * decay);
+      },
+    });
+  }
+
   const OE = {
     width: CONFIG.width,
     height: CONFIG.height,
     fps: CONFIG.fps,
     /** The landing page's address when it is published (null before): show it on the end card if you like. */
     url: CONFIG.url,
+    music: musicCues(CONFIG.music),
     /**
      * Required: the video's length in seconds. Optional motionBlur: 2–4 sub-frames blended per frame (a camera shutter
      * for fast moves; the render takes that many times longer).
@@ -1009,7 +1082,7 @@
     onFrame(fn) {
       frameHooks.push(fn);
     },
-    /** Required: async fn(ctx, S) schedules the soundtrack on an OfflineAudioContext (S is the sound kit). */
+    /** async fn(ctx, S) schedules the soundtrack (required without a music track; with one, the effects on top, S.track its gain) on an OfflineAudioContext (S is the sound kit). */
     score(fn) {
       scoreFn = fn;
     },
@@ -1040,7 +1113,8 @@
   window.__oeVideo = {
     seek,
     renderAudio,
-    info: () => ({ duration, hasScore: !!scoreFn, hooks: frameHooks.length, motionBlur }),
+    setTrack,
+    info: () => ({ duration, hasScore: !!scoreFn, hasMusic: !!CONFIG.music, hooks: frameHooks.length, motionBlur }),
   };
 
   // The frame is exactly the video's size.

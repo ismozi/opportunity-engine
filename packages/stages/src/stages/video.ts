@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   CONCEPT_NOTICE,
@@ -12,6 +13,7 @@ import {
   notify,
   recentVideos,
   schema,
+  systemEvent,
   trademarkTermsFor,
   type PageLanding,
   type Pitch,
@@ -21,7 +23,8 @@ import { fontCatalog } from "../landing/fonts";
 import { defaultPolicy } from "../prompt";
 import type { StageContext, StageModule } from "../types";
 import { FILM_FORMS, dealForms, filmFormsText, formOf } from "../video/forms";
-import { VIDEO_CONTRACT, readVideoStatic, renderVideo, type VideoReport } from "../video/render";
+import { MusicServiceError, ensureMusic, musicBriefErrors, musicProviderFor, trackPcm } from "../video/music";
+import { readVideoStatic, renderVideo, videoContract, type RenderVideoInput, type VideoReport } from "../video/render";
 import { opportunityBrief } from "./concept";
 import { writeFilesInto } from "./page-common";
 
@@ -31,6 +34,10 @@ import { writeFilesInto } from "./page-common";
  * the idea and its pitch page (copied read-only into `page/`); validation renders it to an MP4 with no tokens
  * (headless Chromium, ffmpeg) and checks it: render errors, the honesty lint on every text it shows, the concept
  * notice on the last frame, a real soundtrack. Errors go to the repair run. No web access.
+ *
+ * Music: when a music model is available (settings.videoMusic, a key in .env, under the daily cap) the agent writes a
+ * music brief instead of a synth score; validation generates the track (cached by its request), analyses it and the
+ * composition syncs its picture to the cues (OE.music), with the kit for sound effects on top. Decided once per job.
  */
 
 export const VIDEO_DIR = "video";
@@ -51,6 +58,68 @@ export const videoName = (jobId: number) => `job-${jobId}`;
 
 /** Where the checks leave one still per second for the repair run (in the workdir, next to video/). */
 export const CONTACT_SHEET = "review/contact-sheet.png";
+
+/** Where the repair run finds the music's cues as analysed (in the workdir). */
+export const MUSIC_CUES_FILE = "review/music.json";
+
+/** Whether this job's film gets a generated music track: decided on its first run and kept in its payload. */
+export function musicPlan(ctx: StageContext): { on: boolean; why: string } {
+  const stored = ctx.job.payload?.music as { on?: unknown; why?: unknown } | undefined;
+  if (stored && typeof stored.on === "boolean") return { on: stored.on, why: String(stored.why ?? "") };
+  const { provider, why } = musicProviderFor(ctx.settings);
+  const plan = { on: !!provider, why };
+  const payload = { ...(ctx.job.payload ?? {}), music: plan };
+  ctx.db.update(schema.jobs).set({ payload }).where(eq(schema.jobs.id, ctx.job.id)).run();
+  ctx.job = { ...ctx.job, payload };
+  systemEvent(ctx.db, ctx.job.id, plan.on ? `Music: a ${ctx.settings.videoMusic.provider} track will be generated from the agent's brief.` : `Music: scored with the synth kit (${why}).`);
+  return plan;
+}
+
+const KIT_SOUND = `## Sound
+
+- **Score this film's world**, not a stock jingle: choose instruments from the kit that belong there (a music box and
+  plucks for paper, chip voices for pixels, strings and a drone for a title sequence, an 808 and stabs for a street
+  poster, a choir for something vast). Not the same felt piano every time.
+- **Shape**: a hook in the first bar, room in the intro (the music muffled until the drop works well), a turn or drop
+  where the product appears, a build into the end card and a resolution on it. A key change at the turn lifts a
+  film.
+- **Sound on every visible hit**: a whoosh on a push, a pop when something appears, a scribble under a drawn line,
+  ticks under typing, an impact (and a duck of the music) on a hard cut, a chime on the logo. Silence is a sound too.
+- Keep levels sensible: the mix is normalised afterwards.
+- Leave \`music\` out of output.json: this film is scored with the kit.`;
+
+const MUSIC_SOUND = `## Sound
+
+This film gets a real music track. A music model composes it from your brief (\`music\` in output.json), the
+pipeline analyses what it made, and your picture syncs to that through \`OE.music\`.
+
+- **Write the brief like a music supervisor.** \`styles\` for the whole track: the genre, the instruments that belong
+  to this world, the mood and the production, specific ("felt piano, close-miked", "brushed snare", "tape hiss", "a
+  wordless choir") rather than "nice music". Not the same felt piano every time. \`avoid\`: what would cheapen it.
+  Then \`sections\` in order, each 3 s or more, their lengths adding up exactly to \`duration_sec\`. Name them for
+  what they do in the film ("hook", "chore", "silence", "drop", "end") and say in their \`styles\` what happens:
+  "muffled, as if heard through a wall", "near silence, one held note", "the full band enters on the first beat,
+  euphoric", "a big sustained final chord, no fade-out". \`tempo_bpm\` is the track's tempo. No sung lyrics.
+- **Shape**: a hook in the first bar, room before the turn, a drop or a key change where the product appears, a build
+  into the end card and a resolution on it (ask for "no fade-out" when the end card needs the last chord).
+- **Sync the picture to the music it gets, not to your plan.** The model holds each section to its length, but the
+  beats fall where they fall. Read the cues from \`OE.music\` when your script loads:
+  - \`OE.music.section("drop")\` → \`{ name, start, end }\`: where each of your sections landed (snapped to a beat);
+  - \`OE.music.beats\`, \`OE.music.downbeats\` (the first beat of each bar), \`OE.music.beat(i)\`, \`OE.music.bar(i)\`
+    (a negative i counts from the end), \`OE.music.nearestBeat(t)\`, \`OE.music.nextBeat(t)\`, \`OE.music.bpm\`;
+  - \`OE.music.hits\` (\`{ t, strength }\`, the strongest accents: an entry, a drop), \`OE.music.quiet\` (\`{ start, end }\`
+    spans of near silence), \`OE.music.level(t)\` (loudness 0..1), \`OE.music.pulse(t, decay)\` (1 on each beat, then
+    falling: a throb).
+  Build the cut list from them (\`const drop = OE.music.section("drop").start\`, the bars inside a section…): cuts on
+  bar lines, big moves on downbeats, the product's reveal on its section, the end card on the last one. Never
+  hard-code a time the music decides; the storyboard's times are your plan.
+- **Sound design on top, with the kit**: \`OE.score(async (ctx, S) => { … })\` at the times your picture uses (read
+  from \`OE.music\` too): a whoosh on a push, a pop when something appears, a scribble under a drawn line, ticks under
+  typing, an impact on a hard cut, a chime on the logo. The track plays on the kit's music bus, so \`S.duck(t)\` under
+  a hit, \`S.pump\`, \`S.muffle\` / \`S.unmuffle\` and \`S.fadeOut\` move it, and \`S.track.gain\` is its level. No
+  kit instruments over the track unless the picture shows one (a music box on screen).
+- You can't hear the track: never rely on an instrument, a mood or a moment you didn't ask for in the brief. If the
+  film comes back to you for a fix, \`${MUSIC_CUES_FILE}\` in your working directory has the cues as analysed.`;
 
 /** How many recent films a new one is kept apart from (their forms aren't dealt, and the prompt lists them). */
 const RECENT_FILMS = 6;
@@ -118,7 +187,8 @@ export const videoStage: StageModule<VideoOutput> = {
       landing_json: JSON.stringify(pitch.landing, null, 2),
       digest_json: JSON.stringify(pitch.digest, null, 2),
       page_dir: pitch.site ? `${PAGE_REF_DIR}/ (index.html and its files, plus landing.json)` : `${PAGE_REF_DIR}/landing.json (this pitch has no page files)`,
-      video_contract: VIDEO_CONTRACT,
+      video_contract: videoContract({ music: musicPlan(ctx).on }),
+      sound_section: musicPlan(ctx).on ? MUSIC_SOUND : KIT_SOUND,
       fonts: fontCatalog(),
       notice: CONCEPT_NOTICE,
       min_sec: String(VIDEO_DURATION.min),
@@ -136,8 +206,27 @@ export const videoStage: StageModule<VideoOutput> = {
     const opp = getOpportunity(ctx.db, pitch.opportunityId);
     const landing = landingOf(pitch);
     const trademarks = trademarkTermsFor(ctx.settings, opp);
+    const plan = musicPlan(ctx);
+    const warnings: string[] = [];
+    let music: RenderVideoInput["music"];
+    if (plan.on && output.music) {
+      const briefErrors = musicBriefErrors(output.music, output.duration_sec);
+      if (briefErrors.length) return { errors: briefErrors, warnings: [] };
+      // The job was planned with music: the daily cap counted it then, so it isn't checked again here.
+      const { provider, why } = musicProviderFor({ ...ctx.settings, videoMusic: { ...ctx.settings.videoMusic, maxPerDay: Number.MAX_SAFE_INTEGER } });
+      if (!provider) throw new MusicServiceError(`Music was planned for this film but is not available now: ${why}`);
+      const track = await ensureMusic(provider, { brief: output.music, bpm: output.tempo_bpm, durationSec: output.duration_sec }, { jobId: ctx.job.id });
+      systemEvent(ctx.db, ctx.job.id, `Music: ${track.generated ? "generated" : "reused"} ${track.provider} track ${track.hash} (${track.cues.bpm} BPM; ${track.cues.sections.map((x) => `${x.name} ${x.start}s`).join(", ")}).`);
+      if (workdir) {
+        mkdirSync(path.join(workdir, path.dirname(MUSIC_CUES_FILE)), { recursive: true });
+        writeFileSync(path.join(workdir, MUSIC_CUES_FILE), JSON.stringify(track.cues, null, 2));
+      }
+      music = { cues: track.cues, track: trackPcm(track.file, output.duration_sec), provider: track.provider, hash: track.hash, generated: track.generated };
+    } else if (plan.on) warnings.push("no music brief: the film is scored with the kit only");
+    else if (output.music) warnings.push(`music brief ignored (${plan.why}): the film is scored with the kit`);
     const report = await (ctx.renderVideo ?? renderVideo)({
       files,
+      music,
       fonts: output.fonts,
       landing,
       trademarks,
@@ -150,7 +239,7 @@ export const videoStage: StageModule<VideoOutput> = {
     const errors = [...report.errors, ...caption];
     if (!errors.length && !report.file) errors.push("the video was not written (render produced no file)");
     if (errors.length && workdir) errors.push(`${CONTACT_SHEET} in your working directory shows the film as it rendered, one still per second: look at it before you fix anything`);
-    const warnings = [...report.warnings];
+    warnings.push(...report.warnings);
     const form = output.form.trim().toLowerCase();
     if (!formOf(form) && !form.startsWith("own")) warnings.push(`form "${output.form}" is neither a listed form (${FILM_FORMS.map((f) => f.id).join(", ")}) nor "own: …"`);
     const repeats = recentFilms(ctx).slice(0, RECENT_FORMS).filter((f) => f.form && f.form.trim().toLowerCase() === form);

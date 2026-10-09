@@ -104,17 +104,7 @@ All the forms. Each is a starting idea, not a template: bend it to this product.
   dots) that isn't part of the idea; a run of centered sentences fading in on gradients (a slideshow); bouncy
   elastic on everything.
 
-## Sound
-
-- **Score this film's world**, not a stock jingle: choose instruments from the kit that belong there (a music box and
-  plucks for paper, chip voices for pixels, strings and a drone for a title sequence, an 808 and stabs for a street
-  poster, a choir for something vast). Not the same felt piano every time.
-- **Shape**: a hook in the first bar, room in the intro (the music muffled until the drop works well), a turn or drop
-  where the product appears, a build into the end card and a resolution on it. A key change at the turn lifts a
-  film.
-- **Sound on every visible hit**: a whoosh on a push, a pop when something appears, a scribble under a drawn line,
-  ticks under typing, an impact (and a duck of the music) on a hard cut, a chime on the logo. Silence is a sound too.
-- Keep levels sensible: the mix is normalised afterwards.
+{sound_section}
 
 ## Honesty rules
 
