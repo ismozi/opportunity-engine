@@ -213,7 +213,7 @@ Runtime data:
   plane, particles, post, generated sounds; tested on fake media, the demo's two-run film). Every change to
   the runtime must keep them all passing `video.test.ts`. Check a composition with `pnpm video:render <dir> --stills …`.
 - **Films with generated media are made in two runs** (`settings.videoMusic`, `settings.videoMedia`): when a music
-  model (ElevenLabs, `ELEVENLABS_API_KEY`) or fal.ai (`FAL_KEY`: Krea 2 images, BiRefNet cutouts, Depth Anything
+  model (MiniMax Music 3 on fal with `FAL_KEY`, or ElevenLabs with `ELEVENLABS_API_KEY`) or fal.ai (`FAL_KEY`: Krea 2 images, BiRefNet cutouts, Depth Anything
   depth maps, ElevenLabs sound effects) is available, the job runs a **treatment** first (`prompts/film-treatment.md`,
   `FilmPlanSchema`: three concepts, the form, the music brief, the images and sounds to generate), then the pipeline
   generates them (the stage's `prelude.produce`, `src/video/media.ts`), then the **production** run
@@ -244,7 +244,11 @@ Runtime data:
   `data/videos/music/`, a daily cap), analysed (beats, bars, sections, hits, quiet, loudness, a 24-band spectrum) and
   the composition syncs to the cues in `OE.music`; the track plays on the kit's music bus (mix moves apply) with kit
   effects and generated sounds on top. Without a key, off or over the cap, the film is scored with the kit. A failing
-  music service fails the job (no repair run). `OE.music` is part of the runtime contract: add to it, don't change it.
+  music service fails the job (no repair run). Providers: `fal` (default; `minimax/music-3`, $0.002/s, `FAL_MUSIC`)
+  takes only a total length, so the brief's arrangement goes into its prompt with times, the lyrics are structure tags
+  only, the WAV is fitted to the film's length (`fitToLength()`) and loose sections are placed where the loudness
+  changes near the plan; `elevenlabs` holds each section to its length but needs a paid ElevenLabs plan (the free plan
+  answers 402). `OE.music` is part of the runtime contract: add to it, don't change it.
 - **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`): the current videos as an Instagram-Reels-style vertical feed,
   one per screen (waiting-for-first-look first). It only plays and links: decisions stay on the pitch's page ("Details").
   It reads stored data only; viewing never runs an agent.

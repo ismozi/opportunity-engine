@@ -131,7 +131,7 @@ describe("a film in two runs", () => {
     const ctx = { db, job: { id: 997, payload: { pitchId: pitch.id } }, settings: getSettings(db), now: new Date(), today: "2026-10-08" } as unknown as StageContext;
     // The fake providers cost nothing: the budget counts only what is paid. Switch both to the paid ones on paper.
     ctx.job.payload = { ...ctx.job.payload, music: { on: true, why: "" }, media: { on: true, why: "" } };
-    ctx.settings = { ...ctx.settings, videoMusic: { ...ctx.settings.videoMusic, provider: "elevenlabs" }, videoMedia: { ...ctx.settings.videoMedia, provider: "fal", budgetUsd: 0.05 } };
+    ctx.settings = { ...ctx.settings, videoMusic: { ...ctx.settings.videoMusic, provider: "elevenlabs", usdPerMinute: 0.17 }, videoMedia: { ...ctx.settings.videoMedia, provider: "fal", budgetUsd: 0.05 } };
     const pre = videoStage.prelude!(ctx)!;
     const t = treatment();
     const over = await pre.validate!(ctx, t, {});

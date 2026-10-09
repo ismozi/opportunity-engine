@@ -8,6 +8,8 @@ import {
   analyzeMusic,
   elevenLabsProvider,
   ensureMusic,
+  falMusicProvider,
+  musicUsdPerMinute,
   fakeMusicProvider,
   fileMusicProvider,
   musicBriefErrors,
@@ -113,9 +115,70 @@ describe("ElevenLabs provider", () => {
   });
 });
 
+describe("MiniMax Music 3 on fal", () => {
+  it("asks for an instrumental of the film's length: the arrangement with its times in the prompt, tags-only lyrics", () => {
+    const body = falMusicProvider({ apiKey: "k" }).request(req) as { prompt: string; lyrics: string; duration: number; seed: number };
+    expect(body.duration).toBe(24);
+    expect(body.lyrics).toBe("[intro]\n[instrumental]\n[instrumental]\n[outro]");
+    expect(body.prompt).toMatch(/BPM: 100/);
+    expect(body.prompt).toMatch(/instrumental/);
+    expect(body.prompt).toContain("hush (4.8–9.6 s): near silence, one held note.");
+    expect(body.prompt).toContain("Avoid: EDM drop.");
+    expect(Number.isInteger(body.seed)).toBe(true);
+  });
+
+  it("posts with the key, downloads the track and fits it to the film's length; a refused key stops at once", async () => {
+    // The model stopped early: a 10 s track for a 24 s film comes back padded to 24 s.
+    const fake = fakeMusicProvider();
+    const short = await fake.generate(fake.request({ ...req, durationSec: 10, brief: { ...brief, sections: [{ ...brief.sections[0]!, duration_sec: 10 }] } }), { ...req, durationSec: 10 });
+    const calls: Array<{ url: string; headers: Record<string, string> }> = [];
+    const fn = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, headers: (init?.headers ?? {}) as Record<string, string> });
+      if (url.startsWith("https://files.example/")) return new Response(short.data);
+      return new Response(JSON.stringify({ audio: { url: "https://files.example/a.wav" }, duration: 10, seed: 1 }), { headers: { "content-type": "application/json" } });
+    }) as unknown as typeof fetch;
+    const p = falMusicProvider({ apiKey: "fal-secret", fetch: fn, retryDelayMs: 1 });
+    const out = await p.generate(p.request(req), req);
+    expect(out.ext).toBe("wav");
+    expect(calls[0]!.url).toBe("https://fal.run/minimax/music-3");
+    expect(calls[0]!.headers.authorization).toBe("Key fal-secret");
+    // 48 kHz, stereo, 16 bit: 24 s of samples after the 44-byte header (give or take ffmpeg's header size).
+    expect(Math.abs(out.data.length - 24 * 48000 * 4)).toBeLessThan(200);
+
+    const refused = stubFetch([401]);
+    const q = falMusicProvider({ apiKey: "fal-secret", fetch: refused.fn, retryDelayMs: 1 });
+    const err = await q.generate(q.request(req), req).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(MusicServiceError);
+    expect((err as Error).message).toMatch(/refused the key in FAL_KEY/);
+    expect((err as Error).message).not.toContain("fal-secret");
+    expect(refused.calls).toHaveLength(1);
+  }, 30_000);
+
+  it("places loose sections where the music changes, not where the plan said", async () => {
+    const fake = fakeMusicProvider();
+    const { data } = await fake.generate(fake.request(req), req);
+    const file = path.join(videos, "loose.wav");
+    writeFileSync(file, data);
+    // The track's hush really starts at 4.8 s and its drop at 9.6 s; the plan said 6.0 and 11.0.
+    const plan = [{ name: "hook", ms: 6000 }, { name: "hush", ms: 5000 }, { name: "drop", ms: 8000 }, { name: "end", ms: 5000 }];
+    const loose = analyzeMusic(file, { durationSec: 24, bpm: 100, sections: plan, looseSections: true });
+    expect(loose.sections.map((s) => Math.round(s.start * 10) / 10)).toEqual([0, 4.8, 9.6, 19.2]);
+    const strict = analyzeMusic(file, { durationSec: 24, bpm: 100, sections: plan });
+    expect(strict.sections.map((s) => Math.round(s.start * 10) / 10)).toEqual([0, 6, 11, 19]);
+  }, 30_000);
+});
+
 describe("which provider", () => {
+  it("fal uses FAL_KEY and its list price; ElevenLabs keeps the plan's rate", () => {
+    const s = { ...DEFAULT_SETTINGS, videoMusic: { ...DEFAULT_SETTINGS.videoMusic, provider: "fal" as const } };
+    expect(musicProviderFor(s, {}).why).toMatch(/no FAL_KEY/);
+    expect(musicProviderFor(s, { FAL_KEY: "k" }).provider?.id).toBe("fal-minimax-music-3");
+    expect(musicUsdPerMinute(s)).toBeCloseTo(0.12);
+    expect(musicUsdPerMinute({ ...s, videoMusic: { ...s.videoMusic, provider: "elevenlabs", usdPerMinute: 0.15 } })).toBe(0.15);
+  });
+
   it("is off without a key, when switched off or over today's cap, and the fake one needs nothing", async () => {
-    const s = DEFAULT_SETTINGS;
+    const s = { ...DEFAULT_SETTINGS, videoMusic: { ...DEFAULT_SETTINGS.videoMusic, provider: "elevenlabs" as const } };
     expect(musicProviderFor(s, {}).why).toMatch(/no ELEVENLABS_API_KEY/);
     expect(musicProviderFor({ ...s, videoMusic: { ...s.videoMusic, provider: "off" } }, { ELEVENLABS_API_KEY: "k" }).provider).toBeNull();
     expect(musicProviderFor({ ...s, videoMusic: { ...s.videoMusic, provider: "fake" } }, {}).provider?.id).toBe("fake");

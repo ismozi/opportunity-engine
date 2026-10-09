@@ -15,6 +15,9 @@ import { ffmpegPath, videosDir } from "./render";
  */
 
 export const MUSIC_KEY_ENV = "ELEVENLABS_API_KEY";
+/** MiniMax Music 3 on fal.ai: the same key as the films' images and sounds. */
+export const FAL_MUSIC = { endpoint: "minimax/music-3", keyEnv: "FAL_KEY", usdPerSec: 0.002 } as const;
+const FAL_RUN = "https://fal.run";
 const ELEVENLABS_URL = "https://api.elevenlabs.io";
 /** Music generations sent per request attempt; a generation is about as long as the film. */
 const REQUEST_TIMEOUT_MS = 240_000;
@@ -33,6 +36,8 @@ export interface MusicProvider {
   id: string;
   /** Counted against the daily cap (real money). */
   paid: boolean;
+  /** False when the model takes only a total length: the sections are then placed where the music changes. */
+  holdsSections?: boolean;
   /** Everything that decides the output (the cache key is its hash). */
   request(req: MusicRequest): Record<string, unknown>;
   generate(body: Record<string, unknown>, req: MusicRequest): Promise<{ data: Buffer; ext: "mp3" | "wav" }>;
@@ -123,6 +128,94 @@ export function elevenLabsProvider(opts: { apiKey: string; model: string; fetch?
 }
 
 /**
+ * MiniMax Music 3 on fal.ai (`minimax/music-3`, $0.002 a second): a prompt and lyrics, with the film's length as the
+ * upper bound. It doesn't hold section lengths, so the brief's arrangement goes into the prompt with its times and
+ * the lyrics are structure tags only (no words: an instrumental). The WAV it returns is fitted to the film's length
+ * (padded with silence when the model stopped early, faded out when it ran long).
+ */
+export function falMusicProvider(opts: { apiKey: string; fetch?: typeof fetch; baseUrl?: string; retryDelayMs?: number }): MusicProvider {
+  const doFetch = opts.fetch ?? fetch;
+  return {
+    id: "fal-minimax-music-3",
+    paid: true,
+    holdsSections: false,
+    request(req) {
+      const ms = sectionMs(req);
+      let at = 0;
+      const arrangement = req.brief.sections.map((s, i) => {
+        const a = at / 1000;
+        at += ms[i]!;
+        return `${s.name} (${a.toFixed(1)}–${(at / 1000).toFixed(1)} s): ${s.styles.join(", ")}${s.avoid.length ? `; no ${s.avoid.join(", no ")}` : ""}.`;
+      });
+      const prompt = [
+        `Genre: ${req.brief.styles.join(", ")}. BPM: ${Math.round(req.bpm)}.`,
+        `Vocals: none, a purely instrumental track, no singing, no humming, no spoken words.`,
+        `Length: ${req.durationSec} s, ending cleanly at the end.`,
+        req.brief.avoid.length ? `Avoid: ${req.brief.avoid.join(", ")}.` : "",
+        `Arrangement: ${arrangement.join(" ")}`,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const n = req.brief.sections.length;
+      const lyrics = req.brief.sections.map((_, i) => (i === 0 && n > 1 ? "[intro]" : i === n - 1 && n > 1 ? "[outro]" : "[instrumental]")).join("\n");
+      const seed = Number.parseInt(createHash("sha256").update(JSON.stringify(req.brief)).digest("hex").slice(0, 7), 16);
+      return { prompt, lyrics, duration: req.durationSec, seed };
+    },
+    async generate(body, req) {
+      const url = `${opts.baseUrl ?? FAL_RUN}/${FAL_MUSIC.endpoint}`;
+      let last = "";
+      for (let attempt = 0; attempt <= RETRIES; attempt++) {
+        if (attempt) await new Promise((ok) => setTimeout(ok, (opts.retryDelayMs ?? 3000) * 2 ** (attempt - 1)));
+        let res: Response;
+        try {
+          res = await doFetch(url, {
+            method: "POST",
+            headers: { authorization: `Key ${opts.apiKey}`, "content-type": "application/json", accept: "application/json" },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          });
+        } catch (err) {
+          last = `fal music: ${(err as Error).message}`;
+          continue;
+        }
+        if (res.ok) {
+          const out = (await res.json().catch(() => null)) as { audio?: { url?: unknown } } | null;
+          const audioUrl = typeof out?.audio?.url === "string" ? out.audio.url : "";
+          if (!audioUrl) throw new MusicServiceError("fal music returned no audio file");
+          const data = audioUrl.startsWith("data:") ? Buffer.from(audioUrl.slice(audioUrl.indexOf(",") + 1), "base64") : await download(doFetch, audioUrl);
+          if (data.length < 1000) throw new MusicServiceError(`fal music returned ${data.length} bytes, not a track`);
+          return { data: fitToLength(data, req.durationSec), ext: "wav" };
+        }
+        const detail = redact((await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300));
+        last = `fal music: HTTP ${res.status} ${detail}`.trim();
+        if (res.status === 401 || res.status === 403) throw new MusicServiceError(`fal refused the key in ${FAL_MUSIC.keyEnv} (HTTP ${res.status}): ${detail}`);
+        if (res.status === 402) throw new MusicServiceError(`fal: out of balance (HTTP 402): ${detail}`);
+        if (res.status === 400 || res.status === 404 || res.status === 422) throw new MusicServiceError(`fal music refused the request (HTTP ${res.status}): ${detail}`);
+        // 429 and 5xx: wait and try again.
+      }
+      throw new MusicServiceError(last || "fal music failed");
+    },
+  };
+}
+
+async function download(doFetch: typeof fetch, url: string): Promise<Buffer> {
+  const res = await doFetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!res.ok) throw new MusicServiceError(`fal music: downloading the track failed (HTTP ${res.status})`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+/** Any audio file → a 48 kHz stereo WAV exactly `durationSec` long: padded with silence, or faded out over its last 0.4 s. */
+export function fitToLength(data: Buffer, durationSec: number): Buffer {
+  const r = spawnSync(
+    ffmpegPath(),
+    ["-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-af", `apad,atrim=0:${durationSec},afade=t=out:st=${Math.max(0, durationSec - 0.4)}:d=0.4`, "-ac", "2", "-ar", "48000", "-f", "wav", "pipe:1"],
+    { input: data, maxBuffer: 1 << 30 },
+  );
+  if (r.error || r.status !== 0) throw new MusicServiceError(`could not decode the music track: ${String(r.stderr ?? r.error).slice(0, 300)}`);
+  return r.stdout as Buffer;
+}
+
+/**
  * A synthetic track for tests and the demo (no API call): a kick on every beat, a chord pad per section, each
  * section louder or quieter by its words ("silence", "drop"…), a crash on the first beat of a loud section.
  */
@@ -199,10 +292,16 @@ export function musicProviderFor(settings: Settings, env: NodeJS.ProcessEnv = pr
   const m = settings.videoMusic;
   if (m.provider === "off") return { provider: null, why: "music is off in Settings" };
   if (m.provider === "fake") return { provider: fakeMusicProvider(), why: "" };
-  const key = env[MUSIC_KEY_ENV]?.trim();
-  if (!key) return { provider: null, why: `no ${MUSIC_KEY_ENV} in .env` };
+  const keyEnv = m.provider === "fal" ? FAL_MUSIC.keyEnv : MUSIC_KEY_ENV;
+  const key = env[keyEnv]?.trim();
+  if (!key) return { provider: null, why: `no ${keyEnv} in .env` };
   if (m.maxPerDay <= 0 || paidTracksToday() >= m.maxPerDay) return { provider: null, why: `today's ${m.maxPerDay} music tracks are used (Settings → Pipeline)` };
-  return { provider: elevenLabsProvider({ apiKey: key, model: m.model }), why: "" };
+  return { provider: m.provider === "fal" ? falMusicProvider({ apiKey: key }) : elevenLabsProvider({ apiKey: key, model: m.model }), why: "" };
+}
+
+/** What a minute of music costs with the chosen provider: fal's list price, or what the ElevenLabs plan pays. */
+export function musicUsdPerMinute(settings: Settings): number {
+  return settings.videoMusic.provider === "fal" ? FAL_MUSIC.usdPerSec * 60 : settings.videoMusic.usdPerMinute;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -280,7 +379,7 @@ export async function ensureMusic(provider: MusicProvider, req: MusicRequest, op
       let cues = MusicCuesSchema.parse(row.data.cues);
       // Tracks analysed before the spectrum existed get it now (a local analysis, no call).
       if (!cues.spectrum) {
-        cues = analyzeMusic(file, { durationSec: req.durationSec, bpm: req.bpm, sections: req.brief.sections.map((s, i) => ({ name: s.name, ms: sectionMs(req)[i]! })) });
+        cues = analyzeMusic(file, { durationSec: req.durationSec, bpm: req.bpm, sections: req.brief.sections.map((s, i) => ({ name: s.name, ms: sectionMs(req)[i]! })), looseSections: provider.holdsSections === false });
         writeFileSync(ledger, JSON.stringify({ ...JSON.parse(readFileSync(ledger, "utf8")), cues }, null, 2));
       }
       return { hash, provider: provider.id, file, cues, generated: false };
@@ -291,7 +390,7 @@ export async function ensureMusic(provider: MusicProvider, req: MusicRequest, op
   const file = path.join(dir, `${hash}.${ext}`);
   writeFileSync(`${file}.tmp`, data);
   renameSync(`${file}.tmp`, file);
-  const cues = analyzeMusic(file, { durationSec: req.durationSec, bpm: req.bpm, sections: req.brief.sections.map((s, i) => ({ name: s.name, ms: sectionMs(req)[i]! })) });
+  const cues = analyzeMusic(file, { durationSec: req.durationSec, bpm: req.bpm, sections: req.brief.sections.map((s, i) => ({ name: s.name, ms: sectionMs(req)[i]! })), looseSections: provider.holdsSections === false });
   const usd = provider.paid ? (opts.usd ?? 0) : 0;
   writeFileSync(ledger, JSON.stringify({ hash, provider: provider.id, paid: provider.paid, usd, file: path.basename(file), createdAt: new Date().toISOString(), jobId: opts.jobId ?? null, request: body, cues }, null, 2));
   return { hash, provider: provider.id, file, cues, generated: true };
@@ -486,11 +585,22 @@ function trackBeats(o: Float64Array, period: number): number[] {
   return beats.reverse();
 }
 
-export function analyzeMusic(file: string, opts: { durationSec: number; bpm: number; sections: ReadonlyArray<{ name: string; ms: number }> }): MusicCues {
+interface AnalyzeOptions {
+  durationSec: number;
+  bpm: number;
+  sections: ReadonlyArray<{ name: string; ms: number }>;
+  /** The model didn't hold the sections' lengths: move each start to the biggest change in loudness near it. */
+  looseSections?: boolean;
+}
+
+export function analyzeMusic(file: string, opts: AnalyzeOptions): MusicCues {
   return analyzeSamples(decodeMono(file), opts);
 }
 
-export function analyzeSamples(x: Float32Array, opts: { durationSec: number; bpm: number; sections: ReadonlyArray<{ name: string; ms: number }> }): MusicCues {
+/** Within this many seconds of a planned section start, a loose section snaps to the music's biggest change. */
+const LOOSE_SECTION_WINDOW_SEC = 2.5;
+
+export function analyzeSamples(x: Float32Array, opts: AnalyzeOptions): MusicCues {
   const duration = opts.durationSec;
   const { flux, bass, rms, bands } = onsetEnvelope(x.length >= WIN ? x : new Float32Array(WIN));
   const norm = (v: Float64Array) => {
@@ -543,13 +653,41 @@ export function analyzeSamples(x: Float32Array, opts: { durationSec: number; bpm
   }
   const downbeats = grid.filter((_, i) => i % 4 === phase && present[i]);
 
-  // Sections as planned, snapped to a beat close by.
+  // Loudness (dB) over frames [a, b).
+  const db = (a: number, b: number) => {
+    let s = 0;
+    let c = 0;
+    for (let f = Math.max(0, a); f < Math.min(rms.length, b); f++, c++) s += rms[f]! * rms[f]!;
+    return 10 * Math.log10((c ? s / c : 0) + 1e-12);
+  };
+  // Sections as planned, snapped to a beat close by. Loose ones (a model that took only the total length) move to
+  // where the loudness changes most near the plan (a second before against a second after), then to a beat close by.
+  const change = (t: number) => {
+    const f = Math.round(t * FPS);
+    return Math.abs(db(f, f + Math.round(FPS)) - db(f - Math.round(FPS), f));
+  };
   let at = 0;
-  const sections = opts.sections.map((s) => {
+  let prevStart = 0;
+  const sections = opts.sections.map((s, i) => {
     const planned = at / 1000;
     at += s.ms;
-    const near = beats.reduce((b, t) => (Math.abs(t - planned) < Math.abs(b - planned) ? t : b), Infinity);
-    return { name: s.name, start: round3(Math.abs(near - planned) <= 0.15 ? near : planned), end: round3(Math.min(duration, at / 1000)) };
+    let start = planned;
+    if (opts.looseSections && i > 0) {
+      let best: { t: number; v: number } | null = null;
+      for (let t = Math.max(prevStart + 1, planned - LOOSE_SECTION_WINDOW_SEC); t <= Math.min(duration - 1, planned + LOOSE_SECTION_WINDOW_SEC); t += 0.05) {
+        const v = change(t);
+        if (!best || v > best.v) best = { t, v };
+      }
+      if (best && best.v >= 3) {
+        const near = grid.reduce((b, t) => (Math.abs(t - best.t) < Math.abs(b - best.t) ? t : b), Infinity);
+        start = Math.abs(near - best.t) <= 0.15 ? near : best.t;
+      }
+    } else {
+      const near = beats.reduce((b, t) => (Math.abs(t - planned) < Math.abs(b - planned) ? t : b), Infinity);
+      if (Math.abs(near - planned) <= 0.15) start = near;
+    }
+    prevStart = start;
+    return { name: s.name, start: round3(start), end: round3(Math.min(duration, at / 1000)) };
   });
   for (let i = 0; i + 1 < sections.length; i++) sections[i]!.end = sections[i + 1]!.start;
   if (sections[0]) sections[0].start = 0;
@@ -559,12 +697,6 @@ export function analyzeSamples(x: Float32Array, opts: { durationSec: number; bpm
   const med = percentile(o, 0.5);
   const mad = percentile(o.map((v) => Math.abs(v - med)), 0.5) || 0.01;
   // A hit is an onset where the music also gets louder (a drop, an entry), not one more beat of the groove.
-  const db = (a: number, b: number) => {
-    let s = 0;
-    let c = 0;
-    for (let f = Math.max(0, a); f < Math.min(rms.length, b); f++, c++) s += rms[f]! * rms[f]!;
-    return 10 * Math.log10((c ? s / c : 0) + 1e-12);
-  };
   for (let f = 2; f < o.length - 2; f++) {
     const v = o[f]!;
     if (v > med + 6 * mad && v >= o[f - 1]! && v >= o[f + 1]! && v >= o[f - 2]! && v >= o[f + 2]!) {

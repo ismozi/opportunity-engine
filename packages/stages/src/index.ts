@@ -65,6 +65,10 @@ export * from "./videos";
 export { renderVideo, videoStills, ffmpegPath, videoSiteFiles, staticVideoErrors, videosDir, checkFfmpeg, threeFiles, VIDEO_CONTRACT, videoContract, VIDEO_SIZE, VIDEO_FPS, FfmpegMissingError, FFMPEG_HINT, type VideoReport, type RenderVideoInput, type FilmMediaInput } from "./video/render";
 export {
   MUSIC_KEY_ENV,
+  FAL_MUSIC,
+  falMusicProvider,
+  fitToLength,
+  musicUsdPerMinute,
   MusicServiceError,
   analyzeMusic,
   analyzeSamples,
