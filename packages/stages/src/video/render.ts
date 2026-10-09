@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -33,10 +34,21 @@ const MUSIC_SCORE_LINE = "and, for the sound effects on top of the music track, 
 const MUSIC_SOUND_NOTE =
   " The music track already plays on the music bus (`S.track` is its gain node): the mix moves below (duck, pump, muffle, fadeOut) move it too. Use the kit for what the picture does (a pop when something appears, a whoosh on a push, an impact on a cut), not for more music.";
 
-/** The runtime contract the prompt shows; with `music`, the film has a generated track and \`OE.music\` cues. */
-export function videoContract({ music = false }: { music?: boolean } = {}): string {
+const MEDIA_LINES = (music: boolean) => `- **Generated media.** The film's images are served under \`assets/\`: \`assets/<name>.jpg\`, and \`assets/<name>.cutout.png\` (the subject on transparency) and \`assets/<name>.depth.png\` (depth map, white = near) when they were made. \`OE.assets\` lists them (name → { width, height, cutout, depth }). Use them in HTML (\`<img src="assets/hero.jpg">\`, CSS backgrounds, masks, clip-paths, blend modes, SVG filters), on a 2D canvas (\`const img = OE.image("assets/hero.jpg")\`, loaded before the first frame), or in WebGL (below). They are raw material, not slides: cut them out, push the camera into their depth, break them into particles, re-light, re-colour, dither, collage. They carry no words: every word on screen is HTML text.
+- **WebGL and 3D: \`oe/fx.js\`** (an ES module on three.js; import it from a \`<script type="module" src="film.js">\`): \`import { THREE, stage, texture, imagePlane, particles, spectrumTerrain, post, look, frameAt } from "./oe/fx.js";\`
+  - \`const st = stage({ fov: 40, background: "#08060a", z: 0 })\` → { renderer, scene, camera, canvas, render(t) }: a full-frame canvas behind your HTML (keep text layers above it with a higher z-index). Call \`st.render(t)\` last in \`OE.onFrame\`.
+  - \`texture("assets/hero.jpg")\` (\`{ color: false }\` for a depth map) → THREE.Texture, waited for before the first frame.
+  - \`imagePlane(tex, { depth: depthTex, amount: 0.4, width: 3 })\` → a mesh displaced by the depth map: move or orbit the camera and the picture becomes a 3D diorama. Uniforms you drive from t: \`uAmount\`, \`uRipple\` / \`uRippleFreq\` / \`uRippleCenter\`, \`uNoise\`, \`uTime\`, \`uOpacity\`, \`uBrightness\`, \`uTint\`, \`uReveal\` (0..1, near parts first).
+  - \`particles(tex, { depth, columns: 260, width: 3, size: 0.012 })\` → the picture as points (a cutout's transparent pixels have none). \`uDisperse\` 0..1 scatters it (\`uSpread\`, \`uDir\`, \`uSwirl\`, \`uStagger\` + \`uOrigin\` for a wave from a point, \`uTime\` for drift) and back to 0 re-forms it.
+  - \`spectrumTerrain({ width: 8, length: 14, height: 1.4, seconds: 4, canyon: false, colors: [ground, mid, peaks] })\` → the track's spectrogram as a landscape rolling toward the camera; \`mesh.update(t)\` each frame.${music ? "" : " Only with a music track."}
+  - \`const fx = post(st, { bloom: 0.6, chroma: 2, grain: 0.3, vignette: 0.4 })\` → one finishing pass; \`fx.set({ … })\` per frame: \`bloom\`, \`bloomThreshold\`, \`bloomRadius\`, \`chroma\` (px), \`grain\`, \`vignette\`, \`scanlines\`, \`dither\` (levels, 2–16) + \`ditherScale\`, \`pixelate\` (px), \`halftone\` (dot px), \`glitch\` (0..1), \`contrast\`, \`saturation\`, \`exposure\`, \`invert\`, \`tint\`, \`duotone\` + \`shadow\` / \`light\`.
+  - Plain three.js works too (geometry, lights, \`THREE.ShaderMaterial\` with your own GLSL). Every uniform comes from t; no clocks, no accumulating state. Keep it to one WebGL canvas, about 300k points or 1M triangles at most: the frames render one by one.
+- **Generated sound effects**: \`S.sample(t, "name", { gain, rate, pan, wet, dur, offset, reverse, fadeIn, fadeOut })\` in \`OE.score\` plays one of the film's sounds (\`OE.sounds\` lists them with their length; \`rate\` 0.5 is an octave down; a loop sound repeats for \`dur\`). Real foley beats a synth effect: use them on the picture's hits, and the kit's effects for the rest.`;
+
+/** The runtime contract the prompt shows; with `music`, the film has a generated track and \`OE.music\` cues; with `media`, generated images and sounds. */
+export function videoContract({ music = false, media = false }: { music?: boolean; media?: boolean } = {}): string {
   return `- The composition is \`video/index.html\` plus .css, .js and .svg files next to it (at most 20 files, 200 KB each, 600 KB in total, lowercase names, nothing starting with "_", no folders named \`oe/\` or \`fonts/\`). The frame is the page: exactly ${VIDEO_SIZE.width}×${VIDEO_SIZE.height} px (vertical 9:16, for phones), ${VIDEO_FPS} fps. Style \`html, body\` to that size with \`overflow: hidden\`; \`oe/video.css\` already does, and declares the font faces of the families you list in \`fonts\`.
-- In the head, in this order: \`<link rel="stylesheet" href="oe/video.css">\`, your stylesheets, \`<script src="oe/video.js"></script>\` (not deferred), then your scripts with \`defer\`. The pipeline adds the oe files; don't write them.
+- In the head, in this order: \`<link rel="stylesheet" href="oe/video.css">\`, your stylesheets, \`<script src="oe/video.js"></script>\` (not deferred), then your scripts with \`defer\`, or \`type="module"\` (needed to import \`./oe/fx.js\`). The pipeline adds the oe files; don't write them.
 - Your script must call \`OE.define({ duration: seconds })\` (${VIDEO_SECONDS.min}–${VIDEO_SECONDS.max} s; it must match \`duration_sec\` in output.json) ${music ? MUSIC_SCORE_LINE : KIT_SCORE_LINE} \`OE.define({ duration, motionBlur: true })\` (or 2–4) blends sub-frames into each frame like a camera shutter: worth it for fast camera moves and whip pans, but the render takes that many times longer.
 - Motion, option 1: CSS \`@keyframes\` animations. They all run on one timeline that starts at 0 s: time a scene with \`animation-delay\` (e.g. \`animation: rise .6s 3.2s both cubic-bezier(.2,.8,.2,1)\`). Use \`both\` fill so elements hold their first state before their delay and their last state after. Only animations that exist when the page loads are driven; don't add or remove animated classes later.
 - Motion, option 2 (more control): \`OE.onFrame((t) => { … })\` runs on every frame with the time in seconds: set styles, SVG attributes, text, or draw on a canvas from \`t\` alone. Helpers, all pure functions of t:
@@ -45,7 +57,9 @@ export function videoContract({ music = false }: { music?: boolean } = {}): stri
   - Rhythm: \`const g = OE.grid(bpm, { offset })\` → \`g.beat\`, \`g.bar\` (seconds), \`g.at(bar, beat)\`, \`g.index(t)\`, \`g.phase(t)\`, \`g.pulse(t, { decay, every })\` (1 on each beat, falling off: make things breathe with the music). \`OE.stagger(t, start, i, { step, dur, fn })\`, \`OE.scene(t, from, to)\` → \`{ on, p, local }\`.
   - Texture: \`OE.steps(t, 12)\` (time on twos, for stop-motion), \`OE.boil(t, channel, amp, fps)\` (hand-drawn line jitter), \`OE.shake(t, at, { amp, dur })\` → \`{ x, y, r }\`, \`OE.mix(colorA, colorB, p)\`, \`OE.seeded(n)\` (an independent seeded random generator).
   - Type and lines: \`OE.split(el, "chars" | "words")\` once at load returns spans to animate one by one (the text still reads as words); \`OE.draw(svgPath, p)\` draws a stroke on from 0 to 1.
-- A canvas (2D, or WebGL, which runs in software here: keep shaders simple or draw at half size and scale up) is fine for particles, pixel art, halftones and fields; draw it from \`t\` in \`OE.onFrame\`. Pass \`{ preserveDrawingBuffer: true }\` to a WebGL context.
+- A canvas (2D, or WebGL through \`oe/fx.js\` below) is fine for particles, pixel art, halftones, fields and 3D; draw it from \`t\` in \`OE.onFrame\`. A WebGL context of your own needs \`{ preserveDrawingBuffer: true }\`.
+- With a music track, \`OE.music\` also has the spectrum, for pictures that react to the sound: \`OE.music.spectrum(t)\` (24 bands, lows first, each 0..1), \`OE.music.band(t, "sub" | "bass" | "low" | "mid" | "high" | "air")\` or \`band(t, from, to)\`, \`OE.music.bass(t)\`, \`mid(t)\`, \`high(t)\`, and \`OE.music.spectrogram\` ({ step, bands, values }). React with intent (a pupil that dilates on the kick, a terrain that is the song), not everything wobbling.
+- \`OE.freeze(t, moments, hold)\` → { t, frozen, p, at }: bullet time. The subject stops for \`hold\` s at each moment (beats, hits) while you keep moving the camera with the real t.
 - Every frame must depend only on its time: no timers, requestAnimationFrame, video or audio elements, or reading the clock. \`Math.random\` is seeded (the same on every render) and the clock is frozen; the renderer seeks backwards and forwards, so nothing may accumulate from one frame to the next (compute positions from t, never step a simulation).
 - Sound: \`OE.score\` gets an OfflineAudioContext \`ctx\` (48 kHz stereo, the video's length) and the sound kit \`S\`.${music ? MUSIC_SOUND_NOTE : ""} Schedule at absolute seconds (use the same grid as the picture). The time always comes first.
   - Instruments: \`S.pad(t, dur, ["D3","F#3","A3"], {gain, cutoff, attack, release, wet})\`, \`S.strings(t, dur, notes, {vibrato})\`, \`S.choir(t, dur, notes, {vowel: "a"|"o"|"u"})\`, \`S.organ(t, dur, notes)\`, \`S.keys(t, "A4", {gain, dur, wet, pan, bright})\` (felt piano), \`S.pluck(t, note)\` (mallet), \`S.musicBox(t, note)\`, \`S.chip(t, note, {wave: "square"|"pulse"|"triangle", dur, slide, vibrato})\` (8-bit), \`S.stab(t, notes, {dur, cutoff})\` (brass/synth stab), \`S.bass(t, note, {dur})\`, \`S.bass808(t, note, {dur, glide})\`, \`S.arp(t, dur, notes, {bpm, rate, instrument: "pluck"|"chip"|"keys"|"musicBox", order: "up"|"down"|"updown", octaves})\`.
@@ -53,7 +67,8 @@ export function videoContract({ music = false }: { music?: boolean } = {}): stri
   - Design: \`S.whoosh(t, dur, {from, to})\`, \`S.riser(t, dur)\` (ends at t + dur), \`S.swell(t, dur)\`, \`S.impact(t)\`, \`S.chime(t, note)\`, \`S.glass(t, note)\`, \`S.tick(t, {pitch})\`, \`S.pop(t, {pitch})\`, \`S.paper(t)\`, \`S.scribble(t, dur)\`, \`S.typewriter(t, {bell})\`, \`S.thud(t)\`, \`S.boing(t)\`, \`S.snap(t)\`, \`S.shutter(t)\`, \`S.heartbeat(t)\`, \`S.glitch(t, dur)\`, \`S.zap(t)\`, \`S.coin(t)\`, \`S.crackle(t, dur)\`.
   - Mix moves: \`S.duck(t)\` (dip the music under a hit), \`S.pump(from, to, bpm)\` (sidechain pulse on every beat), \`S.muffle(t, cutoff)\` / \`S.unmuffle(t)\` (the music heard through a wall until the drop; call them in time order), \`S.fadeOut(t, dur)\`.
   - Notes are names ("C#4", "Bb2") or Hz; \`S.at(bpm, bar, beat)\` gives seconds on a grid. Lower-level: \`S.osc(type, hz, t, dur)\`, \`S.filter(type, hz, q)\`, \`S.noise(t, dur)\`, \`S.env(param, t, {attack, hold, release, peak})\`, and \`S.out({gain, wet, pan})\` / \`S.fxOut(…)\` return a GainNode on the music / effects bus (with reverb send). Levels are normalised after rendering; keep the mix balanced, not loud.
-- Fonts: only the families you list in \`fonts\` (from the font list), loaded by oe/video.css. Nothing may load from anywhere else: no web fonts, images, scripts or media from other sites, no fetch, storage or workers. Inline SVG, CSS, SVG filters (feTurbulence grain, displacement) and canvas are your drawing tools.
+- Fonts: only the families you list in \`fonts\` (from the font list), loaded by oe/video.css. Nothing may load from anywhere else: no web fonts, images, scripts or media from other sites, no fetch, storage or workers. Inline SVG, CSS, SVG filters (feTurbulence grain, displacement), canvas and WebGL are your drawing tools${media ? ", with the generated images as material" : ""}.
+${media ? MEDIA_LINES(music) : "- `oe/fx.js` (three.js: `stage`, `imagePlane`, `particles`, `spectrumTerrain`, `post`) is there for 3D, particles and post-processing on shapes you build in code; this film has no generated images."}
 - The page's address is unknown until the test page is published: an element with \`data-oe-url\` gets it as its text then (and is hidden before), so an end card can show it. Never write a made-up address.
 - Required, word for word, on the last frame: "${CONCEPT_NOTICE}", visible, not faded, at least ${MIN_NOTICE_PX}px.
 - The renderer also checks the craft, every ${SAMPLE_STEP} s: a sentence held still while running off the frame, two texts of similar size held on top of each other, words held smaller than ${MIN_TEXT_PX}px, more than ${MAX_STILL_SEC} s where nothing on screen changes (the last ${END_HOLD_SEC} s may hold), and an opening that doesn't move in its first ${OPENING_SEC} s.`;
@@ -95,6 +110,16 @@ const CSP = [
   "object-src 'none'",
 ].join("; ");
 
+/** Waits for OE.ready promises (textures, images): an error message when they fail or never settle. */
+async function waitReady(page: import("playwright-core").Page, timeoutMs = 60_000): Promise<string | null> {
+  const ready = page.evaluate("window.__oeVideo && window.__oeVideo.ready ? window.__oeVideo.ready() : null").then(
+    () => null,
+    (err: Error) => `loading failed before the first frame: ${scriptError(err)}`,
+  );
+  const timeout = new Promise<string>((ok) => setTimeout(() => ok(`OE.ready: something the film waits for never finished loading (${timeoutMs / 1000} s)`), timeoutMs).unref());
+  return Promise.race([ready, timeout]);
+}
+
 /** Seeks the composition (expressions as strings: this file is compiled without the DOM types, and tsx would add helpers a page can't see). */
 const seek = (page: import("playwright-core").Page, t: number) => page.evaluate(`window.__oeVideo.seek(${JSON.stringify(t)})`);
 
@@ -110,17 +135,53 @@ export function readVideoStatic(): string {
   return readFileSync(path.join(repoRoot(), "packages", "stages", "src", "video", "static", "oe-video.js"), "utf8");
 }
 
+/** oe/fx.js, the WebGL kit (an ES module on oe/three.module.js). */
+export function readFxStatic(): string {
+  return readFileSync(path.join(repoRoot(), "packages", "stages", "src", "video", "static", "oe-fx.js"), "utf8");
+}
+
+const threeBuild = (file: string) => path.join(path.dirname(createRequire(import.meta.url).resolve("three")), file);
+
+/** three.js as the composition imports it: oe/three.module.js (and the core it imports, oe/three.core.js). */
+export function threeFiles(): Record<string, string> {
+  const mod = readFileSync(threeBuild("three.module.min.js"), "utf8").replace(/(["'])\.\/three\.core\.min\.js\1/g, '"./three.core.js"');
+  return { "oe/three.module.js": mod, "oe/three.core.js": readFileSync(threeBuild("three.core.min.js"), "utf8") };
+}
+
+/** A generated image as the runtime describes it (OE.assets). */
+export interface AssetInfo {
+  width: number;
+  height: number;
+  cutout: boolean;
+  depth: boolean;
+}
+
 /** oe/video.js with this render's configuration. */
-export function videoScript(config: { url: string | null; music?: MusicCues | null }): string {
-  const json = JSON.stringify({ width: VIDEO_SIZE.width, height: VIDEO_SIZE.height, fps: VIDEO_FPS, url: config.url, music: config.music ?? null });
+export function videoScript(config: { url: string | null; music?: MusicCues | null; sounds?: Record<string, { duration: number; loop: boolean }>; assets?: Record<string, AssetInfo> }): string {
+  const json = JSON.stringify({ width: VIDEO_SIZE.width, height: VIDEO_SIZE.height, fps: VIDEO_FPS, url: config.url, music: config.music ?? null, sounds: config.sounds ?? {}, assets: config.assets ?? {} });
   return readVideoStatic().replace(/\/\*OE_CONFIG\*\/ const CONFIG = \{[^\n]*\};/, () => `/*OE_CONFIG*/ const CONFIG = ${json};`);
 }
 
-/** The composition as it is served: its files plus the runtime, the font faces and the font files. */
-export function videoSiteFiles(files: PageFiles, fonts: readonly string[], url: string | null = null, music: MusicCues | null = null): SiteFiles {
+/** The generated media a composition gets: files served under assets/, and what the runtime says about them. */
+export interface FilmMediaInput {
+  /** Published name under assets/ → absolute path of the file. */
+  files: Record<string, string>;
+  assets: Record<string, AssetInfo>;
+  /** Decoded sound effects for S.sample. */
+  sounds: Record<string, { sampleRate: number; channels: number; base64: string; loop: boolean }>;
+}
+
+const soundInfo = (media?: FilmMediaInput) =>
+  Object.fromEntries(Object.entries(media?.sounds ?? {}).map(([n, s]) => [n, { duration: Math.round((s.base64.length * 0.75) / 2 / s.channels / s.sampleRate * 1000) / 1000, loop: s.loop }]));
+
+/** The composition as it is served: its files plus the runtime, the WebGL kit, the font faces, fonts and media. */
+export function videoSiteFiles(files: PageFiles, fonts: readonly string[], url: string | null = null, music: MusicCues | null = null, media?: FilmMediaInput): SiteFiles {
   const { keys } = pageFonts(fonts);
   const out: SiteFiles = { ...files };
-  out["oe/video.js"] = videoScript({ url, music });
+  out["oe/video.js"] = videoScript({ url, music, sounds: soundInfo(media), assets: media?.assets });
+  out["oe/fx.js"] = readFxStatic();
+  Object.assign(out, threeFiles());
+  for (const [name, file] of Object.entries(media?.files ?? {})) out[`assets/${name}`] = readFileSync(file);
   out["oe/video.css"] = [VIDEO_CSS, fontFaceRules(keys, "../fonts/")].join("\n");
   for (const k of keys) for (const face of FONTS[k].faces as readonly Face[]) out[`fonts/${face.file}`] = readFileSync(fontPath(face));
   out._headers = `/*\n  Content-Security-Policy: ${CSP}\n  X-Content-Type-Options: nosniff\n`;
@@ -130,7 +191,7 @@ export function videoSiteFiles(files: PageFiles, fonts: readonly string[], url: 
 /** Problems with the files themselves (format, network, code evaluation), before anything runs. */
 export function staticVideoErrors(files: PageFiles, fonts: readonly string[]): string[] {
   const errors = pageFilesErrors(files).map((e) => e.replace(/\bsite\//g, "video/"));
-  for (const p of Object.keys(files)) if (/^(oe|fonts)\//.test(p)) errors.push(`video/${p}: oe/ and fonts/ are added by the pipeline`);
+  for (const p of Object.keys(files)) if (/^(oe|fonts|assets)\//.test(p)) errors.push(`video/${p}: oe/, fonts/ and assets/ are added by the pipeline`);
   const { unknown } = pageFonts(fonts);
   if (unknown.length) errors.push(`fonts: ${unknown.join(", ")} not in the font list`);
   for (const [p, text] of Object.entries(files)) {
@@ -198,6 +259,8 @@ export interface RenderVideoInput {
   url?: string | null;
   /** A generated music track: its cues (OE.music) and its samples (played on the kit's music bus). */
   music?: { cues: MusicCues; track: { sampleRate: number; channels: number; base64: string }; provider: string; hash: string; generated: boolean };
+  /** Generated images (served under assets/) and sound effects (S.sample). */
+  media?: FilmMediaInput;
   browser?: Browser;
   /** Render every nth frame only (quick looks while writing a composition). */
   frameStep?: number;
@@ -215,8 +278,8 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
   if (report.errors.length) return done();
   if (input.name) checkFfmpeg();
 
-  const site = await serveSite(videoSiteFiles(input.files, input.fonts, input.url ?? null, input.music?.cues ?? null));
-  const browser = input.browser ?? (await launchBrowser());
+  const site = await serveSite(videoSiteFiles(input.files, input.fonts, input.url ?? null, input.music?.cues ?? null, input.media));
+  const browser = input.browser ?? (await launchBrowser({ gpu: true }));
   const tmp = input.name ? path.join(videosDir(), `.${input.name}.tmp`) : null;
   let ctx: import("playwright-core").BrowserContext | undefined;
   try {
@@ -233,8 +296,13 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
       if (/^(data|blob|about):/.test(u) || new URL(u).origin === origin) return;
       report.errors.push(`requested ${u.slice(0, 160)}: a composition may only load its own files`);
     });
+    page.on("response", (r) => {
+      if (r.status() === 404) report.errors.push(`video/${new URL(r.url()).pathname.replace(/^\//, "")} was requested but doesn't exist${/\/assets\//.test(r.url()) ? ` (the film's assets are: ${Object.keys(input.media?.files ?? {}).join(", ") || "none"})` : ""}`);
+    });
     await page.goto(`${site.url}index.html?render`, { waitUntil: "load" });
     await page.evaluate("document.fonts.ready.then(() => undefined)");
+    const notReady = await waitReady(page);
+    if (notReady) report.errors.push(notReady);
     const info = (await page.evaluate("window.__oeVideo ? window.__oeVideo.info() : null")) as { duration: number | null; hasScore: boolean; motionBlur?: number } | null;
     if (!info) {
       report.errors.push("oe/video.js did not load: include <script src=\"oe/video.js\"></script> before your scripts");
@@ -250,6 +318,7 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
       report.music = { provider: m.provider, hash: m.hash, generated: m.generated, bpm: m.cues.bpm, sections: m.cues.sections };
       await page.evaluate(`window.__oeVideo.setTrack(${JSON.stringify(m.track.base64)}, ${m.track.sampleRate}, ${m.track.channels})`);
     }
+    if (input.media && Object.keys(input.media.sounds).length) await page.evaluate(`window.__oeVideo.setSamples(${JSON.stringify(input.media.sounds)})`);
     if (report.errors.length) {
       // A script that threw while loading is usually why: say so.
       report.errors.push(...[...new Set(pageErrors)].slice(0, 5).map((e) => `script error: ${e.slice(0, 200)}`));
@@ -414,9 +483,9 @@ function wavFile(pcm: Buffer, sampleRate: number, channels: number): Buffer {
 }
 
 /** Stills at given times (PNG), for a quick look while writing or reviewing a composition. No checks, no sound. */
-export async function videoStills(files: PageFiles, fonts: readonly string[], times: readonly number[], opts: { url?: string | null; browser?: Browser; music?: MusicCues | null } = {}): Promise<Buffer[]> {
-  const site = await serveSite(videoSiteFiles(files, fonts, opts.url ?? null, opts.music ?? null));
-  const browser = opts.browser ?? (await launchBrowser());
+export async function videoStills(files: PageFiles, fonts: readonly string[], times: readonly number[], opts: { url?: string | null; browser?: Browser; music?: MusicCues | null; media?: FilmMediaInput } = {}): Promise<Buffer[]> {
+  const site = await serveSite(videoSiteFiles(files, fonts, opts.url ?? null, opts.music ?? null, opts.media));
+  const browser = opts.browser ?? (await launchBrowser({ gpu: true }));
   try {
     const ctx = await browser.newContext({ viewport: VIDEO_SIZE, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
@@ -424,6 +493,8 @@ export async function videoStills(files: PageFiles, fonts: readonly string[], ti
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(`${site.url}index.html?render`, { waitUntil: "load" });
     await page.evaluate("document.fonts.ready.then(() => undefined)");
+    const notReady = await waitReady(page);
+    if (notReady) errors.push(notReady);
     if (errors.length) throw new Error(`script error: ${errors.join("; ")}`);
     const out: Buffer[] = [];
     for (const t of times) {

@@ -37,6 +37,69 @@ export const MusicBriefSchema = z.object({
 });
 export type MusicBrief = z.infer<typeof MusicBriefSchema>;
 
+// Seen in a real run: the start time written as "time" / "start" instead of "at_sec". Accepted, not repaired.
+const StoryboardItemSchema = z.preprocess((v) => {
+  if (!v || typeof v !== "object" || "at_sec" in v) return v;
+  const o = v as Record<string, unknown>;
+  const at = o.time ?? o.start ?? o.start_sec ?? o.at ?? o.t;
+  return at === undefined ? v : { ...o, at_sec: typeof at === "string" ? Number.parseFloat(at) : at };
+}, z.object({ at_sec: z.number().min(0), scene: text(220, "What happens on screen and how it moves."), sound: text(160, "What the viewer hears at that moment.") }));
+
+/** Generated media for a film: the image models (packages/stages/src/video/media.ts has their endpoints and prices). */
+export const FILM_IMAGE_MODELS = ["krea-2", "krea-2-large", "krea-2-turbo"] as const;
+export const FILM_ASPECTS = ["9:16", "2:3", "4:5", "1:1", "3:2", "16:9", "2.35:1"] as const;
+/** A generated file's name: the composition loads it as `assets/<name>.png` (and `<name>.cutout.png`, `<name>.depth.png`). */
+export const ASSET_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+const assetName = (description: string) => z.string().trim().regex(ASSET_NAME, "lowercase letters, digits and dashes, starting with a letter (at most 32)").meta({ description });
+
+export const FilmImageSchema = z.object({
+  name: assetName("Its file name without extension (e.g. \"hero\", \"night-street\"): the composition loads assets/<name>.png."),
+  role: text(200, "What it is in the film: where it appears and what the code does with it (e.g. \"the opening world, a depth plane the camera pushes into\")."),
+  model: z.enum(FILM_IMAGE_MODELS).default("krea-2").meta({ description: "krea-2 (the default: illustration, painting, anime, graphic and artistic looks), krea-2-large (photographic, editorial, raw textured looks), krea-2-turbo (cheap: textures, backgrounds, frames of a sequence)." }),
+  prompt: z.string().trim().min(20).max(1500).meta({ description: "The image, specific: subject, composition and framing, camera and lens, light, palette, material and texture, medium or style. In English. Never words, letters or logos in the image." }),
+  aspect: z.enum(FILM_ASPECTS).default("9:16"),
+  creativity: z.enum(["raw", "low", "medium", "high"]).default("medium").meta({ description: "How freely the model interprets the prompt (krea-2 and krea-2-large; high drifts furthest)." }),
+  style_of: assetName("The name of an image listed before this one whose style this one follows (a style reference: one world across shots).").optional(),
+  cutout: z.boolean().default(false).meta({ description: "Also make assets/<name>.cutout.png: the subject with a transparent background (layers, collage, particles from the subject only)." }),
+  depth: z.boolean().default(false).meta({ description: "Also make assets/<name>.depth.png: a depth map (white = near), for parallax, displacement and 3D." }),
+});
+export type FilmImage = z.infer<typeof FilmImageSchema>;
+
+export const FilmSoundSchema = z.object({
+  name: assetName("Its name in the score: S.sample(\"<name>\", t)."),
+  prompt: z.string().trim().min(3).max(300).meta({ description: "The sound, concrete and physical (e.g. \"a heavy steel door slams in a concrete stairwell, short reverb tail\"). No music, no speech." }),
+  duration_sec: z.number().min(0.5).max(10).meta({ description: "Its length in seconds (0.5–10)." }),
+  loop: z.boolean().default(false).meta({ description: "A seamless loop (ambience, a hum), played for as long as the score asks." }),
+});
+export type FilmSound = z.infer<typeof FilmSoundSchema>;
+
+/**
+ * The treatment: the first of a film's two agent runs. The agent finds the film (three concepts, one kept) and lists
+ * what must be generated for it: the music brief, the images and the sound effects. The pipeline generates them within
+ * the film's budget; the production run then builds the composition with the real files in front of it.
+ */
+export const FilmPlanSchema = z.object({
+  title: text(80, "A working title for the film (for you, not shown in it)."),
+  duration_sec: z.number().min(VIDEO_DURATION.min).max(VIDEO_DURATION.max).meta({ description: `Length in seconds (${VIDEO_DURATION.min}–${VIDEO_DURATION.max}).` }),
+  concepts: z
+    .array(z.object({ form: text(80, "Its form (an id from the forms list, or \"own: <name>\")."), line: text(300, "The concept in one line: the anchor, the hook, the turn.") }))
+    .min(3)
+    .max(3)
+    .meta({ description: "The three concepts you pitched yourself, in three different forms." }),
+  chosen: z.number().int().min(0).max(2).meta({ description: "The index (0–2) of the concept you keep." }),
+  why: text(400, "Why this one: what only this product could have, and what would surprise someone who has seen a hundred product films."),
+  form: text(80, 'The kept film\'s form: an id from the forms list, or "own: <a short name>".'),
+  visual_anchor: text(200, "The one object or gesture from these people's world that carries the film from the first frame to the end card."),
+  look: text(240, "The look in one line: palette, material, texture, type."),
+  tempo_bpm: z.number().min(40).max(200).meta({ description: "The tempo of the grid the cuts and the music share." }),
+  hook: text(140, "What the first second shows, the reason someone stops scrolling."),
+  storyboard: z.array(StoryboardItemSchema).min(3).max(14).meta({ description: "The scenes in order, with their planned start times." }),
+  music: MusicBriefSchema.optional().meta({ description: "The soundtrack brief for the music model, when the Sound section asks for one." }),
+  images: z.array(FilmImageSchema).max(8).default([]).meta({ description: "The images to generate, in order (a style_of reference must come earlier). Each costs money: only what the film needs." }),
+  sounds: z.array(FilmSoundSchema).max(16).default([]).meta({ description: "The sound effects to generate (foley and design, not music)." }),
+});
+export type FilmPlan = z.infer<typeof FilmPlanSchema>;
+
 /**
  * Video stage output (with the composition in video/): a short vertical motion film that sells the idea's page and
  * sends people to its waitlist. The renderer (packages/stages/src/video) turns the composition into an MP4.
@@ -50,19 +113,7 @@ export const VideoOutputSchema = z.object({
   look: text(240, "The look in one line: palette, material, texture, type."),
   tempo_bpm: z.number().min(40).max(200).meta({ description: "The tempo of the grid the cuts and the score share, in beats per minute." }),
   hook: text(140, "What the first second shows, the reason someone stops scrolling."),
-  storyboard: z
-    .array(
-      // Seen in a real run: the start time written as "time" / "start" instead of "at_sec". Accepted, not repaired.
-      z.preprocess((v) => {
-        if (!v || typeof v !== "object" || "at_sec" in v) return v;
-        const o = v as Record<string, unknown>;
-        const at = o.time ?? o.start ?? o.start_sec ?? o.at ?? o.t;
-        return at === undefined ? v : { ...o, at_sec: typeof at === "string" ? Number.parseFloat(at) : at };
-      }, z.object({ at_sec: z.number().min(0), scene: text(220, "What happens on screen and how it moves."), sound: text(160, "What the viewer hears at that moment.") })),
-    )
-    .min(3)
-    .max(12)
-    .meta({ description: "The scenes in order, with their start times." }),
+  storyboard: z.array(StoryboardItemSchema).min(3).max(14).meta({ description: "The scenes in order, with their start times." }),
   music: MusicBriefSchema.optional().meta({ description: "The soundtrack brief for the music model, when the Sound section asks for one; leave it out otherwise." }),
   caption: text(300, "The post text to publish with the film: plain, honest, no hashtag lists, no link (it is added when the page is published)."),
   brief: z.object({

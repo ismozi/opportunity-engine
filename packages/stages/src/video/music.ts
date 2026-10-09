@@ -245,6 +245,17 @@ export interface MusicTrack {
   generated: boolean;
 }
 
+/** A track already generated, by its hash (the production run reads the treatment's track this way: no call). */
+export function trackByHash(hash: string): MusicTrack | null {
+  const ledger = path.join(musicDir(), `${hash}.json`);
+  if (!existsSync(ledger)) return null;
+  const row = LedgerSchema.safeParse(JSON.parse(readFileSync(ledger, "utf8")));
+  if (!row.success) return null;
+  const file = path.join(musicDir(), row.data.file);
+  const cues = MusicCuesSchema.safeParse(row.data.cues);
+  return existsSync(file) && cues.success ? { hash, provider: row.data.provider, file, cues: cues.data, generated: false } : null;
+}
+
 /** Problems with the brief itself, for the repair run. */
 export function musicBriefErrors(brief: MusicBrief, durationSec: number): string[] {
   const errors: string[] = [];
@@ -257,7 +268,7 @@ export function musicBriefErrors(brief: MusicBrief, durationSec: number): string
 }
 
 /** The track for a brief: from the cache, or generated, analysed and cached. Throws MusicServiceError when the service fails. */
-export async function ensureMusic(provider: MusicProvider, req: MusicRequest, opts: { jobId?: number } = {}): Promise<MusicTrack> {
+export async function ensureMusic(provider: MusicProvider, req: MusicRequest, opts: { jobId?: number; usd?: number } = {}): Promise<MusicTrack> {
   const body = provider.request(req);
   const hash = createHash("sha256").update(JSON.stringify({ provider: provider.id, body })).digest("hex").slice(0, 24);
   const dir = musicDir();
@@ -265,7 +276,15 @@ export async function ensureMusic(provider: MusicProvider, req: MusicRequest, op
   if (existsSync(ledger)) {
     const row = LedgerSchema.safeParse(JSON.parse(readFileSync(ledger, "utf8")));
     const file = row.success ? path.join(dir, row.data.file) : "";
-    if (row.success && existsSync(file)) return { hash, provider: provider.id, file, cues: MusicCuesSchema.parse(row.data.cues), generated: false };
+    if (row.success && existsSync(file)) {
+      let cues = MusicCuesSchema.parse(row.data.cues);
+      // Tracks analysed before the spectrum existed get it now (a local analysis, no call).
+      if (!cues.spectrum) {
+        cues = analyzeMusic(file, { durationSec: req.durationSec, bpm: req.bpm, sections: req.brief.sections.map((s, i) => ({ name: s.name, ms: sectionMs(req)[i]! })) });
+        writeFileSync(ledger, JSON.stringify({ ...JSON.parse(readFileSync(ledger, "utf8")), cues }, null, 2));
+      }
+      return { hash, provider: provider.id, file, cues, generated: false };
+    }
   }
   const { data, ext } = await provider.generate(body, req);
   mkdirSync(dir, { recursive: true });
@@ -273,7 +292,8 @@ export async function ensureMusic(provider: MusicProvider, req: MusicRequest, op
   writeFileSync(`${file}.tmp`, data);
   renameSync(`${file}.tmp`, file);
   const cues = analyzeMusic(file, { durationSec: req.durationSec, bpm: req.bpm, sections: req.brief.sections.map((s, i) => ({ name: s.name, ms: sectionMs(req)[i]! })) });
-  writeFileSync(ledger, JSON.stringify({ hash, provider: provider.id, paid: provider.paid, file: path.basename(file), createdAt: new Date().toISOString(), jobId: opts.jobId ?? null, request: body, cues }, null, 2));
+  const usd = provider.paid ? (opts.usd ?? 0) : 0;
+  writeFileSync(ledger, JSON.stringify({ hash, provider: provider.id, paid: provider.paid, usd, file: path.basename(file), createdAt: new Date().toISOString(), jobId: opts.jobId ?? null, request: body, cues }, null, 2));
   return { hash, provider: provider.id, file, cues, generated: true };
 }
 
@@ -296,6 +316,11 @@ export const MusicCuesSchema = z.object({
   quiet: z.array(z.object({ start: z.number(), end: z.number() })),
   /** Loudness every `step` s, 0..1 (1 = the loud parts). */
   level: z.object({ step: z.number(), values: z.array(z.number()) }),
+  /**
+   * The spectrum every `step` s (one video frame): `bands` log-spaced bands from 40 Hz up (low to high), each 0..1 of
+   * its own loud parts, flattened frame after frame. Absent on tracks analysed before it existed.
+   */
+  spectrum: z.object({ step: z.number(), bands: z.number().int(), values: z.array(z.number()) }).optional(),
 });
 export type MusicCues = z.infer<typeof MusicCuesSchema>;
 
@@ -350,12 +375,24 @@ const percentile = (xs: ArrayLike<number>, p: number) => {
   return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))]! : 0;
 };
 
-/** Onset strength (spectral flux, all bins and the bass) and RMS per frame. */
-export function onsetEnvelope(x: Float32Array): { flux: Float64Array; bass: Float64Array; rms: Float64Array } {
+/** Spectrum bands the cues carry (log-spaced from 40 Hz to the top of the analysis). */
+export const SPECTRUM_BANDS = 24;
+const bandEdges = (() => {
+  const lo = 40;
+  const hi = SR / 2;
+  const edges: number[] = [];
+  for (let b = 0; b <= SPECTRUM_BANDS; b++) edges.push(Math.max(1, Math.round((lo * (hi / lo) ** (b / SPECTRUM_BANDS)) / (SR / WIN))));
+  for (let b = 1; b < edges.length; b++) edges[b] = Math.max(edges[b]!, edges[b - 1]! + 1);
+  return edges.map((e) => Math.min(WIN / 2, e));
+})();
+
+/** Onset strength (spectral flux, all bins and the bass), RMS and the band spectrum per frame. */
+export function onsetEnvelope(x: Float32Array): { flux: Float64Array; bass: Float64Array; rms: Float64Array; bands: Float32Array } {
   const frames = Math.max(0, Math.floor((x.length - WIN) / HOP) + 1);
   const flux = new Float64Array(frames);
   const bass = new Float64Array(frames);
   const rms = new Float64Array(frames);
+  const bands = new Float32Array(frames * SPECTRUM_BANDS);
   const hann = new Float64Array(WIN).map((_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / WIN));
   const bins = WIN / 2;
   const bassBins = Math.ceil(160 / (SR / WIN));
@@ -385,9 +422,16 @@ export function onsetEnvelope(x: Float32Array): { flux: Float64Array; bass: Floa
     }
     flux[f] = f ? fl : 0;
     bass[f] = f ? fb : 0;
+    for (let b = 0; b < SPECTRUM_BANDS; b++) {
+      let e = 0;
+      const k0 = bandEdges[b]!;
+      const k1 = Math.max(k0 + 1, bandEdges[b + 1]!);
+      for (let k = k0; k < k1 && k < bins; k++) e += cur[k]!;
+      bands[f * SPECTRUM_BANDS + b] = e / (k1 - k0);
+    }
     prev = cur;
   }
-  return { flux, bass, rms };
+  return { flux, bass, rms, bands };
 }
 
 const frameTime = (f: number) => (f * HOP) / SR + ONSET_LAG_SEC;
@@ -448,7 +492,7 @@ export function analyzeMusic(file: string, opts: { durationSec: number; bpm: num
 
 export function analyzeSamples(x: Float32Array, opts: { durationSec: number; bpm: number; sections: ReadonlyArray<{ name: string; ms: number }> }): MusicCues {
   const duration = opts.durationSec;
-  const { flux, bass, rms } = onsetEnvelope(x.length >= WIN ? x : new Float32Array(WIN));
+  const { flux, bass, rms, bands } = onsetEnvelope(x.length >= WIN ? x : new Float32Array(WIN));
   const norm = (v: Float64Array) => {
     const m = percentile(v, 0.99) || 1;
     return v.map((y) => Math.min(1.5, y / m));
@@ -563,7 +607,35 @@ export function analyzeSamples(x: Float32Array, opts: { durationSec: number; bpm
     }
   });
 
-  return { duration, bpm: Math.round(bpm * 10) / 10, beats, downbeats, sections, hits, quiet, level: { step, values } };
+  return { duration, bpm: Math.round(bpm * 10) / 10, beats, downbeats, sections, hits, quiet, level: { step, values }, spectrum: spectrumCues(bands, duration) };
+}
+
+/** The band spectrum at the video's frame rate, each band brought to 0..1 of its own loud parts (98th percentile). */
+function spectrumCues(bands: Float32Array, duration: number): NonNullable<MusicCues["spectrum"]> {
+  const nb = SPECTRUM_BANDS;
+  const frames = bands.length / nb;
+  const step = 1 / 30;
+  const n = Math.max(0, Math.ceil(duration / step - 1e-9));
+  const raw = new Float64Array(n * nb);
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor((i * step - WIN / 2 / SR) * FPS);
+    const b = Math.max(a + 1, Math.floor(((i + 1) * step - WIN / 2 / SR) * FPS));
+    for (let k = 0; k < nb; k++) {
+      let sum = 0;
+      let c = 0;
+      for (let f = Math.max(0, a); f < Math.min(frames, b); f++, c++) sum += bands[f * nb + k]!;
+      raw[i * nb + k] = c ? sum / c : 0;
+    }
+  }
+  const values = new Array<number>(n * nb);
+  for (let k = 0; k < nb; k++) {
+    const col: number[] = [];
+    for (let i = 0; i < n; i++) col.push(raw[i * nb + k]!);
+    const top = percentile(col, 0.98) || 1;
+    const floor = percentile(col, 0.05);
+    for (let i = 0; i < n; i++) values[i * nb + k] = Math.round(Math.max(0, Math.min(1, (raw[i * nb + k]! - floor) / Math.max(1e-6, top - floor))) * 100) / 100;
+  }
+  return { step: Math.round(step * 1e6) / 1e6, bands: nb, values };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

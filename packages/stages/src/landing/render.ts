@@ -409,6 +409,10 @@ export const CONTENT_TYPES: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+  ".json": "application/json",
 };
 
 /** UTM-tagged link for a thread reply (SPEC stage 4: "UTM-tagged links for each thread and channel"). */

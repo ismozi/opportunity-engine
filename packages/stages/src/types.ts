@@ -44,13 +44,41 @@ export interface PrepareDeps {
 }
 
 /**
+ * An agent run before the stage's own (the video's treatment): its own prompt and schema, validated like a stage
+ * output (one repair run), then `produce` does the non-agent work between the two runs (paid generation). Its output
+ * and what `produce` returned are kept in the job's payload (`prelude`), so a requeued job never runs it again.
+ */
+export interface PreludeModule<P = unknown> {
+  promptName: string;
+  schema: z.ZodType<P>;
+  policy(outputFile: string): PermissionPolicy;
+  promptVars(ctx: StageContext): Record<string, string>;
+  validate?(ctx: StageContext, output: P, input: ValidateInput): ValidateResult | Promise<ValidateResult>;
+  /** The progress line shown while `produce` runs. */
+  producingNote: string;
+  /** Non-agent work on the valid output (it may throw the machine's errors: a service that fails fails the job). */
+  produce(ctx: StageContext, output: P, input: { workdir: string }): Promise<Record<string, unknown>>;
+}
+
+/** A prelude's result as the job's payload keeps it. */
+export interface PreludeRecord {
+  output: unknown;
+  produced: Record<string, unknown>;
+  runId: number;
+}
+
+/**
  * One module per stage. A stage builds its prompt, declares its permission policy and output schema, and applies
  * the validated output. It never imports a specific adapter; the engine hands it whatever runner was selected.
  */
 export interface StageModule<T = unknown> {
+  /** An agent run before this stage's own, for this job (null: none). See PreludeModule. */
+  prelude?(ctx: StageContext): PreludeModule | null;
   stage: string;
   /** File name in prompts/ (without .md). */
   promptName: string;
+  /** The prompt for this job when it isn't always `promptName` (the video's production run after its treatment). */
+  promptFor?(ctx: StageContext): string;
   schema: z.ZodType<T>;
   policy(outputFile: string): PermissionPolicy;
   /** Optional non-agent work before the first run (e.g. the worker's own HTTP check of sources). */
