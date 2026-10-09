@@ -137,7 +137,7 @@ export default async function SettingsPage() {
                   label: "Music for pitch films",
                   type: "choice",
                   options: [
-                    { value: "fal", title: "MiniMax Music 3 (fal.ai)", desc: "A track composed for each film from the agent's brief; the picture syncs to it. Uses FAL_KEY, $0.002 a second (about $0.06 for a 30 s film)." },
+                    { value: "fal", title: "Lyria 3 Pro (fal.ai)", desc: "Google's music model composes a track for each film from the agent's timed brief; the picture syncs to it. Uses FAL_KEY, $0.08 a track." },
                     { value: "elevenlabs", title: "ElevenLabs", desc: "Holds each section of the brief to its length. Needs ELEVENLABS_API_KEY in .env and a paid ElevenLabs plan (the free plan has no music API)." },
                     { value: "off", title: "Synth kit only", desc: "The agent scores the film itself with the built-in sound kit. No API call." },
                     { value: "fake", title: "Synthetic track", desc: "A stand-in track made locally, for trying the flow without spending credits." },

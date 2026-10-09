@@ -1,5 +1,67 @@
 # PROGRESS.md — handoff log
 
+## Pitch films: ElevenLabs music by default, new films 25 s at most (2026-10-09, requested)
+
+The user signed up to ElevenLabs ("change the pipeline to use that") and wants films of 25 s or less, for new films
+only ("dont need to cut existing films").
+
+### What changed
+- `settings.videoMusic.provider` defaults to `elevenlabs` (`music_v2_5`, $0.15 a minute: about $0.06 a 25 s film).
+  The local DB has no saved `videoMusic`, so the default applies after a worker restart. Lyria 3 Pro on fal stays
+  selectable in Settings.
+- `VIDEO_DURATION` = 12–25 s for new films: the prompts (`{max_sec}`, "15 to 20 is usually right"), the video
+  contract text, `treatmentErrors()` and the one-run `validate()` (a production run keeps its treatment's length).
+  `VIDEO_DURATION_ACCEPTED` (12–45 s) is what the zod schemas and the renderer accept, so stored films, stored
+  treatments (retries) and the 35 s `told` sample keep working.
+- The demo's one-run film is now `capo-sheet` (24 s) instead of `told` (35 s, which a new film can't be);
+  `fixtures/recordings/demo-video.json` regenerated. Tests for the cap in `video-stage.test.ts`.
+
+### Known issues
+- The ElevenLabs key is scoped (no `user_read`), so I couldn't check the plan. If it is the free plan, music calls
+  answer 402 and the film job fails (a music service error is not repaired): switch to Lyria or the kit in Settings.
+- The JSON schema shown to agents says 12–25 s in its description but allows up to 45 (for old data); a new film
+  over 25 s gets one repair run.
+
+### Next steps
+- Restart `pnpm dev` so the worker picks up the new default, then watch one real film's music.
+
+## Pitch films: Lyria 3 Pro for music, figures from the image model (2026-10-09, requested)
+
+The user: MiniMax Music 3 sounds poor, use Lyria 3 (on fal); and the last film (job 302, SignCue) was good except its
+hand-sign drawing, an SVG path that read as a scribble on every card: complex drawings must come from the image model.
+
+Checked on 2026-10-09: fal's OpenAPI for `fal-ai/lyria3` and `fal-ai/lyria3/pro`: input `prompt` (required, ≤ 5000
+chars), `image_url`, `enable_safety_checker`; `negative_prompt` deprecated ("not supported"); no duration or seed.
+Output `audio` (File, MP3 44.1 kHz / 192 kbps) and `lyrics`. Prices (llms.txt): Lyria 3 $0.04 per clip (always
+30 s), Lyria 3 Pro $0.08 per track (up to 3 min). Google's Lyria docs: structure is held with timestamped sections
+(`[0:00 - 0:10] Intro: …`), "Instrumental only, no vocals" for instrumentals.
+
+### What changed
+- `falMusicProvider()` now calls `fal-ai/lyria3/pro` (id `fal-lyria-3-pro`): one prompt with the styles, BPM, length,
+  "Instrumental only, no vocals", the avoid list as sentences, and each section as a timestamped line (rounded to
+  whole seconds). Still `holdsSections: false` (timing is close, not exact) and fitted to the film's length.
+  Chose Pro over the base model: films run 12–45 s and the base model always makes 30 s with no timing control.
+- Music is priced per track: `musicTrackUsd(settings, durationSec)` ($0.08 on fal; ElevenLabs keeps its per-minute
+  rate) replaces `musicUsdPerMinute()`; `estimateFilm(plan, { musicUsd })` and `mediaCatalogText({ music: { usd,
+  price } })` take the track's price. A film now has $0.12 left for images and sounds.
+- Figures: `FIGURES_COMMISSION` (treatment with images: every hand, face, body, animal or detailed object in the
+  storyboard is commissioned, usually with a cutout, in the film's style), `FIGURES_NO_IMAGES` (treatment without
+  images) and `figuresProduction()` (production and single-run films: only the generated images show figures; else
+  change the shot). Forms adjusted: ink-doodle (figures are generated ink-line cutouts revealed by a mask),
+  silent-short (a geometric character or generated cutouts), chaos-cut, assembly.
+- Settings card, `.env.example`, `scripts/video.ts` (`--music fal` = Lyria 3 Pro), tests.
+
+### Known issues
+- Not run against the real endpoint (it spends the user's fal balance). Unverified: how closely Lyria follows the
+  timestamps on a 12–45 s track, and whether it ever adds vocals despite the prompt.
+- `audit.test.ts` ("reads the page files read-only…") still fails on main, unrelated.
+- The repair loop can't see a crude drawing (no automatic check): the rule is in the prompts only.
+
+### Next steps
+- Retry job 302 (SignCue) or the next film with `FAL_KEY` and listen; check the hand icons are generated cutouts.
+- Old tracks cached under the MiniMax request hash stay in `data/videos/music/` (a retry keeps its produced music;
+  only a new treatment asks Lyria).
+
 ## No time limit on video runs (2026-10-09, requested)
 
 Jobs 301 and 302 (Cadence, SignCue) failed after Claude's session limit reset: their production runs planned for

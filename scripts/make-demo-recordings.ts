@@ -593,7 +593,7 @@ write("demo-pitch", {
   },
 });
 
-// A pitch video. In one run (no media service): the Told film (fixtures/video/told). In two runs (a treatment, then the
+// A pitch video. In one run (no media service): the Capo Sheet ink film (fixtures/video/capo-sheet, 24 s: new films run 25 s at most). In two runs (a treatment, then the
 // film, with stand-in media in the demo): the Capo Sheet depth film (fixtures/video/capo-sheet-depth). Both are
 // rendered for real by the stage's validation; the prompt's own words pick which answer a run gets.
 const FILM_DIR = path.join(import.meta.dirname, "..", "fixtures", "video", "capo-sheet-depth");
@@ -613,12 +613,12 @@ write("demo-video", {
     tool(200, "file_write", "./output.json"),
     usage(200, 15_500, 9_800, 0.12, 4),
   ],
-  output: JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "video", "told", "output.json"), "utf8")),
+  output: JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "video", "capo-sheet", "output.json"), "utf8")),
   outputsByKey: {
     [TREATMENT_KEY]: JSON.parse(readFileSync(path.join(FILM_DIR, "treatment.json"), "utf8")),
     [PRODUCTION_KEY]: JSON.parse(readFileSync(path.join(FILM_DIR, "output.json"), "utf8")),
   },
-  siteDir: "../video/told/video",
+  siteDir: "../video/capo-sheet/video",
   // The treatment writes no files ("" = none); the production run writes the film.
   siteDirByKey: { [TREATMENT_KEY]: "", [PRODUCTION_KEY]: "../video/capo-sheet-depth/video" },
   siteTarget: "video",

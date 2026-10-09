@@ -2,8 +2,10 @@ import { z } from "zod";
 
 const text = (max: number, description: string) => z.string().trim().min(1).max(max).meta({ description });
 
-/** A video's length in seconds (the renderer holds the composition to it). */
-export const VIDEO_DURATION = { min: 12, max: 45 } as const;
+/** A new film's length in seconds (the prompts and the stage hold new films to it; 25 s max since 2026-10-09). */
+export const VIDEO_DURATION = { min: 12, max: 25 } as const;
+/** What a stored film, a treatment already made or a sample film may be: films made before the 25 s limit ran to 45 s. */
+export const VIDEO_DURATION_ACCEPTED = { min: 12, max: 45 } as const;
 
 /** A section of a music brief: the music model holds each to its length (milliseconds, 3–120 s). */
 export const MUSIC_SECTION_SEC = { min: 3, max: 120 } as const;
@@ -80,7 +82,7 @@ export type FilmSound = z.infer<typeof FilmSoundSchema>;
  */
 export const FilmPlanSchema = z.object({
   title: text(80, "A working title for the film (for you, not shown in it)."),
-  duration_sec: z.number().min(VIDEO_DURATION.min).max(VIDEO_DURATION.max).meta({ description: `Length in seconds (${VIDEO_DURATION.min}–${VIDEO_DURATION.max}).` }),
+  duration_sec: z.number().min(VIDEO_DURATION_ACCEPTED.min).max(VIDEO_DURATION_ACCEPTED.max).meta({ description: `Length in seconds (${VIDEO_DURATION.min}–${VIDEO_DURATION.max}).` }),
   concepts: z
     .array(z.object({ form: text(80, "Its form (an id from the forms list, or \"own: <name>\")."), line: text(300, "The concept in one line: the anchor, the hook, the turn.") }))
     .min(3)
@@ -106,7 +108,7 @@ export type FilmPlan = z.infer<typeof FilmPlanSchema>;
  */
 export const VideoOutputSchema = z.object({
   title: text(80, "A working title for the film (for you, not shown in it)."),
-  duration_sec: z.number().min(VIDEO_DURATION.min).max(VIDEO_DURATION.max).meta({ description: `Length in seconds (${VIDEO_DURATION.min}–${VIDEO_DURATION.max}); the same number your script passes to OE.define.` }),
+  duration_sec: z.number().min(VIDEO_DURATION_ACCEPTED.min).max(VIDEO_DURATION_ACCEPTED.max).meta({ description: `Length in seconds (${VIDEO_DURATION.min}–${VIDEO_DURATION.max}); the same number your script passes to OE.define.` }),
   fonts: z.array(z.string().trim().min(1)).max(3).meta({ description: "Font families from the font list the film uses (at most 3)." }),
   form: text(80, 'The film\'s form: an id from the forms list (e.g. "continuous-zoom"), or "own: <a short name>" for a form of your own.'),
   visual_anchor: text(200, "The one object or gesture from these people's world that carries the film from the first frame to the end card."),

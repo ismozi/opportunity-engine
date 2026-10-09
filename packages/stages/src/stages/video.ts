@@ -31,7 +31,6 @@ import {
   filmAssetFiles,
   mediaBackendFor,
   mediaCatalogText,
-  musicUsd,
   produceFilmMedia,
   soundPcm,
   spentForJob,
@@ -40,7 +39,7 @@ import {
   writeSpectrogram,
   type FilmMedia,
 } from "../video/media";
-import { MusicServiceError, ensureMusic, musicBriefErrors, musicProviderFor, musicUsdPerMinute, trackByHash, trackPcm, type MusicCues } from "../video/music";
+import { MusicServiceError, ensureMusic, musicBriefErrors, musicPriceText, musicProviderFor, musicTrackUsd, trackByHash, trackPcm, type MusicCues } from "../video/music";
 import { readFxStatic, readVideoStatic, renderVideo, videoContract, type FilmMediaInput, type RenderVideoInput, type VideoReport } from "../video/render";
 import { opportunityBrief } from "./concept";
 import { writeFilesInto } from "./page-common";
@@ -171,6 +170,39 @@ const TREATMENT_KIT = `## Music
 There is no music model for this film: the production run scores it with the built-in synth kit (instruments, drums,
 effects). Leave \`music\` out, and plan a score in the storyboard's \`sound\`.`;
 
+/**
+ * Figures: code draws type, geometry and interfaces well and anything figurative badly (a real film's hand-signing
+ * icon, drawn as an SVG path, read as a scribble). With images, every figure is commissioned from the image model;
+ * without them, the film is planned so it needs none.
+ */
+const FIGURES_LIST =
+  "hands (signing and gestures above all), faces, bodies, animals, food, plants, tools, instruments, vehicles, any object people recognise by its detail";
+
+const FIGURES_COMMISSION = `### Figures: generate them, never draw them in code
+
+Code draws type, geometry, interfaces, diagrams, charts, patterns and flat simple shapes beautifully, and anything
+figurative badly: ${FIGURES_LIST}. An SVG path or canvas drawing of these looks crude and broken, however much it
+boils. Go through your storyboard: every figure or detailed object that appears, even small (an icon on a card, a clip
+in a corner), is an image you commission here, usually with \`cutout: true\` so the code can place, scale, animate
+and repeat it as a sprite (a krea-2-turbo image with a cutout costs a few cents). One image can serve many shots: the
+same cutout on three cards, flipped, tinted, halftoned, revealed by a mask. Ask for the style the film needs ("a
+single-weight black ink line drawing on plain white", "a flat cut-paper shape", "a clay figure"): a hand-made form
+still looks hand-made, but the drawing comes from the image model. If the budget can't cover a figure, change the
+shot (a word, the product's interface, an abstract shape), never a rough drawing.`;
+
+const FIGURES_NO_IMAGES = `### Figures
+
+No images can be generated for this film, so plan one that needs no figures. Code draws type, geometry, interfaces,
+diagrams, charts, patterns and flat simple shapes beautifully, and anything figurative badly: ${FIGURES_LIST}. Never
+draw these in SVG or canvas: they look crude and break the film. Pixel art on a low-resolution grid and simple
+geometric characters (a shape with eyes) are fine; show anything else with a word, the product's interface or an
+abstract mark.`;
+
+/** The figures rule for the production run: only the generated images may show a figure. */
+const figuresProduction = (images: boolean) => `- **Figures come from the images, never from code**: ${FIGURES_LIST} drawn in SVG or canvas look crude and
+  break the film. ${images ? "When a shot needs one, use the generated image that shows it (a cutout can be placed, scaled, tinted and\n  repeated as often as you like); when none does, change the shot" : "This film has no generated images: show them another way"} (a word, the product's interface, an
+  abstract mark), never a rough drawing. Pixel art and simple geometric characters (a shape with eyes) are fine.`;
+
 /** How many recent films a new one is kept apart from (their forms aren't dealt, and the prompt lists them). */
 const RECENT_FILMS = 6;
 const RECENT_FORMS = 4;
@@ -243,6 +275,7 @@ function treatmentErrors(ctx: StageContext, plan: FilmPlan): { errors: string[];
   const warnings: string[] = [];
   const music = musicPlan(ctx);
   const media = mediaPlan(ctx);
+  if (plan.duration_sec > VIDEO_DURATION.max) errors.push(`duration_sec: ${plan.duration_sec} s is too long: a film runs ${VIDEO_DURATION.min}–${VIDEO_DURATION.max} s`);
   if (music.on) {
     if (!plan.music) errors.push("music: this film gets a music track: write its brief (see Music)");
     else errors.push(...musicBriefErrors(plan.music, plan.duration_sec));
@@ -266,8 +299,9 @@ function treatmentErrors(ctx: StageContext, plan: FilmPlan): { errors: string[];
     const hit = marks.find((m) => m && new RegExp(`\\b${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(item.text));
     if (hit) errors.push(`${item.name}: "${hit}" is a third-party name: no brands, logos or products of others in generated media`);
   }
-  const cost = estimateFilm(media.on ? plan : { ...plan, images: [], sounds: [] }, { music: music.on, musicUsdPerMinute: musicUsdPerMinute(ctx.settings) });
-  const paid = estimateFilm(paidMedia(ctx) ? plan : { ...plan, images: [], sounds: [] }, { music: paidMusic(ctx), musicUsdPerMinute: musicUsdPerMinute(ctx.settings) }).total;
+  const trackUsd = musicTrackUsd(ctx.settings, plan.duration_sec);
+  const cost = estimateFilm(media.on ? plan : { ...plan, images: [], sounds: [] }, { musicUsd: music.on ? trackUsd : null });
+  const paid = estimateFilm(paidMedia(ctx) ? plan : { ...plan, images: [], sounds: [] }, { musicUsd: paidMusic(ctx) ? trackUsd : null }).total;
   const budget = ctx.settings.videoMedia.budgetUsd;
   if (paid > budget + 1e-9) {
     errors.push(`budget: this treatment costs ${usd(paid)}, over the film's ${usd(budget)}: cut images (krea-2-turbo is cheaper), cutouts, depth maps or sound seconds. ${cost.lines.map((l) => `${l.item} ${usd(l.usd)}`).join("; ")}`);
@@ -289,10 +323,10 @@ const treatment: PreludeModule<FilmPlan> = {
       ...ideaVars(ctx),
       ...formVars(ctx),
       music_section: music.on ? TREATMENT_MUSIC : TREATMENT_KIT,
+      figures: media.on ? FIGURES_COMMISSION : FIGURES_NO_IMAGES,
       media_catalog: mediaCatalogText({
         images: media.on,
-        music: paidMusic(ctx),
-        musicUsdPerMinute: musicUsdPerMinute(ctx.settings),
+        music: paidMusic(ctx) ? { usd: musicTrackUsd(ctx.settings, 25), price: musicPriceText(ctx.settings) } : null,
         budgetUsd: ctx.settings.videoMedia.budgetUsd,
         durationHint: 25,
       }),
@@ -310,7 +344,7 @@ const treatment: PreludeModule<FilmPlan> = {
     const budget = ctx.settings.videoMedia.budgetUsd;
     const music = musicPlan(ctx);
     if (music.on && plan.music) {
-      const cost = paidMusic(ctx) ? musicUsd(plan.duration_sec, musicUsdPerMinute(ctx.settings)) : 0;
+      const cost = paidMusic(ctx) ? musicTrackUsd(ctx.settings, plan.duration_sec) : 0;
       if (spentForJob(ctx.job.id) + cost > budget + 1e-9) produced.skipped.push(`music: over the film's budget (${usd(cost)})`);
       else {
         // The job was planned with music: the daily cap counted it then, so it isn't checked again here.
@@ -463,6 +497,7 @@ export const videoStage: StageModule<VideoOutput> = {
         media_list: mediaText(done.produced, track?.cues ?? null),
         video_contract: videoContract({ music: !!track, media }),
         sound_section: track ? PRODUCTION_MUSIC : PRODUCTION_KIT,
+        figures: figuresProduction(!!done.produced.media?.images.length),
         fonts: fontCatalog(),
       };
     }
@@ -472,6 +507,7 @@ export const videoStage: StageModule<VideoOutput> = {
       ...formVars(ctx),
       video_contract: videoContract(),
       sound_section: KIT_SOUND,
+      figures: figuresProduction(false),
       fonts: fontCatalog(),
     };
   },
@@ -486,6 +522,8 @@ export const videoStage: StageModule<VideoOutput> = {
     let music: RenderVideoInput["music"];
     let media: FilmMediaInput | undefined;
     const done = producedOf(ctx);
+    // New films run 25 s at most; a production run keeps the length its treatment already set (older ones ran longer).
+    if (!done && output.duration_sec > VIDEO_DURATION.max) return { errors: [`duration_sec: ${output.duration_sec} s is too long: a film runs ${VIDEO_DURATION.min}–${VIDEO_DURATION.max} s (OE.define and output.json)`], warnings: [] };
     if (done) {
       const errors: string[] = [];
       if (output.music) warnings.push("music brief in output.json ignored: the track was made from the treatment");

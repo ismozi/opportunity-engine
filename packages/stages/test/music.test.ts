@@ -9,7 +9,7 @@ import {
   elevenLabsProvider,
   ensureMusic,
   falMusicProvider,
-  musicUsdPerMinute,
+  musicTrackUsd,
   fakeMusicProvider,
   fileMusicProvider,
   musicBriefErrors,
@@ -115,16 +115,17 @@ describe("ElevenLabs provider", () => {
   });
 });
 
-describe("MiniMax Music 3 on fal", () => {
-  it("asks for an instrumental of the film's length: the arrangement with its times in the prompt, tags-only lyrics", () => {
-    const body = falMusicProvider({ apiKey: "k" }).request(req) as { prompt: string; lyrics: string; duration: number; seed: number };
-    expect(body.duration).toBe(24);
-    expect(body.lyrics).toBe("[intro]\n[instrumental]\n[instrumental]\n[outro]");
-    expect(body.prompt).toMatch(/BPM: 100/);
-    expect(body.prompt).toMatch(/instrumental/);
-    expect(body.prompt).toContain("hush (4.8–9.6 s): near silence, one held note.");
+describe("Lyria 3 Pro on fal", () => {
+  it("asks for an instrumental of the film's length, the arrangement as timestamped sections in one prompt", () => {
+    const body = falMusicProvider({ apiKey: "k" }).request(req) as Record<string, string>;
+    expect(Object.keys(body)).toEqual(["prompt"]);
+    expect(body.prompt).toMatch(/exactly 24 seconds/);
+    expect(body.prompt).toMatch(/100 BPM/);
+    expect(body.prompt).toMatch(/Instrumental only, no vocals/);
+    expect(body.prompt).toContain("[0:05 - 0:10] hush: near silence, one held note.");
     expect(body.prompt).toContain("Avoid: EDM drop.");
-    expect(Number.isInteger(body.seed)).toBe(true);
+    expect(body.prompt).toMatch(/End cleanly at 0:24/);
+    expect(body.prompt.length).toBeLessThanOrEqual(5000);
   });
 
   it("posts with the key, downloads the track and fits it to the film's length; a refused key stops at once", async () => {
@@ -135,12 +136,12 @@ describe("MiniMax Music 3 on fal", () => {
     const fn = (async (url: string, init?: RequestInit) => {
       calls.push({ url, headers: (init?.headers ?? {}) as Record<string, string> });
       if (url.startsWith("https://files.example/")) return new Response(short.data);
-      return new Response(JSON.stringify({ audio: { url: "https://files.example/a.wav" }, duration: 10, seed: 1 }), { headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ audio: { url: "https://files.example/a.mp3" }, lyrics: "Caption: …" }), { headers: { "content-type": "application/json" } });
     }) as unknown as typeof fetch;
     const p = falMusicProvider({ apiKey: "fal-secret", fetch: fn, retryDelayMs: 1 });
     const out = await p.generate(p.request(req), req);
     expect(out.ext).toBe("wav");
-    expect(calls[0]!.url).toBe("https://fal.run/minimax/music-3");
+    expect(calls[0]!.url).toBe("https://fal.run/fal-ai/lyria3/pro");
     expect(calls[0]!.headers.authorization).toBe("Key fal-secret");
     // 48 kHz, stereo, 16 bit: 24 s of samples after the 44-byte header (give or take ffmpeg's header size).
     expect(Math.abs(out.data.length - 24 * 48000 * 4)).toBeLessThan(200);
@@ -169,12 +170,13 @@ describe("MiniMax Music 3 on fal", () => {
 });
 
 describe("which provider", () => {
-  it("fal uses FAL_KEY and its list price; ElevenLabs keeps the plan's rate", () => {
+  it("fal uses FAL_KEY and its price per track; ElevenLabs keeps the plan's rate per minute", () => {
     const s = { ...DEFAULT_SETTINGS, videoMusic: { ...DEFAULT_SETTINGS.videoMusic, provider: "fal" as const } };
     expect(musicProviderFor(s, {}).why).toMatch(/no FAL_KEY/);
-    expect(musicProviderFor(s, { FAL_KEY: "k" }).provider?.id).toBe("fal-minimax-music-3");
-    expect(musicUsdPerMinute(s)).toBeCloseTo(0.12);
-    expect(musicUsdPerMinute({ ...s, videoMusic: { ...s.videoMusic, provider: "elevenlabs", usdPerMinute: 0.15 } })).toBe(0.15);
+    expect(musicProviderFor(s, { FAL_KEY: "k" }).provider?.id).toBe("fal-lyria-3-pro");
+    expect(musicTrackUsd(s, 20)).toBe(0.08);
+    expect(musicTrackUsd(s, 45)).toBe(0.08);
+    expect(musicTrackUsd({ ...s, videoMusic: { ...s.videoMusic, provider: "elevenlabs", usdPerMinute: 0.15 } }, 30)).toBe(0.075);
   });
 
   it("is off without a key, when switched off or over today's cap, and the fake one needs nothing", async () => {

@@ -183,6 +183,9 @@ Runtime data:
   (`prompts/video.md`, `stages/video.ts`) reads the pitch page (copied read-only into `page/`) and writes a composition
   into `video/` (HTML/CSS/JS/SVG, same bundle limits as pages) plus `VideoOutputSchema` metadata (form, visual anchor,
   look, tempo, storyboard, caption, brief). No web access.
+- **New films run 12–25 s** (`VIDEO_DURATION`, since 2026-10-09; the treatment and one-run validation hold them to
+  it). Stored films, treatments already made and sample films may run to 45 s (`VIDEO_DURATION_ACCEPTED`, what the
+  schemas and the renderer accept): never cut or reject an existing film for its length.
 - **Every film is made in a form, tailored to its product** (`src/video/forms.ts`, `FILM_FORMS`: continuous zoom, one
   shape never cut, typographic architecture, paper theatre, pixel sprite, sound machine…). The prompt has the whole
   catalog, a hand of three dealt per job (`dealForms()`, seeded by the job id, never a form the last four films used)
@@ -206,14 +209,14 @@ Runtime data:
   effects, muffle/pump), seeded randomness, frozen clocks) is what agent compositions depend on: keep it stable, add to
   it rather than change it.
 - A video is a preview like its pitch: never published, shown in the dashboard from `/videos/<job-id>.mp4` (only names
-  matching `VIDEO_FILE_NAME`). Sample films in `fixtures/video/`, each in a different form: `told/` (kinetic type; the
-  demo recording uses it), `capo-sheet/` (ink doodle with a key change), `memo-lift/` (pixel sprite), and
+  matching `VIDEO_FILE_NAME`). Sample films in `fixtures/video/`, each in a different form: `told/` (kinetic type, 35 s:
+  from before the 25 s limit), `capo-sheet/` (ink doodle with a key change; the demo's one-run film), `memo-lift/` (pixel sprite), and
   `capo-sheet-music/` (Capo Sheet re-cut onto a generated track: its cue sheet warped onto `OE.music`; tested with the
   fake provider), and `capo-sheet-depth/` (a two-run film: `treatment.json` + a composition on `oe/fx.js`, depth
   plane, particles, post, generated sounds; tested on fake media, the demo's two-run film). Every change to
   the runtime must keep them all passing `video.test.ts`. Check a composition with `pnpm video:render <dir> --stills …`.
 - **Films with generated media are made in two runs** (`settings.videoMusic`, `settings.videoMedia`): when a music
-  model (MiniMax Music 3 on fal with `FAL_KEY`, or ElevenLabs with `ELEVENLABS_API_KEY`) or fal.ai (`FAL_KEY`: Krea 2 images, BiRefNet cutouts, Depth Anything
+  model (Lyria 3 Pro on fal with `FAL_KEY`, or ElevenLabs with `ELEVENLABS_API_KEY`) or fal.ai (`FAL_KEY`: Krea 2 images, BiRefNet cutouts, Depth Anything
   depth maps, ElevenLabs sound effects) is available, the job runs a **treatment** first (`prompts/film-treatment.md`,
   `FilmPlanSchema`: three concepts, the form, the music brief, the images and sounds to generate), then the pipeline
   generates them (the stage's `prelude.produce`, `src/video/media.ts`), then the **production** run
@@ -232,6 +235,11 @@ Runtime data:
   Generated images carry no words (the prompt forbids them and `NO_TEXT` is appended): every word is HTML, so the lint
   reads it. When you change prices or add a model, check fal's page for the endpoint and its input schema
   (`https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=<id>`) and record it in PROGRESS.md.
+- **Figures come from the image model, never from code** (`FIGURES_*` in `stages/video.ts`, `{figures}` in the three
+  film prompts): code draws type, geometry and interfaces well and hands, faces, bodies, animals or detailed objects
+  badly (a real film's hand-signing icon in SVG read as a scribble). With images, the treatment commissions every
+  figure (a cutout to reuse as a sprite); production uses only those; without images the film is planned to need
+  none (pixel art and simple geometric characters are fine).
 - **The WebGL kit** (`static/oe-fx.js`, served as `oe/fx.js` with three.js as `oe/three.module.js`): `stage`,
   `texture` (waits via `OE.ready`), `imagePlane` (depth displacement), `particles` (an image as points that scatter
   and re-form), `spectrumTerrain` (the track's spectrogram), `post` (bloom, chroma, grain, dither, halftone, glitch,
@@ -244,11 +252,11 @@ Runtime data:
   `data/videos/music/`, a daily cap), analysed (beats, bars, sections, hits, quiet, loudness, a 24-band spectrum) and
   the composition syncs to the cues in `OE.music`; the track plays on the kit's music bus (mix moves apply) with kit
   effects and generated sounds on top. Without a key, off or over the cap, the film is scored with the kit. A failing
-  music service fails the job (no repair run). Providers: `fal` (default; `minimax/music-3`, $0.002/s, `FAL_MUSIC`)
-  takes only a total length, so the brief's arrangement goes into its prompt with times, the lyrics are structure tags
-  only, the WAV is fitted to the film's length (`fitToLength()`) and loose sections are placed where the loudness
-  changes near the plan; `elevenlabs` holds each section to its length but needs a paid ElevenLabs plan (the free plan
-  answers 402). `OE.music` is part of the runtime contract: add to it, don't change it.
+  music service fails the job (no repair run). Providers: `elevenlabs` (the default since 2026-10-09) holds each section to its length but needs a paid ElevenLabs plan with music (the free plan answers 402); `fal` (`fal-ai/lyria3/pro`, $0.08 a track, `FAL_MUSIC`)
+  takes one prompt, so the brief becomes an instrumental prompt with timestamped sections (`[0:05 - 0:10] hush: …`,
+  Lyria's documented way to hold a structure), the MP3 is fitted to the film's length (`fitToLength()`) and loose
+  sections are placed where the loudness changes near the plan (MiniMax Music 3 was dropped on 2026-10-09: the user
+  found it poor). `OE.music` is part of the runtime contract: add to it, don't change it.
 - **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`): the current videos as an Instagram-Reels-style vertical feed,
   one per screen (waiting-for-first-look first). It only plays and links: decisions stay on the pitch's page ("Details").
   It reads stored data only; viewing never runs an agent.
