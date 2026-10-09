@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, ChevronUp, Download, Info, MessageCircle, Play, Volume2, VolumeX } from "lucide-react";
 import type { Reel } from "../../lib/reels";
 import { Dialog } from "../components/client";
+import { haptic } from "../components/feel";
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
@@ -47,8 +48,11 @@ export function ReelFeed({ reels, start }: { reels: Reel[]; start: number }) {
   }, [reels]);
 
   // A new reel starts playing, and the address follows it (a refresh or coming back from its details lands on it).
+  const firstActive = useRef(true);
   useEffect(() => {
     setPaused(false);
+    if (firstActive.current) firstActive.current = false;
+    else haptic("tick"); // each reel lands with a tick
     const r = reels[active];
     if (r) window.history.replaceState(null, "", `?at=${r.oppId}`);
   }, [active, reels]);
@@ -237,7 +241,11 @@ function ReelPlayer({
               more
             </button>
           )}
-          {reel.waiting && <span className="reel-waiting xs">Waiting for your first look</span>}
+          {reel.waiting && (
+            <Link href={`/pitches/${reel.oppId}`} className="reel-waiting xs" transitionTypes={["nav-forward"]}>
+              Waiting for your first look · Decide →
+            </Link>
+          )}
         </div>
         <div className="reel-progress" aria-hidden>
           <span ref={fill} />
