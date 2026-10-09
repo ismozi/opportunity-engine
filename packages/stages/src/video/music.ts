@@ -15,8 +15,8 @@ import { ffmpegPath, videosDir } from "./render";
  */
 
 export const MUSIC_KEY_ENV = "ELEVENLABS_API_KEY";
-/** MiniMax Music 3 on fal.ai: the same key as the films' images and sounds. */
-export const FAL_MUSIC = { endpoint: "minimax/music-3", keyEnv: "FAL_KEY", usdPerSec: 0.002 } as const;
+/** Google's Lyria 3 Pro on fal.ai: the same key as the films' images and sounds; priced per track, whatever its length. */
+export const FAL_MUSIC = { endpoint: "fal-ai/lyria3/pro", keyEnv: "FAL_KEY", usdPerTrack: 0.08 } as const;
 const FAL_RUN = "https://fal.run";
 const ELEVENLABS_URL = "https://api.elevenlabs.io";
 /** Music generations sent per request attempt; a generation is about as long as the film. */
@@ -127,16 +127,24 @@ export function elevenLabsProvider(opts: { apiKey: string; model: string; fetch?
   };
 }
 
+/** `m:ss` for Lyria's timestamps, to the nearest second. */
+const clock = (sec: number) => {
+  const s = Math.round(sec);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
 /**
- * MiniMax Music 3 on fal.ai (`minimax/music-3`, $0.002 a second): a prompt and lyrics, with the film's length as the
- * upper bound. It doesn't hold section lengths, so the brief's arrangement goes into the prompt with its times and
- * the lyrics are structure tags only (no words: an instrumental). The WAV it returns is fitted to the film's length
- * (padded with silence when the model stopped early, faded out when it ran long).
+ * Lyria 3 Pro on fal.ai (`fal-ai/lyria3/pro`, $0.08 a track up to 3 minutes): one text prompt. Its documented way to
+ * hold a structure is a timestamped arrangement (`[0:00 - 0:08] Intro: …`), so each section of the brief becomes one
+ * timestamped line, with the length and "instrumental only, no vocals" stated. It takes no negative prompt, so the
+ * brief's avoid lists are written as plain sentences. Timing is followed closely but not to the millisecond: the
+ * sections are then placed where the loudness changes near the plan (`holdsSections: false`), and the MP3 it returns
+ * is fitted to the film's length (padded with silence when it stopped early, faded out when it ran long).
  */
 export function falMusicProvider(opts: { apiKey: string; fetch?: typeof fetch; baseUrl?: string; retryDelayMs?: number }): MusicProvider {
   const doFetch = opts.fetch ?? fetch;
   return {
-    id: "fal-minimax-music-3",
+    id: "fal-lyria-3-pro",
     paid: true,
     holdsSections: false,
     request(req) {
@@ -145,21 +153,19 @@ export function falMusicProvider(opts: { apiKey: string; fetch?: typeof fetch; b
       const arrangement = req.brief.sections.map((s, i) => {
         const a = at / 1000;
         at += ms[i]!;
-        return `${s.name} (${a.toFixed(1)}–${(at / 1000).toFixed(1)} s): ${s.styles.join(", ")}${s.avoid.length ? `; no ${s.avoid.join(", no ")}` : ""}.`;
+        return `[${clock(a)} - ${clock(at / 1000)}] ${s.name}: ${s.styles.join(", ")}.${s.avoid.length ? ` No ${s.avoid.join(", no ")}.` : ""}`;
       });
       const prompt = [
-        `Genre: ${req.brief.styles.join(", ")}. BPM: ${Math.round(req.bpm)}.`,
-        `Vocals: none, a purely instrumental track, no singing, no humming, no spoken words.`,
-        `Length: ${req.durationSec} s, ending cleanly at the end.`,
+        `An instrumental track of exactly ${Math.round(req.durationSec)} seconds for a short film: ${req.brief.styles.join(", ")}. ${Math.round(req.bpm)} BPM, steady tempo throughout.`,
+        `Instrumental only, no vocals: no singing, no humming, no spoken words, no vocal chops.`,
         req.brief.avoid.length ? `Avoid: ${req.brief.avoid.join(", ")}.` : "",
-        `Arrangement: ${arrangement.join(" ")}`,
+        `Structure, with each change landing exactly on its timestamp:`,
+        ...arrangement,
+        `End cleanly at ${clock(req.durationSec)}: no fade-out tail.`,
       ]
         .filter(Boolean)
-        .join(" ");
-      const n = req.brief.sections.length;
-      const lyrics = req.brief.sections.map((_, i) => (i === 0 && n > 1 ? "[intro]" : i === n - 1 && n > 1 ? "[outro]" : "[instrumental]")).join("\n");
-      const seed = Number.parseInt(createHash("sha256").update(JSON.stringify(req.brief)).digest("hex").slice(0, 7), 16);
-      return { prompt, lyrics, duration: req.durationSec, seed };
+        .join("\n");
+      return { prompt };
     },
     async generate(body, req) {
       const url = `${opts.baseUrl ?? FAL_RUN}/${FAL_MUSIC.endpoint}`;
@@ -299,9 +305,15 @@ export function musicProviderFor(settings: Settings, env: NodeJS.ProcessEnv = pr
   return { provider: m.provider === "fal" ? falMusicProvider({ apiKey: key }) : elevenLabsProvider({ apiKey: key, model: m.model }), why: "" };
 }
 
-/** What a minute of music costs with the chosen provider: fal's list price, or what the ElevenLabs plan pays. */
-export function musicUsdPerMinute(settings: Settings): number {
-  return settings.videoMusic.provider === "fal" ? FAL_MUSIC.usdPerSec * 60 : settings.videoMusic.usdPerMinute;
+/** What one film's track costs with the chosen provider: fal's list price per track, or the ElevenLabs plan's rate. */
+export function musicTrackUsd(settings: Settings, durationSec: number): number {
+  if (settings.videoMusic.provider === "fal") return FAL_MUSIC.usdPerTrack;
+  return Math.round((durationSec / 60) * settings.videoMusic.usdPerMinute * 10000) / 10000;
+}
+
+/** The price as the treatment prompt states it. */
+export function musicPriceText(settings: Settings): string {
+  return settings.videoMusic.provider === "fal" ? "a flat price per track" : `$${settings.videoMusic.usdPerMinute.toFixed(2)} a minute`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
