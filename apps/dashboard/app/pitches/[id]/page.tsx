@@ -11,6 +11,7 @@ import { EmptyState } from "../../components/ui";
 import { db } from "../../../lib/db";
 import { dateShort } from "../../../lib/format";
 import { briefFor, type Brief } from "../../../lib/first-look";
+import { momentum } from "../../../lib/momentum";
 import { PreviewFrame } from "../../opportunities/[id]/m2-client";
 import { Decide } from "../client";
 import { PitchFilm } from "./film";
@@ -162,7 +163,7 @@ export default async function FirstLookPage({ params }: Params) {
     <div className="page wide first-look">
       {(pitchJob || videoJob || laterJob?.status === "running") && <AutoRefresh ms={3000} />}
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link href="/pitches">Pitches</Link>
+        <Link href="/pitches" transitionTypes={["nav-back"]}>Pitches</Link>
         <span aria-hidden>›</span>
         <span>{at >= 0 ? `${at + 1} of ${queue.length} waiting` : product}</span>
       </nav>
@@ -212,11 +213,13 @@ export default async function FirstLookPage({ params }: Params) {
               prevHref={prevHref}
               nextHref={nextHref}
               doneHref="/pitches"
+              left={Math.max(1, queue.length - Math.max(0, at))}
+              momentum={momentum(database)}
             />
           )}
           {note}
           {!decidable && nextHref && (
-            <Link href={nextHref} className="btn block">
+            <Link href={nextHref} className="btn block" transitionTypes={["nav-forward"]}>
               Next pitch waiting
               <ArrowRight aria-hidden />
             </Link>

@@ -9,7 +9,8 @@ import { ActionButton, AutoRefresh, Elapsed, RelTime } from "../components/clien
 import { EmptyState, PageHeader, SectionHead } from "../components/ui";
 import { db } from "../../lib/db";
 import { verdictChip } from "../../lib/first-look";
-import { LiveThumb } from "./client";
+import { momentum } from "../../lib/momentum";
+import { AllCaughtUp, LiveThumb } from "./client";
 
 export const metadata: Metadata = { title: "Pitches" };
 
@@ -20,7 +21,7 @@ function PitchCard({ database, opp, pitch, small }: { database: DB; opp: Opportu
   const decided = pitch.decision === "interested" ? "You went deeper" : pitch.decision === "passed" ? "You passed" : null;
   return (
     <li>
-      <Link href={`/pitches/${opp.id}`} className={`pitch-card${small ? " small" : ""}`}>
+      <Link href={`/pitches/${opp.id}`} className={`pitch-card${small ? " small" : ""}`} transitionTypes={["nav-forward"]}>
         <LiveThumb src={previewSrc("pitch-preview", pitch.id)} title={`Pitch page for ${product}`} />
         <span className="pc-body">
           <span className="pc-top">
@@ -37,7 +38,8 @@ function PitchCard({ database, opp, pitch, small }: { database: DB; opp: Opportu
   );
 }
 
-export default async function PitchesPage() {
+export default async function PitchesPage({ searchParams }: { searchParams: Promise<{ cleared?: string }> }) {
+  const { cleared } = await searchParams;
   const database = await db();
   const queue = firstLookQueue(database);
   const waiting = new Set(queue.map((i) => i.opp.id));
@@ -62,7 +64,7 @@ export default async function PitchesPage() {
         description="Every idea Verify judged, as the landing page it would have. Look first; open the research only when a page grabs you."
         actions={
           queue.length > 0 ? (
-            <Link href={`/pitches/${queue[0]!.opp.id}`} className="btn primary">
+            <Link href={`/pitches/${queue[0]!.opp.id}`} className="btn primary" transitionTypes={["nav-forward"]}>
               Start your first look
               <ArrowRight aria-hidden />
             </Link>
@@ -85,6 +87,8 @@ export default async function PitchesPage() {
           </EmptyState>
         </div>
       )}
+
+      {queue.length === 0 && looked.length > 0 && <AllCaughtUp momentum={momentum(database)} celebrate={cleared === "1"} writing={writing.length} />}
 
       {backlog.length > 0 && (
         <div className="callout info backlog" style={{ marginBottom: 28 }}>

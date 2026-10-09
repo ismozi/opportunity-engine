@@ -23,6 +23,7 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm demo:data` | Replace `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` (stop it first) |
 | `pnpm landing:gallery [--checks] [--legacy] [--serve]` | Render the sample agent pages (`fixtures/landing/`) into `data/landing-gallery/`; `--checks` runs the code checks, `--legacy` adds the old template samples, `--serve` on :3300 |
 | `pnpm video:render <dir> [--stills t1,t2] [--check] [--pitch N] [--music elevenlabs\|fake\|<file>]` | Render a video composition folder (`fixtures/video/<name>/`: output.json + video/) to `data/videos/`; `--stills` PNGs, `--check` checks only, `--pitch` attaches it to a pitch as a hand-made Video job, `--music` the track for a film with a music brief (elevenlabs is a paid call) |
+| `pnpm android:build` | Build the Android app into `data/android/opportunity-engine.apk` (no Gradle; needs JDK 17 + SDK 35, see `apps/android/README.md`) |
 | `pnpm browser:install` | Download the headless Chromium the page checks use (once per machine; the user's call, ~100 MB) |
 | `pnpm edge:dev` | The edge Worker in `wrangler dev` (workerd + local D1, port `OE_EDGE_PORT` or 8787) |
 | `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup on the **user's** account. Only the user runs it (it needs their token) |
@@ -50,6 +51,7 @@ packages/stages   One module per stage (scout, verify, pitch, video, concept, as
                   (`render.ts`: headless Chromium frames + Web Audio score + ffmpeg → MP4).
 apps/worker       Polls jobs and runs them through the engine. Recovers stale jobs; pulls edge data (sync).
 apps/dashboard    Next.js 16 (app router), localhost only. Reads/writes the same SQLite DB via @oe/core.
+apps/android      The phone app: a WebView shell around the dashboard (Java, no AndroidX, built by build.sh).
 infra/edge        Cloudflare Worker + D1: cookieless events, waitlist, survey, unsubscribe/delete, authenticated
                   sync. `src/app.ts` runs on workerd; `src/local.ts` serves the same code on SQLite for tests/demo.
 prompts/*.md      Harness-neutral stage prompts (versioned by content hash).
@@ -119,7 +121,9 @@ Runtime data:
   `agentRules: false` in next.config stops Next from generating a nested AGENTS.md/CLAUDE.md; keep it that way.
 - The dashboard is localhost-only unless the user opts in with `OE_DASHBOARD_LAN=1`: then `scripts/serve.ts` binds
   0.0.0.0 and `proxy.ts` lets in private-network hosts only with the pairing cookie (`lib/lan.ts`, tested in
-  `apps/dashboard/test`). Keep loopback the default, keep the token check, and never accept a non-private Host.
+  `apps/dashboard/test`). Private means RFC 1918 IP literals, Tailscale's 100.64.0.0/10 and `.local` names; never a
+  domain name (`*.ts.net` included: DNS rebinding). Keep loopback the default, keep the token check, and never accept
+  a non-private Host.
 - Telemetry stays off (`NEXT_TELEMETRY_DISABLED=1` in `apps/dashboard/scripts/serve.ts` and the build script, `send_metrics: false` for wrangler).
 
 ### Dashboard UI
@@ -138,6 +142,16 @@ Runtime data:
   only receive serializable props: pass rendered icons (`icon={<RefreshCw />}`), never icon components. Server
   actions can be passed.
 - Check UI changes in a browser in light and dark, at desktop width and at 375 px, before committing.
+- Feel (`app/components/feel.tsx`): `haptic()`, `burst()`, `CountUp`, pull-to-refresh, system bars. Decisions and
+  wins get a haptic and a visible answer; motion uses `--spring`/`--spring-soft` and stays off under reduced motion.
+  Never make an action easier to trigger than its button: a swipe does exactly what its button does (same reason
+  prompts, same confirmations).
+- Phone chrome (≤ 900 px): the tab bar (`TABS` in shell.tsx) and, on a pitch, the decision dock (it sets
+  `html[data-dock]` and portals into `<body>`). Fixed bottom UI pads with `env(safe-area-inset-bottom)` and the page
+  pads with `--tabbar-h` + `--dock-h`. Screen transitions: `app/template.tsx` (`nav-tab`, `nav-forward`, `nav-back`
+  transition types on links and `router.push`).
+- The Android app (`apps/android`) loads only the paired dashboard's origin and exposes `window.OEApp` (`haptic`,
+  `bars`) to every frame, agent pages included: keep the bridge to harmless calls, never data or navigation.
 
 ### Pitches: the first look
 - The user meets every idea as its landing page first. After Verify judges an idea, a Pitch job designs and writes the
