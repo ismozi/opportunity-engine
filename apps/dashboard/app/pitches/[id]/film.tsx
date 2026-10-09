@@ -13,6 +13,15 @@ export function PitchFilm({ database, pitch }: { database: DB; pitch: Pitch }) {
   const video = currentVideo(database, pitch.id);
   const job = activeVideoJob(database, pitch.id);
   const meta = (video?.meta ?? {}) as { title?: string; caption?: string; hook?: string };
+  // What was generated for it (films made from a treatment): the track, images and sounds, and what they cost.
+  const report = (video?.report ?? {}) as { music?: { provider?: string }; media?: { images?: string[]; sounds?: string[]; spentUsd?: number } };
+  const madeWith = report.media
+    ? [
+        report.music ? "a generated track" : null,
+        report.media.images?.length ? `${report.media.images.length} image${report.media.images.length > 1 ? "s" : ""}` : null,
+        report.media.sounds?.length ? `${report.media.sounds.length} sound${report.media.sounds.length > 1 ? "s" : ""}` : null,
+      ].filter(Boolean)
+    : [];
   const making = job && (
     <p className="small muted fl-film-status">
       <LoaderCircle className="spin" aria-hidden /> {video ? "Making another" : "Making its video"}
@@ -58,6 +67,12 @@ export function PitchFilm({ database, pitch }: { database: DB; pitch: Pitch }) {
         <video className="fl-film-player" src={`/videos/${video.file}`} poster={video.poster ? `/videos/${video.poster}` : undefined} controls playsInline preload="metadata" aria-label={meta.title ?? "Pitch video"} />
         <div className="fl-film-side">
           {meta.title && <p className="fl-film-title">{meta.title}</p>}
+          {report.media && (
+            <p className="faint xs">
+              {madeWith.length ? `Made with ${madeWith.join(", ")}` : "Made in code"}
+              {typeof report.media.spentUsd === "number" && report.media.spentUsd > 0 ? ` · $${report.media.spentUsd.toFixed(2)}` : ""}
+            </p>
+          )}
           {meta.caption && (
             <>
               <p className="small">{meta.caption}</p>

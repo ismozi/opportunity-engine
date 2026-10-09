@@ -35,9 +35,11 @@ import { BrowserMissingError } from "./landing/browser";
 import type { PageCheckInput, PageCheckReport } from "./landing/checks";
 import { readSiteDir } from "./landing/site-dir";
 import { FfmpegMissingError } from "./video/render";
+import { MediaServiceError } from "./video/media";
 import { MusicServiceError } from "./video/music";
+import { preludeOf } from "./prelude";
 import { STAGES } from "./registry";
-import type { StageContext, StageModule, ValidateResult } from "./types";
+import type { PreludeModule, PreludeRecord, StageContext, StageModule, ValidateResult } from "./types";
 
 export type AbortReason = "harness_disabled" | "kill_switch" | "shutdown";
 
@@ -77,6 +79,20 @@ const OUTPUT_FILE = "output.json";
 const firstLine = (s: string) => s.split("\n").find((l) => l.trim())?.slice(0, 240) ?? s.slice(0, 240);
 
 class PolicyRefusal extends Error {}
+
+/** A prelude as a stage module, so it runs, checks and repairs exactly like the stage's own run (same workdir). */
+function preludeStage(stage: StageModule<unknown>, prelude: PreludeModule): StageModule<unknown> {
+  return {
+    stage: stage.stage,
+    promptName: prelude.promptName,
+    schema: prelude.schema,
+    policy: prelude.policy,
+    promptVars: prelude.promptVars,
+    setupWorkdir: stage.setupWorkdir,
+    validate: prelude.validate,
+    apply: () => ({}),
+  };
+}
 
 /** Finds a JSON value in a final agent message (```json fences, or the outermost {...}). */
 export function extractJson(text: string | undefined): unknown {
@@ -126,7 +142,8 @@ export function readOutput<T>(stage: StageModule<T>, outputPath: string, lastMes
 }
 
 function setFailedOn(db: DB, job: Job, harnessId: string): void {
-  const payload = { ...(job.payload ?? {}) };
+  // The current payload, not the one the job started with: the run may have added to it (a prelude, a music plan).
+  const payload = { ...(getJob(db, job.id)?.payload ?? job.payload ?? {}) };
   const failedOn = new Set(Array.isArray(payload.failedOn) ? (payload.failedOn as string[]) : []);
   failedOn.add(harnessId);
   payload.failedOn = [...failedOn];
@@ -134,7 +151,8 @@ function setFailedOn(db: DB, job: Job, harnessId: string): void {
 }
 
 /**
- * Runs one claimed job on one harness: the stage run, plus at most one repair run on the same harness.
+ * Runs one claimed job on one harness: the stage run (after its prelude run, if it has one), each with at most one
+ * repair run on the same harness.
  * Every exit path leaves the job in a consistent state (done / queued for failover / paused / failed).
  */
 export async function executeJob(deps: EngineDeps, jobId: number, harnessId: string, signal: AbortSignal): Promise<JobOutcome> {
@@ -180,17 +198,22 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
     return { status: "requeued", reason: message };
   };
 
-  try {
-    if (stage.prepare) {
-      systemEvent(db, jobId, "Checking sources over HTTP (independent of any agent)…");
-      await stage.prepare(ctx, { fetch: deps.fetch });
-    }
-    if (signal.aborted) return onAbort();
+  /** The machine's problems (a missing browser or ffmpeg, a paid service that fails): no repair run, no failover. */
+  const machineFailure = (err: unknown): JobOutcome | null => {
+    if (!(err instanceof BrowserMissingError || err instanceof FfmpegMissingError || err instanceof MusicServiceError || err instanceof MediaServiceError)) return null;
+    failJob(db, jobId, err.message);
+    systemEvent(db, jobId, err.message, "error");
+    return { status: "failed", error: err.message };
+  };
 
-    let result = await runOnce(deps, ctx, stage, runner, signal, {});
+  type Attempt = { ok: true; value: unknown; files?: PageFiles; extra?: Record<string, unknown>; result: RunResult; recovered: boolean } | { ok: false; outcome: JobOutcome };
+
+  /** One agent run of `module` and its checks, plus at most one repair run on the same harness. */
+  const attempt = async (module: StageModule<unknown>): Promise<Attempt> => {
+    let result = await runOnce(deps, ctx, module, runner, signal, {});
     for (let repairUsed = false; ; repairUsed = true) {
       // A run that finished before the abort landed still counts; only an interrupted run is abandoned.
-      if (result.error && (result.error.code === "aborted" || signal.aborted)) return onAbort();
+      if (result.error && (result.error.code === "aborted" || signal.aborted)) return { ok: false, outcome: onAbort() };
 
       if (result.error) {
         const { kind, retryAt, raw, code } = result.error;
@@ -206,38 +229,33 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
             `${harnessId} hit a ${kind.replace("_", " ")} error → cooling down until ${until}${retryAt ? "" : " (default cooldown, no reset time given)"}. Job requeued; the stage restarts from the beginning on the next available harness.`,
             "warn",
           );
-          return { status: "requeued", reason: kind };
+          return { ok: false, outcome: { status: "requeued", reason: kind } };
         }
         if (code === "max_budget") {
           const msg = `${harnessId} stopped at the per-run USD cap`;
           failJob(db, jobId, msg);
           systemEvent(db, jobId, `${msg}. Not retried elsewhere (that would spend more); use "Retry" to run it again.`, "error");
-          return { status: "failed", error: msg };
+          return { ok: false, outcome: { status: "failed", error: msg } };
         }
-        return countFailure(`${harnessId} run ended with ${kind}${code ? ` (${code})` : ""}: ${redact(firstLine(raw))}`);
+        return { ok: false, outcome: countFailure(`${harnessId} run ended with ${kind}${code ? ` (${code})` : ""}: ${redact(firstLine(raw))}`) };
       }
 
-      let check = readOutput(stage, result.outputPath, result.lastMessage);
+      let check = readOutput(module, result.outputPath, result.lastMessage);
       let files: PageFiles | undefined;
       let extra: Record<string, unknown> | undefined;
-      if (check.ok && stage.writesPage) {
-        const site = readSiteDir(path.join(result.workdir, stage.siteDir ?? "site"));
+      if (check.ok && module.writesPage) {
+        const site = readSiteDir(path.join(result.workdir, module.siteDir ?? "site"));
         files = site.files;
         if (site.errors.length) check = { ok: false, errors: site.errors.map((e) => `- ${e}`).join("\n"), raw: readFileSync(result.outputPath, "utf8") };
       }
-      if (check.ok && stage.validate) {
-        if (stage.writesPage) systemEvent(db, jobId, stage.validatingNote ?? "Running the code checks on the page (headless Chromium, local edge)…", "info", result.runId);
+      if (check.ok && module.validate) {
+        if (module.writesPage) systemEvent(db, jobId, module.validatingNote ?? "Running the code checks on the page (headless Chromium, local edge)…", "info", result.runId);
         let findings: ValidateResult;
         try {
-          findings = await stage.validate(ctx, check.value, { files, workdir: result.workdir });
+          findings = await module.validate(ctx, check.value, { files, workdir: result.workdir });
         } catch (err) {
-          // A missing browser or ffmpeg, or a music service that fails (key, credits, outage), is the machine's problem,
-          // not the agent's: no repair run, no failover.
-          if (err instanceof BrowserMissingError || err instanceof FfmpegMissingError || err instanceof MusicServiceError) {
-            failJob(db, jobId, err.message);
-            systemEvent(db, jobId, err.message, "error");
-            return { status: "failed", error: err.message };
-          }
+          const failed = machineFailure(err);
+          if (failed) return { ok: false, outcome: failed };
           // Anything else thrown while checking the agent's files (its script crashing the renderer, say) is a finding
           // for the repair run on the same workdir, not a reason to throw the whole run away and start over.
           findings = { errors: [`checking your files failed: ${redact(firstLine((err as Error).message))}`], warnings: [] };
@@ -247,26 +265,57 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
           check = { ok: false, errors: findings.errors.map((e) => `- ${e}`).join("\n"), raw: readFileSync(result.outputPath, "utf8") };
         }
       }
-      if (check.ok) {
-        const value = check.value;
-        const applied = db.transaction((tx) => {
-          tx.update(schema.runs).set({ outputValid: true }).where(eq(schema.runs.id, result.runId)).run();
-          const res = stage.apply(tx, ctx, value, { runId: result.runId, harnessId, model: result.model, files, extra });
-          completeJob(tx, jobId, res);
-          return res;
-        });
-        systemEvent(db, jobId, `Output valid${check.recovered ? " (recovered from the final message)" : ""}. Applied.`, "info", result.runId);
-        return { status: "done", result: applied };
-      }
+      if (check.ok) return { ok: true, value: check.value, files, extra, result, recovered: check.recovered };
 
       db.update(schema.runs).set({ outputValid: false, status: "invalid_output" }).where(eq(schema.runs.id, result.runId)).run();
-      if (repairUsed) return countFailure(`output from ${harnessId} is still invalid after one repair run`);
-      if (signal.aborted) return onAbort();
+      if (repairUsed) return { ok: false, outcome: countFailure(`output from ${harnessId} is still invalid after one repair run`) };
+      if (signal.aborted) return { ok: false, outcome: onAbort() };
       systemEvent(db, jobId, `Output does not match the schema:\n${check.errors}\nOne repair run on ${harnessId}.`, "warn", result.runId);
-      result = await runOnce(deps, ctx, stage, runner, signal, {
+      result = await runOnce(deps, ctx, module, runner, signal, {
         repair: check.raw === null ? { missing: true, workdir: result.workdir } : { errors: check.errors, previous: check.raw, workdir: result.workdir },
       });
     }
+  };
+
+  try {
+    if (stage.prepare) {
+      systemEvent(db, jobId, "Checking sources over HTTP (independent of any agent)…");
+      await stage.prepare(ctx, { fetch: deps.fetch });
+    }
+    if (signal.aborted) return onAbort();
+
+    const prelude = stage.prelude?.(ctx) ?? null;
+    if (prelude && !preludeOf(ctx.job)) {
+      const pre = await attempt(preludeStage(stage, prelude));
+      if (!pre.ok) return pre.outcome;
+      db.update(schema.runs).set({ outputValid: true }).where(eq(schema.runs.id, pre.result.runId)).run();
+      systemEvent(db, jobId, `First run's output valid${pre.recovered ? " (recovered from the final message)" : ""}. ${prelude.producingNote}`, "info", pre.result.runId);
+      let produced: Record<string, unknown>;
+      try {
+        produced = await prelude.produce(ctx, pre.value, { workdir: pre.result.workdir });
+      } catch (err) {
+        const failed = machineFailure(err);
+        if (failed) return failed;
+        throw err;
+      }
+      const record: PreludeRecord = { output: pre.value, produced, runId: pre.result.runId };
+      const payload = { ...(getJob(db, jobId)?.payload ?? ctx.job.payload ?? {}), prelude: record };
+      db.update(schema.jobs).set({ payload }).where(eq(schema.jobs.id, jobId)).run();
+      ctx.job = { ...ctx.job, payload };
+      if (signal.aborted) return onAbort();
+    }
+
+    const main = await attempt(stage);
+    if (!main.ok) return main.outcome;
+    const { value, files, extra, result } = main;
+    const applied = db.transaction((tx) => {
+      tx.update(schema.runs).set({ outputValid: true }).where(eq(schema.runs.id, result.runId)).run();
+      const res = stage.apply(tx, ctx, value, { runId: result.runId, harnessId, model: result.model, files, extra });
+      completeJob(tx, jobId, res);
+      return res;
+    });
+    systemEvent(db, jobId, `Output valid${main.recovered ? " (recovered from the final message)" : ""}. Applied.`, "info", result.runId);
+    return { status: "done", result: applied };
   } catch (err) {
     if (err instanceof PolicyRefusal) {
       failJob(db, jobId, err.message);
@@ -308,7 +357,7 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   }
 
   const isFix = repair && !("missing" in repair);
-  const template = loadPrompt(isFix ? "repair" : stage.promptName, deps.promptsDir);
+  const template = loadPrompt(isFix ? "repair" : (stage.promptFor?.(ctx) ?? stage.promptName), deps.promptsDir);
   snapshotPrompt(db, template);
   const vars: Record<string, string> = isFix
     ? { validation_errors: repair.errors, previous_output: repair.previous }

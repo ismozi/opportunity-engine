@@ -20,9 +20,71 @@ export interface FilmForm {
   sound: string;
   /** The way it goes wrong. */
   trap: string;
+  /** What it can't be made without: generated images, or a music track (dealt only when the film has them). */
+  needs?: ReadonlyArray<"images" | "music">;
 }
 
 export const FILM_FORMS: readonly FilmForm[] = [
+  {
+    id: "depth-diorama",
+    name: "A painted world in depth",
+    idea: "One generated key visual of these people's world, given depth: the camera flies into the picture as if it were a real place, past foreground layers, and the world breathes with the music. The product appears inside that world, not on top of it.",
+    fits: "products about a place, a mood or an inner life (a commute, a kitchen at 2 a.m., a stadium, a mind); anything where 'imagine being there' is the hook.",
+    build: "a krea-2 or krea-2-large image with depth: true (and a cutout of the subject as its own layer in front); oe/fx.js imagePlane with the depth map, the camera pushing and orbiting on beat-timed springs, uAmount riding OE.music.bass(t); a second image of the same world (style_of) for the turn; post with bloom, grain and a little chroma.",
+    sound: "a track with a long intro and a clear drop where the camera breaks through to the product; generated foley from that world (rain on glass, a crowd, a kettle) under the music.",
+    trap: "a slow Ken Burns pan over a pretty picture; the camera must travel and the depth must be felt.",
+    needs: ["images"],
+  },
+  {
+    id: "disintegration",
+    name: "Picture to dust and back",
+    idea: "The problem is a picture that holds, then shatters into thousands of particles on the hit, the particles swirl, and they re-form as the product's answer (the same subject, changed, or the product itself).",
+    fits: "products that break a bad habit, dissolve a mess, replace an old way; any before and after with one violent turn.",
+    build: "two generated images in one style (style_of), each with a cutout; oe/fx.js particles of the first, uDisperse driven to 1 on the strongest hit (OE.music.hits) with uStagger from the point of impact, uDisperse of the second from 1 to 0 as it gathers; the camera orbits during the swirl; bloom on the dust.",
+    sound: "tension held under a muffle, a generated shatter or whoosh on the hit with the music ducked, the drop as the new picture assembles.",
+    trap: "particles as decoration everywhere; it is one event, timed to one hit.",
+    needs: ["images"],
+  },
+  {
+    id: "audio-sculpture",
+    name: "The song is the set",
+    idea: "The soundtrack is the landscape: its spectrogram is carved into a terrain or a canyon the camera flies over, and one object from these people's world stands in it, reacting to the kick. You see the music.",
+    fits: "products about rhythm, focus, energy, noise and quiet, routines; people for whom sound matters (music, sport, sleep, study).",
+    build: "oe/fx.js spectrumTerrain (canyon: true for a valley of the lows) with mesh.update(t), the camera low over it; a generated object as an imagePlane or particles hovering at the horizon, scaled by OE.music.pulse; post with bloom and grain; the product reveal on the drop where the terrain explodes into peaks.",
+    sound: "a track with a strong, varied spectrum (sub drops, silences, a bright top line) and a real silence before the drop, so the landscape has valleys.",
+    trap: "a music visualiser with a logo; the object and the product must be the subject, the terrain their world.",
+    needs: ["music"],
+  },
+  {
+    id: "bullet-time",
+    name: "Beat freeze",
+    idea: "On every beat the moment freezes while the camera keeps moving around it, and each freeze relights the whole scene in a new colour: the problem examined from every side, then the product unfreezes time.",
+    fits: "products about a decisive moment, a split second, a mistake you replay, reflexes, attention.",
+    build: "OE.freeze(t, OE.music.downbeats, 0.4) for the subject's time while the camera uses the real t; a 3D or depth scene (imagePlane with depth, or particles) so the orbit shows parallax; post tint/duotone switching per freeze; the freezes stop when the product arrives.",
+    sound: "a driving track with clear downbeats; a reverse-cymbal or tape-stop sample into each freeze, a hit when time restarts.",
+    trap: "freezing a flat picture (no depth, no orbit) looks like a stutter, not bullet time.",
+    needs: ["music"],
+  },
+  {
+    id: "machine-vision",
+    name: "The machine sees it",
+    idea: "We watch a scene from these people's lives through a vision system: boxes snap onto things, coordinates tick, labels lock, lines connect what matters, until the system finds what the product finds.",
+    fits: "products that notice, track, detect, organise or read something for you; anything with an AI wedge that should feel precise, not magic.",
+    build: "a generated photographic scene (krea-2-large); HTML boxes and mono labels (real words, readable: they are text) that spring onto regions on the beat, dashed connector lines in SVG, a dithered or halftone post pass, quick crop-ins on the region being read; the end card keeps the boxes.",
+    sound: "dry clicks and data blips on every lock (generated or kit ticks), a pulse underneath, a bigger tone when the key thing is found.",
+    trap: "fake numbers presented as results; the labels name things in the picture, never invented stats.",
+    needs: ["images"],
+  },
+  {
+    id: "impact-frames",
+    name: "Impact frames",
+    idea: "An illustrated character from the product's world in key-frame poses that cut on the beat against flat colour fields, with speed lines, sunbursts and smears; each hit knocks pieces off into particles.",
+    fits: "playful, energetic, competitive or youthful products; sport, games, creativity, anything with a hero moment.",
+    build: "three or four krea-2 images of one character in one style (style_of on the first), each with a cutout; hard cuts on downbeats between flat or pattern backgrounds (CSS or SVG), a 2–3 frame white flash and a camera shake on each impact, particles from the cutout on the biggest hit.",
+    sound: "a high-energy track with hard drums; generated swooshes and impacts on every cut, a crowd or a shout-free cheer on the finale.",
+    trap: "a slideshow of pretty frames; every cut must be an impact with motion in and out of it.",
+    needs: ["images"],
+  },
   {
     id: "continuous-zoom",
     name: "One continuous zoom",
@@ -194,6 +256,14 @@ export function filmFormsText(forms: readonly FilmForm[] = FILM_FORMS): string {
     .join("\n");
 }
 
+/** What a film can use: the forms it can be made in. */
+export interface FilmMeans {
+  images: boolean;
+  music: boolean;
+}
+
+export const formsFor = (means: FilmMeans, forms: readonly FilmForm[] = FILM_FORMS): FilmForm[] => forms.filter((f) => (f.needs ?? []).every((n) => means[n]));
+
 /** A form id from output.json: a catalog id, or "own: <name>" for a form of the agent's own. */
 export const formOf = (id: string): FilmForm | undefined => FILM_FORMS.find((f) => f.id === id.trim().toLowerCase());
 
@@ -201,10 +271,11 @@ export const formOf = (id: string): FilmForm | undefined => FILM_FORMS.find((f) 
  * Three forms dealt for a film: a shuffle seeded by the job (so a retry gets the same hand), leaving out the forms the
  * recent films used, so a run of films doesn't settle into one look.
  */
-export function dealForms(seed: number, recent: readonly string[], n = 3): FilmForm[] {
+export function dealForms(seed: number, recent: readonly string[], n = 3, means: FilmMeans = { images: false, music: false }): FilmForm[] {
   const used = new Set(recent.map((r) => r.trim().toLowerCase()));
-  const pool = FILM_FORMS.filter((f) => !used.has(f.id));
-  const deck = (pool.length >= n ? pool : [...FILM_FORMS]).slice();
+  const all = formsFor(means);
+  const pool = all.filter((f) => !used.has(f.id));
+  const deck = (pool.length >= n ? pool : [...all]).slice();
   let a = (seed * 2654435761) >>> 0 || 1;
   const rand = () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -216,5 +287,11 @@ export function dealForms(seed: number, recent: readonly string[], n = 3): FilmF
     const j = Math.floor(rand() * (i + 1));
     [deck[i], deck[j]] = [deck[j]!, deck[i]!];
   }
-  return deck.slice(0, n);
+  // A film that has generated media is dealt at least one form made for it, so the new means get used.
+  const hand = deck.slice(0, n);
+  if ((means.images || means.music) && !hand.some((f) => f.needs?.length)) {
+    const extra = deck.find((f) => f.needs?.length);
+    if (extra) hand[n - 1] = extra;
+  }
+  return hand;
 }

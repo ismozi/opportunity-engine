@@ -152,7 +152,24 @@ export const SettingsSchema = z.object({
    * or once `maxPerDay` tracks were generated today, films are scored with the synth kit as before. "fake" is a
    * local synthetic track (tests, demo; no API call).
    */
-  videoMusic: z.object({ provider: z.enum(["elevenlabs", "fake", "off"]), model: z.string().min(1), maxPerDay: z.number().int().min(0) }),
+  videoMusic: z.object({
+    provider: z.enum(["elevenlabs", "fake", "off"]),
+    model: z.string().min(1),
+    maxPerDay: z.number().int().min(0),
+    /** What a minute of generated music costs on the ElevenLabs plan (Creator: $22 / ~134 min): counted in the film's budget. */
+    usdPerMinute: z.number().min(0).max(5),
+  }),
+  /**
+   * Pitch films' generated media (packages/stages/src/video/media.ts): images (Krea 2 and helpers on fal.ai) and sound
+   * effects. "fal" needs FAL_KEY in .env; "fake" makes local stand-ins (tests, demo; no API call); "off" leaves films
+   * to code and the synth kit. `budgetUsd` is the hard cap per film for everything generated for it, music included
+   * (never above $0.20); `maxUsdPerDay` stops all generation for the rest of the day.
+   */
+  videoMedia: z.object({
+    provider: z.enum(["fal", "fake", "off"]),
+    budgetUsd: z.number().min(0).max(0.2),
+    maxUsdPerDay: z.number().min(0).max(100),
+  }),
   /**
    * Alert when Verify looks miscalibrated: over its last `window` judgments on one harness + model, it killed more
    * than `maxKillRate` of them (once at least `minSample` were judged). Evidence-rule kills don't count: they are facts.
@@ -217,7 +234,8 @@ export const DEFAULT_SETTINGS: Settings = {
   trademarks: ["Garmin", "BaseCamp", "Apple", "macOS", "Weebly", "Google", "Microsoft", "Amazon", "Reddit"],
   autoChain: { pitch: "judged", verifyToConcept: false, conceptToAssets: true, video: true },
   edgeSyncIntervalSec: 60,
-  videoMusic: { provider: "elevenlabs", model: "music_v2_5", maxPerDay: 10 },
+  videoMusic: { provider: "elevenlabs", model: "music_v2_5", maxPerDay: 10, usdPerMinute: 0.17 },
+  videoMedia: { provider: "fal", budgetUsd: 0.2, maxUsdPerDay: 3 },
   verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 },
   verifyBar: 3,
 };
