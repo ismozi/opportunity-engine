@@ -62,7 +62,7 @@ export const RecordingSchema = z.object({
   /**
    * A page the run writes into `site/` in its workdir, copied from a folder (relative to the recordings directory,
    * e.g. "../landing/trailshelf/site"), so sample pages live once in fixtures/landing. `siteDirByKey` picks by the same
-   * rule as `outputsByKey`.
+   * rule as `outputsByKey` ("" for a run that writes no files).
    */
   siteDir: z.string().optional(),
   siteDirByKey: z.record(z.string(), z.string()).optional(),

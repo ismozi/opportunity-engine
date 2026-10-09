@@ -123,6 +123,192 @@
       "rejected": "A slow sepia photo-album film (memorial mood; the page asks for warm, not mournful) and a fast UI walkthrough (the product doesn't exist yet and would read as a demo)."
     }
   },
+  "outputsByKey": {
+    "This is the first of two runs": {
+      "title": "Capo Sheet — midnight at the stand",
+      "duration_sec": 20,
+      "concepts": [
+        {
+          "form": "depth-diorama",
+          "line": "Midnight in an empty church: the camera drifts into a music stand in real depth; the chart's chords glow wrong, and on the drop a capo assembles from dust and clamps on, every chord flips."
+        },
+        {
+          "form": "bullet-time",
+          "line": "The volunteer's hand frozen mid-erase on every beat while the camera circles the stand; the capo unfreezes time."
+        },
+        {
+          "form": "audio-sculpture",
+          "line": "The worship song's spectrogram as a nave of light the camera flies down, the chart hanging at the altar end."
+        }
+      ],
+      "chosen": 0,
+      "why": "Only Capo Sheet has this moment: alone with Sunday's chart the night before, in the wrong key. The depth makes the empty church felt; the capo forming out of dust is the product arriving as the answer, on the drop.",
+      "form": "depth-diorama",
+      "visual_anchor": "A brass capo: dust in the opening light, then whole, clamped across the chart, then the bar of the end card.",
+      "look": "Tungsten amber and nave blue, a painted-photographic church at night, film grain, bloom on the lamp; type in Nunito, pencil notes in Caveat.",
+      "tempo_bpm": 96,
+      "hook": "One lamp over a music stand in a dark church; the camera is already moving; pencil writes “Sunday. Wrong key.”",
+      "storyboard": [
+        {
+          "at_sec": 0,
+          "scene": "Drift into the stand in depth; pencil writes “Sunday. Wrong key.” over the dark pews.",
+          "sound": "A muffled hymn through the wall, a page turn."
+        },
+        {
+          "at_sec": 4.4,
+          "scene": "The chart's chords (HTML) flicker; a red pencil rewrites them one by one: “So you retype every chord.”",
+          "sound": "Pencil scribbles, a clock-like pulse, the music still muffled."
+        },
+        {
+          "at_sec": 9.4,
+          "scene": "Silence; dust in the lamp light gathers into a brass capo that clamps onto the chart: flash, shake, every chord flips to A.",
+          "sound": "A sub boom and a metal clamp on the drop, the band enters a whole step up."
+        },
+        {
+          "at_sec": 16.2,
+          "scene": "End card in the same light: “Capo Sheet”, “Any scanned chart. Any key.”, “Join the waitlist”, the notice.",
+          "sound": "The final chord rings."
+        }
+      ],
+      "music": {
+        "styles": [
+          "intimate worship band",
+          "warm upright piano",
+          "brushed drums",
+          "church room reverb",
+          "hopeful"
+        ],
+        "avoid": [
+          "EDM drop",
+          "trap hi-hats"
+        ],
+        "sections": [
+          {
+            "name": "hook",
+            "duration_sec": 4.4,
+            "styles": [
+              "muffled, as if heard through a wall",
+              "solo piano chords"
+            ],
+            "avoid": []
+          },
+          {
+            "name": "pressure",
+            "duration_sec": 5,
+            "styles": [
+              "still muffled",
+              "a ticking pulse",
+              "unresolved"
+            ],
+            "avoid": []
+          },
+          {
+            "name": "drop",
+            "duration_sec": 6.8,
+            "styles": [
+              "the full band enters on the first beat, a whole step up, euphoric"
+            ],
+            "avoid": []
+          },
+          {
+            "name": "end",
+            "duration_sec": 3.8,
+            "styles": [
+              "a big sustained final chord, no fade-out"
+            ],
+            "avoid": []
+          }
+        ]
+      },
+      "images": [
+        {
+          "name": "stand",
+          "role": "The opening world: a depth plane the camera drifts into; the HTML chart sits on its blank sheet.",
+          "model": "krea-2",
+          "prompt": "An empty wooden church at midnight, seen from the aisle at standing height: a black metal music stand in the lower middle of the frame holding one blank cream sheet of paper, lit by a single warm tungsten clip lamp; dark pews receding into blue shadow, stained-glass windows as soft dim shapes high up, dust floating in the lamp light. Painterly cinematic realism, 35 mm, shallow depth of field, amber and deep blue palette, fine film grain. The upper half of the frame is calm dark space.",
+          "aspect": "9:16",
+          "creativity": "medium",
+          "cutout": false,
+          "depth": true
+        },
+        {
+          "name": "capo",
+          "role": "The anchor: a brass capo that forms from dust as particles on the drop, then is lifted on its cutout for the end card.",
+          "model": "krea-2",
+          "prompt": "A single brass guitar capo with a black rubber pad, three-quarter view from slightly above, centred, warm tungsten key light with a bright highlight along the brass, on a plain flat dark blue background. Same painterly cinematic realism and amber-blue palette, fine film grain.",
+          "aspect": "1:1",
+          "creativity": "low",
+          "style_of": "stand",
+          "cutout": true,
+          "depth": false
+        }
+      ],
+      "sounds": [
+        {
+          "name": "page-turn",
+          "prompt": "a single sheet of paper turned on a metal music stand in a quiet church, close",
+          "duration_sec": 1,
+          "loop": false
+        },
+        {
+          "name": "clamp",
+          "prompt": "a spring-loaded brass guitar capo snapping shut on a guitar neck, metallic, close and punchy",
+          "duration_sec": 1,
+          "loop": false
+        },
+        {
+          "name": "boom",
+          "prompt": "a deep cinematic sub-bass boom with a long dark tail, no music",
+          "duration_sec": 3,
+          "loop": false
+        }
+      ]
+    },
+    "the pipeline has now generated what you commissioned": {
+      "title": "Capo Sheet — midnight at the stand",
+      "duration_sec": 20,
+      "form": "depth-diorama",
+      "visual_anchor": "A brass capo: dust in the opening light, then whole, clamped across the chart, then the bar of the end card.",
+      "look": "Tungsten amber and nave blue, a painted-photographic church at night, film grain, bloom on the lamp; type in Nunito, pencil notes in Caveat.",
+      "tempo_bpm": 96,
+      "hook": "One lamp over a music stand in a dark church; the camera is already moving; pencil writes “Sunday. Wrong key.”",
+      "storyboard": [
+        {
+          "at_sec": 0,
+          "scene": "Drift into the stand in depth; pencil writes “Sunday. Wrong key.” over the dark pews.",
+          "sound": "A muffled hymn through the wall, a page turn."
+        },
+        {
+          "at_sec": 4.4,
+          "scene": "The chart's chords (HTML) flicker; a red pencil rewrites them one by one: “So you retype every chord.”",
+          "sound": "Pencil scribbles, a clock-like pulse, the music still muffled."
+        },
+        {
+          "at_sec": 9.4,
+          "scene": "Silence; dust in the lamp light gathers into a brass capo that clamps onto the chart: flash, shake, every chord flips to A.",
+          "sound": "A sub boom and a metal clamp on the drop, the band enters a whole step up."
+        },
+        {
+          "at_sec": 16.2,
+          "scene": "End card in the same light: “Capo Sheet”, “Any scanned chart. Any key.”, “Join the waitlist”, the notice.",
+          "sound": "The final chord rings."
+        }
+      ],
+      "fonts": [
+        "Nunito",
+        "Caveat"
+      ],
+      "caption": "Sunday’s chart came in the wrong key again. Capo Sheet is a planned app that would change the key of a scanned or photographed chord chart on your own computer, without retyping it. It is in development: join the waitlist to hear when it’s ready.",
+      "brief": {
+        "concept": "Only Capo Sheet has this moment: alone with Sunday's chart the night before, in the wrong key. The depth makes the empty church felt; the capo forming out of dust is the product arriving as the answer, on the drop.",
+        "rejected": "Bullet time on the erasing hand (strong, but the depth of the empty church tells the night-before better); the spectrogram nave (beautiful, but the product would arrive late)."
+      }
+    }
+  },
   "siteDir": "../video/told/video",
+  "siteDirByKey": {
+    "This is the first of two runs": "",
+    "the pipeline has now generated what you commissioned": "../video/capo-sheet-depth/video"
+  },
   "siteTarget": "video"
 }

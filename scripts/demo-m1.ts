@@ -21,6 +21,7 @@ import {
   recordingsDir,
   schema,
   seedOpportunity,
+  getSettings,
   setSetting,
   sourcesFor,
   transitionsFor,
@@ -50,6 +51,8 @@ async function setup(label: string, faults: Partial<Record<"fake" | "fake-b", Fa
   const db = openDb(path.join(dir, "demo.sqlite"));
   setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   setSetting(db, "harnesses", demoHarnesses(SPEED));
+  // M1 is about Scout and Verify: no pitch films (they chain from pitches, and this demo has no film recording).
+  setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
   seedOpportunity(db);
   const recordings = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", test_connection: "demo-test-connection" };
   const runners = new Map<string, AgentRunner>(

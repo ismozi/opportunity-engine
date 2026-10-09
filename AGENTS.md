@@ -22,7 +22,7 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm demo:m1`, `pnpm demo:m2` | Scripted, non-interactive acceptance demos on fakes; print PASS/FAIL per criterion |
 | `pnpm demo:data` | Replace `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` (stop it first) |
 | `pnpm landing:gallery [--checks] [--legacy] [--serve]` | Render the sample agent pages (`fixtures/landing/`) into `data/landing-gallery/`; `--checks` runs the code checks, `--legacy` adds the old template samples, `--serve` on :3300 |
-| `pnpm video:render <dir> [--stills t1,t2] [--check] [--pitch N] [--music elevenlabs\|fake\|<file>]` | Render a video composition folder (`fixtures/video/<name>/`: output.json + video/) to `data/videos/`; `--stills` PNGs, `--check` checks only, `--pitch` attaches it to a pitch as a hand-made Video job, `--music` the track for a film with a music brief (elevenlabs is a paid call) |
+| `pnpm video:render <dir> [--stills t1,t2] [--check] [--pitch N] [--music elevenlabs\|fake\|<file>] [--media fal\|fake]` | Render a video composition folder (`fixtures/video/<name>/`: output.json + video/) to `data/videos/`; `--stills` PNGs, `--check` checks only, `--pitch` attaches it to a pitch as a hand-made Video job, `--music` the track for a film with a music brief (elevenlabs is a paid call), `--media` the images and sounds of a folder with a treatment.json (fal is paid, within the film budget) |
 | `pnpm android:build` | Build the Android app into `data/android/opportunity-engine.apk` (no Gradle; needs JDK 17 + SDK 35, see `apps/android/README.md`) |
 | `pnpm browser:install` | Download the headless Chromium the page checks use (once per machine; the user's call, ~100 MB) |
 | `pnpm edge:dev` | The edge Worker in `wrangler dev` (workerd + local D1, port `OE_EDGE_PORT` or 8787) |
@@ -48,7 +48,8 @@ packages/stages   One module per stage (scout, verify, pitch, video, concept, as
                   in headless Chromium, `site-dir.ts`), the old template kept for older bundles (`render.ts`,
                   `theme.ts`, art directions), and the non-agent `publish` task, deployers and edge client
                   (`src/publish.ts`). `src/video/`: the motion-video runtime (`static/oe-video.js`) and renderer
-                  (`render.ts`: headless Chromium frames + Web Audio score + ffmpeg → MP4).
+                  (`render.ts`: headless Chromium frames + Web Audio score + ffmpeg → MP4), the WebGL kit (`static/oe-fx.js` on
+  three.js) and generated media (`media.ts`: fal.ai images and sounds, prices, cache, the per-film budget).
 apps/worker       Polls jobs and runs them through the engine. Recovers stale jobs; pulls edge data (sync).
 apps/dashboard    Next.js 16 (app router), localhost only. Reads/writes the same SQLite DB via @oe/core.
 apps/android      The phone app: a WebView shell around the dashboard (Java, no AndroidX, built by build.sh).
@@ -208,17 +209,42 @@ Runtime data:
   matching `VIDEO_FILE_NAME`). Sample films in `fixtures/video/`, each in a different form: `told/` (kinetic type; the
   demo recording uses it), `capo-sheet/` (ink doodle with a key change), `memo-lift/` (pixel sprite), and
   `capo-sheet-music/` (Capo Sheet re-cut onto a generated track: its cue sheet warped onto `OE.music`; tested with the
-  fake provider). Every change to
+  fake provider), and `capo-sheet-depth/` (a two-run film: `treatment.json` + a composition on `oe/fx.js`, depth
+  plane, particles, post, generated sounds; tested on fake media, the demo's two-run film). Every change to
   the runtime must keep them all passing `video.test.ts`. Check a composition with `pnpm video:render <dir> --stills …`.
-- **Music from a music model** (`settings.videoMusic`, `src/video/music.ts`): with `ELEVENLABS_API_KEY` set (or the
-  `fake` provider), the agent writes a `music` brief (sections with lengths adding up to the film's) instead of a
-  synth score; validation generates the track (cached by request hash in `data/videos/music/`, a daily cap), analyses
-  it (beats, bars, sections, hits, quiet, loudness) and the composition syncs to the cues in `OE.music`; the track
-  plays on the kit's music bus (mix moves apply) with kit effects on top. Decided once per job (`musicPlan()`, job
-  payload); without a key, off or over the cap, the film is scored with the kit. A failing music service fails the job
-  (no repair run). Generation is a paid service call, never an agent action; the key never goes to an agent. The sound
-  section of the prompt is `{sound_section}` (kit or music text in `stages/video.ts`). `OE.music` is part of the runtime
-  contract: add to it, don't change it.
+- **Films with generated media are made in two runs** (`settings.videoMusic`, `settings.videoMedia`): when a music
+  model (ElevenLabs, `ELEVENLABS_API_KEY`) or fal.ai (`FAL_KEY`: Krea 2 images, BiRefNet cutouts, Depth Anything
+  depth maps, ElevenLabs sound effects) is available, the job runs a **treatment** first (`prompts/film-treatment.md`,
+  `FilmPlanSchema`: three concepts, the form, the music brief, the images and sounds to generate), then the pipeline
+  generates them (the stage's `prelude.produce`, `src/video/media.ts`), then the **production** run
+  (`prompts/film-production.md`) builds the composition with the files in `assets/`, `treatment.json`, the cues in
+  `review/music.json` and the track's spectrogram in `review/music.png`. Without either service, one run as before
+  (`prompts/video.md`, kit score). The engine's prelude mechanism (`StageModule.prelude`, `preludeOf()`) keeps the
+  treatment and what was made in the job's payload: a failover or a repair never runs the treatment or a paid call
+  again. Decided once per job (`musicPlan()`, `mediaPlan()`).
+- **The budget is a hard cap: at most $0.20 per film, music included** (`videoMedia.budgetUsd`, schema max 0.2;
+  `maxUsdPerDay` for all films). Prices live in the catalog in `media.ts` (`IMAGE_MODELS`, `CUTOUT`, `DEPTH`, `SFX`;
+  music at `videoMusic.usdPerMinute`, the plan's rate); a treatment whose estimate is over goes back to the agent
+  before anything is made, and `produceFilmMedia()` skips any item that would take the film over (spend is read from
+  the ledgers, `spentForJob()`). Every call is cached by its request hash in `data/videos/media/` (ledger rows with
+  the cost) and `data/videos/music/`. Generation is never an agent action and the keys never reach an agent; a key or
+  balance problem fails the job (`MediaServiceError`, no repair run), a refused item is skipped (`MediaItemError`).
+  Generated images carry no words (the prompt forbids them and `NO_TEXT` is appended): every word is HTML, so the lint
+  reads it. When you change prices or add a model, check fal's page for the endpoint and its input schema
+  (`https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=<id>`) and record it in PROGRESS.md.
+- **The WebGL kit** (`static/oe-fx.js`, served as `oe/fx.js` with three.js as `oe/three.module.js`): `stage`,
+  `texture` (waits via `OE.ready`), `imagePlane` (depth displacement), `particles` (an image as points that scatter
+  and re-form), `spectrumTerrain` (the track's spectrogram), `post` (bloom, chroma, grain, dither, halftone, glitch,
+  grading). The runtime adds `OE.ready`, `OE.image`, `OE.freeze` (bullet time), `OE.assets`, `OE.sounds`,
+  `S.sample(t, name)` (generated sounds) and the spectrum on `OE.music` (`spectrum`, `band`, `bass`/`mid`/`high`,
+  `spectrogram`). Like `oe/video.js`, it is a contract agents depend on: add to it, don't change it. Film renders use
+  the Mac's GPU (`launchBrowser({ gpu: true })`, Metal; `OE_RENDER_GPU=0` for software GL); page checks never do.
+- **Music from a music model** (`settings.videoMusic`, `src/video/music.ts`): the treatment writes a `music` brief
+  (sections with lengths adding up to the film's); the track is generated (cached by request hash in
+  `data/videos/music/`, a daily cap), analysed (beats, bars, sections, hits, quiet, loudness, a 24-band spectrum) and
+  the composition syncs to the cues in `OE.music`; the track plays on the kit's music bus (mix moves apply) with kit
+  effects and generated sounds on top. Without a key, off or over the cap, the film is scored with the kit. A failing
+  music service fails the job (no repair run). `OE.music` is part of the runtime contract: add to it, don't change it.
 - **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`): the current videos as an Instagram-Reels-style vertical feed,
   one per screen (waiting-for-first-look first). It only plays and links: decisions stay on the pitch's page ("Details").
   It reads stored data only; viewing never runs an agent.
