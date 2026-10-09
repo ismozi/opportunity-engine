@@ -137,14 +137,15 @@ export default async function SettingsPage() {
                   label: "Music for pitch films",
                   type: "choice",
                   options: [
-                    { value: "elevenlabs", title: "ElevenLabs", desc: "A track composed for each film from the agent's brief; the picture syncs to it. Needs ELEVENLABS_API_KEY in .env (a paid call per film)." },
+                    { value: "fal", title: "MiniMax Music 3 (fal.ai)", desc: "A track composed for each film from the agent's brief; the picture syncs to it. Uses FAL_KEY, $0.002 a second (about $0.06 for a 30 s film)." },
+                    { value: "elevenlabs", title: "ElevenLabs", desc: "Holds each section of the brief to its length. Needs ELEVENLABS_API_KEY in .env and a paid ElevenLabs plan (the free plan has no music API)." },
                     { value: "off", title: "Synth kit only", desc: "The agent scores the film itself with the built-in sound kit. No API call." },
                     { value: "fake", title: "Synthetic track", desc: "A stand-in track made locally, for trying the flow without spending credits." },
                   ],
                   help: "Without a key, or once today's tracks are used, films fall back to the synth kit. Repair runs reuse the track.",
                 },
-                { key: "videoMusic", path: ["maxPerDay"], label: "Tracks per day", type: "int", unit: "max", help: "ElevenLabs tracks generated per day (local time); later films that day use the synth kit." },
-                { key: "videoMusic", path: ["usdPerMinute"], label: "Cost of a minute of music", type: "currency", unit: "/ min", help: "What your ElevenLabs plan pays per minute (Creator: $22 for about 134 min ≈ $0.17). Counted in each film's budget." },
+                { key: "videoMusic", path: ["maxPerDay"], label: "Tracks per day", type: "int", unit: "max", help: "Paid tracks generated per day (local time); later films that day use the synth kit." },
+                { key: "videoMusic", path: ["usdPerMinute"], label: "Cost of a minute of music", type: "currency", unit: "/ min", help: "ElevenLabs only: what your plan pays per minute ($0.15 on the API price list). fal is counted at its list price." },
                 { key: "videoMusic", path: ["model"], label: "ElevenLabs model", type: "text", placeholder: "music_v2_5", help: "music_v2_5 by default; music_v1 uses the older plan format." },
               ],
             )}
