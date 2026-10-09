@@ -1,5 +1,35 @@
 # PROGRESS.md — handoff log
 
+## Pitch films review themselves until satisfied (2026-10-09, requested)
+
+The user asked whether the video agent gets any visual feedback (it didn't, unless a check failed: then one repair
+run with a contact sheet) and wants it "to review and correct until it's satisfied", with the types of things to
+look out for rather than a short checklist.
+
+### What changed
+- Engine: `StageModule.review` (`ReviewModule`): after the stage's output is valid, `reviewRounds()` runs review
+  rounds on the same harness in the same workdir (`RunOptions.continueIn`: no setup, output.json kept). Each round's
+  output is checked like the stage's (one repair run). `attempt(…, soft)`: a failed round, a cooldown or a machine
+  error ends the review only; the last good output is applied and its render restored.
+- Video: `review/frames/` (540 px stills from the MP4: each scene once it has landed, first/last frame,
+  `review.look_closer` times), `review/cuts/` (9 frames 0.1 s apart across each cut), `review/film.json` (with the
+  loudness per second), written by `validate()` after every clean render when reviews are on.
+  `VideoReviewOutputSchema` = the film's output + `review { seen, changes, satisfied, look_closer }`, stored in the
+  video's meta. The build prompts get `{review_note}` (refine later, don't polish blind).
+- `prompts/film-review.md`: what to look out for (broken or cheap-looking drawings, type, composition, motion and
+  cuts, the idea, look and finish, sound against picture, the end card) plus the figures rule and the contract.
+- Settings → Pipeline → "Pitch film review": rounds cap (default 6, 0 = off). Test helpers default to 0 rounds;
+  `film-review.test.ts` covers satisfied, the cap, a failed round, off, the prompt and the material (and one real
+  render). The demo recording answers review prompts "satisfied" at once.
+
+### Known issues
+- Each round is a full agent run plus a render (minutes, tokens); 6 rounds is the safety cap, not a target.
+- The review can't watch motion, only frames and strips: timing feel is judged from 0.1 s strips.
+- `audit.test.ts` ("reads the page files read-only…") still fails on main, unrelated.
+
+### Next steps
+- Watch the job log of the next real film: what each round saw and changed, and how many rounds it took.
+
 ## Pitch films: ElevenLabs music by default, new films 25 s at most (2026-10-09, requested)
 
 The user signed up to ElevenLabs ("change the pipeline to use that") and wants films of 25 s or less, for new films

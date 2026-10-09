@@ -170,6 +170,20 @@ export default async function SettingsPage() {
               ],
             )}
             {card(
+              "Pitch film review",
+              ["videoReview"],
+              [
+                {
+                  key: "videoReview",
+                  path: ["maxRounds"],
+                  label: "Review rounds",
+                  type: "int",
+                  unit: "max",
+                  help: "After a film renders cleanly, the agent looks at frames of the real render and improves it until it is satisfied. This caps the rounds (each is another agent run and a render); 0 turns the review off.",
+                },
+              ],
+            )}
+            {card(
               "Default test plan",
               ["testThresholds", "maxConcurrentTests"],
               [

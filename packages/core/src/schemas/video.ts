@@ -124,3 +124,16 @@ export const VideoOutputSchema = z.object({
   }),
 });
 export type VideoOutput = z.infer<typeof VideoOutputSchema>;
+
+/** A review round's verdict on the film it just looked at (the round's output.json carries it next to the film's). */
+export const FilmReviewSchema = z.object({
+  seen: text(1500, "What you saw in the frames, honestly: what works, and what a demanding viewer would notice first."),
+  changes: z.array(text(300, "One change, in a sentence.")).max(20).meta({ description: "What you changed in the film this round (empty if nothing)." }),
+  satisfied: z.boolean().meta({ description: "true when the film is as good as you can make it and you would put it at the front of your showreel: no more rounds. false when you made changes you need to see rendered." }),
+  look_closer: z.array(z.number().min(0).max(VIDEO_DURATION_ACCEPTED.max)).max(12).default([]).meta({ description: "Times in seconds you want full-size frames of next round (besides the usual ones)." }),
+});
+export type FilmReview = z.infer<typeof FilmReviewSchema>;
+
+/** A review round's output: the film's output.json, kept in step with the film, plus the round's verdict. */
+export const VideoReviewOutputSchema = VideoOutputSchema.extend({ review: FilmReviewSchema });
+export type VideoReviewOutput = z.infer<typeof VideoReviewOutputSchema>;

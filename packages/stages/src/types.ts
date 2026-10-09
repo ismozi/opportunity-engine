@@ -67,11 +67,43 @@ export interface PreludeRecord {
   runId: number;
 }
 
+/** What one review round knows: its number, the cap, the workdir, and what the earlier rounds answered. */
+export interface ReviewRound {
+  round: number;
+  maxRounds: number;
+  workdir: string;
+  previous: unknown[];
+}
+
+/**
+ * Review rounds after a valid output (the video's self-review): the agent looks at what it made, as it really came
+ * out, and improves it round after round until it says it is satisfied, or `maxRounds`. Each round runs in the same
+ * workdir on the same harness and is checked like the stage's output (one repair run). A round that fails or errors
+ * ends the review without failing the job: the last good output is applied.
+ */
+export interface ReviewModule<T = unknown> {
+  promptName: string;
+  /** The stage's output plus the round's verdict. */
+  schema: z.ZodType<T>;
+  maxRounds(ctx: StageContext): number;
+  promptVars(ctx: StageContext, round: ReviewRound): Record<string, string>;
+  /** The agent says the work is done: no more rounds. */
+  satisfied(output: T): boolean;
+  /** One line for the job's log: what the round saw and changed. */
+  summary(output: T): string;
+  /** Before each round, with the last good run: keep what lives outside the workdir (the rendered video). */
+  keep?(ctx: StageContext, run: RunInfo, workdir: string): void;
+  /** After a failed round: put it back. */
+  restore?(ctx: StageContext, run: RunInfo, workdir: string): void;
+}
+
 /**
  * One module per stage. A stage builds its prompt, declares its permission policy and output schema, and applies
  * the validated output. It never imports a specific adapter; the engine hands it whatever runner was selected.
  */
 export interface StageModule<T = unknown> {
+  /** Review rounds after the output is valid (see ReviewModule). */
+  review?: ReviewModule;
   /** An agent run before this stage's own, for this job (null: none). See PreludeModule. */
   prelude?(ctx: StageContext): PreludeModule | null;
   stage: string;
