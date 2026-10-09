@@ -116,6 +116,8 @@ briefing a photographer or an illustrator:
 - `role` says what the code will do with it ("the opening world: a depth plane the camera pushes into, then
   shatters into particles on the drop").
 
+{figures}
+
 ### Sound effects
 
 Concrete, physical, short: "a heavy steel door slams in a concrete stairwell, short reverb tail", "a stack of paper

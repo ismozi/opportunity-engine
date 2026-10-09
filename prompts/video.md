@@ -95,6 +95,7 @@ All the forms. Each is a starting idea, not a template: bend it to this product.
   crossfades from one title card to the next.
 - **The frame is a camera**: push-ins, whip pans, a slow drift so no shot is ever dead, a shake on a hard hit. Depth
   from layers moving at different speeds.
+{figures}
 - **Texture and color**: a deliberate palette (two to four colors, one accent for what matters) and a material that
   fits the world (paper grain, halftone, ink, pixels, glass, film grain). Full-bleed color reads better than small
   cards on white.

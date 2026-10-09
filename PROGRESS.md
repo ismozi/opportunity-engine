@@ -1,5 +1,42 @@
 # PROGRESS.md — handoff log
 
+## Pitch films: Lyria 3 Pro for music, figures from the image model (2026-10-09, requested)
+
+The user: MiniMax Music 3 sounds poor, use Lyria 3 (on fal); and the last film (job 302, SignCue) was good except its
+hand-sign drawing, an SVG path that read as a scribble on every card: complex drawings must come from the image model.
+
+Checked on 2026-10-09: fal's OpenAPI for `fal-ai/lyria3` and `fal-ai/lyria3/pro`: input `prompt` (required, ≤ 5000
+chars), `image_url`, `enable_safety_checker`; `negative_prompt` deprecated ("not supported"); no duration or seed.
+Output `audio` (File, MP3 44.1 kHz / 192 kbps) and `lyrics`. Prices (llms.txt): Lyria 3 $0.04 per clip (always
+30 s), Lyria 3 Pro $0.08 per track (up to 3 min). Google's Lyria docs: structure is held with timestamped sections
+(`[0:00 - 0:10] Intro: …`), "Instrumental only, no vocals" for instrumentals.
+
+### What changed
+- `falMusicProvider()` now calls `fal-ai/lyria3/pro` (id `fal-lyria-3-pro`): one prompt with the styles, BPM, length,
+  "Instrumental only, no vocals", the avoid list as sentences, and each section as a timestamped line (rounded to
+  whole seconds). Still `holdsSections: false` (timing is close, not exact) and fitted to the film's length.
+  Chose Pro over the base model: films run 12–45 s and the base model always makes 30 s with no timing control.
+- Music is priced per track: `musicTrackUsd(settings, durationSec)` ($0.08 on fal; ElevenLabs keeps its per-minute
+  rate) replaces `musicUsdPerMinute()`; `estimateFilm(plan, { musicUsd })` and `mediaCatalogText({ music: { usd,
+  price } })` take the track's price. A film now has $0.12 left for images and sounds.
+- Figures: `FIGURES_COMMISSION` (treatment with images: every hand, face, body, animal or detailed object in the
+  storyboard is commissioned, usually with a cutout, in the film's style), `FIGURES_NO_IMAGES` (treatment without
+  images) and `figuresProduction()` (production and single-run films: only the generated images show figures; else
+  change the shot). Forms adjusted: ink-doodle (figures are generated ink-line cutouts revealed by a mask),
+  silent-short (a geometric character or generated cutouts), chaos-cut, assembly.
+- Settings card, `.env.example`, `scripts/video.ts` (`--music fal` = Lyria 3 Pro), tests.
+
+### Known issues
+- Not run against the real endpoint (it spends the user's fal balance). Unverified: how closely Lyria follows the
+  timestamps on a 12–45 s track, and whether it ever adds vocals despite the prompt.
+- `audit.test.ts` ("reads the page files read-only…") still fails on main, unrelated.
+- The repair loop can't see a crude drawing (no automatic check): the rule is in the prompts only.
+
+### Next steps
+- Retry job 302 (SignCue) or the next film with `FAL_KEY` and listen; check the hand icons are generated cutouts.
+- Old tracks cached under the MiniMax request hash stay in `data/videos/music/` (a retry keeps its produced music;
+  only a new treatment asks Lyria).
+
 ## No time limit on video runs (2026-10-09, requested)
 
 Jobs 301 and 302 (Cadence, SignCue) failed after Claude's session limit reset: their production runs planned for

@@ -70,17 +70,16 @@ export const DEPTH = { endpoint: "fal-ai/image-preprocessors/depth-anything/v2",
 export const SFX = { endpoint: "fal-ai/elevenlabs/sound-effects/v2", usdPerSec: 0.002 };
 
 export const soundUsd = (s: Pick<FilmSound, "duration_sec">) => Math.ceil(s.duration_sec) * SFX.usdPerSec;
-export const musicUsd = (durationSec: number, usdPerMinute: number) => Math.round((durationSec / 60) * usdPerMinute * 10000) / 10000;
 
 export interface CostLine {
   item: string;
   usd: number;
 }
 
-/** What a treatment would cost: each line and the total (music at the plan's per-minute rate, when it gets music). */
-export function estimateFilm(plan: Pick<FilmPlan, "images" | "sounds" | "duration_sec">, opts: { music: boolean; musicUsdPerMinute: number }): { lines: CostLine[]; total: number } {
+/** What a treatment would cost: each line and the total (`musicUsd`: the track's price, null when it gets no paid music). */
+export function estimateFilm(plan: Pick<FilmPlan, "images" | "sounds" | "duration_sec">, opts: { musicUsd: number | null }): { lines: CostLine[]; total: number } {
   const lines: CostLine[] = [];
-  if (opts.music) lines.push({ item: `music (${plan.duration_sec} s)`, usd: musicUsd(plan.duration_sec, opts.musicUsdPerMinute) });
+  if (opts.musicUsd !== null) lines.push({ item: `music (${plan.duration_sec} s)`, usd: opts.musicUsd });
   for (const img of plan.images) {
     lines.push({ item: `image ${img.name} (${IMAGE_MODELS[img.model].label})`, usd: IMAGE_MODELS[img.model].usd(img) });
     if (img.cutout) lines.push({ item: `${img.name} cutout`, usd: CUTOUT.usd });
@@ -93,9 +92,9 @@ export function estimateFilm(plan: Pick<FilmPlan, "images" | "sounds" | "duratio
 export const usd = (v: number) => `$${v.toFixed(v < 0.1 ? 3 : 2)}`;
 
 /** The catalog as the treatment prompt shows it. */
-export function mediaCatalogText(opts: { images: boolean; music: boolean; musicUsdPerMinute: number; budgetUsd: number; durationHint: number }): string {
+export function mediaCatalogText(opts: { images: boolean; music: { usd: number; price: string } | null; budgetUsd: number; durationHint: number }): string {
   const lines: string[] = [];
-  if (opts.music) lines.push(`- Music track (always made for this film from your brief): about ${usd(musicUsd(opts.durationHint, opts.musicUsdPerMinute))} for ${opts.durationHint} s (${usd(opts.musicUsdPerMinute)} a minute).`);
+  if (opts.music) lines.push(`- Music track (always made for this film from your brief): about ${usd(opts.music.usd)} for ${opts.durationHint} s (${opts.music.price}).`);
   if (opts.images) {
     for (const [id, m] of Object.entries(IMAGE_MODELS)) {
       const price = id === "krea-2-turbo" ? `${usd(m.usd({ aspect: "9:16" } as FilmImage))} at 9:16` : `${usd(m.usd({} as FilmImage))} (${usd(m.usd({ style_of: "x" } as FilmImage))} with style_of)`;

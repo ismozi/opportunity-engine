@@ -62,6 +62,7 @@ it. Re-read your treatment and keep its idea, but change any shot the real mater
 - **Treat the images as material**: a still that only pans is a slideshow. Give each image at least one move code
   makes possible: depth parallax, a cutout lifted off its background, a particle break, a re-light or palette shift on
   the beat, a dither or halftone that turns into the full image, a tracking overlay, a crop that travels through it.
+{figures}
 - **Texture and colour**: a deliberate palette (two to four colours, one accent for what matters), finishing in the
   post pass (grain, a little chroma, bloom on the lights) used with restraint, so the film looks graded, not filtered.
 - **What makes a film look machine-made, so avoid it**: glowing brains, robots, network lines, sparkles and lens

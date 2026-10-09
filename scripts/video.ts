@@ -6,7 +6,7 @@
  *   pnpm video:render fixtures/video/told --pitch 52      → render it as that pitch's current video (in OE_DB_PATH),
  *                                                           recorded as a finished Video job by hand (no agent run)
  * A composition whose output.json has a `music` brief plays a generated track (cached in data/videos/music/):
- *   --music fal (MiniMax Music 3, the default when FAL_KEY is set; a paid call), --music elevenlabs (needs
+ *   --music fal (Lyria 3 Pro, the default when FAL_KEY is set; a paid call), --music elevenlabs (needs
  *   ELEVENLABS_API_KEY and a paid plan), --music fake (a synthetic track),
  *   or --music <audio file> (a track you already have, analysed against the brief's sections).
  * A folder with a treatment.json (a film made in two runs) takes its music brief from it, and its images and sounds:
@@ -20,7 +20,7 @@ import { FilmPlanSchema, PageLandingSchema, VideoOutputSchema, createVideo, dbPa
 import { readSiteDir } from "../packages/stages/src/landing/site-dir";
 import { FAL_MUSIC, MUSIC_KEY_ENV, elevenLabsProvider, falMusicProvider, ensureMusic, fakeMusicProvider, fileMusicProvider, musicBriefErrors, trackPcm, type MusicProvider } from "../packages/stages/src/video/music";
 import { renderVideo, videoStills, videosDir, type FilmMediaInput, type RenderVideoInput } from "../packages/stages/src/video/render";
-import { FAL_KEY_ENV, estimateFilm, falBackend, fakeMediaBackend, filmAssetFiles, musicUsd, produceFilmMedia, soundPcm, usd } from "../packages/stages/src/video/media";
+import { FAL_KEY_ENV, estimateFilm, falBackend, fakeMediaBackend, filmAssetFiles, produceFilmMedia, soundPcm, usd } from "../packages/stages/src/video/media";
 import { createHash } from "node:crypto";
 
 const args = process.argv.slice(2);
@@ -48,23 +48,26 @@ async function musicFor(out: VideoOutput): Promise<RenderVideoInput["music"]> {
   const errors = musicBriefErrors(out.music, out.duration_sec);
   if (errors.length) throw new Error(errors.join("\n"));
   let provider: MusicProvider;
-  let usdPerMinute = 0.15;
+  let trackUsd = 0;
   if (choice === "fake") provider = fakeMusicProvider();
   else if (choice === "fal") {
     const key = process.env[FAL_MUSIC.keyEnv];
     if (!key) throw new Error(`--music fal needs ${FAL_MUSIC.keyEnv} in .env`);
     provider = falMusicProvider({ apiKey: key });
-    usdPerMinute = FAL_MUSIC.usdPerSec * 60;
+    trackUsd = FAL_MUSIC.usdPerTrack;
   } else if (choice === "elevenlabs") {
     const key = process.env[MUSIC_KEY_ENV];
     if (!key) throw new Error(`--music elevenlabs needs ${MUSIC_KEY_ENV} in .env`);
     provider = elevenLabsProvider({ apiKey: key, model: flag("music-model") ?? "music_v2_5" });
+    trackUsd = Math.round((out.duration_sec / 60) * 0.15 * 10000) / 10000;
   } else provider = fileMusicProvider(path.resolve(choice));
-  const track = await ensureMusic(provider, { brief: out.music, bpm: out.tempo_bpm, durationSec: out.duration_sec }, { jobId: scriptJobId, usd: provider.paid ? musicUsd(out.duration_sec, usdPerMinute) : 0 });
+  const track = await ensureMusic(provider, { brief: out.music, bpm: out.tempo_bpm, durationSec: out.duration_sec }, { jobId: scriptJobId, usd: trackUsd });
+  musicSpentUsd = track.generated ? trackUsd : 0;
   const c = track.cues;
   console.log(`music: ${track.generated ? "new" : "cached"} ${track.provider} track ${track.hash} · ${c.bpm} BPM · ${c.sections.map((s) => `${s.name}@${s.start}`).join(" ")} · hits ${c.hits.map((h) => h.t).join(" ")}`);
   return { cues: c, track: trackPcm(track.file, out.duration_sec), provider: track.provider, hash: track.hash, generated: track.generated };
 }
+let musicSpentUsd = 0;
 /** Spend from this script is ledgered under a stable pseudo job per folder (negative: never a real job). */
 const scriptJobId = -(Number.parseInt(createHash("sha256").update(path.relative(resolveFromRoot("."), dir)).digest("hex").slice(0, 7), 16) % 1_000_000) - 1;
 const music = await musicFor(output);
@@ -76,7 +79,7 @@ async function mediaFor(): Promise<FilmMediaInput | undefined> {
   if (!choice) throw new Error(`treatment.json lists images and sounds: pass --media fal (needs ${FAL_KEY_ENV} in .env) or --media fake`);
   const backend = choice === "fake" ? fakeMediaBackend() : falBackend({ apiKey: process.env[FAL_KEY_ENV] ?? "" });
   if (choice !== "fake" && !process.env[FAL_KEY_ENV]) throw new Error(`--media fal needs ${FAL_KEY_ENV} in .env`);
-  const est = estimateFilm(treatment, { music: !!music && music.provider === "elevenlabs", musicUsdPerMinute: 0.17 });
+  const est = estimateFilm(treatment, { musicUsd: musicSpentUsd || null });
   console.log(`media: estimated ${usd(est.total)} · ${est.lines.map((l) => `${l.item} ${usd(l.usd)}`).join(" · ")}`);
   const made = await produceFilmMedia(backend, treatment, { jobId: scriptJobId, budgetUsd: Number(flag("budget") ?? 0.2), onProgress: (n) => console.log(`media: ${n}`) });
   console.log(`media: ${made.images.length} image(s), ${made.sounds.length} sound(s), spent now ${usd(made.spentUsd)}${made.skipped.length ? ` · skipped: ${made.skipped.join("; ")}` : ""}`);

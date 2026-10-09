@@ -103,6 +103,21 @@ describe("a film in two runs", () => {
     expect((video.report as { media: { images: string[] } }).media.images).toEqual(["stand", "capo"]);
   }, 120_000);
 
+  it("asks the treatment to commission every figure as an image instead of drawing it in code", async () => {
+    filmRecording("film", treatment());
+    const { db } = await filmPipeline({ fake: "film", "fake-b": "film" });
+    const pitch = [...currentPitches(db).values()][0]!;
+    const { job } = requestVideo(db, pitch.id);
+    const queued = videoJobs(db).find((j) => j.id === job.id)!;
+    const ctx = { db, job: queued, settings: getSettings(db), now: new Date(), today: "2026-10-08" } as StageContext;
+    const prelude = videoStage.prelude!(ctx)!;
+    const vars = prelude.promptVars(ctx);
+    const prompt = renderPrompt(readFileSync(path.join(repoRoot(), "prompts", "film-treatment.md"), "utf8"), { ...vars, output_path: "output.json", output_schema: "{}" });
+    expect(prompt).not.toContain("{figures}");
+    expect(prompt).toContain("### Figures: generate them, never draw them in code");
+    expect(prompt).toMatch(/hands \(signing and gestures above all\)/);
+  }, 60_000);
+
   it("shows the production run its treatment, the media as made and the WebGL kit", async () => {
     filmRecording("film", treatment());
     const { db, scheduler } = await filmPipeline({ fake: "film", "fake-b": "film" });
@@ -114,7 +129,10 @@ describe("a film in two runs", () => {
     expect(videoStage.promptFor!(ctx)).toBe("film-production");
     const vars = videoStage.promptVars(ctx);
     const prompt = renderPrompt(readFileSync(path.join(repoRoot(), "prompts", "film-production.md"), "utf8"), { ...vars, output_path: "output.json", output_schema: "{}" });
-    expect(prompt).not.toMatch(/\{(treatment_json|treatment_file|media_list|video_contract|sound_section|fonts|notice|trademarks|duration_sec|page_dir|landing_json|product_name)\}/);
+    expect(prompt).not.toMatch(/\{(treatment_json|treatment_file|media_list|video_contract|sound_section|figures|fonts|notice|trademarks|duration_sec|page_dir|landing_json|product_name)\}/);
+    // Figures come from the generated images, never drawn in code.
+    expect(prompt).toContain("**Figures come from the images, never from code**");
+    expect(prompt).toContain("use the generated image that shows it");
     expect(prompt).toContain("`assets/stand.jpg`");
     expect(prompt).toMatch(/`assets\/stand\.jpg` \d+×\d+, colours #[0-9a-f]{6}/);
     expect(prompt).toContain("`assets/capo.cutout.png`");
