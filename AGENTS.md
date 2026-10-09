@@ -22,7 +22,7 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm demo:m1`, `pnpm demo:m2` | Scripted, non-interactive acceptance demos on fakes; print PASS/FAIL per criterion |
 | `pnpm demo:data` | Replace `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` (stop it first) |
 | `pnpm landing:gallery [--checks] [--legacy] [--serve]` | Render the sample agent pages (`fixtures/landing/`) into `data/landing-gallery/`; `--checks` runs the code checks, `--legacy` adds the old template samples, `--serve` on :3300 |
-| `pnpm video:render <dir> [--stills t1,t2] [--check] [--pitch N]` | Render a video composition folder (`fixtures/video/<name>/`: output.json + video/) to `data/videos/`; `--stills` PNGs, `--check` checks only, `--pitch` attaches it to a pitch as a hand-made Video job |
+| `pnpm video:render <dir> [--stills t1,t2] [--check] [--pitch N] [--music elevenlabs\|fake\|<file>]` | Render a video composition folder (`fixtures/video/<name>/`: output.json + video/) to `data/videos/`; `--stills` PNGs, `--check` checks only, `--pitch` attaches it to a pitch as a hand-made Video job, `--music` the track for a film with a music brief (elevenlabs is a paid call) |
 | `pnpm browser:install` | Download the headless Chromium the page checks use (once per machine; the user's call, ~100 MB) |
 | `pnpm edge:dev` | The edge Worker in `wrangler dev` (workerd + local D1, port `OE_EDGE_PORT` or 8787) |
 | `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup on the **user's** account. Only the user runs it (it needs their token) |
@@ -192,8 +192,19 @@ Runtime data:
   it rather than change it.
 - A video is a preview like its pitch: never published, shown in the dashboard from `/videos/<job-id>.mp4` (only names
   matching `VIDEO_FILE_NAME`). Sample films in `fixtures/video/`, each in a different form: `told/` (kinetic type; the
-  demo recording uses it), `capo-sheet/` (ink doodle with a key change), `memo-lift/` (pixel sprite). Every change to
+  demo recording uses it), `capo-sheet/` (ink doodle with a key change), `memo-lift/` (pixel sprite), and
+  `capo-sheet-music/` (Capo Sheet re-cut onto a generated track: its cue sheet warped onto `OE.music`; tested with the
+  fake provider). Every change to
   the runtime must keep them all passing `video.test.ts`. Check a composition with `pnpm video:render <dir> --stills …`.
+- **Music from a music model** (`settings.videoMusic`, `src/video/music.ts`): with `ELEVENLABS_API_KEY` set (or the
+  `fake` provider), the agent writes a `music` brief (sections with lengths adding up to the film's) instead of a
+  synth score; validation generates the track (cached by request hash in `data/videos/music/`, a daily cap), analyses
+  it (beats, bars, sections, hits, quiet, loudness) and the composition syncs to the cues in `OE.music`; the track
+  plays on the kit's music bus (mix moves apply) with kit effects on top. Decided once per job (`musicPlan()`, job
+  payload); without a key, off or over the cap, the film is scored with the kit. A failing music service fails the job
+  (no repair run). Generation is a paid service call, never an agent action; the key never goes to an agent. The sound
+  section of the prompt is `{sound_section}` (kit or music text in `stages/video.ts`). `OE.music` is part of the runtime
+  contract: add to it, don't change it.
 - **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`): the current videos as an Instagram-Reels-style vertical feed,
   one per screen (waiting-for-first-look first). It only plays and links: decisions stay on the pitch's page ("Details").
   It reads stored data only; viewing never runs an agent.
