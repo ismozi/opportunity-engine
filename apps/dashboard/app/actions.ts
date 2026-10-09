@@ -190,18 +190,22 @@ export async function savePrompt(name: string, _prev: ActionResult | null, form:
 const MODEL_ID = /^[A-Za-z0-9._:[\]/-]{1,80}$/;
 const EFFORT = /^[a-z]{1,16}$/;
 
-/** Model + reasoning level per harness, with optional per-stage overrides. Applies to the next run. */
+type ModelSelection = { model?: string; effort?: string; advisor?: string };
+
+/** Model + reasoning level (+ advisor) per harness, with optional per-stage overrides. Applies to the next run. */
 export async function saveHarnessModels(
   harnessId: string,
-  defaults: { model?: string; effort?: string },
-  stages: Record<string, { model?: string; effort?: string }>,
+  defaults: ModelSelection,
+  stages: Record<string, ModelSelection>,
 ): Promise<{ ok: boolean; error?: string }> {
-  const clean = (v: { model?: string; effort?: string }) => {
+  const clean = (v: ModelSelection): ModelSelection => {
     const model = v.model?.trim() || undefined;
     const effort = v.effort?.trim() || undefined;
+    const advisor = v.advisor?.trim() || undefined;
     if (model && !MODEL_ID.test(model)) throw new Error(`invalid model id "${model}"`);
     if (effort && !EFFORT.test(effort)) throw new Error(`invalid reasoning level "${effort}"`);
-    return { model, effort };
+    if (advisor && !MODEL_ID.test(advisor)) throw new Error(`invalid advisor "${advisor}"`);
+    return { model, effort, advisor };
   };
   try {
     const db = getDb();
@@ -209,12 +213,14 @@ export async function saveHarnessModels(
     const h = s.harnesses[harnessId];
     if (!h) return { ok: false, error: `unknown harness ${harnessId}` };
     const d = clean(defaults);
-    const stageModels: Record<string, { model?: string; effort?: string }> = {};
+    if ((d.advisor || Object.values(stages).some((v) => v.advisor)) && h.definition.adapter !== "claude-code")
+      return { ok: false, error: "only Claude Code has an advisor" };
+    const stageModels: Record<string, ModelSelection> = {};
     for (const [stage, v] of Object.entries(stages)) {
       const c = clean(v);
-      if (c.model || c.effort) stageModels[stage] = c;
+      if (c.model || c.effort || c.advisor) stageModels[stage] = c;
     }
-    const definition = { ...h.definition, model: d.model, effort: d.effort, reasoningEffort: undefined };
+    const definition = { ...h.definition, model: d.model, effort: d.effort, advisor: d.advisor, reasoningEffort: undefined };
     setSetting(db, "harnesses", { ...s.harnesses, [harnessId]: { ...h, definition, stageModels } });
     revalidatePath("/harnesses");
     return { ok: true };

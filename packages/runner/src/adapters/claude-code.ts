@@ -50,6 +50,8 @@ export interface ClaudeCodeOptions {
   model?: string;
   /** --effort level (low | medium | high | xhigh | max). Unset = the CLI's default. */
   effort?: string;
+  /** --advisor model (see CLAUDE_ADVISOR_CHOICES), or "off". Unset = the CLI's saved `advisorModel`, if any. */
+  advisor?: string;
   errorPatterns?: ErrorPattern[];
   /** Env vars the CLI needs for its own auth. Only forwarded when present in the parent env. */
   harnessEnv?: string[];
@@ -64,26 +66,55 @@ function normalizeRel(p: string): string {
 }
 
 /**
- * Model ids and aliases accepted by claude 2.1.282 (verified in the installed binary on 2026-09-30).
- * Aliases follow the latest model of each family; `[1m]` selects the 1M-token context window.
+ * Advisor models (Claude Code's server-side advisor tool, `--advisor <model>`, hidden from `--help` but present in
+ * 2.1.282; https://code.claude.com/docs/en/advisor, read 2026-10-09). The main model consults the advisor at
+ * decision points; the advisor reads the whole conversation at its own rates (subscription: counts toward the plan's
+ * limits). An advisor must rank at or above the main model: the CLI exits at launch when the main model can't take
+ * one, so each choice below lists the advisors it accepts. Haiku 4.5 can't advise.
+ */
+export const CLAUDE_ADVISOR_CHOICES: ModelChoice[] = [
+  { id: "fable", label: "Fable (latest)", note: "alias; needs Fable access" },
+  { id: "opus", label: "Opus (latest)", note: "alias" },
+  { id: "sonnet", label: "Sonnet (latest)", note: "alias" },
+  { id: "claude-fable-5-1", label: "Claude Fable 5.1", note: "needs Fable access" },
+  { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
+  { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", note: "needs claude 2.1.284+" },
+  { id: "claude-sonnet-5", label: "Claude Sonnet 5" },
+  { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", note: "needs claude 2.1.293+" },
+];
+/** Advisor value that turns the advisor off for a run, even one saved in the user's Claude Code settings. */
+export const ADVISOR_OFF = "off";
+const ALL_ADVISORS = CLAUDE_ADVISOR_CHOICES.map((a) => a.id);
+const SONNET_55_ADVISORS = ["fable", "claude-fable-5-1", "opus", "claude-opus-5-5", "sonnet", "claude-sonnet-5-5"];
+const OPUS_ADVISORS = ["fable", "claude-fable-5-1", "opus", "claude-opus-5-5"];
+const FABLE_ADVISORS = ["fable", "claude-fable-5-1"];
+
+/**
+ * Model ids and aliases accepted by claude 2.1.282 (verified in the installed binary on 2026-09-30), plus Sonnet 5.5
+ * (claude 2.1.284+) and Haiku 5.5 (2.1.293+) from the docs on 2026-10-09: an older CLI runs them as unrecognized
+ * models (no advisor attached, 32k output cap). Aliases follow the latest model of each family (from 2.1.293:
+ * sonnet = Sonnet 5.5, haiku = Haiku 5.5); `[1m]` selects the 1M-token context window (the 5.x models have it by
+ * default). `advisors` lists the advisors each one accepts (the docs' pairing table).
  */
 export const CLAUDE_MODEL_CHOICES: ModelChoice[] = [
-  { id: "opus", label: "Opus (latest)", note: "alias" },
-  { id: "opus[1m]", label: "Opus (latest), 1M context", note: "alias" },
-  { id: "sonnet", label: "Sonnet (latest)", note: "alias" },
-  { id: "sonnet[1m]", label: "Sonnet (latest), 1M context", note: "alias" },
-  { id: "fable", label: "Fable (latest)", note: "alias" },
-  { id: "fable[1m]", label: "Fable (latest), 1M context", note: "alias" },
-  { id: "haiku", label: "Haiku (latest)", note: "alias; fastest and cheapest", efforts: [] },
-  { id: "opusplan", label: "Opus to plan, Sonnet to execute", note: "alias" },
-  { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
-  { id: "claude-sonnet-5", label: "Claude Sonnet 5" },
-  { id: "claude-fable-5-1", label: "Claude Fable 5.1" },
-  { id: "claude-haiku-4-5", label: "Claude Haiku 4.5", efforts: [] },
+  { id: "opus", label: "Opus (latest)", note: "alias", advisors: OPUS_ADVISORS },
+  { id: "opus[1m]", label: "Opus (latest), 1M context", note: "alias", advisors: OPUS_ADVISORS },
+  { id: "sonnet", label: "Sonnet (latest)", note: "alias", advisors: SONNET_55_ADVISORS },
+  { id: "sonnet[1m]", label: "Sonnet (latest), 1M context", note: "alias", advisors: SONNET_55_ADVISORS },
+  { id: "fable", label: "Fable (latest)", note: "alias", advisors: FABLE_ADVISORS },
+  { id: "fable[1m]", label: "Fable (latest), 1M context", note: "alias", advisors: FABLE_ADVISORS },
+  { id: "haiku", label: "Haiku (latest)", note: "alias; fastest and cheapest (Haiku 4.5 before claude 2.1.293)", efforts: [], advisors: ALL_ADVISORS },
+  { id: "opusplan", label: "Opus to plan, Sonnet to execute", note: "alias", advisors: OPUS_ADVISORS },
+  { id: "claude-opus-5-5", label: "Claude Opus 5.5", advisors: OPUS_ADVISORS },
+  { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", note: "needs claude 2.1.284+", defaultEffort: "medium", advisors: SONNET_55_ADVISORS },
+  { id: "claude-sonnet-5", label: "Claude Sonnet 5", advisors: ALL_ADVISORS },
+  { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", note: "needs claude 2.1.293+; fastest and cheapest", defaultEffort: "medium", advisors: ALL_ADVISORS },
+  { id: "claude-fable-5-1", label: "Claude Fable 5.1", advisors: ["fable", "claude-fable-5-1"] },
+  { id: "claude-haiku-4-5", label: "Claude Haiku 4.5", efforts: [], advisors: ALL_ADVISORS },
 ];
 export const CLAUDE_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
-export function buildClaudeArgs(req: RunRequest, opts: { model?: string; effort?: string; extraArgs?: string[] } = {}): string[] {
+export function buildClaudeArgs(req: RunRequest, opts: { model?: string; effort?: string; advisor?: string; extraArgs?: string[] } = {}): string[] {
   const { policy } = req;
   const tools = new Set<string>();
   const allowed: string[] = [];
@@ -122,6 +153,8 @@ export function buildClaudeArgs(req: RunRequest, opts: { model?: string; effort?
   if (model) args.push("--model", model);
   const effort = req.effort ?? opts.effort;
   if (effort) args.push("--effort", effort);
+  const advisor = req.advisor ?? opts.advisor;
+  if (advisor && advisor !== ADVISOR_OFF) args.push("--advisor", advisor);
   if (opts.extraArgs?.length) args.push(...opts.extraArgs);
   // Variadic option last so it cannot swallow other flags.
   if (allowed.length) args.push("--allowedTools", ...allowed);
@@ -356,18 +389,20 @@ export class ClaudeCodeRunner implements AgentRunner {
   }
 
   async modelOptions(): Promise<ModelOptions> {
-    return { models: CLAUDE_MODEL_CHOICES, efforts: CLAUDE_EFFORTS, allowCustom: true, source: "verified against claude 2.1.282" };
+    return { models: CLAUDE_MODEL_CHOICES, efforts: CLAUDE_EFFORTS, advisors: CLAUDE_ADVISOR_CHOICES, allowCustom: true, source: "claude 2.1.282; the 5.5 models from the docs" };
   }
 
   async *run(req: RunRequest): AsyncIterable<RunEvent> {
     const parser = new ClaudeStreamParser(req.workdir, this.patterns);
     const stderr = new TailBuffer(40);
-    const args = buildClaudeArgs(req, { model: this.opts.model, effort: this.opts.effort, extraArgs: this.opts.extraArgs });
+    const args = buildClaudeArgs(req, { model: this.opts.model, effort: this.opts.effort, advisor: this.opts.advisor, extraArgs: this.opts.extraArgs });
     const env = this.env(req.policy.credentials, ensureRunTmp(req.workdir));
     // The CLI caps one response at 32k output tokens for models it doesn't know yet (seen with claude-haiku-5-5 on
     // 2.1.282: "exceeded the 32000 output token maximum", tagged unrecognized_model), and a run that hits it is lost
     // whole. Raise it unless you set it yourself.
     env.CLAUDE_CODE_MAX_OUTPUT_TOKENS ??= CLAUDE_MAX_OUTPUT_TOKENS;
+    // "off" must also beat an `advisorModel` saved in the user's settings (the flag has no off value).
+    if ((req.advisor ?? this.opts.advisor) === ADVISOR_OFF) env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL = "1";
     for await (const ev of spawnLines({
       command: this.command,
       args,

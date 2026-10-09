@@ -28,6 +28,7 @@ export const HarnessDefinitionSchema = z.object({
   command: z.string().optional(),
   model: z.string().optional(),
   effort: z.string().optional(),
+  advisor: z.string().optional(),
   reasoningEffort: z.string().optional(),
   errorPatterns: z.array(ErrorPatternSchema).optional(),
   harnessEnv: z.array(z.string()).optional(),
@@ -63,8 +64,10 @@ export const HarnessSettingsSchema = z.object({
   defaultCooldownMin: z.number().positive(),
   /** Short cooldown for plain rate limits (429/overloaded). */
   rateLimitCooldownMin: z.number().positive(),
-  /** Per-stage model / reasoning overrides, e.g. {"scout": {"model": "opus", "effort": "max"}}. */
-  stageModels: z.record(z.string(), z.object({ model: z.string().optional(), effort: z.string().optional() })).optional(),
+  /** Per-stage model / reasoning / advisor overrides, e.g. {"video": {"model": "claude-haiku-5-5", "advisor": "opus"}}. */
+  stageModels: z
+    .record(z.string(), z.object({ model: z.string().optional(), effort: z.string().optional(), advisor: z.string().optional() }))
+    .optional(),
   /** Jobs this harness may run at once. Unset = `worker.perHarnessConcurrency`. */
   concurrency: z.number().int().positive().max(20).optional(),
 });
@@ -342,11 +345,12 @@ export function stageHarnessOrder(s: Settings, stage: string): string[] {
 /** Stages whose harness can be chosen (agent stages; `publish` runs no agent, connection tests are pinned). */
 export const ROUTABLE_STAGES = ["scout", "verify", "pitch", "video", "concept", "assets", "design", "audit"] as const;
 
-/** Model and reasoning level for a stage on a harness: per-stage override, else the harness default. */
-export function modelFor(h: HarnessSettings | undefined, stage: string): { model?: string; effort?: string } {
+/** Model, reasoning level and advisor for a stage on a harness: per-stage override, else the harness default. */
+export function modelFor(h: HarnessSettings | undefined, stage: string): { model?: string; effort?: string; advisor?: string } {
   const o = h?.stageModels?.[stage];
   return {
     model: o?.model || h?.definition.model || undefined,
     effort: o?.effort || h?.definition.effort || h?.definition.reasoningEffort || undefined,
+    advisor: o?.advisor || h?.definition.advisor || undefined,
   };
 }

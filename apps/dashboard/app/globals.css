@@ -2944,12 +2944,16 @@ input[type="checkbox"] {
   gap: 8px;
   align-items: center;
 }
+.model-row.with-advisor {
+  grid-template-columns: 110px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+}
 .model-row .lbl {
   font-size: 13px;
   color: var(--text-2);
 }
 @media (max-width: 720px) {
-  .model-row {
+  .model-row,
+  .model-row.with-advisor {
     grid-template-columns: minmax(0, 1fr);
   }
 }

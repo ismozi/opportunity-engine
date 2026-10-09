@@ -50,8 +50,8 @@ export default async function HarnessesPage() {
       models: modelOptions[h.id]
         ? {
             options: modelOptions[h.id]!,
-            current: { model: h.settings?.definition.model, effort: h.settings?.definition.effort ?? h.settings?.definition.reasoningEffort },
-            stages: Object.fromEntries(Object.entries(h.settings?.stageModels ?? {}).map(([k, v]) => [k, { model: v.model, effort: v.effort }])),
+            current: { model: h.settings?.definition.model, effort: h.settings?.definition.effort ?? h.settings?.definition.reasoningEffort, advisor: h.settings?.definition.advisor },
+            stages: Object.fromEntries(Object.entries(h.settings?.stageModels ?? {}).map(([k, v]) => [k, { model: v.model, effort: v.effort, advisor: v.advisor }])),
           }
         : null,
     };
