@@ -4357,3 +4357,844 @@ dialog.palette {
     display: none;
   }
 }
+
+/* ─────────────────────────── feel: touch, motion, the phone app ─────────────────────────── */
+/* Everything that makes the dashboard answer the hand: pressed states, springs, the tab bar, the decision dock,
+   bursts, pull-to-refresh, screen transitions. Colors are tokens; the burst particles take the chart series. */
+
+:root {
+  /* a spring with a little overshoot (linear() easing), and a soft one */
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+  --spring-soft: linear(0, 0.06 4%, 0.24 9%, 0.53 16%, 0.8 24%, 0.95 32%, 1.02 40%, 1.035 48%, 1.02 60%, 1.005 75%, 1);
+  --tabbar-h: 0px;
+  --dock-h: 0px;
+}
+
+/* Taps answer at once: no grey flash, no double-tap zoom delay, a quick press-in. */
+a,
+button,
+summary,
+label,
+.btn,
+.chip {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.btn,
+.chip,
+.tab,
+.dock-btn,
+.reel-act,
+.reels-nav-btn {
+  transition-property: background, border-color, color, opacity, transform, box-shadow;
+}
+.btn:active:not(:disabled),
+.chip:active:not(:disabled) {
+  transform: scale(0.965);
+  transition-duration: 60ms;
+}
+.pitch-card:active {
+  transform: scale(0.985);
+  transition-duration: 80ms;
+}
+.nav-count.pop,
+.tab-badge.pop {
+  animation: badge-pop 420ms var(--spring);
+}
+@keyframes badge-pop {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+/* ── screen transitions (app/template.tsx sets the types) ── */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.nav-tab) {
+  animation: 110ms ease-in both vt-fade reverse;
+}
+::view-transition-new(.nav-tab) {
+  animation:
+    200ms ease-out 60ms both vt-fade,
+    320ms var(--spring-soft) both vt-rise;
+}
+::view-transition-old(.nav-forward) {
+  --vt-x: -48px;
+  animation:
+    140ms ease-in both vt-fade reverse,
+    320ms ease-in-out both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --vt-x: 64px;
+  animation:
+    200ms ease-out 90ms both vt-fade,
+    380ms var(--spring-soft) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --vt-x: 48px;
+  animation:
+    140ms ease-in both vt-fade reverse,
+    320ms ease-in-out both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --vt-x: -64px;
+  animation:
+    200ms ease-out 90ms both vt-fade,
+    380ms var(--spring-soft) both vt-slide;
+}
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-rise {
+  from {
+    transform: translateY(10px);
+  }
+}
+@keyframes vt-slide {
+  from {
+    translate: var(--vt-x) 0;
+  }
+}
+/* the chrome stays put while screens move under it */
+.sidebar {
+  view-transition-name: oe-sidebar;
+}
+.mobile-bar {
+  view-transition-name: oe-topbar;
+}
+.tabbar {
+  view-transition-name: oe-tabbar;
+}
+::view-transition-group(oe-sidebar),
+::view-transition-group(oe-topbar),
+::view-transition-group(oe-tabbar) {
+  animation: none;
+  z-index: 50;
+}
+::view-transition-old(oe-sidebar),
+::view-transition-old(oe-topbar),
+::view-transition-old(oe-tabbar) {
+  display: none;
+}
+::view-transition-new(oe-sidebar),
+::view-transition-new(oe-topbar),
+::view-transition-new(oe-tabbar) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* ── loading skeleton: shown the instant a screen is tapped ── */
+.sk {
+  border-radius: var(--r-md);
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 40%, var(--surface-2) 80%) 0 0 / 300% 100%;
+  animation: sk-shimmer 1.2s linear infinite;
+}
+.sk-title {
+  height: 30px;
+  width: 38%;
+  margin-bottom: 12px;
+}
+.sk-line {
+  height: 14px;
+  margin-bottom: 28px;
+}
+.sk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.sk-card {
+  height: 220px;
+  border-radius: var(--r-lg);
+}
+.skeleton-page {
+  animation: vt-fade 240ms ease-out 120ms both;
+}
+@keyframes sk-shimmer {
+  to {
+    background-position: -300% 0;
+  }
+}
+
+/* ── bursts and ripples (components/feel.tsx) ── */
+.burst-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  overflow: hidden;
+}
+.burst-layer > i {
+  position: absolute;
+  display: block;
+  will-change: transform, opacity;
+}
+.ripple-ring {
+  position: fixed;
+  z-index: 200;
+  border: 2px solid;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+/* ── pull to refresh ── */
+.ptr {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  z-index: 45;
+  pointer-events: none;
+}
+.ptr-dot {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-md);
+  color: var(--text-3);
+  transition: color 120ms;
+}
+.ptr-dot svg {
+  width: 18px;
+  height: 18px;
+}
+.ptr.armed .ptr-dot {
+  color: var(--text);
+}
+.ptr.busy .ptr-dot {
+  color: var(--text);
+  animation: spin 700ms linear infinite;
+}
+
+/* ── momentum (first look) ── */
+.momentum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: -8px;
+}
+.momentum-bar {
+  flex: 1 0 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.momentum-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--good);
+  transition: width 600ms var(--spring-soft);
+}
+.momentum-streak,
+.dock-streak,
+.caught-up-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.momentum-streak svg,
+.dock-streak svg {
+  width: 13px;
+  height: 13px;
+}
+.momentum-streak.lit,
+.dock-streak.lit,
+.caught-up-streak.lit {
+  color: var(--serious-text);
+}
+.momentum-streak.lit svg,
+.dock-streak.lit svg,
+.caught-up-streak.lit svg {
+  color: var(--serious);
+  animation: flame 1.6s ease-in-out infinite;
+}
+@keyframes flame {
+  50% {
+    transform: scale(1.14) rotate(-4deg);
+  }
+}
+
+/* ── the verdict stamp after a decision ── */
+.verdict-stamp {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: vt-fade 160ms ease-out both;
+}
+.verdict-stamp > span {
+  padding: 10px 22px;
+  border: 4px solid currentColor;
+  border-radius: 14px;
+  font-size: clamp(28px, 7vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: var(--shadow-lg);
+  animation: stamp 520ms var(--spring) both;
+}
+.verdict-stamp.deeper {
+  color: var(--good-text);
+}
+.verdict-stamp.deeper > span {
+  rotate: -8deg;
+}
+.verdict-stamp.pass {
+  color: var(--text-2);
+}
+.verdict-stamp.pass > span {
+  rotate: 8deg;
+}
+@keyframes stamp {
+  from {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* ── queue cleared ── */
+.caught-up {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  margin-bottom: 28px;
+}
+.caught-up-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--good-soft);
+  color: var(--good-text);
+}
+.caught-up.celebrate .caught-up-icon {
+  animation: badge-pop 600ms var(--spring);
+}
+.caught-up-title {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.caught-up-streak {
+  margin-left: auto;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.1;
+}
+.caught-up-streak strong {
+  font-size: 22px;
+  color: var(--text);
+}
+.caught-up-streak svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── the swipe on the first-look screen ── */
+.first-look {
+  position: relative;
+  transform-origin: 50% 120%;
+  transition: transform 420ms var(--spring);
+}
+.first-look.swiping {
+  transition: none;
+}
+.swipe-tint {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+}
+:root[data-swipe="right"] .swipe-tint {
+  background: linear-gradient(90deg, transparent 35%, color-mix(in oklab, var(--good) 30%, transparent));
+  opacity: var(--swipe, 0);
+}
+:root[data-swipe="left"] .swipe-tint {
+  background: linear-gradient(270deg, transparent 35%, color-mix(in oklab, var(--text-3) 32%, transparent));
+  opacity: calc(var(--swipe, 0) * -1);
+}
+
+/* ── the decision dock (phones; replaces the tab bar on a pitch) ── */
+.decide-dock {
+  display: none;
+}
+
+/* ── the tab bar (phones) ── */
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --tabbar-h: calc(58px + env(safe-area-inset-bottom));
+  }
+  :root[data-dock] {
+    --tabbar-h: 0px;
+    --dock-h: calc(84px + env(safe-area-inset-bottom));
+  }
+  html {
+    overscroll-behavior-y: none; /* our pull-to-refresh, not the browser's */
+  }
+  .main {
+    padding-bottom: calc(var(--tabbar-h) + var(--dock-h));
+  }
+  .mobile-bar {
+    padding: 8px 12px 8px 14px;
+    padding-top: calc(8px + env(safe-area-inset-top));
+    min-height: 52px;
+  }
+  .mobile-brand {
+    font-weight: 650;
+    gap: 9px;
+    letter-spacing: -0.01em;
+  }
+  .mobile-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    margin-left: -6px;
+    padding: 0 10px 0 6px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobile-back:active {
+    background: var(--surface-3);
+  }
+  .mobile-back svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    height: calc(58px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: color-mix(in oklab, var(--bg) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(16px);
+    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    border-top: 1px solid var(--line);
+    transition: transform 280ms var(--spring-soft);
+  }
+  :root[data-dock] .tabbar {
+    transform: translateY(110%);
+    visibility: hidden;
+    transition: transform 280ms var(--spring-soft), visibility 0s 280ms;
+  }
+  .tab-glow {
+    position: absolute;
+    top: 6px;
+    left: calc((100% / 5) * var(--tab-i, 0) + (100% / 10) - 28px);
+    width: 56px;
+    height: 30px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    transition: left 380ms var(--spring);
+    pointer-events: none;
+  }
+  .tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    padding-top: 9px;
+    border: 0;
+    background: none;
+    color: var(--text-3);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 550;
+    cursor: pointer;
+    transition: color 150ms;
+  }
+  .tab.active {
+    color: var(--text);
+  }
+  .tab-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 22px;
+    transition: transform 300ms var(--spring);
+  }
+  .tab:active .tab-icon {
+    transform: scale(0.84);
+    transition-duration: 60ms;
+  }
+  .tab.active .tab-icon {
+    transform: translateY(-1px);
+  }
+  .tab-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+  .tab.active .tab-icon svg {
+    stroke-width: 2.3;
+  }
+  .tab-badge {
+    position: absolute;
+    top: -6px;
+    left: 13px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--warn);
+    color: #1d1600; /* same ink as .nav-count.attention */
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+  .tab-live {
+    position: absolute;
+    top: -2px;
+    right: -5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--info);
+    box-shadow: 0 0 0 2px var(--bg);
+    animation: live-info 1.6s ease-in-out infinite;
+  }
+
+  /* reels: the chrome goes dark with the video */
+  :root:has(.reels-page) .mobile-bar {
+    display: none;
+  }
+  :root:has(.reels-page) .tabbar {
+    background: color-mix(in oklab, var(--reel-bg) 92%, transparent);
+    border-top-color: var(--reel-chrome);
+  }
+  :root:has(.reels-page) .tab {
+    color: var(--reel-ink-2);
+  }
+  :root:has(.reels-page) .tab.active {
+    color: var(--reel-ink);
+  }
+  :root:has(.reels-page) .tab-glow {
+    background: var(--reel-chrome);
+  }
+  :root:has(.reels-page) .tab-badge,
+  :root:has(.reels-page) .tab-live {
+    box-shadow: 0 0 0 2px var(--reel-bg);
+  }
+  .reels-page {
+    height: calc(100dvh - var(--tabbar-h));
+    background: var(--reel-bg);
+  }
+
+  /* the first look on a phone: the dock decides, the rail's buttons step aside */
+  .first-look .decide,
+  .first-look .decide-nav {
+    display: none;
+  }
+  .decide-dock {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    height: var(--dock-h);
+    padding: 10px 18px calc(10px + env(safe-area-inset-bottom));
+    background: color-mix(in oklab, var(--bg) 84%, transparent);
+    backdrop-filter: saturate(1.4) blur(16px);
+    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    border-top: 1px solid var(--line);
+    animation: dock-in 420ms var(--spring-soft) both;
+  }
+  @keyframes dock-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  .dock-btn {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--surface);
+    color: var(--text-2);
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    transition: transform 320ms var(--spring), background 120ms;
+  }
+  .dock-btn svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 2.4;
+  }
+  .dock-btn.deeper {
+    width: 64px;
+    height: 64px;
+    border-color: transparent;
+    background: var(--good);
+    color: var(--text-inverse);
+    box-shadow: 0 6px 20px color-mix(in oklab, var(--good) 38%, transparent);
+  }
+  .dock-btn:active:not(:disabled) {
+    transform: scale(0.88);
+    transition-duration: 70ms;
+  }
+  .dock-btn:disabled {
+    opacity: 0.5;
+  }
+  :root[data-swipe="right"] .dock-btn.deeper,
+  :root[data-swipe="left"] .dock-btn.pass {
+    transform: scale(1.14);
+  }
+  .dock-mid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .dock-skip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 34px;
+    padding: 0 10px 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .dock-skip:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+  .dock-skip:disabled {
+    opacity: 0.4;
+  }
+  .dock-skip svg {
+    width: 16px;
+    height: 16px;
+  }
+  .dock-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .first-look .momentum {
+    margin-top: 0;
+  }
+
+  /* first look: what it is, then the page, then the brief */
+  .first-look .fl-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .first-look .fl-rail {
+    display: contents;
+  }
+  .first-look .fl-head {
+    order: 0;
+  }
+  .first-look .momentum {
+    order: 1;
+  }
+  .first-look .fl-stage {
+    order: 2;
+  }
+  .first-look .fl-grid > *,
+  .first-look .fl-rail > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* on a phone the preview is already phone-sized: drop the fake browser chrome, let it fill the screen */
+  .first-look .frame-dots,
+  .first-look .frame .segmented {
+    display: none;
+  }
+  .first-look .frame {
+    border-radius: 18px;
+  }
+  .first-look .frame.tall .frame-body iframe {
+    height: calc(100dvh - 52px - var(--dock-h) - 64px);
+    min-height: 480px;
+  }
+  .first-look .fl-rail > :not(.fl-head):not(.momentum) {
+    order: 3;
+  }
+
+  /* toasts sit above the bottom chrome, centered */
+  .toaster {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: calc(var(--tabbar-h) + var(--dock-h) + 12px);
+    width: calc(100vw - 24px);
+    align-items: center;
+  }
+  .toast {
+    width: 100%;
+    border-radius: 14px;
+    animation: toast-up 360ms var(--spring-soft);
+  }
+  @keyframes toast-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+    }
+  }
+}
+
+/* Dialogs become bottom sheets on a phone. */
+@media (max-width: 640px) {
+  dialog.dialog,
+  dialog.dialog.wide {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0 0;
+    max-height: 88dvh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  dialog.dialog[open] {
+    animation: sheet-up 380ms var(--spring-soft);
+  }
+  dialog.dialog::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 999px;
+    background: var(--line-3);
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  dialog.dialog.palette {
+    margin: 0;
+    margin-top: env(safe-area-inset-top);
+    max-height: 80dvh;
+    border-radius: 0 0 20px 20px;
+    animation: sheet-down 340ms var(--spring-soft);
+  }
+  dialog.dialog.palette::before {
+    display: none;
+  }
+  @keyframes sheet-down {
+    from {
+      transform: translateY(-100%);
+    }
+  }
+  .reason-chips .chip {
+    min-height: 38px;
+  }
+  .dialog-foot .btn {
+    --btn-h: 42px;
+    flex: 1;
+  }
+}
+
+/* Installed (PWA or the Android app): no browser chrome around us. */
+@media (display-mode: standalone) {
+  .mobile-bar {
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .first-look,
+  .tab-glow,
+  .tab-icon,
+  .dock-btn {
+    transition: none;
+  }
+  .decide-dock,
+  .verdict-stamp > span,
+  .momentum-streak.lit svg,
+  .dock-streak.lit svg,
+  .caught-up-streak.lit svg {
+    animation: none;
+  }
+}
+
+/* Settings → Phone app */
+.phone-app {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  flex-wrap: wrap;
+}
+.phone-app-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--primary);
+  color: var(--primary-text);
+}
+.phone-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+@media (max-width: 640px) {
+  .phone-app > .btn {
+    --btn-h: 44px;
+    flex: 1 0 100%;
+  }
+}

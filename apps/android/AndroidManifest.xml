@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Opportunity Engine phone app: a WebView around your own dashboard (reached over Tailscale or Wi-Fi), with
+     native haptics and system bars. It holds no data of its own beyond the dashboard address and the pairing cookie. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.oe.app"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Cleartext HTTP: the dashboard runs on your Mac at http://100.x.y.z (Tailscale encrypts it with WireGuard) or a
+         private Wi-Fi address. The app only ever loads the address you give it in the WebView. -->
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.OE"
+        android:usesCleartextTraffic="true"
+        android:allowBackup="false"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- oeapp://connect?u=<pairing link>: printed by `pnpm dev` with LAN access on; opens the app paired. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="oeapp" android:host="connect" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

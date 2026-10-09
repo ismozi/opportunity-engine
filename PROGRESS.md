@@ -73,6 +73,76 @@ picture now follows the music instead of the music following a base clip.
 - If films lean on the model's mood rather than their brief, ask for the brief's moods per section in the
   storyboard's `sound` too.
 
+## A phone app that feels good: tab bar, swipe-to-decide, haptics, an Android APK (2026-10-08, requested)
+Requested: "make the UI/UX dopamine hijacking, addictive, and the most pleasant experience on my laptop/mobile …
+mobile is a bit clunky … make it so I can download an APK of the client."
+
+### What changed
+- **Phone chrome** (≤ 900 px): bottom tab bar (Pipeline, Pitches, Reels, Jobs, More → the sidebar sheet) with live
+  badges that pop, a sliding spring indicator; detail screens show Back (history when it stays in the app, else the
+  list); pull-to-refresh (router.refresh, never an agent run); dialogs become bottom sheets, ⌘K drops from the top;
+  toasts centered above the bottom chrome; loading.tsx skeleton so every tap answers at once; coming back after 20 s
+  re-reads the screen (`FreshOnReturn`).
+- **First look on a phone**: name and verdict, then the page (phone-sized, fake browser chrome dropped), then the
+  brief. A dock replaces the tab bar: ✕ pass, Skip, ✓ go deeper. Swiping the screen right/left (outside the page
+  preview) does the same as the buttons, with tilt, tint and a tick at the threshold. After a decision: a stamp
+  ("Going deeper" / "Passed"), haptic, confetti for going deeper, the next pitch slides in. Pass reasons submit on
+  one tap. Momentum (`lib/momentum.ts`): decided today, pitches left, a daily streak (local days, from
+  `pitches.decided_at`); "Queue cleared" with confetti when the last one is decided.
+- **Everywhere**: React ViewTransition per screen (`app/template.tsx`): tabs crossfade and rise, details slide
+  forward/back, chrome stays put; pressed states on buttons/cards; `--spring`/`--spring-soft` easings; reduced motion
+  turns all of it off.
+- **Reels**: full-bleed with dark chrome on phones, a haptic per reel, "Waiting for your first look · Decide →".
+- **Installable**: `app/manifest.ts` + icons (`public/icons/`): Chrome/Edge can install it from localhost on the
+  laptop; theme-color and viewport-fit.
+- **Android app** (`apps/android`, `pnpm android:build`): WebView shell, ~28 KB. Pairs by pasting the pairing link or
+  opening `oeapp://connect?u=…` (printed by `pnpm dev`, Tailscale address first). Native haptics and bar colors via
+  `window.OEApp`; outside links open in the browser; downloads via DownloadManager with the pairing cookie;
+  offline / not-paired screens; predictive back. Served to a paired phone at `/download/android`
+  (Settings → Phone app).
+
+### Decisions (and why)
+- **No Gradle**: aapt2 → javac → d8 → zipalign → apksigner straight from the SDK. No Maven downloads, a reproducible
+  ~30-line script, a 28 KB APK. Plain Java, no AndroidX (nothing needs it).
+- **A WebView shell, not a rewrite**: the dashboard stays the single UI; the app adds only what a page can't do well
+  (haptics, bars, back, downloads). Chrome's own PWA install needs HTTPS, which the LAN/Tailscale IP setup doesn't
+  have (and `*.ts.net` names stay refused).
+- **The bridge is reachable from agent-page iframes** (addJavascriptInterface has no origin filter without AndroidX):
+  it only exposes `haptic` and `bars`, both harmless. Don't add anything that reads data or navigates.
+- **Swipes mirror buttons**: go deeper on a judgment kill still asks for the reason; pass still opens the reason
+  sheet. Nothing became easier to trigger by accident than it was.
+- **Cleartext HTTP** in the app (usesCleartextTraffic): the dashboard is plain HTTP on a private/Tailscale address;
+  Tailscale encrypts the link.
+- The pairing token never appears in the dashboard UI (the app link is printed by `pnpm dev` only).
+
+### Verified
+- `pnpm typecheck` clean. `pnpm test`: 427 passed, 1 failed — `audit.test.ts` "reads the page files read-only…"
+  fails identically on the untouched branch (the runs dir resolves through macOS's /var → /private/var symlink in
+  this environment); not touched here. New: `apps/dashboard/test/momentum.test.ts`.
+- Browser (demo data with the three sample films rendered in): phone 375 px light and dark, 1440 px dark; tab bar,
+  back header, dock, go deeper (stamp, confetti, next pitch, momentum 1 today + streak), pass with a one-tap
+  reason (keyboard X), reels full-bleed, Settings → Phone app. No console errors on a fresh load. The browser pane
+  refuses sandboxed preview iframes (ERR_BLOCKED_BY_CLIENT), so pitch pages showed blank there; unrelated.
+- APK: builds, `apksigner verify` passes, `aapt2 dump badging` shows dev.oe.app, min 26 / target 35. **Not yet run
+  on a device or emulator** (no system image downloaded).
+
+### Next
+- Install on the phone (Settings → Phone app → Download) and check: pairing via the pasted Tailscale link, haptics,
+  swipe feel, reels with sound, back gesture, the offline screen with Tailscale off.
+- Touch swipe can't be driven from the desktop browser pane; check it on the device.
+
+## Dashboard over Tailscale (2026-10-08, requested)
+
+- `lib/lan.ts`: `hostKind()` counts Tailscale's 100.64.0.0/10 IP literals as LAN, so with `OE_DASHBOARD_LAN=1` a
+  tailnet device gets in after pairing, exactly like Wi-Fi (no cookie → 401). `lanAddresses()` and so Next's
+  `allowedDevOrigins` pick up the 100.x address, so the page hydrates there. `pnpm dev` prints a labelled Tailscale
+  pairing link after the Wi-Fi one (the QR code stays on Wi-Fi).
+- Decision: IP literals only. `*.ts.net` names stay refused, like every domain name (DNS rebinding); the rest of 100.x
+  stays refused. The pairing cookie is per host, so a phone pairs once per address it uses.
+- Verified: `apps/dashboard/test/lan.test.ts` (Tailscale range bounds, pairing over 100.x), and on the real stack
+  `http://100.125.202.46:3000`: 401 without cookie, pair link 307, 200 with cookie, page hydrates (headless Chromium).
+- Next: the user opens the Tailscale pairing link on the phone once (Tailscale app on, same account).
+
 ## Pitch films that stop the scroll: forms, a richer runtime, craft checks (2026-10-08, requested)
 Requested: "I don't like the videos generated, I find them boring … make a system that generates diverse videos,
 each tailored to the product … the type of creativity like in the prompt library [awesome-opus5-5-videos] … beware of

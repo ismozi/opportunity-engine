@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { Download, Smartphone } from "lucide-react";
 import { getSettings, type SettingsKey } from "@oe/core";
 import { edgeFromEnv, operatorMissing } from "@oe/stages";
 import { saveSetting } from "../actions";
 import { Callout, PageHeader, Status } from "../components/ui";
+import { apkInfo } from "../../lib/apk";
 import { db } from "../../lib/db";
+import { ago } from "../../lib/format";
 import { SettingsCard, type FieldSpec } from "./form";
 
 export const metadata = { title: "Settings" };
@@ -13,6 +16,7 @@ const NAV = [
   ["pipeline", "Pipeline"],
   ["spending", "Spending and limits"],
   ["worker", "Worker and notifications"],
+  ["phone", "Phone app"],
   ["advanced", "Advanced"],
 ] as const;
 
@@ -23,6 +27,8 @@ export default async function SettingsPage() {
   const init = (...keys: SettingsKey[]) => Object.fromEntries(keys.map((k) => [k, s[k]]));
   const missing = operatorMissing(s.operator);
   const edge = edgeFromEnv();
+  const apk = apkInfo();
+  const lan = Boolean(process.env.OE_DASHBOARD_TOKEN);
 
   const card = (title: string, keys: SettingsKey[], fields: FieldSpec[], extra: { description?: React.ReactNode; footerNote?: React.ReactNode; id?: string } = {}) => (
     <SettingsCard title={title} fields={fields} initial={init(...keys)} actions={act(...keys)} {...extra} />
@@ -253,6 +259,40 @@ export default async function SettingsPage() {
               ["notifications"],
               [{ key: "notifications", path: ["desktop"], label: "macOS notifications", type: "switch", help: "When a job is blocked, every harness is cooling down, or an approval is waiting. Email arrives in M3." }],
             )}
+          </section>
+
+          <section className="settings-group" id="phone">
+            <header>
+              <h2>Phone app</h2>
+              <p>Pitches, reels and decisions in your pocket: an Android app around this dashboard, with haptics, reached over Tailscale or your Wi-Fi.</p>
+            </header>
+            <div className="card phone-app">
+              <span className="phone-app-icon" aria-hidden>
+                <Smartphone />
+              </span>
+              <div className="stack-sm" style={{ minWidth: 0, flex: 1 }}>
+                <div className="row" style={{ gap: 8 }}>
+                  <strong>Android</strong>
+                  {apk ? <Status tone="good">Built {ago(apk.builtAt)} · {Math.max(1, Math.round(apk.size / 1024))} KB</Status> : <Status tone="muted">Not built yet</Status>}
+                  {!lan && <Status tone="warn">LAN access is off</Status>}
+                </div>
+                <ol className="small muted phone-steps">
+                  <li>
+                    On this computer: <code>pnpm android:build</code>{apk ? " (again after updates)" : ""}.
+                  </li>
+                  <li>
+                    {lan ? "Your phone is paired: open this page on it and tap Download." : <>Set <code>OE_DASHBOARD_LAN=1</code> in <code>.env</code>, restart <code>pnpm dev</code>, and pair your phone with the link it prints.</>}
+                  </li>
+                  <li>Install it (allow your browser to install apps once), open it, and paste the same pairing link, or open the app link <code>pnpm dev</code> prints.</li>
+                </ol>
+              </div>
+              {apk && (
+                <a className="btn primary" href="/download/android" download>
+                  <Download aria-hidden />
+                  Download
+                </a>
+              )}
+            </div>
           </section>
 
           <section className="settings-group" id="advanced">
