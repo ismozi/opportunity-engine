@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FILM_FORMS, craftErrors, dealForms, filmFormsText, formOf, type Sample, type TextBox } from "../src";
+import { FILM_FORMS, craftErrors, dealForms, filmFormsText, formOf, formsFor, type Sample, type TextBox } from "../src";
 
 /**
  * The craft checks on sampled frames (pure: the renderer feeds them samples from the browser) and the film forms a
@@ -85,10 +85,25 @@ describe("film forms", () => {
     expect(new Set(hand.map((f) => f.id)).size).toBe(3);
     expect(hand.some((f) => recent.includes(f.id))).toBe(false);
     expect(dealForms(42, recent).map((f) => f.id)).toEqual(hand.map((f) => f.id));
-    // Different jobs get different hands, and over many jobs every form comes up.
+    // Different jobs get different hands, and over many jobs every form the film can be made in comes up.
     const seen = new Set<string>();
     for (let job = 1; job <= 60; job++) for (const f of dealForms(job, [])) seen.add(f.id);
-    expect(seen.size).toBe(FILM_FORMS.length);
+    expect(seen.size).toBe(formsFor({ images: false, music: false }).length);
     expect(dealForms(7, []).map((f) => f.id)).not.toEqual(dealForms(8, []).map((f) => f.id));
+    const all = new Set<string>();
+    for (let job = 1; job <= 80; job++) for (const f of dealForms(job, [], 3, { images: true, music: true })) all.add(f.id);
+    expect(all.size).toBe(FILM_FORMS.length);
+  });
+
+  it("deal forms that need generated media only to films that have it, and at least one of them when they do", () => {
+    const needs = (id: string) => FILM_FORMS.find((f) => f.id === id)!.needs ?? [];
+    for (let job = 1; job <= 40; job++) {
+      expect(dealForms(job, []).every((f) => !f.needs?.length)).toBe(true);
+      const music = dealForms(job, [], 3, { images: false, music: true });
+      expect(music.every((f) => !needs(f.id).includes("images"))).toBe(true);
+      expect(music.some((f) => f.needs?.length)).toBe(true);
+      expect(dealForms(job, [], 3, { images: true, music: true }).some((f) => f.needs?.length)).toBe(true);
+    }
+    expect(filmFormsText(formsFor({ images: false, music: false }))).not.toContain("depth-diorama");
   });
 });

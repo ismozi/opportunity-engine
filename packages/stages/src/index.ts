@@ -28,11 +28,41 @@ export { serveSite } from "./landing/serve";
 export { readSiteDir } from "./landing/site-dir";
 export { checkPage, staticPageErrors, CHECKS_VERSION, type PageCheckReport, type PageCheckInput, type CheckItem } from "./landing/checks";
 export { pagePolicy, pagePromptVars, validatePage, SITE_DIR } from "./stages/page-common";
-export { videoStage, videoName, VIDEO_DIR, CONTACT_SHEET } from "./stages/video";
-export { FILM_FORMS, dealForms, filmFormsText, formOf, type FilmForm } from "./video/forms";
+export { videoStage, videoName, VIDEO_DIR, CONTACT_SHEET, ASSETS_DIR, TREATMENT_FILE, MEDIA_FILE, MUSIC_PICTURE, mediaPlan, musicPlan } from "./stages/video";
+export { FILM_FORMS, dealForms, filmFormsText, formOf, formsFor, type FilmForm, type FilmMeans } from "./video/forms";
+export { preludeOf } from "./prelude";
+export {
+  CUTOUT,
+  DEPTH,
+  FAL_KEY_ENV,
+  IMAGE_MODELS,
+  MediaItemError,
+  MediaServiceError,
+  SFX,
+  ensureMedia,
+  estimateFilm,
+  fakeMediaBackend,
+  falBackend,
+  falFiles,
+  filmAssetFiles,
+  imagePalette,
+  imageSize,
+  mediaBackendFor,
+  mediaCatalogText,
+  mediaDir,
+  musicUsd,
+  produceFilmMedia,
+  soundPcm,
+  soundUsd,
+  spentForJob,
+  spentToday,
+  turboSize,
+  type FilmMedia,
+  type MediaBackend,
+} from "./video/media";
 export { craftErrors, LAYOUT_PROBE, SAMPLE_STEP, type Sample, type TextBox } from "./video/craft";
 export * from "./videos";
-export { renderVideo, videoStills, ffmpegPath, videoSiteFiles, staticVideoErrors, videosDir, checkFfmpeg, VIDEO_CONTRACT, videoContract, VIDEO_SIZE, VIDEO_FPS, FfmpegMissingError, FFMPEG_HINT, type VideoReport, type RenderVideoInput } from "./video/render";
+export { renderVideo, videoStills, ffmpegPath, videoSiteFiles, staticVideoErrors, videosDir, checkFfmpeg, threeFiles, VIDEO_CONTRACT, videoContract, VIDEO_SIZE, VIDEO_FPS, FfmpegMissingError, FFMPEG_HINT, type VideoReport, type RenderVideoInput, type FilmMediaInput } from "./video/render";
 export {
   MUSIC_KEY_ENV,
   MusicServiceError,
@@ -47,6 +77,7 @@ export {
   musicProviderFor,
   paidTracksToday,
   sectionMs,
+  trackByHash,
   trackPcm,
   type MusicCues,
   type MusicProvider,

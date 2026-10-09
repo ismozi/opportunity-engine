@@ -8,14 +8,19 @@
  * A composition whose output.json has a `music` brief plays a generated track (cached in data/videos/music/):
  *   --music elevenlabs (the default when ELEVENLABS_API_KEY is set; a paid call), --music fake (a synthetic track),
  *   or --music <audio file> (a track you already have, analysed against the brief's sections).
+ * A folder with a treatment.json (a film made in two runs) takes its music brief from it, and its images and sounds:
+ *   --media fal (the default when FAL_KEY is set; paid calls within the treatment's budget, cached in
+ *   data/videos/media/) or --media fake (local stand-ins, no call).
  * The lint runs against the pitch page metadata in landing.json next to output.json when present.
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import { PageLandingSchema, VideoOutputSchema, createVideo, dbPath, getPitch, loadRootEnv, nowIso, openDb, resolveFromRoot, schema, systemEvent, eq, type PageLanding, type VideoOutput } from "@oe/core";
+import { FilmPlanSchema, PageLandingSchema, VideoOutputSchema, createVideo, dbPath, getPitch, loadRootEnv, nowIso, openDb, resolveFromRoot, schema, systemEvent, eq, type PageLanding, type VideoOutput } from "@oe/core";
 import { readSiteDir } from "../packages/stages/src/landing/site-dir";
 import { MUSIC_KEY_ENV, elevenLabsProvider, ensureMusic, fakeMusicProvider, fileMusicProvider, musicBriefErrors, trackPcm, type MusicProvider } from "../packages/stages/src/video/music";
-import { renderVideo, videoStills, videosDir, type RenderVideoInput } from "../packages/stages/src/video/render";
+import { renderVideo, videoStills, videosDir, type FilmMediaInput, type RenderVideoInput } from "../packages/stages/src/video/render";
+import { FAL_KEY_ENV, estimateFilm, falBackend, fakeMediaBackend, filmAssetFiles, musicUsd, produceFilmMedia, soundPcm, usd } from "../packages/stages/src/video/media";
+import { createHash } from "node:crypto";
 
 const args = process.argv.slice(2);
 const dir = resolveFromRoot(args.find((a) => !a.startsWith("--")) ?? "fixtures/video/told");
@@ -24,6 +29,10 @@ const flag = (name: string) => {
   return i < 0 ? undefined : (args[i + 1] ?? "");
 };
 const output = VideoOutputSchema.parse(JSON.parse(readFileSync(path.join(dir, "output.json"), "utf8")));
+const treatmentFile = path.join(dir, "treatment.json");
+const treatment = existsSync(treatmentFile) ? FilmPlanSchema.parse(JSON.parse(readFileSync(treatmentFile, "utf8"))) : null;
+// A film made in two runs: the track comes from the treatment's brief.
+if (treatment?.music && !output.music) output.music = treatment.music;
 const site = readSiteDir(path.join(dir, "video"));
 if (site.errors.length) throw new Error(site.errors.join("\n"));
 const name = flag("name") ?? path.basename(dir);
@@ -44,16 +53,38 @@ async function musicFor(out: VideoOutput): Promise<RenderVideoInput["music"]> {
     if (!key) throw new Error(`--music elevenlabs needs ${MUSIC_KEY_ENV} in .env`);
     provider = elevenLabsProvider({ apiKey: key, model: flag("music-model") ?? "music_v2_5" });
   } else provider = fileMusicProvider(path.resolve(choice));
-  const track = await ensureMusic(provider, { brief: out.music, bpm: out.tempo_bpm, durationSec: out.duration_sec });
+  const track = await ensureMusic(provider, { brief: out.music, bpm: out.tempo_bpm, durationSec: out.duration_sec }, { jobId: scriptJobId, usd: provider.paid ? musicUsd(out.duration_sec, 0.17) : 0 });
   const c = track.cues;
   console.log(`music: ${track.generated ? "new" : "cached"} ${track.provider} track ${track.hash} · ${c.bpm} BPM · ${c.sections.map((s) => `${s.name}@${s.start}`).join(" ")} · hits ${c.hits.map((h) => h.t).join(" ")}`);
   return { cues: c, track: trackPcm(track.file, out.duration_sec), provider: track.provider, hash: track.hash, generated: track.generated };
 }
+/** Spend from this script is ledgered under a stable pseudo job per folder (negative: never a real job). */
+const scriptJobId = -(Number.parseInt(createHash("sha256").update(path.relative(resolveFromRoot("."), dir)).digest("hex").slice(0, 7), 16) % 1_000_000) - 1;
 const music = await musicFor(output);
+
+/** The treatment's images and sounds, generated or from the cache. */
+async function mediaFor(): Promise<FilmMediaInput | undefined> {
+  if (!treatment || (!treatment.images.length && !treatment.sounds.length)) return undefined;
+  const choice = flag("media") ?? (process.env[FAL_KEY_ENV] ? "fal" : "");
+  if (!choice) throw new Error(`treatment.json lists images and sounds: pass --media fal (needs ${FAL_KEY_ENV} in .env) or --media fake`);
+  const backend = choice === "fake" ? fakeMediaBackend() : falBackend({ apiKey: process.env[FAL_KEY_ENV] ?? "" });
+  if (choice !== "fake" && !process.env[FAL_KEY_ENV]) throw new Error(`--media fal needs ${FAL_KEY_ENV} in .env`);
+  const est = estimateFilm(treatment, { music: !!music && music.provider === "elevenlabs", musicUsdPerMinute: 0.17 });
+  console.log(`media: estimated ${usd(est.total)} · ${est.lines.map((l) => `${l.item} ${usd(l.usd)}`).join(" · ")}`);
+  const made = await produceFilmMedia(backend, treatment, { jobId: scriptJobId, budgetUsd: Number(flag("budget") ?? 0.2), onProgress: (n) => console.log(`media: ${n}`) });
+  console.log(`media: ${made.images.length} image(s), ${made.sounds.length} sound(s), spent now ${usd(made.spentUsd)}${made.skipped.length ? ` · skipped: ${made.skipped.join("; ")}` : ""}`);
+  for (const i of made.images) console.log(`  ${i.name}: ${i.width}×${i.height} ${i.palette.join(" ")} → ${i.file}`);
+  return {
+    files: filmAssetFiles(made),
+    assets: Object.fromEntries(made.images.map((i) => [i.name, { width: i.width, height: i.height, cutout: !!i.cutout, depth: !!i.depth }])),
+    sounds: soundPcm(made.sounds),
+  };
+}
+const media = await mediaFor();
 
 if (stills !== undefined) {
   const times = stills.split(",").map(Number);
-  const shots = await videoStills(site.files, output.fonts, times, { music: music?.cues ?? null });
+  const shots = await videoStills(site.files, output.fonts, times, { music: music?.cues ?? null, media });
   const out = path.join(videosDir(), "stills");
   mkdirSync(out, { recursive: true });
   shots.forEach((png, i) => writeFileSync(path.join(out, `${name}-${times[i]!.toFixed(2).padStart(5, "0")}.png`), png));
@@ -70,7 +101,7 @@ if (stills !== undefined) {
     .values({ stage: "video", status: "done", opportunityId: pitch.opportunityId, payload: { pitchId: pitch.id, manual: path.relative(resolveFromRoot("."), dir) }, idempotencyKey: `video:manual:${pitch.id}:${at}`, createdAt: at, updatedAt: at, startedAt: at, finishedAt: at })
     .returning()
     .get();
-  const report = await renderVideo({ files: site.files, fonts: output.fonts, landing, trademarks: [], durationSec: output.duration_sec, name: `job-${job.id}`, music });
+  const report = await renderVideo({ files: site.files, fonts: output.fonts, landing, trademarks: [], durationSec: output.duration_sec, name: `job-${job.id}`, music, media });
   if (report.errors.length || !report.file) {
     db.update(schema.jobs).set({ status: "failed", lastError: report.errors.join("; ") }).where(eq(schema.jobs.id, job.id)).run();
     throw new Error(report.errors.join("\n"));
@@ -93,6 +124,7 @@ if (stills !== undefined) {
     trademarks: [],
     durationSec: output.duration_sec,
     music,
+    media,
     name: args.includes("--check") ? undefined : name,
     frameStep: Number(flag("step") ?? 1),
     onProgress: (done, total) => {

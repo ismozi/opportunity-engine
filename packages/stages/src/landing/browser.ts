@@ -10,11 +10,17 @@ export const BROWSER_INSTALL_HINT = "Headless Chromium is not installed: run `pn
 
 export class BrowserMissingError extends Error {}
 
-export async function launchBrowser(): Promise<Browser> {
+/**
+ * WebGL on the machine's GPU for film renders (Metal on macOS: about twice as fast as the software renderer, which
+ * stays the default elsewhere and when OE_RENDER_GPU=0). Page checks never ask for it.
+ */
+const gpuArgs = (): string[] => (process.platform === "darwin" && process.env.OE_RENDER_GPU !== "0" ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] : []);
+
+export async function launchBrowser({ gpu = false }: { gpu?: boolean } = {}): Promise<Browser> {
   const executablePath = process.env.OE_CHROMIUM_PATH || undefined;
   if (executablePath && !existsSync(executablePath)) throw new BrowserMissingError(`OE_CHROMIUM_PATH does not exist: ${executablePath}`);
   try {
-    return await chromium.launch({ executablePath, headless: true });
+    return await chromium.launch({ executablePath, headless: true, args: gpu ? gpuArgs() : [] });
   } catch (err) {
     const message = (err as Error).message;
     if (/Executable doesn't exist|browserType\.launch: .*not found|ENOENT/i.test(message)) throw new BrowserMissingError(BROWSER_INSTALL_HINT);

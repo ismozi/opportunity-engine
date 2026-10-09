@@ -1,0 +1,20 @@
+{
+  "product_name": "Capo Sheet",
+  "headline": "Change the key of a scanned chord chart in seconds",
+  "headline_b": "Stop retyping chord charts the night before rehearsal",
+  "meta_description": "Capo Sheet is in development: it would transpose scanned chord charts on your own computer, without retyping them. Concept test.",
+  "price": { "amount_usd": 19, "label": "$19 one-time" },
+  "fake_door": { "enabled": true, "button_label": "Reserve launch pricing" },
+  "survey": [
+    "How do you transpose charts today?",
+    "What would make Capo Sheet a must-have for your band?",
+    "What would you pay for it, one-time?"
+  ],
+  "works_with": ["Opens scanned PDFs and phone photos of chord charts", "Prints on Letter or A4"],
+  "fonts": ["Nunito", "Caveat"],
+  "brief": {
+    "audience": "Volunteer church musicians, from teenagers to retirees, who get charts as scans on a weeknight and need them in another key by Sunday. Practical, a little rushed, wary of anything complicated or subscription-shaped.",
+    "feeling": "Oh good, this is easy, and it won't take my evening.",
+    "concept": "A music stand: the page is the chart on the stand, with pencil notes in the margin, and the sketch lets you tap a key and watch every chord of an example chart move."
+  }
+}

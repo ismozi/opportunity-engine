@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { CONCEPT_NOTICE, PAGE_LIMITS, trademarkTermsFor, type Opportunity, type PageFiles, type PageLanding, type Settings } from "@oe/core";
 import type { PermissionPolicy } from "@oe/runner";
@@ -41,6 +41,8 @@ export function writeFilesInto(workdir: string, dir: string, files: PageFiles, r
   for (const [rel, body] of Object.entries(files)) {
     const file = path.join(workdir, dir, rel);
     mkdirSync(path.dirname(file), { recursive: true });
+    // Written again on a second run in the same workdir (a stage with a prelude): a read-only file can't be overwritten.
+    if (existsSync(file)) chmodSync(file, 0o644);
     writeFileSync(file, body);
     if (readOnly) chmodSync(file, 0o444);
   }

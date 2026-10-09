@@ -61,3 +61,20 @@ describe("page prompts", () => {
     expect(section(read("pitch"), "## What the page must say")).toContain("not a soft compound that could name any app");
   });
 });
+
+/**
+ * A film's prompts: the single-run film (video) and the production run hold the film to the same honesty rules word
+ * for word; the treatment adds generated media to them. The treatment keeps the stakes and the waitlist.
+ */
+describe("film prompts", () => {
+  it("share the film's honesty rules, and the treatment extends them to generated media", () => {
+    expect(section(read("film-production"), "## Honesty rules")).toBe(section(read("video"), "## Honesty rules"));
+    const treatment = section(read("film-treatment"), "## Honesty rules");
+    expect(treatment).toContain("No testimonials");
+    expect(treatment).toContain("in the product's name, an image or a sound");
+    expect(read("film-treatment")).toContain("Never words, letters, logos, screens with text or brand marks");
+    expect(read("film-treatment")).toContain("And it must sell.");
+    expect(read("film-production")).toContain("Look at every image before you plan a shot");
+    expect(read("film-production")).toContain("The name and the call to action must be the most legible things in the film");
+  });
+});

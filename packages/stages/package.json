@@ -43,6 +43,7 @@
     "@oe/runner": "workspace:*",
     "playwright-core": "1.56.1",
     "pngjs": "7.0.0",
+    "three": "0.180.0",
     "zod": "4.6.5"
   },
   "devDependencies": {

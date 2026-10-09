@@ -9,7 +9,7 @@
  * Without the renderer (opened in a browser) it plays the timeline in real time, without sound, for a quick look.
  */
 (() => {
-  /*OE_CONFIG*/ const CONFIG = { width: 1080, height: 1920, fps: 30, url: null, music: null };
+  /*OE_CONFIG*/ const CONFIG = { width: 1080, height: 1920, fps: 30, url: null, music: null, sounds: {}, assets: {} };
 
   // Seeded randomness (mulberry32) and frozen clocks.
   let seed = 0x5eed1234;
@@ -27,6 +27,10 @@
   performance.now = () => now * 1000;
 
   const frameHooks = [];
+  /** Promises the first frame waits for (textures, images): OE.ready(p). */
+  const readyList = [];
+  /** Generated sound effects (16-bit PCM from the renderer), by name: S.sample(t, name). */
+  let samplePcm = {};
   let scoreFn = null;
   let duration = null;
   let motionBlur = 1;
@@ -299,6 +303,25 @@
     }
 
     /** A gain node routed to a bus with an optional reverb send and stereo pan. */
+    const sampleBuffers = {};
+    function sampleBuffer(name, reverse) {
+      const pcm = samplePcm[name];
+      if (!pcm) {
+        const names = Object.keys(samplePcm);
+        throw new Error(`S.sample: no sound "${name}"${names.length ? ` (this film has ${names.map((n) => `"${n}"`).join(", ")})` : " (this film has no generated sounds)"}`);
+      }
+      const key = `${name}:${reverse ? 1 : 0}`;
+      if (sampleBuffers[key]) return sampleBuffers[key];
+      const frames = Math.floor(pcm.samples.length / pcm.channels);
+      const buf = ctx.createBuffer(2, Math.max(1, frames), pcm.sampleRate);
+      for (let c = 0; c < 2; c++) {
+        const d = buf.getChannelData(c);
+        const src = Math.min(c, pcm.channels - 1);
+        for (let i = 0; i < frames; i++) d[reverse ? frames - 1 - i : i] = pcm.samples[i * pcm.channels + src] / 32768;
+      }
+      return (sampleBuffers[key] = buf);
+    }
+
     function voice(bus, { gain = 1, wet = 0, pan = 0 } = {}) {
       const g = ctx.createGain();
       g.gain.value = gain;
@@ -579,6 +602,30 @@
       fadeOut(t, dur = 1.5) {
         music.gain.setValueAtTime(1, t);
         music.gain.linearRampToValueAtTime(0.0001, t + dur);
+      },
+      /**
+       * A generated sound effect (the film's `sounds`): S.sample(t, "door-slam", { gain, rate, pan, wet, dur, offset,
+       * reverse, fadeIn, fadeOut, bus: "fx" | "music" }). `rate` 0.5 = an octave down and twice as long; a loop sound
+       * repeats until `dur`. Plays on the effects bus (the music ducks under it with S.duck).
+       */
+      sample(t, name, { gain = 1, rate = 1, pan = 0, wet = 0.12, dur, offset = 0, reverse = false, fadeIn = 0, fadeOut = 0.02, bus = "fx" } = {}) {
+        const buf = sampleBuffer(name, reverse);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = rate;
+        const pcm = samplePcm[name];
+        const natural = (buf.duration - offset) / rate;
+        const length = dur ?? (pcm.loop ? natural : natural);
+        if (pcm.loop && dur !== undefined) src.loop = true;
+        const out = voice(bus === "music" ? music : fx, { gain, wet, pan });
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(fadeIn > 0 ? 0.0001 : 1, t);
+        if (fadeIn > 0) g.gain.linearRampToValueAtTime(1, t + fadeIn);
+        g.gain.setValueAtTime(1, Math.max(t + fadeIn, t + length - fadeOut));
+        g.gain.linearRampToValueAtTime(0.0001, t + length);
+        src.connect(g).connect(out);
+        src.start(t, offset);
+        src.stop(t + length + 0.01);
       },
       // ----- More instruments: pick the ones that suit the film's world, not the same felt piano every time. -----
       /** Bowed string ensemble: slow attack, vibrato (cents), soft low-pass. */
@@ -875,7 +922,7 @@
     strings: "S.strings(t, dur, notes, opts)", choir: "S.choir(t, dur, notes, opts)", organ: "S.organ(t, dur, notes, opts)", arp: "S.arp(t, dur, notes, opts)",
     stab: "S.stab(t, notes, opts)", bass808: "S.bass808(t, note, opts)", musicBox: "S.musicBox(t, note, opts)", chip: "S.chip(t, note, opts)", glass: "S.glass(t, note, opts)",
     glitch: "S.glitch(t, dur, opts)", scribble: "S.scribble(t, dur, opts)", muffle: "S.muffle(t, cutoff, ramp)", unmuffle: "S.unmuffle(t, ramp)",
-    pump: "S.pump(from, to, bpm, opts)", pattern: 'S.pattern(t0, bpm, "x...x...", (t, velocity, step) => …, { bars })',
+    sample: 'S.sample(t, "name", opts)', pump: "S.pump(from, to, bpm, opts)", pattern: 'S.pattern(t0, bpm, "x...x...", (t, velocity, step) => …, { bars })',
   };
   const TIME_ONLY = ["kick", "snare", "hat", "shaker", "impact", "tick", "pop", "paper", "duck", "typewriter", "boing", "heartbeat", "thud", "zap", "coin", "snap", "shutter"];
   function guard(S) {
@@ -909,6 +956,13 @@
       if (typeof bpm !== "number" || !(bpm > 0)) throw new Error(`S.pattern: bpm must be a positive number, got ${JSON.stringify(bpm)}. Use ${SIG.pattern}`);
       if (typeof pat !== "string" || typeof fn !== "function") throw new Error(`S.pattern: needs a pattern string and a function. Use ${SIG.pattern}`);
       return a;
+    });
+    wrap("sample", (a) => {
+      let [t, name, opts] = a;
+      if (typeof t === "string" && typeof name === "number") [name, t] = [t, name];
+      check("sample", "t", t);
+      if (typeof name !== "string") throw new Error(`S.sample: the second argument is the sound's name. Use ${SIG.sample}`);
+      return [t, name, opts];
     });
     wrap("pump", (a) => {
       check("pump", "from", a[0]);
@@ -949,6 +1003,16 @@
   // The generated music track (16-bit PCM from the renderer), when the film has one: it plays on the music bus, so
   // S.duck / S.pump / S.muffle / S.fadeOut move it like any kit instrument.
   let trackPcm = null;
+  function decodePcm(base64) {
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+  }
+  function setSamples(map) {
+    samplePcm = {};
+    for (const [name, x] of Object.entries(map || {})) samplePcm[name] = { samples: decodePcm(x.base64), sampleRate: x.sampleRate, channels: x.channels, loop: !!x.loop };
+  }
   function setTrack(base64, sampleRate, channels) {
     const bin = atob(base64);
     const bytes = new Uint8Array(bin.length);
@@ -1024,7 +1088,7 @@
       return list[Math.max(0, Math.min(list.length - 1, k))];
     };
     const nearest = (t) => c.beats.reduce((b, x) => (Math.abs(x - t) < Math.abs(b - t) ? x : b), c.beats[0] ?? t);
-    return Object.freeze({
+    const api = Object.freeze({
       bpm: c.bpm,
       duration: c.duration,
       beats: c.beats.slice(),
@@ -1052,7 +1116,57 @@
         for (const b of c.beats) if (b <= t + 1e-6) last = b;
         return last === -Infinity ? 0 : Math.exp(-(t - last) * decay);
       },
+      /** The raw spectrogram { step, bands, values } (values: frame after frame, each band 0..1), or null. */
+      spectrogram: c.spectrum ? Object.freeze({ step: c.spectrum.step, bands: c.spectrum.bands, values: c.spectrum.values.slice() }) : null,
+      /** The spectrum at t: an array of bands (lows first), each 0..1. */
+      spectrum(t) {
+        if (!c.spectrum) return [];
+        const { step, bands, values } = c.spectrum;
+        const n = values.length / bands;
+        const x = clamp(t / step, 0, n - 1);
+        const i = Math.floor(x);
+        const j = Math.min(n - 1, i + 1);
+        const out = new Array(bands);
+        for (let k = 0; k < bands; k++) out[k] = lerp(values[i * bands + k], values[j * bands + k], x - i);
+        return out;
+      },
+      /** Energy 0..1 in bands [from, to) at t (0 = lowest), or a named range: "sub", "bass", "low", "mid", "high", "air". */
+      band(t, from, to) {
+        const named = { sub: [0, 3], bass: [0, 6], low: [3, 9], mid: [8, 16], high: [15, 24], air: [20, 24] }[from];
+        const [a, b] = named || [from, to ?? from + 1];
+        const sp = api.spectrum(t);
+        if (!sp.length) return api.level(t);
+        let s = 0;
+        for (let k = Math.max(0, a); k < Math.min(sp.length, b); k++) s += sp[k];
+        return s / Math.max(1, Math.min(sp.length, b) - Math.max(0, a));
+      },
+      bass(t) {
+        return api.band(t, "bass");
+      },
+      mid(t) {
+        return api.band(t, "mid");
+      },
+      high(t) {
+        return api.band(t, "high");
+      },
     });
+    return api;
+  }
+
+  /**
+   * Bullet time on a list of moments (beats, hits…): OE.freeze(t, OE.music.beats, 0.3) → { t, frozen, p, at } where
+   * `t` is the subject's time (it stops for `hold` s at each moment, then runs on, so the film's total time is kept by
+   * running a little faster in between), `p` 0..1 through the current freeze, `at` its moment. Move the camera with the
+   * real t while the subject waits on the frozen one.
+   */
+  function freeze(t, moments, hold = 0.25) {
+    let lost = 0;
+    for (const m of moments) {
+      if (m > t) break;
+      if (t < m + hold) return { t: m - lost, frozen: true, p: (t - m) / hold, at: m };
+      lost += hold;
+    }
+    return { t: t - lost, frozen: false, p: 0, at: null };
   }
 
   const OE = {
@@ -1062,6 +1176,10 @@
     /** The landing page's address when it is published (null before): show it on the end card if you like. */
     url: CONFIG.url,
     music: musicCues(CONFIG.music),
+    /** The film's generated sound effects: name → { duration, loop } (S.sample plays them). */
+    sounds: Object.freeze({ ...(CONFIG.sounds || {}) }),
+    /** The film's generated images (files under assets/), name → { width, height, cutout, depth }. */
+    assets: Object.freeze({ ...(CONFIG.assets || {}) }),
     /**
      * Required: the video's length in seconds. Optional motionBlur: 2–4 sub-frames blended per frame (a camera shutter
      * for fast moves; the render takes that many times longer).
@@ -1086,6 +1204,24 @@
     score(fn) {
       scoreFn = fn;
     },
+    /** The first frame waits for this promise (an image or texture loading). oe/fx.js's texture() calls it for you. */
+    ready(p) {
+      readyList.push(Promise.resolve(p));
+      return p;
+    },
+    /** img = OE.image("assets/hero.jpg"): an <img> element, loaded before the first frame (for a 2D canvas). */
+    image(src) {
+      const img = new Image();
+      readyList.push(
+        new Promise((ok, fail) => {
+          img.onload = () => ok();
+          img.onerror = () => fail(new Error(`OE.image: could not load ${src} (is it in assets/?)`));
+        }),
+      );
+      img.src = src;
+      return img;
+    },
+    freeze,
     clamp,
     lerp,
     ease,
@@ -1114,6 +1250,14 @@
     seek,
     renderAudio,
     setTrack,
+    setSamples,
+    /** Waits for everything registered with OE.ready (new promises may be added while waiting). */
+    async ready() {
+      for (let seen = -1; seen !== readyList.length; ) {
+        seen = readyList.length;
+        await Promise.all(readyList);
+      }
+    },
     info: () => ({ duration, hasScore: !!scoreFn, hasMusic: !!CONFIG.music, hooks: frameHooks.length, motionBlur }),
   };
 
