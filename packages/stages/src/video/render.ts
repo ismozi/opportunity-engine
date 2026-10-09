@@ -10,6 +10,7 @@ import { FONTS, fontFaceRules, fontPath, type Face } from "../landing/fonts";
 import { pageFonts } from "../landing/page";
 import type { SiteFiles } from "../landing/render";
 import { serveSite } from "../landing/serve";
+import type { MusicCues } from "./music";
 import { END_HOLD_SEC, LAYOUT_PROBE, MAX_STILL_SEC, MIN_TEXT_PX, OPENING_SEC, SAMPLE_STEP, craftErrors, type Sample, type TextBox } from "./craft";
 
 /**
@@ -27,9 +28,16 @@ export const VIDEO_SECONDS = { min: 12, max: 45 } as const;
 const MIN_NOTICE_PX = 28;
 const MIN_RMS = 0.004;
 
-export const VIDEO_CONTRACT = `- The composition is \`video/index.html\` plus .css, .js and .svg files next to it (at most 20 files, 200 KB each, 600 KB in total, lowercase names, nothing starting with "_", no folders named \`oe/\` or \`fonts/\`). The frame is the page: exactly ${VIDEO_SIZE.width}×${VIDEO_SIZE.height} px (vertical 9:16, for phones), ${VIDEO_FPS} fps. Style \`html, body\` to that size with \`overflow: hidden\`; \`oe/video.css\` already does, and declares the font faces of the families you list in \`fonts\`.
+const KIT_SCORE_LINE = "and `OE.score(async (ctx, S) => { … })` for the soundtrack. A video without sound fails.";
+const MUSIC_SCORE_LINE = "and, for the sound effects on top of the music track, `OE.score(async (ctx, S) => { … })`.";
+const MUSIC_SOUND_NOTE =
+  " The music track already plays on the music bus (`S.track` is its gain node): the mix moves below (duck, pump, muffle, fadeOut) move it too. Use the kit for what the picture does (a pop when something appears, a whoosh on a push, an impact on a cut), not for more music.";
+
+/** The runtime contract the prompt shows; with `music`, the film has a generated track and \`OE.music\` cues. */
+export function videoContract({ music = false }: { music?: boolean } = {}): string {
+  return `- The composition is \`video/index.html\` plus .css, .js and .svg files next to it (at most 20 files, 200 KB each, 600 KB in total, lowercase names, nothing starting with "_", no folders named \`oe/\` or \`fonts/\`). The frame is the page: exactly ${VIDEO_SIZE.width}×${VIDEO_SIZE.height} px (vertical 9:16, for phones), ${VIDEO_FPS} fps. Style \`html, body\` to that size with \`overflow: hidden\`; \`oe/video.css\` already does, and declares the font faces of the families you list in \`fonts\`.
 - In the head, in this order: \`<link rel="stylesheet" href="oe/video.css">\`, your stylesheets, \`<script src="oe/video.js"></script>\` (not deferred), then your scripts with \`defer\`. The pipeline adds the oe files; don't write them.
-- Your script must call \`OE.define({ duration: seconds })\` (${VIDEO_SECONDS.min}–${VIDEO_SECONDS.max} s; it must match \`duration_sec\` in output.json) and \`OE.score(async (ctx, S) => { … })\` for the soundtrack. A video without sound fails. \`OE.define({ duration, motionBlur: true })\` (or 2–4) blends sub-frames into each frame like a camera shutter: worth it for fast camera moves and whip pans, but the render takes that many times longer.
+- Your script must call \`OE.define({ duration: seconds })\` (${VIDEO_SECONDS.min}–${VIDEO_SECONDS.max} s; it must match \`duration_sec\` in output.json) ${music ? MUSIC_SCORE_LINE : KIT_SCORE_LINE} \`OE.define({ duration, motionBlur: true })\` (or 2–4) blends sub-frames into each frame like a camera shutter: worth it for fast camera moves and whip pans, but the render takes that many times longer.
 - Motion, option 1: CSS \`@keyframes\` animations. They all run on one timeline that starts at 0 s: time a scene with \`animation-delay\` (e.g. \`animation: rise .6s 3.2s both cubic-bezier(.2,.8,.2,1)\`). Use \`both\` fill so elements hold their first state before their delay and their last state after. Only animations that exist when the page loads are driven; don't add or remove animated classes later.
 - Motion, option 2 (more control): \`OE.onFrame((t) => { … })\` runs on every frame with the time in seconds: set styles, SVG attributes, text, or draw on a canvas from \`t\` alone. Helpers, all pure functions of t:
   - \`OE.range(t, start, end, OE.ease.outCubic)\` (0..1 progress), \`OE.lerp(a, b, p)\`, \`OE.clamp\`, \`OE.ease.{linear, inQuad, outQuad, inOutQuad, inCubic, outCubic, inOutCubic, outQuart, inOutQuart, outExpo, inOutExpo, outBack, outElastic}\`, \`OE.noise(x, channel)\` (smooth -1..1).
@@ -39,7 +47,7 @@ export const VIDEO_CONTRACT = `- The composition is \`video/index.html\` plus .c
   - Type and lines: \`OE.split(el, "chars" | "words")\` once at load returns spans to animate one by one (the text still reads as words); \`OE.draw(svgPath, p)\` draws a stroke on from 0 to 1.
 - A canvas (2D, or WebGL, which runs in software here: keep shaders simple or draw at half size and scale up) is fine for particles, pixel art, halftones and fields; draw it from \`t\` in \`OE.onFrame\`. Pass \`{ preserveDrawingBuffer: true }\` to a WebGL context.
 - Every frame must depend only on its time: no timers, requestAnimationFrame, video or audio elements, or reading the clock. \`Math.random\` is seeded (the same on every render) and the clock is frozen; the renderer seeks backwards and forwards, so nothing may accumulate from one frame to the next (compute positions from t, never step a simulation).
-- Sound: \`OE.score\` gets an OfflineAudioContext \`ctx\` (48 kHz stereo, the video's length) and the sound kit \`S\`. Schedule at absolute seconds (use the same grid as the picture). The time always comes first.
+- Sound: \`OE.score\` gets an OfflineAudioContext \`ctx\` (48 kHz stereo, the video's length) and the sound kit \`S\`.${music ? MUSIC_SOUND_NOTE : ""} Schedule at absolute seconds (use the same grid as the picture). The time always comes first.
   - Instruments: \`S.pad(t, dur, ["D3","F#3","A3"], {gain, cutoff, attack, release, wet})\`, \`S.strings(t, dur, notes, {vibrato})\`, \`S.choir(t, dur, notes, {vowel: "a"|"o"|"u"})\`, \`S.organ(t, dur, notes)\`, \`S.keys(t, "A4", {gain, dur, wet, pan, bright})\` (felt piano), \`S.pluck(t, note)\` (mallet), \`S.musicBox(t, note)\`, \`S.chip(t, note, {wave: "square"|"pulse"|"triangle", dur, slide, vibrato})\` (8-bit), \`S.stab(t, notes, {dur, cutoff})\` (brass/synth stab), \`S.bass(t, note, {dur})\`, \`S.bass808(t, note, {dur, glide})\`, \`S.arp(t, dur, notes, {bpm, rate, instrument: "pluck"|"chip"|"keys"|"musicBox", order: "up"|"down"|"updown", octaves})\`.
   - Drums: \`S.kick(t)\`, \`S.snare(t, {clap})\`, \`S.hat(t, {open})\`, \`S.shaker(t)\`, and the sequencer \`S.pattern(t0, bpm, "x...x...x.x.x...", (t, velocity) => S.kick(t), { bars })\` (one character per 16th: X accent, x hit, o ghost, . rest).
   - Design: \`S.whoosh(t, dur, {from, to})\`, \`S.riser(t, dur)\` (ends at t + dur), \`S.swell(t, dur)\`, \`S.impact(t)\`, \`S.chime(t, note)\`, \`S.glass(t, note)\`, \`S.tick(t, {pitch})\`, \`S.pop(t, {pitch})\`, \`S.paper(t)\`, \`S.scribble(t, dur)\`, \`S.typewriter(t, {bell})\`, \`S.thud(t)\`, \`S.boing(t)\`, \`S.snap(t)\`, \`S.shutter(t)\`, \`S.heartbeat(t)\`, \`S.glitch(t, dur)\`, \`S.zap(t)\`, \`S.coin(t)\`, \`S.crackle(t, dur)\`.
@@ -49,6 +57,9 @@ export const VIDEO_CONTRACT = `- The composition is \`video/index.html\` plus .c
 - The page's address is unknown until the test page is published: an element with \`data-oe-url\` gets it as its text then (and is hidden before), so an end card can show it. Never write a made-up address.
 - Required, word for word, on the last frame: "${CONCEPT_NOTICE}", visible, not faded, at least ${MIN_NOTICE_PX}px.
 - The renderer also checks the craft, every ${SAMPLE_STEP} s: a sentence held still while running off the frame, two texts of similar size held on top of each other, words held smaller than ${MIN_TEXT_PX}px, more than ${MAX_STILL_SEC} s where nothing on screen changes (the last ${END_HOLD_SEC} s may hold), and an opening that doesn't move in its first ${OPENING_SEC} s.`;
+}
+
+export const VIDEO_CONTRACT = videoContract();
 
 /** Finds the notice on a frame (a string: tsx would add helpers a page can't see to a compiled function). */
 const NOTICE_PROBE = String.raw`(t, text) => {
@@ -100,16 +111,16 @@ export function readVideoStatic(): string {
 }
 
 /** oe/video.js with this render's configuration. */
-export function videoScript(config: { url: string | null }): string {
-  const json = JSON.stringify({ width: VIDEO_SIZE.width, height: VIDEO_SIZE.height, fps: VIDEO_FPS, url: config.url });
+export function videoScript(config: { url: string | null; music?: MusicCues | null }): string {
+  const json = JSON.stringify({ width: VIDEO_SIZE.width, height: VIDEO_SIZE.height, fps: VIDEO_FPS, url: config.url, music: config.music ?? null });
   return readVideoStatic().replace(/\/\*OE_CONFIG\*\/ const CONFIG = \{[^\n]*\};/, () => `/*OE_CONFIG*/ const CONFIG = ${json};`);
 }
 
 /** The composition as it is served: its files plus the runtime, the font faces and the font files. */
-export function videoSiteFiles(files: PageFiles, fonts: readonly string[], url: string | null = null): SiteFiles {
+export function videoSiteFiles(files: PageFiles, fonts: readonly string[], url: string | null = null, music: MusicCues | null = null): SiteFiles {
   const { keys } = pageFonts(fonts);
   const out: SiteFiles = { ...files };
-  out["oe/video.js"] = videoScript({ url });
+  out["oe/video.js"] = videoScript({ url, music });
   out["oe/video.css"] = [VIDEO_CSS, fontFaceRules(keys, "../fonts/")].join("\n");
   for (const k of keys) for (const face of FONTS[k].faces as readonly Face[]) out[`fonts/${face.file}`] = readFileSync(fontPath(face));
   out._headers = `/*\n  Content-Security-Policy: ${CSP}\n  X-Content-Type-Options: nosniff\n`;
@@ -163,6 +174,8 @@ export interface VideoReport {
   audio: { peak: number; rms: number; perSec: number[] } | null;
   /** Every text the video shows (sampled through the timeline), for the lint and summaries. */
   visibleText: string;
+  /** The generated music track the film plays (absent: scored with the kit only). */
+  music?: { provider: string; hash: string; generated: boolean; bpm: number; sections: MusicCues["sections"] };
   /** Sub-frames blended per frame (OE.define({ motionBlur })); 1 = none. */
   motionBlur?: number;
   /** Written files, relative to the videos dir. */
@@ -183,6 +196,8 @@ export interface RenderVideoInput {
   /** Output base name inside the videos dir (`<name>.mp4`, `<name>.jpg`). Without it, only the checks run. */
   name?: string;
   url?: string | null;
+  /** A generated music track: its cues (OE.music) and its samples (played on the kit's music bus). */
+  music?: { cues: MusicCues; track: { sampleRate: number; channels: number; base64: string }; provider: string; hash: string; generated: boolean };
   browser?: Browser;
   /** Render every nth frame only (quick looks while writing a composition). */
   frameStep?: number;
@@ -200,7 +215,7 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
   if (report.errors.length) return done();
   if (input.name) checkFfmpeg();
 
-  const site = await serveSite(videoSiteFiles(input.files, input.fonts, input.url ?? null));
+  const site = await serveSite(videoSiteFiles(input.files, input.fonts, input.url ?? null, input.music?.cues ?? null));
   const browser = input.browser ?? (await launchBrowser());
   const tmp = input.name ? path.join(videosDir(), `.${input.name}.tmp`) : null;
   let ctx: import("playwright-core").BrowserContext | undefined;
@@ -229,7 +244,12 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
     if (typeof duration !== "number" || !Number.isFinite(duration)) report.errors.push("OE.define({ duration }) was never called");
     else if (duration < VIDEO_SECONDS.min || duration > VIDEO_SECONDS.max) report.errors.push(`duration ${duration} s: keep it between ${VIDEO_SECONDS.min} and ${VIDEO_SECONDS.max} s`);
     else if (input.durationSec !== undefined && Math.abs(input.durationSec - duration) > 0.5) report.errors.push(`OE.define says ${duration} s but duration_sec is ${input.durationSec}`);
-    if (!info.hasScore) report.errors.push("no soundtrack: call OE.score(async (ctx, S) => { … })");
+    if (!info.hasScore && !input.music) report.errors.push("no soundtrack: call OE.score(async (ctx, S) => { … })");
+    if (input.music) {
+      const m = input.music;
+      report.music = { provider: m.provider, hash: m.hash, generated: m.generated, bpm: m.cues.bpm, sections: m.cues.sections };
+      await page.evaluate(`window.__oeVideo.setTrack(${JSON.stringify(m.track.base64)}, ${m.track.sampleRate}, ${m.track.channels})`);
+    }
     if (report.errors.length) {
       // A script that threw while loading is usually why: say so.
       report.errors.push(...[...new Set(pageErrors)].slice(0, 5).map((e) => `script error: ${e.slice(0, 200)}`));
@@ -394,8 +414,8 @@ function wavFile(pcm: Buffer, sampleRate: number, channels: number): Buffer {
 }
 
 /** Stills at given times (PNG), for a quick look while writing or reviewing a composition. No checks, no sound. */
-export async function videoStills(files: PageFiles, fonts: readonly string[], times: readonly number[], opts: { url?: string | null; browser?: Browser } = {}): Promise<Buffer[]> {
-  const site = await serveSite(videoSiteFiles(files, fonts, opts.url ?? null));
+export async function videoStills(files: PageFiles, fonts: readonly string[], times: readonly number[], opts: { url?: string | null; browser?: Browser; music?: MusicCues | null } = {}): Promise<Buffer[]> {
+  const site = await serveSite(videoSiteFiles(files, fonts, opts.url ?? null, opts.music ?? null));
   const browser = opts.browser ?? (await launchBrowser());
   try {
     const ctx = await browser.newContext({ viewport: VIDEO_SIZE, deviceScaleFactor: 1 });

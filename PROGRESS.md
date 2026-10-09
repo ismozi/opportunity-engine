@@ -1,5 +1,78 @@
 # PROGRESS.md — handoff log
 
+## Pitch films on a generated music track, the picture synced to it (2026-10-09, requested)
+Requested: the synth kit limits sound design; "maybe the pipeline could instead directly prompt the audio model with
+detailed description? and then the video elements could be synced to it … implement that. also with elevenlabs you
+can choose length". Before this, a manual test: the Capo Sheet score rendered without its effects as a base clip,
+fed by hand to a music model (audio-to-audio), mixed back with the effects. The model held the tempo (100 BPM,
+within ~10 ms of the grid) but not the fine structure (it filled the silence and faded early), which is why the
+picture now follows the music instead of the music following a base clip.
+
+### What changed
+- Schema: `MusicBriefSchema` (core `schemas/video.ts`): `styles`, `avoid`, `sections[{ name, duration_sec 3–120,
+  styles, avoid }]`; optional `music` in `VideoOutputSchema`. Settings `videoMusic: { provider: elevenlabs | fake |
+  off, model: "music_v2_5", maxPerDay: 10 }` (Settings → Pipeline → Pitch film music). `ELEVENLABS_API_KEY` in
+  `.env` (documented in `.env.example`; never in the agent env, which is allow-listed).
+- `packages/stages/src/video/music.ts`: providers (`elevenLabsProvider`: POST `/v1/music?output_format=mp3_48000_192`,
+  `xi-api-key`, `composition_plan.chunks[{ text: "[name]", duration_ms, positive_styles, negative_styles }]` for
+  music_v2/v2_5, the older `sections` plan with `respect_sections_durations` for music_v1, a seed from the brief;
+  retries 429/5xx twice, a 400/401/402/403/422 stops at once; `fakeMusicProvider` (a synthetic track, no call);
+  `fileMusicProvider` (scripts)), the cache (`data/videos/music/<hash>.<mp3|wav>` + `<hash>.json` ledger with the
+  request, time and cues; the daily cap counts paid tracks in the ledger by local date), and the analysis
+  (`analyzeMusic`: ffmpeg → mono 22 kHz, spectral flux, tempo by autocorrelation with a prior on the brief's
+  tempo, Ellis DP beat tracking, bars by bass accent + a vote for the brief's section starts, sections snapped to a
+  beat within 0.15 s, hits = onsets weighted by the loudness rise, quiet spans 24 dB under the loud parts, a 0.1 s
+  loudness curve).
+- Runtime (`oe-video.js`, additive): `OE.music` (null without a track): `section(name)`, `beats`, `downbeats`,
+  `beat(i)`, `bar(i)`, `nearestBeat`, `nextBeat`, `hits`, `quiet`, `level(t)`, `pulse(t)`, `bpm`. The track (16-bit
+  PCM from the renderer, brought to -14 LUFS) plays on the kit's music bus, so `S.duck/pump/muffle/unmuffle/fadeOut`
+  move it; `S.track` is its gain. `OE.score` is optional when there is a track (effects on top).
+- Renderer: `RenderVideoInput.music` ({ cues, track, provider, hash, generated }), cues in the oe/video.js config,
+  `report.music`; `videoContract({ music })` (`VIDEO_CONTRACT` = the kit version); `videoStills(…, { music })`.
+- Video stage: `musicPlan(ctx)` decides once per job (stored in the job payload, one system event saying which and
+  why). Music mode → the prompt's `{sound_section}` asks for a brief and syncing to `OE.music`; kit mode → the old
+  Sound section. `validate`: brief errors (sections not adding up to `duration_sec`, duplicate names) go to the repair
+  run before any call; then `ensureMusic` (cache or generate), cues written to `review/music.json` for the repair
+  run, the render gets the track. A `MusicServiceError` (key, credits, outage) fails the job without a repair run,
+  like a missing ffmpeg. No brief in music mode → kit only, with a warning.
+- `pnpm video:render <dir> --music elevenlabs|fake|<audio file>` for compositions with a brief.
+- Sample film `fixtures/video/capo-sheet-music/`: Capo Sheet on a generated track. Its cue sheet is the plan,
+  warped section by section onto where `OE.music` says each section landed and snapped to a beat within 0.09 s; the
+  score is effects only (muffled through the wall, cut to silence before the capo whatever the model played, ducked
+  on the impacts). Tested with the fake provider; rendered here on the user's ElevenLabs track (drop at 9.612 s).
+
+### Decisions (and why)
+- One agent run: the agent writes brief and composition together and reads the times from `OE.music` at render
+  time, instead of a second run after the music exists (tokens). It can't hear the track, so the prompt says not to
+  rely on anything it didn't ask for.
+- ElevenLabs composition plans hold each section to its length (v2 always), so the sections are the contract;
+  beats, bars and hits come from the audio.
+- The track goes through the kit's music bus rather than an ffmpeg mix: the existing mix moves, the peak
+  normalisation, the loudness pass and the silence check all apply unchanged.
+- Not an agent action and no tokens, but a paid call: counted by a daily cap, cached by request hash (a repair run
+  that keeps the brief pays nothing), on by default only where a key is set. Kit mode stays the fallback.
+- Verified the API against `@elevenlabs/elevenlabs-js` 2.71.0's types (the docs site is blocked from the session):
+  `BodyComposeMusicV1MusicPost`, `CompositionPlan.chunks` (`GenerationChunkInput`: text, duration_ms 3000–120000,
+  positive_styles, negative_styles), `MusicModelId` (music_v1 deprecated, music_v2, music_v2_5), output formats.
+
+### Verified
+- `pnpm typecheck`; `pnpm test` (new: `music.test.ts`: plan shape, retries and refusals, cap, cache, analysis on a
+  known track: beats within 30 ms, bars, sections, drop, silence; `video.test.ts`: a film with a track and no score,
+  mix moves on the track, an unknown section is a script error, `OE.music` null without one, the music sample film;
+  `video-stage.test.ts`: kit fallback without a key, the full flow with the fake provider and a repair that reuses
+  the track, a bad brief sent back before any call).
+- Real track: the user's ElevenLabs output for Capo Sheet analysed at 99.9 BPM, drop at 9.612 s, fade at 22 s;
+  `capo-sheet-music` rendered on it with no errors. Settings card checked at 1440 px light and 375 px dark.
+- Not verified: a live ElevenLabs call (no key and no route to elevenlabs.io from this session).
+
+### Next steps
+- First real run with a key: check the request is accepted as built (field names from the SDK types), the
+  generation time, and how well section lengths and the requested BPM hold; tune `ONSET_LAG_SEC` if beats read early
+  or late on real tracks.
+- Show the track's brief and cues next to the film in the dashboard (stored in `report.music` and the ledger).
+- If films lean on the model's mood rather than their brief, ask for the brief's moods per section in the
+  storyboard's `sound` too.
+
 ## A phone app that feels good: tab bar, swipe-to-decide, haptics, an Android APK (2026-10-08, requested)
 Requested: "make the UI/UX dopamine hijacking, addictive, and the most pleasant experience on my laptop/mobile …
 mobile is a bit clunky … make it so I can download an APK of the client."

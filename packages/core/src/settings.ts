@@ -147,6 +147,13 @@ export const SettingsSchema = z.object({
   autoChain: z.object({ pitch: z.enum(["judged", "survivors", "off"]), verifyToConcept: z.boolean(), conceptToAssets: z.boolean(), video: z.boolean() }),
   edgeSyncIntervalSec: z.number().int().min(10),
   /**
+   * Pitch films' music: a music model generates each film's track from the agent's brief, and the picture syncs to
+   * it (packages/stages/src/video/music.ts). "elevenlabs" needs ELEVENLABS_API_KEY in .env; without it, with "off",
+   * or once `maxPerDay` tracks were generated today, films are scored with the synth kit as before. "fake" is a
+   * local synthetic track (tests, demo; no API call).
+   */
+  videoMusic: z.object({ provider: z.enum(["elevenlabs", "fake", "off"]), model: z.string().min(1), maxPerDay: z.number().int().min(0) }),
+  /**
    * Alert when Verify looks miscalibrated: over its last `window` judgments on one harness + model, it killed more
    * than `maxKillRate` of them (once at least `minSample` were judged). Evidence-rule kills don't count: they are facts.
    */
@@ -210,6 +217,7 @@ export const DEFAULT_SETTINGS: Settings = {
   trademarks: ["Garmin", "BaseCamp", "Apple", "macOS", "Weebly", "Google", "Microsoft", "Amazon", "Reddit"],
   autoChain: { pitch: "judged", verifyToConcept: false, conceptToAssets: true, video: true },
   edgeSyncIntervalSec: 60,
+  videoMusic: { provider: "elevenlabs", model: "music_v2_5", maxPerDay: 10 },
   verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 },
   verifyBar: 3,
 };
