@@ -1,5 +1,109 @@
 # PROGRESS.md — handoff log
 
+## Pitch films on generated media: a treatment run, Krea 2 on fal, a WebGL kit (2026-10-08, requested)
+Requested: "step up the creativity of the video generator … a creative and artsy attention catching masterpiece
+generator … integrate the use of any fal model (that's not video) … Krea 2 should be your image model of choice … a
+video should never equate to more than 20 cents", with four reference posts (viewed frame by frame in the browser pane:
+a ferrofluid eye and a spectrogram canyon in volumetric 3D; anime stills broken into particles and colour fields cut on
+the beat; a fast motion-graphics product piece; tracking boxes and coordinates over big glitched type). What they share:
+generated imagery as raw material that code transforms, a travelling 3D camera, post-processing, and picture locked to
+the music. The goal stays the waitlist: the art must make the product the payoff. Correction from the user mid-task:
+ElevenLabs music on a subscription is cheap (Creator $22 ≈ 134 min ≈ $0.17/min), so it stays the music engine (it is
+also the only model that holds each section to its length) and is counted at that rate.
+
+### What changed
+- **Two agent runs per film when any media service is available.** The treatment (`prompts/film-treatment.md`,
+  `FilmPlanSchema`): three concepts in three forms, the one kept, the music brief, the images (`krea-2` = Krea 2
+  Medium $0.03, `krea-2-large` $0.06, `krea-2-turbo` ~$0.017 at 9:16; `style_of` = a style reference, +$0.005;
+  `cutout` = BiRefNet v2, `depth` = Depth Anything v2, ~$0.002 each) and the sound effects (ElevenLabs SFX v2 on fal,
+  $0.002/s). Its checks: unique names, `style_of` on an earlier image and not on Turbo, no third-party names in
+  prompts, the brief adding up, and **the estimate under the film's budget** (else back to the agent, nothing made).
+  Then `produce` generates the music and media; then the production run (`prompts/film-production.md`) gets
+  `treatment.json`, `assets/` (read-only), `review/music.json` (cues without the curves), `review/music.png` (the
+  track's spectrogram) and `review/media.json`, and the prompt lists each image with its size and palette. Without any
+  service: one run, `prompts/video.md`, kit score, as before (the old single-run music path is gone: music always
+  comes from a treatment now).
+- **Engine**: `StageModule.prelude` / `promptFor` (`types.ts`, `engine.ts`, `prelude.ts`): a run before the stage's
+  own with its own prompt, schema, checks and repair run, then a non-agent `produce`; the result is kept in
+  `job.payload.prelude`, so a failover skips the treatment and reuses the media. Fixed on the way: `setFailedOn`
+  rewrote the payload from the copy the job started with, wiping what the run had added (it would have re-run the
+  treatment on failover).
+- **`src/video/media.ts`**: the fal client (`https://fal.run/<endpoint>`, `Authorization: Key …`; 429/5xx retried
+  twice; 401/403/402 → `MediaServiceError` fails the job; 400/404/422 or a safety-blanked image → `MediaItemError`,
+  that item skipped), the price catalog, the cache and ledger (`data/videos/media/<hash>.<ext>` + `.json` with the
+  cost and job), `spentForJob()` / `spentToday()` over both ledgers (music ledger rows now carry `usd`), the per-film
+  budget enforced item by item, a fake backend (gradient/disc PNGs, noise-burst WAVs) for tests and the demo, images
+  normalised to JPEG (cutouts/depth PNG) with size and a 5-colour palette via ffmpeg, a spectrogram picture.
+- **Settings**: `videoMedia { provider: fal | fake | off, budgetUsd ≤ 0.20 (schema max), maxUsdPerDay }`,
+  `videoMusic.usdPerMinute` (0.17). Settings → Pipeline → "Pitch film media" card; `FAL_KEY` in `.env.example`.
+  Demo mode uses the fake music and media providers.
+- **Renderer and runtime**: three.js 0.180.0 (`oe/three.module.js` + `oe/three.core.js`) and `oe/fx.js` served with
+  every film; `assets/` served from the cache; `OE.ready` awaited before the first frame (60 s cap); a 404 names the
+  film's assets; `S.sample(t, name, { gain, rate, pan, dur, reverse, … })`; `OE.freeze(t, moments, hold)`;
+  `OE.image`; `OE.assets` / `OE.sounds`; the cues carry a 24-band spectrum at 30 fps (`OE.music.spectrum/band/bass/
+  mid/high/spectrogram`; cached tracks without it are re-analysed on read). Film renders use the GPU on macOS
+  (`--use-angle=metal`): measured 55 ms/frame vs 109 ms on SwiftShader for a 3D mesh + 60k points + bloom + chroma
+  + grain at 1080×1920.
+- **`oe/fx.js`** (`static/oe-fx.js`): `stage`, `texture`, `look`, `frameAt`, `imagePlane` (depth displacement,
+  ripple, noise, reveal by depth), `particles` (an image as points: disperse/swirl/stagger from a point, re-form),
+  `spectrumTerrain` (ridge or canyon), `post` (bloom, chroma, grain, vignette, scanlines, ordered dither, pixelate,
+  halftone, glitch, contrast/saturation/exposure/invert/tint/duotone), all driven from t.
+- **Forms**: depth-diorama, disintegration, audio-sculpture, bullet-time, machine-vision, impact-frames, each with
+  `needs` (images / music); `dealForms(…, means)` deals them only to films that can use them and always deals one
+  when they can.
+- **Sample film** `fixtures/video/capo-sheet-depth/` (treatment.json + a composition on the kit) and the demo
+  recording answers both prompts with it (`siteDirByKey` value "" = a run that writes no files).
+  `pnpm video:render <dir> --media fake|fal` renders a folder with a treatment.
+- **Dashboard**: the pitch's film says what it was made with and what it cost.
+- **Encoding**: H.264 capped at 10 Mbit/s (`-maxrate 10M`): per-frame film grain made a 20 s demo film 100 MB at CRF 20
+  alone; now 25 MB.
+
+### Decisions (and why)
+- **Two runs, not one blind run**: the agent can't build a shot around an image it hasn't seen; the production run
+  looks at the real images (sizes, palettes, where the subject is), the real cues and the spectrogram. The treatment
+  is small (no code), so the second run costs less than the quality it buys.
+- **The pipeline generates, never the agent** (as with music): no key in any agent environment, every call priced,
+  cached and capped before it is made.
+- **Budget = hard cap, items skipped rather than the film failed**: a film without one image is still a film; a key
+  or balance problem is the machine's and fails the job.
+- **No words in generated images** (prompt rule + an appended "No text, no lettering, no logos…"): text in pixels
+  can't be linted. Product screens are drawn in code.
+- **three.js vendored, our kit on top**: agents know three.js; the kit gives them depth, particles and post in a few
+  lines, so the tokens go into the idea. Text stays HTML above the canvas.
+- Not used (yet): video models (excluded by the request), fal-hosted music (ElevenLabs on fal is $0.60/min rounded
+  up; MiniMax Music 3 $0.002/s but no section lengths), image editing models (Krea style references cover one world
+  across shots for now).
+- Endpoint inputs checked against fal's OpenAPI (`fal.ai/api/openapi/queue/openapi.json?endpoint_id=…`) on
+  2026-10-08: `krea/v2/medium|large/text-to-image` (prompt, aspect_ratio enum, creativity raw|low|medium|high, seed,
+  image_style_references[{image_url, strength}], styles, moodboards), `fal-ai/krea-2/turbo` (image_size
+  {width,height}, $0.008/MP), `fal-ai/birefnet/v2` (model "General Use (Heavy)", operating_resolution, output_format),
+  `fal-ai/image-preprocessors/depth-anything/v2` (image_url), `fal-ai/elevenlabs/sound-effects/v2` (text,
+  duration_seconds 0.5–22, prompt_influence, loop, output_format).
+
+### Verified
+- `pnpm typecheck` clean. `pnpm test`: 463 passed, 1 failed — `audit.test.ts` "reads the page files read-only…", the
+  known failure on untouched main (macOS /var → /private/var symlink). New: `media.test.ts` (prices, Turbo sizes, fal
+  client on a stubbed fetch, cache, ledger, budget skipping, refused items), `film-stage.test.ts` (both runs, files in
+  the workdir read-only, render inputs, the production prompt, treatment checks, failover reuse with nothing made
+  twice, the single-run fallback), `video.test.ts` (the depth sample rendered for real: WebGL draws, a missing asset
+  and an unknown sound are named errors; the spectrum and `OE.freeze`; three.js served), the forms dealing, the film
+  prompts' honesty rules.
+- Browser (worktree, demo DB, port 3140): the settings card at desktop dark and 375 px light; a $0.50 budget is
+  refused; a demo film made through treatment → media → production → render (job #20 in 47 s,
+  the 600-frame render 37 s on the GPU).
+- `pnpm demo:m1` 6/6 (it had failed since pitch videos: its scouts chained Video jobs it has no recording for; its
+  setup now turns the video chain off), `pnpm demo:m2` 7/7.
+- Not verified: a live fal call (no `FAL_KEY` here) and a real agent run on the new prompts (needs approval; costs a
+  run's tokens plus up to $0.20).
+
+### Next steps
+- With `FAL_KEY` set: `pnpm video:render fixtures/video/capo-sheet-depth --media fal --music elevenlabs` (≈ $0.14),
+  check the requests are accepted as built and how Krea 2's 9:16 output sizes come back; then one real film job.
+- Watch the first real treatments: do they spend on images the code transforms, or on slideshows? Tighten the prompt
+  or add a craft check (e.g. an image held still and full-frame for over N seconds) from what they do.
+- Consider an image-edit model (Krea edit / Kontext) for consistent characters across poses, within the budget.
+- Show the treatment (concepts, prompts, images) next to the film in the dashboard.
+
 ## Pitch films on a generated music track, the picture synced to it (2026-10-09, requested)
 Requested: the synth kit limits sound design; "maybe the pipeline could instead directly prompt the audio model with
 detailed description? and then the video elements could be synced to it … implement that. also with elevenlabs you

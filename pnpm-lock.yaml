@@ -394,6 +394,9 @@ importers:
       pngjs:
         specifier: 7.0.0
         version: 7.0.0
+      three:
+        specifier: 0.180.0
+        version: 0.180.0
       zod:
         specifier: 4.6.5
         version: 4.6.5
@@ -2221,6 +2224,9 @@ packages:
     resolution: {integrity: sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g==}
     engines: {node: '>=18'}
 
+  three@0.180.0:
+    resolution: {integrity: sha512-o+qycAMZrh+TsE01GqWUxUIKR1AL0S8pq7zDkYOQw8GqfX8b8VoCKYUoHbhiX5j+7hr8XsuHDVU6+gkQJQKg9w==}
+
   tinybench@6.2.0:
     resolution: {integrity: sha512-78U2TlB2CnVenajOFzf3BKSm0J6oz5L0NV7g32LCPccvYc0lbWvys4d3uUUCS2B1N8PAf2+aekR8i1KbC3HO7Q==}
     engines: {node: '>=20.0.0'}
@@ -3661,6 +3667,8 @@ snapshots:
       react: 19.3.0
 
   supports-color@10.2.2: {}
+
+  three@0.180.0: {}
 
   tinybench@6.2.0: {}
 

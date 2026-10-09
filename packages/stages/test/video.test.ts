@@ -4,8 +4,25 @@ import os from "node:os";
 import path from "node:path";
 import type { Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { PageLandingSchema, VideoOutputSchema, repoRoot } from "@oe/core";
-import { ensureMusic, fakeMusicProvider, ffmpegPath, launchBrowser, readSiteDir, renderVideo, staticVideoErrors, trackPcm, videoSiteFiles, videoStills, type RenderVideoInput } from "../src";
+import { FilmPlanSchema, PageLandingSchema, VideoOutputSchema, repoRoot } from "@oe/core";
+import {
+  ensureMusic,
+  fakeMediaBackend,
+  fakeMusicProvider,
+  ffmpegPath,
+  filmAssetFiles,
+  launchBrowser,
+  produceFilmMedia,
+  readSiteDir,
+  renderVideo,
+  soundPcm,
+  staticVideoErrors,
+  trackPcm,
+  videoSiteFiles,
+  videoStills,
+  type FilmMediaInput,
+  type RenderVideoInput,
+} from "../src";
 
 /**
  * The video renderer on real compositions: the Told sample passes every check; broken films fail on what is wrong
@@ -54,6 +71,20 @@ async function fakeMusic(brief: NonNullable<ReturnType<typeof VideoOutputSchema.
   return { cues: t.cues, track: trackPcm(t.file, durationSec), provider: t.provider, hash: t.hash, generated: t.generated };
 }
 
+/** A two-run sample's media, as the Video stage hands it to the renderer: fake images, sounds and track from its treatment. */
+async function treatmentMedia(folder: string): Promise<{ music?: RenderVideoInput["music"]; media?: FilmMediaInput }> {
+  const file = path.join(folder, "treatment.json");
+  if (!existsSync(file)) return {};
+  const plan = FilmPlanSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+  const made = await produceFilmMedia(fakeMediaBackend(), plan, { jobId: 1, budgetUsd: 0.2 });
+  const media: FilmMediaInput = {
+    files: filmAssetFiles(made),
+    assets: Object.fromEntries(made.images.map((i) => [i.name, { width: i.width, height: i.height, cutout: !!i.cutout, depth: !!i.depth }])),
+    sounds: soundPcm(made.sounds),
+  };
+  return { media, music: plan.music ? await fakeMusic(plan.music, plan.tempo_bpm, plan.duration_sec) : undefined };
+}
+
 describe("video renderer", () => {
   it("passes the Told sample film: its text, the notice on the last frame and a real soundtrack", async () => {
     const r = await renderVideo({ files: told, fonts: toldOut.fonts, landing, trademarks: [], durationSec: toldOut.duration_sec, browser });
@@ -71,8 +102,9 @@ describe("video renderer", () => {
     for (const name of readdirSync(root)) {
       const out = VideoOutputSchema.parse(JSON.parse(readFileSync(path.join(root, name, "output.json"), "utf8")));
       const page = PageLandingSchema.parse(JSON.parse(readFileSync(path.join(root, name, "landing.json"), "utf8")));
-      const music = out.music ? await fakeMusic(out.music, out.tempo_bpm, out.duration_sec) : undefined;
-      const r = await renderVideo({ files: readSiteDir(path.join(root, name, "video")).files, fonts: out.fonts, landing: page, trademarks: [], durationSec: out.duration_sec, browser, music });
+      const made = await treatmentMedia(path.join(root, name));
+      const music = out.music ? await fakeMusic(out.music, out.tempo_bpm, out.duration_sec) : made.music;
+      const r = await renderVideo({ files: readSiteDir(path.join(root, name, "video")).files, fonts: out.fonts, landing: page, trademarks: [], durationSec: out.duration_sec, browser, music, media: made.media });
       expect(r.errors, name).toEqual([]);
       expect(r.visibleText, name).toContain("In development. Coming soon.");
       // A film on a generated track may re-score a kit film (capo-sheet-music): the kit films each have their own form.
@@ -97,7 +129,7 @@ describe("video renderer", () => {
     expect(all).toMatch(/talks to the network/);
     expect(all).toMatch(/loads from another site/);
     expect(all).toMatch(/plays media itself/);
-    expect(all).toMatch(/oe\/ and fonts\/ are added by the pipeline/);
+    expect(all).toMatch(/oe\/, fonts\/ and assets\/ are added by the pipeline/);
     expect(all).toMatch(/Comic Papyrus not in the font list/);
   });
 
@@ -242,6 +274,56 @@ OE.onFrame((t) => { document.getElementById("h").style.transform = "scale(" + (1
     const none = await renderVideo({ files: tiny({ script: 'OE.define({ duration: 12 }); if (OE.music !== null) throw new Error("music"); ' + DRIFT }), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, browser });
     expect(none.errors).toContain("no soundtrack: call OE.score(async (ctx, S) => { … })");
   }, 120_000);
+
+  it("renders a film on generated media: WebGL depth, particles and post, its images under assets/, its sounds in the score", async () => {
+    const folder = path.join(repoRoot(), "fixtures", "video", "capo-sheet-depth");
+    const out = VideoOutputSchema.parse(JSON.parse(readFileSync(path.join(folder, "output.json"), "utf8")));
+    const page = PageLandingSchema.parse(JSON.parse(readFileSync(path.join(folder, "landing.json"), "utf8")));
+    const { music, media } = await treatmentMedia(folder);
+    const files = readSiteDir(path.join(folder, "video")).files;
+    const base = { fonts: out.fonts, landing: page, trademarks: [], durationSec: out.duration_sec, browser, music, media };
+    const r = await renderVideo({ ...base, files });
+    expect(r.errors).toEqual([]);
+    expect(r.visibleText).toContain("Capo Sheet");
+    expect(r.audio!.rms).toBeGreaterThan(0.01);
+    // The WebGL canvas really draws: the opening frame is not the flat background colour.
+    const [still] = await videoStills(files, out.fonts, [6], { browser, music: music!.cues, media });
+    const { PNG } = await import("pngjs");
+    const png = PNG.sync.read(still!);
+    const colours = new Set<number>();
+    for (let y = 200; y < png.height; y += 97) for (let x = 0; x < png.width; x += 89) colours.add(png.data[(y * png.width + x) * 4]! >> 3);
+    expect(colours.size).toBeGreaterThan(8);
+    // A missing asset and an unknown sound are errors the repair run can fix, naming what exists.
+    const missing = await renderVideo({ ...base, files: { ...files, "film.js": files["film.js"]!.replace("assets/stand.jpg", "assets/church.jpg") } });
+    expect(missing.errors.join("\n")).toMatch(/video\/assets\/church\.jpg was requested but doesn't exist \(the film's assets are: stand\.jpg, stand\.depth\.png, capo\.jpg, capo\.cutout\.png\)/);
+    const unknown = await renderVideo({ ...base, files: { ...files, "score.js": files["score.js"]!.replace('S.sample(T.clamp, "clamp"', 'S.sample(T.clamp, "door"') } });
+    expect(unknown.errors.join("\n")).toMatch(/S\.sample: no sound "door" \(this film has "page-turn", "clamp", "boom"\)/);
+  }, 180_000);
+
+  it("gives the picture the track's spectrum, and bullet time on any list of moments", async () => {
+    const brief = { styles: ["a", "b", "c"], avoid: [], sections: [{ name: "quiet", duration_sec: 6, styles: ["near silence"], avoid: [] }, { name: "drop", duration_sec: 6, styles: ["full band drop"], avoid: [] }] };
+    const music = await fakeMusic(brief, 120, 12);
+    const script = `OE.define({ duration: 12 });
+const m = OE.music;
+const q = m.band(3, "bass"), d = m.band(8, "bass");
+if (!(d > q + 0.2)) throw new Error("bass " + q + " " + d);
+if (m.spectrum(8).length !== 24 || m.spectrogram.bands !== 24) throw new Error("spectrum");
+const f = OE.freeze(1.1, [1, 2], 0.3);
+if (!(f.frozen && f.t === 1 && Math.abs(f.p - 1 / 3) < 1e-6)) throw new Error("freeze " + JSON.stringify(f));
+const g = OE.freeze(2.5, [1, 2], 0.3);
+if (!(g.frozen === false && Math.abs(g.t - 1.9) < 1e-9)) throw new Error("after " + JSON.stringify(g));
+${DRIFT}`;
+    const r = await renderVideo({ files: tiny({ script }), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, browser, music });
+    expect(r.errors).toEqual([]);
+  }, 120_000);
+
+  it("serves three.js and the WebGL kit with every film, and keeps assets/ for the pipeline", () => {
+    const site = videoSiteFiles(tiny(), ["Archivo"]);
+    expect(Object.keys(site)).toEqual(expect.arrayContaining(["oe/fx.js", "oe/three.module.js", "oe/three.core.js"]));
+    expect(String(site["oe/three.module.js"])).toContain('"./three.core.js"');
+    expect(String(site["oe/three.module.js"])).not.toContain("three.core.min.js");
+    expect(staticVideoErrors({ ...tiny(), "assets/x.svg": "<svg/>" }, ["Archivo"]).join()).toMatch(/oe\/, fonts\/ and assets\/ are added by the pipeline/);
+  });
 
   it("encodes an H.264 + AAC vertical MP4 and a poster", async () => {
     const r = await renderVideo({ files: tiny(), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, name: "job-1", browser, frameStep: 6 });

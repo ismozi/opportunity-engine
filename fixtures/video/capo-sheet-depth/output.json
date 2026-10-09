@@ -1,0 +1,40 @@
+{
+  "title": "Capo Sheet — midnight at the stand",
+  "duration_sec": 20,
+  "form": "depth-diorama",
+  "visual_anchor": "A brass capo: dust in the opening light, then whole, clamped across the chart, then the bar of the end card.",
+  "look": "Tungsten amber and nave blue, a painted-photographic church at night, film grain, bloom on the lamp; type in Nunito, pencil notes in Caveat.",
+  "tempo_bpm": 96,
+  "hook": "One lamp over a music stand in a dark church; the camera is already moving; pencil writes “Sunday. Wrong key.”",
+  "storyboard": [
+    {
+      "at_sec": 0,
+      "scene": "Drift into the stand in depth; pencil writes “Sunday. Wrong key.” over the dark pews.",
+      "sound": "A muffled hymn through the wall, a page turn."
+    },
+    {
+      "at_sec": 4.4,
+      "scene": "The chart's chords (HTML) flicker; a red pencil rewrites them one by one: “So you retype every chord.”",
+      "sound": "Pencil scribbles, a clock-like pulse, the music still muffled."
+    },
+    {
+      "at_sec": 9.4,
+      "scene": "Silence; dust in the lamp light gathers into a brass capo that clamps onto the chart: flash, shake, every chord flips to A.",
+      "sound": "A sub boom and a metal clamp on the drop, the band enters a whole step up."
+    },
+    {
+      "at_sec": 16.2,
+      "scene": "End card in the same light: “Capo Sheet”, “Any scanned chart. Any key.”, “Join the waitlist”, the notice.",
+      "sound": "The final chord rings."
+    }
+  ],
+  "fonts": [
+    "Nunito",
+    "Caveat"
+  ],
+  "caption": "Sunday’s chart came in the wrong key again. Capo Sheet is a planned app that would change the key of a scanned or photographed chord chart on your own computer, without retyping it. It is in development: join the waitlist to hear when it’s ready.",
+  "brief": {
+    "concept": "Only Capo Sheet has this moment: alone with Sunday's chart the night before, in the wrong key. The depth makes the empty church felt; the capo forming out of dust is the product arriving as the answer, on the drop.",
+    "rejected": "Bullet time on the erasing hand (strong, but the depth of the empty church tells the night-before better); the spectrogram nave (beautiful, but the product would arrive late)."
+  }
+}
