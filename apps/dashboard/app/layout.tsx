@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import Script from "next/script";
 import { GeistMono } from "geist/font/mono";
@@ -16,6 +16,19 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Opportunity Engine", template: "%s · Opportunity Engine" },
   description: "Scout, verify, test and build market opportunities — locally, with your approval at every gate.",
+  appleWebApp: { capable: true, title: "Opportunities", statusBarStyle: "black-translucent" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
+};
+
+/** Edge to edge on phones (the chrome pads itself with the safe-area insets); the bars follow the theme. */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0f0e" },
+  ],
 };
 
 /** Applies a stored light/dark choice before the first paint (no flash). "System" leaves it to the media query. */

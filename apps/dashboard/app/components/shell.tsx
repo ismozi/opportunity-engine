@@ -5,14 +5,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Activity,
+  ArrowLeft,
   Bell,
+  Ellipsis,
   CirclePause,
   Cpu,
   FileText,
   LoaderCircle,
   Megaphone,
   Clapperboard,
-  Menu as MenuIcon,
   Monitor,
   Moon,
   Play,
@@ -27,6 +28,7 @@ import {
 import { HARNESS_STATUS, STATE_META } from "../../lib/meta";
 import { ago, until } from "../../lib/format";
 import { Dialog, Toaster, toast } from "./client";
+import { AppMarker, CountUp, FreshOnReturn, haptic, PullToRefresh, SystemBars } from "./feel";
 
 export interface NotificationView {
   id: number;
@@ -87,6 +89,16 @@ const CONFIGURE: Array<{ href: string; label: string; icon: LucideIcon; key: "ha
   { href: "/settings", label: "Settings", icon: Settings, key: "settings" },
 ];
 
+/** The phone's tab bar: the four screens you live in, and everything else behind "More" (the sidebar as a sheet). */
+const TABS = NAV.filter((n) => ["pipeline", "pitches", "reels", "jobs"].includes(n.key));
+
+/** Detail screens get a back button in the phone's top bar instead of the brand, pointing at their list. */
+function parentOf(path: string): { href: string; label: string } | null {
+  const m = /^\/(pitches|opportunities|jobs|prompts)\/[^/]+/.exec(path);
+  if (!m) return null;
+  return { pitches: { href: "/pitches", label: "Pitches" }, opportunities: { href: "/", label: "Pipeline" }, jobs: { href: "/jobs", label: "Jobs" }, prompts: { href: "/prompts", label: "Prompts" } }[m[1] as "pitches"];
+}
+
 function isActive(path: string, href: string): boolean {
   if (href === "/") return path === "/" || path.startsWith("/opportunities");
   return path === href || path.startsWith(`${href}/`);
@@ -135,7 +147,10 @@ export function Shell(props: ShellProps) {
   const [theme, setTheme] = useTheme();
   const [scoutPending, startScout] = useTransition();
 
-  useEffect(() => setNavOpen(false), [path]);
+  useEffect(() => {
+    setNavOpen(false);
+    inAppNavigations++;
+  }, [path]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
@@ -270,30 +285,16 @@ export function Shell(props: ShellProps) {
       </aside>
 
       <div className="main">
-        <div className="mobile-bar">
-          <button type="button" className="btn ghost icon" aria-label="Open navigation" onClick={() => setNavOpen(true)}>
-            <MenuIcon aria-hidden />
-          </button>
-          <Link href="/" className="row-tight" style={{ fontWeight: 600, gap: 8 }}>
-            <span className="brand-mark" style={{ width: 22, height: 22 }}>
-              <LogoMark size={14} />
-            </span>
-            Opportunity Engine
-          </Link>
-          <span className="spacer" />
-          <button type="button" className="btn ghost icon" aria-label="Search" onClick={() => setPaletteOpen(true)}>
-            <Search aria-hidden />
-          </button>
-          {counts.attention > 0 && (
-            <Link href="/" className="nav-count attention" title="Needs you">
-              {counts.attention}
-            </Link>
-          )}
-        </div>
+        <MobileBar path={path} attention={counts.attention} onSearch={() => setPaletteOpen(true)} />
         {banner}
         {children}
       </div>
 
+      <TabBar path={path} counts={counts} onMore={() => (haptic("tick"), setNavOpen(true))} moreOpen={navOpen} />
+      <PullToRefresh />
+      <SystemBars />
+      <AppMarker />
+      <FreshOnReturn />
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -305,6 +306,89 @@ export function Shell(props: ShellProps) {
       />
       <Toaster />
     </div>
+  );
+}
+
+// ─────────────────────────── phone chrome ───────────────────────────
+
+/** Screens seen since the dashboard loaded: Back only walks history that stays inside it. */
+let inAppNavigations = 0;
+
+function MobileBar({ path, attention, onSearch }: { path: string; attention: number; onSearch: () => void }) {
+  const router = useRouter();
+  const parent = parentOf(path);
+  const back = () => {
+    haptic("tick");
+    // Back through history when we came from inside the dashboard (keeps scroll positions), else up to the list.
+    if (inAppNavigations > 1) router.back();
+    else if (parent) router.push(parent.href, { transitionTypes: ["nav-back"] });
+  };
+  return (
+    <div className="mobile-bar">
+      {parent ? (
+        <button type="button" className="mobile-back" onClick={back} aria-label={`Back to ${parent.label}`}>
+          <ArrowLeft aria-hidden />
+          <span>{parent.label}</span>
+        </button>
+      ) : (
+        <Link href="/" className="row-tight mobile-brand">
+          <span className="brand-mark" style={{ width: 24, height: 24 }}>
+            <LogoMark size={14} />
+          </span>
+          Opportunity Engine
+        </Link>
+      )}
+      <span className="spacer" />
+      <button type="button" className="btn ghost icon" aria-label="Search" onClick={onSearch}>
+        <Search aria-hidden />
+      </button>
+      {attention > 0 && (
+        <Link href="/" className="nav-count attention pop" key={attention} title="Needs you">
+          {attention}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function TabBar({ path, counts, onMore, moreOpen }: { path: string; counts: ShellProps["counts"]; onMore: () => void; moreOpen: boolean }) {
+  const at = TABS.findIndex((t) => isActive(path, t.href));
+  const index = moreOpen ? TABS.length : at < 0 ? TABS.length : at;
+  return (
+    <nav className="tabbar" aria-label="Main" style={{ "--tab-i": index } as React.CSSProperties}>
+      <span className="tab-glow" aria-hidden />
+      {TABS.map((t, i) => {
+        const active = i === index;
+        const badge = t.key === "pitches" ? counts.pitches : t.key === "pipeline" ? counts.attention : 0;
+        return (
+          <Link
+            key={t.href}
+            href={t.href}
+            className={`tab ${active ? "active" : ""}`}
+            aria-current={active ? "page" : undefined}
+            transitionTypes={["nav-tab"]}
+            onClick={() => haptic("tick")}
+          >
+            <span className="tab-icon">
+              <t.icon aria-hidden />
+              {badge > 0 && (
+                <span className="tab-badge pop" key={badge}>
+                  <CountUp value={badge} />
+                </span>
+              )}
+              {t.key === "jobs" && counts.running > 0 && <span className="tab-live" aria-label={`${counts.running} running`} />}
+            </span>
+            <span className="tab-label">{t.label}</span>
+          </Link>
+        );
+      })}
+      <button type="button" className={`tab ${index === TABS.length ? "active" : ""}`} onClick={onMore} aria-label="More: everything else">
+        <span className="tab-icon">
+          <Ellipsis aria-hidden />
+        </span>
+        <span className="tab-label">More</span>
+      </button>
+    </nav>
   );
 }
 
