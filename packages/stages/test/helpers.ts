@@ -115,6 +115,8 @@ export interface PipelineOptions {
   speed?: number;
   now?: () => Date;
   recordingsDir?: string;
+  /** Films' review rounds (Settings → videoReview.maxRounds); off unless a test is about the review. */
+  reviewRounds?: number;
 }
 
 export interface Pipeline {
@@ -130,6 +132,7 @@ export async function pipeline(opts: PipelineOptions = {}): Promise<Pipeline> {
   const runsDir = mkdtempSync(path.join(os.tmpdir(), "oe-engine-"));
   setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   setSetting(db, "harnesses", demoHarnesses(opts.speed ?? 0));
+  setSetting(db, "videoReview", { maxRounds: opts.reviewRounds ?? 0 });
   const defaults = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", video: "demo-video", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design", audit: "demo-audit" };
   const make = (id: "fake" | "fake-b", model: string) =>
     new FakeRunner({

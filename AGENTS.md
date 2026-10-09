@@ -186,6 +186,14 @@ Runtime data:
 - **New films run 12–25 s** (`VIDEO_DURATION`, since 2026-10-09; the treatment and one-run validation hold them to
   it). Stored films, treatments already made and sample films may run to 45 s (`VIDEO_DURATION_ACCEPTED`, what the
   schemas and the renderer accept): never cut or reject an existing film for its length.
+- **Films review themselves** (`settings.videoReview.maxRounds`, default 6; `ReviewModule` in `types.ts`, the
+  engine's `reviewRounds()`, `prompts/film-review.md`, `src/video/review.ts`): after a clean render, the agent gets
+  frames of the real MP4 (`review/frames/`: each scene once landed, first and last frames, moments it asked for in
+  `review.look_closer`), a 9-frame strip across every cut (`review/cuts/`), the contact sheet and the loudness per
+  second, and edits the film in the same workdir; it re-renders and is re-checked, round after round, until it sets
+  `review.satisfied` (or the cap). The prompt names the kinds of things to look for, not a checklist: keep it that way.
+  A round that fails or errors never costs the film: no failover, no failure counted, the last good render is put
+  back (`keepRender`/`restoreRender`) and applied.
 - **Every film is made in a form, tailored to its product** (`src/video/forms.ts`, `FILM_FORMS`: continuous zoom, one
   shape never cut, typographic architecture, paper theatre, pixel sprite, sound machine…). The prompt has the whole
   catalog, a hand of three dealt per job (`dealForms()`, seeded by the job id, never a form the last four films used)

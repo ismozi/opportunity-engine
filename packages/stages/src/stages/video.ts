@@ -6,6 +6,7 @@ import {
   PageLandingSchema,
   VIDEO_DURATION,
   VideoOutputSchema,
+  VideoReviewOutputSchema,
   createVideo,
   eq,
   getOpportunity,
@@ -20,11 +21,12 @@ import {
   type PageLanding,
   type Pitch,
   type VideoOutput,
+  type VideoReviewOutput,
 } from "@oe/core";
 import { preludeOf } from "../prelude";
 import { fontCatalog } from "../landing/fonts";
 import { defaultPolicy } from "../prompt";
-import type { PreludeModule, StageContext, StageModule, ValidateResult } from "../types";
+import type { PreludeModule, ReviewModule, StageContext, StageModule, ValidateResult } from "../types";
 import { FILM_FORMS, dealForms, filmFormsText, formOf, formsFor } from "../video/forms";
 import {
   estimateFilm,
@@ -40,7 +42,8 @@ import {
   type FilmMedia,
 } from "../video/media";
 import { MusicServiceError, ensureMusic, musicBriefErrors, musicPriceText, musicProviderFor, musicTrackUsd, trackByHash, trackPcm, type MusicCues } from "../video/music";
-import { readFxStatic, readVideoStatic, renderVideo, videoContract, type FilmMediaInput, type RenderVideoInput, type VideoReport } from "../video/render";
+import { readFxStatic, readVideoStatic, renderVideo, videoContract, videosDir, type FilmMediaInput, type RenderVideoInput, type VideoReport } from "../video/render";
+import { REVIEW_INDEX, keepRender, readReviewIndex, restoreRender, writeReviewMaterial } from "../video/review";
 import { opportunityBrief } from "./concept";
 import { writeFilesInto } from "./page-common";
 
@@ -444,7 +447,78 @@ function renderMedia(produced: Produced): FilmMediaInput | undefined {
   };
 }
 
+/** What the build run is told about the review that follows it. */
+const reviewNote = (ctx: StageContext) =>
+  ctx.settings.videoReview.maxRounds > 0
+    ? "Once it renders cleanly, you will see frames of the real render and refine it over review rounds, so get the idea and the structure right now rather than polishing blind."
+    : "";
+
+/** The material a review round looks at, as the prompt lists it. */
+function reviewMaterialText(workdir: string): string {
+  const index = readReviewIndex(workdir);
+  const lines = [`- \`${CONTACT_SHEET}\`: the whole film at a glance, one still per second.`];
+  if (!index) return [...lines, "- (No frames could be taken from the render this time: judge from the contact sheet.)"].join("\n");
+  lines.push(`- Frames of the film as it rendered (540 px wide, from the MP4 a viewer gets), in \`${path.dirname(index.frames[0]?.file ?? "review/frames/x")}/\`:`);
+  for (const f of index.frames) lines.push(`  - \`${f.file}\`: ${f.t.toFixed(2)} s, ${f.why}`);
+  if (index.cuts.length) {
+    lines.push("- Every cut as a strip of 9 frames, 0.1 s apart, left to right (the motion through it):");
+    for (const c of index.cuts) lines.push(`  - \`${c.file}\`: ${c.from}–${c.to} s, the cut at ${c.t} s`);
+  }
+  if (index.loudness_per_sec.length) lines.push(`- The soundtrack's loudness per second as rendered (dBFS): ${index.loudness_per_sec.map((v) => v.toFixed(0)).join(", ")}.`);
+  lines.push(`- \`${REVIEW_INDEX}\` lists the same.`);
+  return lines.join("\n");
+}
+
+/** What the earlier rounds of this review saw and changed. */
+function previousRoundsText(previous: unknown[]): string {
+  if (!previous.length) return "This is the first look at the rendered film.";
+  return previous
+    .map((p, i) => {
+      const r = (p as Partial<VideoReviewOutput>).review;
+      return `Round ${i + 1}: saw: ${r?.seen ?? "?"}\n  changed: ${r?.changes?.length ? r.changes.join("; ") : "nothing"}`;
+    })
+    .join("\n");
+}
+
+/** The self-review: the agent looks at frames of the real render and improves the film until it is satisfied. */
+const review: ReviewModule<VideoReviewOutput> = {
+  promptName: "film-review",
+  schema: VideoReviewOutputSchema as unknown as ReviewModule<VideoReviewOutput>["schema"],
+  maxRounds: (ctx) => ctx.settings.videoReview.maxRounds,
+  promptVars(ctx, round) {
+    const done = producedOf(ctx);
+    const track = done?.produced.music ? trackByHash(done.produced.music.hash) : null;
+    const media = !!(done?.produced.media?.images.length || done?.produced.media?.sounds.length);
+    const sources = done
+      ? `Your treatment is in \`${TREATMENT_FILE}\`, the generated files in \`${ASSETS_DIR}/\` (listed in \`${MEDIA_FILE}\`)${track ? `, the music's cues in \`${MUSIC_CUES_FILE}\` and its picture in \`${MUSIC_PICTURE}\`` : ""}.`
+      : "The film was made in code and scored with the kit (no generated files).";
+    return {
+      ...ideaVars(ctx),
+      round: String(round.round),
+      max_rounds: String(round.maxRounds),
+      rounds_left: String(round.maxRounds - round.round),
+      review_material: reviewMaterialText(round.workdir),
+      previous_rounds: previousRoundsText(round.previous),
+      film_sources: sources,
+      video_contract: videoContract({ music: !!track, media }),
+      figures: figuresProduction(!!done?.produced.media?.images.length),
+      fonts: fontCatalog(),
+    };
+  },
+  satisfied: (o) => o.review.satisfied,
+  summary: (o) => (o.review.changes.length ? o.review.changes.join("; ") : "no changes").slice(0, 600),
+  keep(_ctx, run, workdir) {
+    const r = run.extra?.video as VideoReport | undefined;
+    keepRender(workdir, r?.file, r?.poster);
+  },
+  restore(_ctx, run, workdir) {
+    const r = run.extra?.video as VideoReport | undefined;
+    restoreRender(workdir, r?.file, r?.poster);
+  },
+};
+
 export const videoStage: StageModule<VideoOutput> = {
+  review: review as unknown as ReviewModule,
   stage: "video",
   promptName: "video",
   schema: VideoOutputSchema,
@@ -498,6 +572,7 @@ export const videoStage: StageModule<VideoOutput> = {
         video_contract: videoContract({ music: !!track, media }),
         sound_section: track ? PRODUCTION_MUSIC : PRODUCTION_KIT,
         figures: figuresProduction(!!done.produced.media?.images.length),
+        review_note: reviewNote(ctx),
         fonts: fontCatalog(),
       };
     }
@@ -508,6 +583,7 @@ export const videoStage: StageModule<VideoOutput> = {
       video_contract: videoContract(),
       sound_section: KIT_SOUND,
       figures: figuresProduction(false),
+      review_note: reviewNote(ctx),
       fonts: fontCatalog(),
     };
   },
@@ -551,6 +627,19 @@ export const videoStage: StageModule<VideoOutput> = {
     if (/https?:\/\/|www\./i.test(output.caption)) caption.push("caption: no link (it is added when the page is published)");
     const errors = [...report.errors, ...caption];
     if (!errors.length && !report.file) errors.push("the video was not written (render produced no file)");
+    // A clean render gets looked at: frames of the real MP4 for the review rounds.
+    if (!errors.length && report.file && workdir && ctx.settings.videoReview.maxRounds > 0) {
+      try {
+        writeReviewMaterial(workdir, path.join(videosDir(), report.file), {
+          durationSec: report.durationSec ?? output.duration_sec,
+          scenes: output.storyboard.map((s) => s.at_sec),
+          closer: (output as Partial<VideoReviewOutput>).review?.look_closer,
+          loudness: report.audio?.perSec,
+        });
+      } catch (err) {
+        warnings.push(`review frames not written: ${(err as Error).message.slice(0, 200)}`);
+      }
+    }
     if (errors.length && workdir) errors.push(`${CONTACT_SHEET} in your working directory shows the film as it rendered, one still per second: look at it before you fix anything`);
     warnings.push(...report.warnings);
     const form = output.form.trim().toLowerCase();
