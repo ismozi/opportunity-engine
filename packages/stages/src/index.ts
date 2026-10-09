@@ -32,4 +32,24 @@ export { videoStage, videoName, VIDEO_DIR, CONTACT_SHEET } from "./stages/video"
 export { FILM_FORMS, dealForms, filmFormsText, formOf, type FilmForm } from "./video/forms";
 export { craftErrors, LAYOUT_PROBE, SAMPLE_STEP, type Sample, type TextBox } from "./video/craft";
 export * from "./videos";
-export { renderVideo, videoStills, ffmpegPath, videoSiteFiles, staticVideoErrors, videosDir, checkFfmpeg, VIDEO_CONTRACT, VIDEO_SIZE, VIDEO_FPS, FfmpegMissingError, FFMPEG_HINT, type VideoReport, type RenderVideoInput } from "./video/render";
+export { renderVideo, videoStills, ffmpegPath, videoSiteFiles, staticVideoErrors, videosDir, checkFfmpeg, VIDEO_CONTRACT, videoContract, VIDEO_SIZE, VIDEO_FPS, FfmpegMissingError, FFMPEG_HINT, type VideoReport, type RenderVideoInput } from "./video/render";
+export {
+  MUSIC_KEY_ENV,
+  MusicServiceError,
+  analyzeMusic,
+  analyzeSamples,
+  elevenLabsProvider,
+  ensureMusic,
+  fakeMusicProvider,
+  fileMusicProvider,
+  musicBriefErrors,
+  musicDir,
+  musicProviderFor,
+  paidTracksToday,
+  sectionMs,
+  trackPcm,
+  type MusicCues,
+  type MusicProvider,
+  type MusicRequest,
+  type MusicTrack,
+} from "./video/music";

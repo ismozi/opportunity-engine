@@ -1,10 +1,13 @@
-import { readFileSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderPrompt, requestBacklogVideos, requestScout, requestVideo, videoBacklog, videoStage } from "../src";
 import type { StageContext } from "../src/types";
 import { currentPitches, currentVideo, eq, getSettings, repoRoot, schema, setSetting, type DB } from "./helpers";
 import { pipeline, quickRenderVideo } from "./helpers";
+import { recordingsDir } from "@oe/core";
+import type { RenderVideoInput } from "../src";
 import { VideoOutputSchema } from "@oe/core";
 import { Scheduler } from "../src";
 
@@ -115,6 +118,100 @@ describe("video stage", () => {
     const output = VideoOutputSchema.parse({ ...sample(), form: "pixel-sprite" });
     const found = await videoStage.validate!(ctx, output, { files: { "index.html": "<p>x</p>" } });
     expect(found.warnings.join("\n")).toMatch(/form "pixel-sprite" repeats a recent film/);
+  }, 60_000);
+
+  it("scores with the synth kit when no music model is available, and says why once", async () => {
+    const key = process.env.ELEVENLABS_API_KEY;
+    delete process.env.ELEVENLABS_API_KEY;
+    try {
+      const { db, scheduler } = await pipeline();
+      setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
+      requestScout(db);
+      await scheduler.runUntilIdle({ timeoutMs: 30_000 });
+      const pitch = [...currentPitches(db).values()][0]!;
+      const { job } = requestVideo(db, pitch.id);
+      await scheduler.runUntilIdle({ timeoutMs: 30_000 });
+      const done = db.select().from(schema.jobs).where(eq(schema.jobs.id, job.id)).get()!;
+      expect(done.status).toBe("done");
+      expect(done.payload).toMatchObject({ music: { on: false, why: "no ELEVENLABS_API_KEY in .env" } });
+      const events = db.select().from(schema.events).where(eq(schema.events.jobId, job.id)).all().map((e) => e.text);
+      expect(events.filter((e) => e.includes("Music: scored with the synth kit"))).toHaveLength(1);
+      const vars = videoStage.promptVars({ db, job: done, settings: getSettings(db), now: new Date(), today: "2026-10-09" } as StageContext);
+      expect(vars.sound_section).toContain("Leave `music` out of output.json");
+      expect(vars.video_contract).toContain("A video without sound fails.");
+    } finally {
+      if (key !== undefined) process.env.ELEVENLABS_API_KEY = key;
+    }
+  }, 60_000);
+
+  it("with a music model: generates the brief's track once, hands its cues to the render and to the repair run", async () => {
+    const videos = mkdtempSync(path.join(os.tmpdir(), "oe-videos-"));
+    const recDir = mkdtempSync(path.join(os.tmpdir(), "oe-rec-"));
+    process.env.OE_VIDEOS_DIR = videos;
+    try {
+      cpSync(recordingsDir(), recDir, { recursive: true });
+      const rec = JSON.parse(readFileSync(path.join(recDir, "demo-video.json"), "utf8"));
+      rec.output = JSON.parse(readFileSync(path.join(repoRoot(), "fixtures", "video", "capo-sheet-music", "output.json"), "utf8"));
+      rec.siteDir = "../video/capo-sheet-music/video";
+      writeFileSync(path.join(recDir, "music-video.json"), JSON.stringify(rec));
+      const map = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", video: "music-video", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design", audit: "demo-audit" };
+      const { db, runners, runsDir, scheduler: first } = await pipeline({ recordingsDir: recDir, recordings: { fake: map, "fake-b": map } });
+      setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "fake" });
+      setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
+      requestScout(db);
+      await first.runUntilIdle({ timeoutMs: 30_000 });
+      const seen: RenderVideoInput[] = [];
+      let calls = 0;
+      const scheduler = new Scheduler({
+        db,
+        runners,
+        runsDir,
+        workerId: "t",
+        heartbeatMs: 50,
+        renderVideo: async (input) => {
+          seen.push(input);
+          // The first render finds a problem: the repair run keeps the brief, so the track is not made again.
+          if (calls++ === 0) return { ...(await quickRenderVideo(input)), errors: ["the end card is cut off"], file: undefined };
+          return quickRenderVideo(input);
+        },
+      });
+      await scheduler.detectAll();
+      requestVideo(db, [...currentPitches(db).values()][0]!.id);
+      await scheduler.runUntilIdle({ timeoutMs: 60_000 });
+      const job = videoJobs(db)[0]!;
+      expect(job.status).toBe("done");
+      expect(job.payload).toMatchObject({ music: { on: true } });
+      expect(seen[0]!.music).toMatchObject({ provider: "fake", generated: true });
+      expect(seen[0]!.music!.cues.sections.map((x) => x.name)).toEqual(["hook", "turn", "drop", "end"]);
+      expect(seen[0]!.music!.track.base64.length).toBeGreaterThan(1_000_000);
+      expect(seen[1]!.music).toMatchObject({ generated: false, hash: seen[0]!.music!.hash });
+      const run = runsOf(db, job.id)[0]!;
+      expect(JSON.parse(readFileSync(path.join(run.workdir, "review", "music.json"), "utf8")).bpm).toBeCloseTo(100, 0);
+      const vars = videoStage.promptVars({ db, job, settings: getSettings(db), now: new Date(), today: "2026-10-09" } as StageContext);
+      expect(vars.sound_section).toContain('OE.music.section("drop")');
+      expect(vars.video_contract).toContain("for the sound effects on top of the music track");
+      expect(existsSync(path.join(videos, "music"))).toBe(true);
+    } finally {
+      delete process.env.OE_VIDEOS_DIR;
+      rmSync(videos, { recursive: true, force: true });
+      rmSync(recDir, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it("sends a music brief that doesn't add up to the film back to the agent, before any track is made", async () => {
+    const { db, scheduler } = await pipeline();
+    setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
+    setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "fake" });
+    requestScout(db);
+    await scheduler.runUntilIdle({ timeoutMs: 30_000 });
+    const pitch = [...currentPitches(db).values()][0]!;
+    const out = VideoOutputSchema.parse(JSON.parse(readFileSync(path.join(repoRoot(), "fixtures", "video", "capo-sheet-music", "output.json"), "utf8")));
+    out.music!.sections[0]!.duration_sec = 6;
+    let rendered = false;
+    const ctx = { db, job: { id: 998, payload: { pitchId: pitch.id } }, settings: getSettings(db), now: new Date(), today: "2026-10-09", renderVideo: async () => ((rendered = true), quickRenderVideo({} as RenderVideoInput)) } as unknown as StageContext;
+    const found = await videoStage.validate!(ctx, out, { files: { "index.html": "<p>x</p>" } });
+    expect(found.errors.join()).toMatch(/music: the sections add up to 25\.2 s but duration_sec is 24/);
+    expect(rendered).toBe(false);
   }, 60_000);
 
   it("accepts a storyboard whose start times are called time or start", () => {
