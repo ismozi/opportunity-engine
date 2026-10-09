@@ -1,5 +1,39 @@
 # PROGRESS.md — handoff log
 
+## Pitch film music on fal: MiniMax Music 3 (2026-10-08, requested)
+A real film failed with ElevenLabs HTTP 402 `paid_plan_required`: the free ElevenLabs plan has no music API. ElevenLabs'
+own model on fal (`fal-ai/elevenlabs/music`) costs $0.60 per minute, rounded up to a whole minute: $0.60 a film, over
+the $0.20 cap. The user chose `minimax/music-3` on fal instead.
+
+Checked on 2026-10-08: fal's OpenAPI schema for `minimax/music-3`: input `prompt` (required), `lyrics` (required;
+structure tags on their own lines: intro, verse, pre-chorus, chorus, post-chorus, bridge, instrumental, solo, outro),
+`duration` (1–300 s, an upper bound: the model may stop early), `seed`, `num_inference_steps`, `guidance_scale`,
+`enable_safety_checker`; output `audio` (44.1 kHz 16-bit stereo WAV), `duration`, `seed`. Model page price: $0.002
+per second. No instrumental flag: the prompt says "no singing" and the lyrics are tags only.
+
+### What changed
+- `settings.videoMusic.provider` gains `"fal"`, the new default (`usdPerMinute` default 0.15, used for ElevenLabs only;
+  fal is counted at its list price through `musicUsdPerMinute()`).
+- `falMusicProvider()` (`src/video/music.ts`): the brief's styles, tempo, avoid list and the arrangement with each
+  section's times go into the prompt; lyrics `[intro]`/`[instrumental]`/`[outro]`; `fitToLength()` makes the track
+  exactly the film's length (silence if short, a 0.4 s fade if long). Errors are `MusicServiceError` (key, balance:
+  the job fails without a repair run, as before).
+- The model doesn't hold section lengths: `holdsSections: false` → `analyzeMusic(…, { looseSections: true })` moves
+  each section start to the biggest loudness change within 2.5 s of the plan, snapped to a beat. The production run's
+  media text says so for fal tracks.
+- Settings card, `.env.example`, `pnpm video:render --music fal` (the default when `FAL_KEY` is set).
+
+### Known issues
+- `audit.test.ts` "reads the page files read-only…" fails on main as well (the copied workdir file assertion); not
+  touched here.
+- Not run against the real endpoint (it spends the user's fal balance). Untested: whether the model honours "no
+  vocals" with tags-only lyrics, and how often it stops well short of the requested length.
+
+### Next steps
+- Retry one real film on fal and listen: vocals, length, and whether the section placement matches what you hear.
+- If the user saved the music settings before, pick "MiniMax Music 3 (fal.ai)" in Settings → Pipeline → Pitch film
+  music (a stored setting keeps the old provider).
+
 ## Pitch films on generated media: a treatment run, Krea 2 on fal, a WebGL kit (2026-10-08, requested)
 Requested: "step up the creativity of the video generator … a creative and artsy attention catching masterpiece
 generator … integrate the use of any fal model (that's not video) … Krea 2 should be your image model of choice … a

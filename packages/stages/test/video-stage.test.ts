@@ -121,8 +121,8 @@ describe("video stage", () => {
   }, 60_000);
 
   it("scores with the synth kit when no music model is available, and says why once", async () => {
-    const key = process.env.ELEVENLABS_API_KEY;
-    delete process.env.ELEVENLABS_API_KEY;
+    const key = process.env.FAL_KEY;
+    delete process.env.FAL_KEY;
     try {
       const { db, scheduler } = await pipeline();
       setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
@@ -133,14 +133,14 @@ describe("video stage", () => {
       await scheduler.runUntilIdle({ timeoutMs: 30_000 });
       const done = db.select().from(schema.jobs).where(eq(schema.jobs.id, job.id)).get()!;
       expect(done.status).toBe("done");
-      expect(done.payload).toMatchObject({ music: { on: false, why: "no ELEVENLABS_API_KEY in .env" } });
+      expect(done.payload).toMatchObject({ music: { on: false, why: "no FAL_KEY in .env" } });
       const events = db.select().from(schema.events).where(eq(schema.events.jobId, job.id)).all().map((e) => e.text);
       expect(events.filter((e) => e.includes("Music: scored with the synth kit"))).toHaveLength(1);
       const vars = videoStage.promptVars({ db, job: done, settings: getSettings(db), now: new Date(), today: "2026-10-09" } as StageContext);
       expect(vars.sound_section).toContain("Leave `music` out of output.json");
       expect(vars.video_contract).toContain("A video without sound fails.");
     } finally {
-      if (key !== undefined) process.env.ELEVENLABS_API_KEY = key;
+      if (key !== undefined) process.env.FAL_KEY = key;
     }
   }, 60_000);
 

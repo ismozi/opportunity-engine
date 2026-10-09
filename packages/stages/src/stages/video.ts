@@ -40,7 +40,7 @@ import {
   writeSpectrogram,
   type FilmMedia,
 } from "../video/media";
-import { MusicServiceError, ensureMusic, musicBriefErrors, musicProviderFor, trackByHash, trackPcm, type MusicCues } from "../video/music";
+import { MusicServiceError, ensureMusic, musicBriefErrors, musicProviderFor, musicUsdPerMinute, trackByHash, trackPcm, type MusicCues } from "../video/music";
 import { readFxStatic, readVideoStatic, renderVideo, videoContract, type FilmMediaInput, type RenderVideoInput, type VideoReport } from "../video/render";
 import { opportunityBrief } from "./concept";
 import { writeFilesInto } from "./page-common";
@@ -235,7 +235,7 @@ function formVars(ctx: StageContext): Record<string, string> {
 }
 
 /** Whether a paid music track counts in this film's budget (a fake one costs nothing). */
-const paidMusic = (ctx: StageContext) => musicPlan(ctx).on && ctx.settings.videoMusic.provider === "elevenlabs";
+const paidMusic = (ctx: StageContext) => musicPlan(ctx).on && (ctx.settings.videoMusic.provider === "elevenlabs" || ctx.settings.videoMusic.provider === "fal");
 const paidMedia = (ctx: StageContext) => mediaPlan(ctx).on && ctx.settings.videoMedia.provider === "fal";
 
 function treatmentErrors(ctx: StageContext, plan: FilmPlan): { errors: string[]; warnings: string[] } {
@@ -266,8 +266,8 @@ function treatmentErrors(ctx: StageContext, plan: FilmPlan): { errors: string[];
     const hit = marks.find((m) => m && new RegExp(`\\b${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(item.text));
     if (hit) errors.push(`${item.name}: "${hit}" is a third-party name: no brands, logos or products of others in generated media`);
   }
-  const cost = estimateFilm(media.on ? plan : { ...plan, images: [], sounds: [] }, { music: music.on, musicUsdPerMinute: ctx.settings.videoMusic.usdPerMinute });
-  const paid = estimateFilm(paidMedia(ctx) ? plan : { ...plan, images: [], sounds: [] }, { music: paidMusic(ctx), musicUsdPerMinute: ctx.settings.videoMusic.usdPerMinute }).total;
+  const cost = estimateFilm(media.on ? plan : { ...plan, images: [], sounds: [] }, { music: music.on, musicUsdPerMinute: musicUsdPerMinute(ctx.settings) });
+  const paid = estimateFilm(paidMedia(ctx) ? plan : { ...plan, images: [], sounds: [] }, { music: paidMusic(ctx), musicUsdPerMinute: musicUsdPerMinute(ctx.settings) }).total;
   const budget = ctx.settings.videoMedia.budgetUsd;
   if (paid > budget + 1e-9) {
     errors.push(`budget: this treatment costs ${usd(paid)}, over the film's ${usd(budget)}: cut images (krea-2-turbo is cheaper), cutouts, depth maps or sound seconds. ${cost.lines.map((l) => `${l.item} ${usd(l.usd)}`).join("; ")}`);
@@ -292,7 +292,7 @@ const treatment: PreludeModule<FilmPlan> = {
       media_catalog: mediaCatalogText({
         images: media.on,
         music: paidMusic(ctx),
-        musicUsdPerMinute: ctx.settings.videoMusic.usdPerMinute,
+        musicUsdPerMinute: musicUsdPerMinute(ctx.settings),
         budgetUsd: ctx.settings.videoMedia.budgetUsd,
         durationHint: 25,
       }),
@@ -310,7 +310,7 @@ const treatment: PreludeModule<FilmPlan> = {
     const budget = ctx.settings.videoMedia.budgetUsd;
     const music = musicPlan(ctx);
     if (music.on && plan.music) {
-      const cost = paidMusic(ctx) ? musicUsd(plan.duration_sec, ctx.settings.videoMusic.usdPerMinute) : 0;
+      const cost = paidMusic(ctx) ? musicUsd(plan.duration_sec, musicUsdPerMinute(ctx.settings)) : 0;
       if (spentForJob(ctx.job.id) + cost > budget + 1e-9) produced.skipped.push(`music: over the film's budget (${usd(cost)})`);
       else {
         // The job was planned with music: the daily cap counted it then, so it isn't checked again here.
@@ -372,7 +372,9 @@ function mediaText(produced: Produced, cues: MusicCues | null): string {
       `**Music** (${produced.music!.provider}): ${cues.duration} s at ${cues.bpm} BPM. Sections as they landed: ${cues.sections.map((s) => `${s.name} ${s.start}–${s.end} s`).join(", ")}. Strongest hits: ${cues.hits
         .filter((h) => h.strength >= 0.5)
         .map((h) => `${h.t} s`)
-        .join(", ") || "none"}. Quiet: ${cues.quiet.map((q) => `${q.start}–${q.end} s`).join(", ") || "none"}. Its spectrogram is \`${MUSIC_PICTURE}\` (time left to right): look at it.`,
+        .join(", ") || "none"}. Quiet: ${cues.quiet.map((q) => `${q.start}–${q.end} s`).join(", ") || "none"}. Its spectrogram is \`${MUSIC_PICTURE}\` (time left to right): look at it.${
+        produced.music!.provider.startsWith("fal-") ? " This model takes only the total length: the section times are where the music audibly changes near your plan, so trust the hits, the quiet spans and the spectrogram over the plan." : ""
+      }`,
     );
   } else lines.push("**Music**: none generated; score the film with the synth kit (`OE.score`).");
   const imgs = produced.media?.images ?? [];

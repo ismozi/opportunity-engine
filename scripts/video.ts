@@ -6,7 +6,8 @@
  *   pnpm video:render fixtures/video/told --pitch 52      → render it as that pitch's current video (in OE_DB_PATH),
  *                                                           recorded as a finished Video job by hand (no agent run)
  * A composition whose output.json has a `music` brief plays a generated track (cached in data/videos/music/):
- *   --music elevenlabs (the default when ELEVENLABS_API_KEY is set; a paid call), --music fake (a synthetic track),
+ *   --music fal (MiniMax Music 3, the default when FAL_KEY is set; a paid call), --music elevenlabs (needs
+ *   ELEVENLABS_API_KEY and a paid plan), --music fake (a synthetic track),
  *   or --music <audio file> (a track you already have, analysed against the brief's sections).
  * A folder with a treatment.json (a film made in two runs) takes its music brief from it, and its images and sounds:
  *   --media fal (the default when FAL_KEY is set; paid calls within the treatment's budget, cached in
@@ -17,7 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { FilmPlanSchema, PageLandingSchema, VideoOutputSchema, createVideo, dbPath, getPitch, loadRootEnv, nowIso, openDb, resolveFromRoot, schema, systemEvent, eq, type PageLanding, type VideoOutput } from "@oe/core";
 import { readSiteDir } from "../packages/stages/src/landing/site-dir";
-import { MUSIC_KEY_ENV, elevenLabsProvider, ensureMusic, fakeMusicProvider, fileMusicProvider, musicBriefErrors, trackPcm, type MusicProvider } from "../packages/stages/src/video/music";
+import { FAL_MUSIC, MUSIC_KEY_ENV, elevenLabsProvider, falMusicProvider, ensureMusic, fakeMusicProvider, fileMusicProvider, musicBriefErrors, trackPcm, type MusicProvider } from "../packages/stages/src/video/music";
 import { renderVideo, videoStills, videosDir, type FilmMediaInput, type RenderVideoInput } from "../packages/stages/src/video/render";
 import { FAL_KEY_ENV, estimateFilm, falBackend, fakeMediaBackend, filmAssetFiles, musicUsd, produceFilmMedia, soundPcm, usd } from "../packages/stages/src/video/media";
 import { createHash } from "node:crypto";
@@ -42,18 +43,24 @@ loadRootEnv();
 /** The film's music track, when output.json has a brief. */
 async function musicFor(out: VideoOutput): Promise<RenderVideoInput["music"]> {
   if (!out.music) return undefined;
-  const choice = flag("music") ?? (process.env[MUSIC_KEY_ENV] ? "elevenlabs" : "");
-  if (!choice) throw new Error(`output.json has a music brief: pass --music elevenlabs (needs ${MUSIC_KEY_ENV} in .env), --music fake or --music <audio file>`);
+  const choice = flag("music") ?? (process.env[FAL_MUSIC.keyEnv] ? "fal" : process.env[MUSIC_KEY_ENV] ? "elevenlabs" : "");
+  if (!choice) throw new Error(`output.json has a music brief: pass --music fal (needs ${FAL_MUSIC.keyEnv} in .env), --music elevenlabs (needs ${MUSIC_KEY_ENV}), --music fake or --music <audio file>`);
   const errors = musicBriefErrors(out.music, out.duration_sec);
   if (errors.length) throw new Error(errors.join("\n"));
   let provider: MusicProvider;
+  let usdPerMinute = 0.15;
   if (choice === "fake") provider = fakeMusicProvider();
-  else if (choice === "elevenlabs") {
+  else if (choice === "fal") {
+    const key = process.env[FAL_MUSIC.keyEnv];
+    if (!key) throw new Error(`--music fal needs ${FAL_MUSIC.keyEnv} in .env`);
+    provider = falMusicProvider({ apiKey: key });
+    usdPerMinute = FAL_MUSIC.usdPerSec * 60;
+  } else if (choice === "elevenlabs") {
     const key = process.env[MUSIC_KEY_ENV];
     if (!key) throw new Error(`--music elevenlabs needs ${MUSIC_KEY_ENV} in .env`);
     provider = elevenLabsProvider({ apiKey: key, model: flag("music-model") ?? "music_v2_5" });
   } else provider = fileMusicProvider(path.resolve(choice));
-  const track = await ensureMusic(provider, { brief: out.music, bpm: out.tempo_bpm, durationSec: out.duration_sec }, { jobId: scriptJobId, usd: provider.paid ? musicUsd(out.duration_sec, 0.17) : 0 });
+  const track = await ensureMusic(provider, { brief: out.music, bpm: out.tempo_bpm, durationSec: out.duration_sec }, { jobId: scriptJobId, usd: provider.paid ? musicUsd(out.duration_sec, usdPerMinute) : 0 });
   const c = track.cues;
   console.log(`music: ${track.generated ? "new" : "cached"} ${track.provider} track ${track.hash} · ${c.bpm} BPM · ${c.sections.map((s) => `${s.name}@${s.start}`).join(" ")} · hits ${c.hits.map((h) => h.t).join(" ")}`);
   return { cues: c, track: trackPcm(track.file, out.duration_sec), provider: track.provider, hash: track.hash, generated: track.generated };
