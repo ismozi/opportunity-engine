@@ -599,6 +599,10 @@ write("demo-pitch", {
 const FILM_DIR = path.join(import.meta.dirname, "..", "fixtures", "video", "capo-sheet-depth");
 const TREATMENT_KEY = "This is the first of two runs";
 const PRODUCTION_KEY = "the pipeline has now generated what you commissioned";
+// Review rounds: one look at each film, satisfied at once (the film's files stay as they are).
+const REVIEW_ONE_RUN_KEY = "The film was made in code and scored with the kit";
+const REVIEW_TWO_RUN_KEY = "Your treatment is in `treatment.json`";
+const satisfied = (seen: string) => ({ seen, changes: [], satisfied: true, look_closer: [] });
 write("demo-video", {
   version: 1,
   source: SOURCE,
@@ -617,10 +621,18 @@ write("demo-video", {
   outputsByKey: {
     [TREATMENT_KEY]: JSON.parse(readFileSync(path.join(FILM_DIR, "treatment.json"), "utf8")),
     [PRODUCTION_KEY]: JSON.parse(readFileSync(path.join(FILM_DIR, "output.json"), "utf8")),
+    [REVIEW_ONE_RUN_KEY]: {
+      ...JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "video", "capo-sheet", "output.json"), "utf8")),
+      review: satisfied("The ink lines read cleanly at phone size, the key change lands on the drop and the end card is the most legible frame."),
+    },
+    [REVIEW_TWO_RUN_KEY]: {
+      ...JSON.parse(readFileSync(path.join(FILM_DIR, "output.json"), "utf8")),
+      review: satisfied("The depth push holds up in the frames, the particles re-form on the hit and the end card reads at a glance."),
+    },
   },
   siteDir: "../video/capo-sheet/video",
   // The treatment writes no files ("" = none); the production run writes the film.
-  siteDirByKey: { [TREATMENT_KEY]: "", [PRODUCTION_KEY]: "../video/capo-sheet-depth/video" },
+  siteDirByKey: { [TREATMENT_KEY]: "", [PRODUCTION_KEY]: "../video/capo-sheet-depth/video", [REVIEW_ONE_RUN_KEY]: "", [REVIEW_TWO_RUN_KEY]: "" },
   siteTarget: "video",
 });
 

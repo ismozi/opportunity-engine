@@ -137,12 +137,12 @@ Fonts you may list in `fonts` (they are added for you; nothing else loads):
 
 {fonts}
 
-You can't watch the render, so direct it on paper: the storyboard with exact times first, then each scene built to
+You can't watch it while you write it, so direct it on paper: the storyboard with exact times first, then each scene built to
 it. Put the timings in one place in your script (the grid, the cut list) so the picture and the score read the same
 numbers. Keep text inside the frame (estimate widths: a heavy condensed face at 160 px fits about 9 characters per
 1000 px line; a regular face at 60 px about 30), and make sure each scene is fully visible only during its own time.
 After writing, re-read your script once as the renderer would: the frame at 0 s, at each cut, in the middle of each
-transition, and the last frame.
+transition, and the last frame. {review_note}
 
 The renderer then checks the film: script errors, requests to anything but its own files, the honesty rules on every
 text it shows, the notice on the last frame, a soundtrack that isn't silent, the declared length, and the craft
