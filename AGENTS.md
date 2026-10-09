@@ -85,6 +85,9 @@ Runtime data:
   `selectHarness()`. A harness chosen for a stage (`stageOverrides[stage].harness`, set on the Harnesses page) wins
   over the priority order and the Verify cross-check. "Run scout ×N" (`requestScouts()`) starts parallel Scouts, each
   steered to its own share of mechanism families (`{parallel_runs}`).
+- Claude Code's advisor (`--advisor`): `advisor` sits next to `model`/`effort` (harness default and per stage,
+  `modelFor()`); `"off"` sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`. Pairings come from the docs' table
+  (`CLAUDE_ADVISOR_CHOICES`, `ModelChoice.advisors`): keep it in step with https://code.claude.com/docs/en/advisor.
 - Every state change goes through `transition()` in `packages/core/src/state-machine.ts` (it logs actor + reason).
 - Verify researches; rules decide (`packages/core/src/verify-rules.ts`). A hard kill quotes a cited page or the
   opportunity (`assessKillReasons()` drops reasons it can't check). Weak-but-not-fatal ideas are decided by the score

@@ -309,11 +309,11 @@ describe("secrets (guardrail 10)", () => {
 describe("model and reasoning selection (per harness + per stage)", () => {
   it("uses the harness default for Scout and the per-stage override for Verify, and records both", async () => {
     const { db, scheduler, runners } = await pipeline();
-    const seen: Array<{ stage: string; model?: string; effort?: string }> = [];
+    const seen: Array<{ stage: string; model?: string; effort?: string; advisor?: string }> = [];
     for (const r of runners.values()) {
       const original = r.run.bind(r);
       r.run = (req) => {
-        seen.push({ stage: req.stage, model: req.model, effort: req.effort });
+        seen.push({ stage: req.stage, model: req.model, effort: req.effort, advisor: req.advisor });
         return original(req);
       };
     }
@@ -321,15 +321,15 @@ describe("model and reasoning selection (per harness + per stage)", () => {
     for (const id of ["fake", "fake-b"]) {
       harnesses[id] = {
         ...harnesses[id]!,
-        definition: { ...harnesses[id]!.definition, model: "fake-model-default", effort: "low" },
-        stageModels: { verify: { model: "fake-model-verify", effort: "high" } },
+        definition: { ...harnesses[id]!.definition, model: "fake-model-default", effort: "low", advisor: "fake-advisor" },
+        stageModels: { verify: { model: "fake-model-verify", effort: "high", advisor: "off" } },
       };
     }
     setSetting(db, "harnesses", harnesses);
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 20_000 });
-    expect(seen.find((x) => x.stage === "scout")).toMatchObject({ model: "fake-model-default", effort: "low" });
-    expect(seen.filter((x) => x.stage === "verify").every((x) => x.model === "fake-model-verify" && x.effort === "high")).toBe(true);
+    expect(seen.find((x) => x.stage === "scout")).toMatchObject({ model: "fake-model-default", effort: "low", advisor: "fake-advisor" });
+    expect(seen.filter((x) => x.stage === "verify").every((x) => x.model === "fake-model-verify" && x.effort === "high" && x.advisor === "off")).toBe(true);
     const runs = db.select().from(schema.runs).all();
     expect(runs.find((r) => r.stage === "scout")).toMatchObject({ model: "fake-model-default", effort: "low" });
     expect(runs.filter((r) => r.stage === "verify").every((r) => r.effort === "high")).toBe(true);

@@ -91,6 +91,8 @@ export interface RunRequest {
   model?: string;
   /** Optional reasoning level, in the adapter's own vocabulary (see `modelOptions()`). */
   effort?: string;
+  /** Optional advisor model (a stronger model the agent consults at decision points; Claude Code `--advisor`). */
+  advisor?: string;
   /** Aborts the run (the adapter kills the subprocess and ends with an `aborted` error). */
   signal?: AbortSignal;
   /** Called with the agent process id once it starts (used to clean up orphans after a worker crash). */
@@ -131,12 +133,16 @@ export interface ModelChoice {
   efforts?: string[];
   defaultEffort?: string;
   note?: string;
+  /** Advisor ids (from ModelOptions.advisors) this model accepts. Unset = all of them. */
+  advisors?: string[];
 }
 
 export interface ModelOptions {
   models: ModelChoice[];
   /** Reasoning levels the CLI accepts in general. Empty = the harness has no reasoning setting. */
   efforts: string[];
+  /** Models that can advise the main model (Claude Code's advisor tool). Unset = the harness has no advisor. */
+  advisors?: ModelChoice[];
   /** A model id not in the list may be typed in. */
   allowCustom: boolean;
   /** Where the list comes from (shown in the dashboard). */

@@ -1,5 +1,44 @@
 # PROGRESS.md — handoff log
 
+## Claude Code advisor + Sonnet 5.5 / Haiku 5.5 (2026-10-09, requested)
+
+The user asked for Claude Code's advisor tool (a cheaper main model that consults a stronger one at decision points,
+e.g. Haiku 5.5 + Opus 5.5, Haiku + Sonnet, Sonnet + Opus; https://code.claude.com/docs/en/advisor) as a harness
+option, and for the new Sonnet 5.5 and Haiku 5.5 in the model list.
+
+### What changed
+- `advisor` next to `model`/`effort` everywhere they travel: `HarnessDefinition` + `HarnessDefinitionSchema`,
+  `stageModels[stage].advisor`, `modelFor()`, `RunRequest.advisor`, the engine (passed to the runner, shown in the
+  "▶ Run" line). Claude Code gets `--advisor <model>`; `"off"` passes no flag and sets
+  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` (the flag has no off value, and an `advisorModel` saved in the user's own
+  Claude Code settings would otherwise apply to pipeline runs). Codex/OpenCode ignore it; the save action refuses an
+  advisor on them.
+- `CLAUDE_ADVISOR_CHOICES` + `ModelChoice.advisors` (the docs' pairing table: an advisor ranks at or above the main
+  model; Haiku 4.5 can't advise). `ModelOptions.advisors` makes the Harnesses page show a third picker (default + per
+  stage; "The CLI's advisor setting" / "No advisor" / the accepted advisors); changing the model drops an advisor it
+  doesn't accept. Video added to the per-stage list (it was missing).
+- Models: `claude-sonnet-5-5` (claude 2.1.284+) and `claude-haiku-5-5` (2.1.293+), both effort low…max, default
+  medium.
+
+### Verified
+- Checked: the hidden `--advisor <model>` flag is in the installed claude 2.1.282 binary; the 2.1.282 binary has no
+  `claude-sonnet-5-5` / `claude-haiku-5-5` strings (unrecognized models: the advisor is not attached, 32k output cap).
+- Tests: buildClaudeArgs (flag, order before `--allowedTools`, "off"), the pairing table, engine passes per-stage
+  advisor. Harnesses page checked on a copy of demo.sqlite with a claude-code harness (dark 800 px, light 375 px),
+  filtering and save. No real run (needs approval; would spend quota).
+
+### Known issues
+- The installed claude is 2.1.282: update it (`claude update`) before using Sonnet 5.5, Haiku 5.5 or an advisor
+  pairing with them. Advisor reads count toward the subscription's limits and aren't cached between calls.
+- The advisor needs feature-flag fetching: a run env with `DISABLE_TELEMETRY` or similar would turn it off (the
+  allow-listed env doesn't pass them).
+- `packages/stages/test/audit.test.ts` "reads the page files read-only…" fails on main before this change
+  (`run.workdir.startsWith(runsDir)`), not looked into.
+
+### Next steps
+- After `claude update`: one tiny real run (Haiku 5.5 + Opus advisor, test connection) to confirm the stream-json
+  usage/cost includes advisor tokens, and record it here.
+
 ## Pitch films review themselves until satisfied (2026-10-09, requested)
 
 The user asked whether the video agent gets any visual feedback (it didn't, unless a check failed: then one repair

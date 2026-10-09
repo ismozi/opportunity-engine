@@ -471,7 +471,7 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   systemEvent(
     db,
     job.id,
-    `▶ ${repair ? "Repair run" : "Run"} #${run.id} on ${harnessId}${state?.version ? ` ${state.version}` : ""} · model ${choice.model ?? "CLI default"}${choice.effort ? ` (${choice.effort})` : ""} · prompt ${template.version} · limits ${limits.maxTurns} turns, ${limits.timeoutSec === undefined ? "no time limit" : `${Math.round(limits.timeoutSec / 60)} min`}${maxUsd ? `, $${maxUsd}` : ""} · billing ${billing}`,
+    `▶ ${repair ? "Repair run" : "Run"} #${run.id} on ${harnessId}${state?.version ? ` ${state.version}` : ""} · model ${choice.model ?? "CLI default"}${choice.effort ? ` (${choice.effort})` : ""}${choice.advisor ? ` · advisor ${choice.advisor}` : ""} · prompt ${template.version} · limits ${limits.maxTurns} turns, ${limits.timeoutSec === undefined ? "no time limit" : `${Math.round(limits.timeoutSec / 60)} min`}${maxUsd ? `, $${maxUsd}` : ""} · billing ${billing}`,
     "info",
     run.id,
   );
@@ -493,6 +493,7 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
       limits,
       model: choice.model,
       effort: choice.effort,
+      advisor: choice.advisor,
       signal,
       onProcess: (pid) => db.update(schema.runs).set({ pid }).where(eq(schema.runs.id, run.id)).run(),
     })) {

@@ -13,6 +13,8 @@ export interface HarnessDefinition {
   model?: string;
   /** Reasoning level in the adapter's vocabulary (Claude Code --effort, Codex model_reasoning_effort, OpenCode variant). */
   effort?: string;
+  /** Advisor model the agent may consult (Claude Code only; "off" turns it off). */
+  advisor?: string;
   /** @deprecated M1 name for Codex's effort; read as a fallback. */
   reasoningEffort?: string;
   errorPatterns?: ErrorPattern[];
@@ -49,6 +51,7 @@ export function createRunner(def: HarnessDefinition, ctx: RegistryContext): Agen
         command: def.command,
         model: def.model,
         effort: def.effort,
+        advisor: def.advisor,
         errorPatterns: def.errorPatterns,
         harnessEnv: def.harnessEnv,
         extraArgs: def.extraArgs,

@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  CLAUDE_ADVISOR_CHOICES,
+  CLAUDE_MODEL_CHOICES,
   ClaudeStreamParser,
   CodexStreamParser,
   buildClaudeArgs,
@@ -189,6 +191,27 @@ describe("model and reasoning selection", () => {
     expect(args.join(" ")).toContain("--model opus");
     expect(args.join(" ")).toContain("--effort max");
     expect(buildClaudeArgs(req(scoutPolicy))).not.toContain("--effort");
+  });
+
+  it("passes --advisor to Claude Code, before the variadic --allowedTools; \"off\" passes no flag", () => {
+    const args = buildClaudeArgs(req(scoutPolicy, { model: "claude-haiku-5-5", advisor: "opus" }));
+    expect(args.join(" ")).toContain("--advisor opus");
+    expect(args.indexOf("--advisor")).toBeLessThan(args.indexOf("--allowedTools"));
+    expect(buildClaudeArgs(req(scoutPolicy), { advisor: "claude-opus-5-5" }).join(" ")).toContain("--advisor claude-opus-5-5");
+    expect(buildClaudeArgs(req(scoutPolicy, { advisor: "off" }), { advisor: "opus" })).not.toContain("--advisor");
+    expect(buildClaudeArgs(req(scoutPolicy))).not.toContain("--advisor");
+  });
+
+  it("offers the advisor pairings from the docs: an advisor ranks at or above its main model", () => {
+    const ids = new Set(CLAUDE_ADVISOR_CHOICES.map((a) => a.id));
+    const accepts = (main: string) => CLAUDE_MODEL_CHOICES.find((m) => m.id === main)?.advisors ?? [];
+    for (const m of CLAUDE_MODEL_CHOICES) for (const a of m.advisors ?? []) expect(ids.has(a), `${m.id} → ${a}`).toBe(true);
+    expect(ids.has("claude-haiku-4-5")).toBe(false); // Haiku 4.5 can't advise
+    expect(accepts("claude-haiku-5-5")).toEqual(expect.arrayContaining(["claude-opus-5-5", "claude-sonnet-5-5"]));
+    expect(accepts("claude-sonnet-5-5")).toContain("claude-opus-5-5");
+    expect(accepts("claude-sonnet-5-5")).not.toContain("claude-haiku-5-5");
+    expect(accepts("claude-opus-5-5")).not.toContain("claude-sonnet-5-5");
+    expect(accepts("claude-fable-5-1")).toEqual(["fable", "claude-fable-5-1"]);
   });
 
   it("passes -m and model_reasoning_effort to Codex", () => {
