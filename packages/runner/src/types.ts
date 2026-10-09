@@ -72,7 +72,8 @@ export interface PolicyReport {
 
 export interface RunLimits {
   maxTurns?: number;
-  timeoutSec: number;
+  /** Unset = no time limit. */
+  timeoutSec?: number;
   maxUsd?: number;
 }
 

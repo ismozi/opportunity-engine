@@ -146,7 +146,7 @@ interface ExitInfo {
   aborted: boolean;
   spawnError?: string;
   stderrTail: string;
-  timeoutSec: number;
+  timeoutSec?: number;
 }
 
 /** Pure parser for `--output-format stream-json` lines. Unit-tested against real captures. */
@@ -374,7 +374,7 @@ export class ClaudeCodeRunner implements AgentRunner {
       cwd: req.workdir,
       env,
       stdin: req.prompt,
-      timeoutMs: req.limits.timeoutSec * 1000,
+      timeoutMs: req.limits.timeoutSec === undefined ? undefined : req.limits.timeoutSec * 1000,
       signal: req.signal,
       onSpawn: req.onProcess,
     })) {

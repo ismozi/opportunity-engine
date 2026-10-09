@@ -224,7 +224,7 @@ interface ExitInfo {
   aborted: boolean;
   spawnError?: string;
   stderrTail: string;
-  timeoutSec: number;
+  timeoutSec?: number;
   maxTurns?: number;
   /** Set when we stopped the run because its cost passed limits.maxUsd. */
   budgetHit?: number;
@@ -527,7 +527,7 @@ export class OpenCodeRunner implements AgentRunner {
       cwd: req.workdir,
       env,
       stdin: req.prompt,
-      timeoutMs: req.limits.timeoutSec * 1000,
+      timeoutMs: req.limits.timeoutSec === undefined ? undefined : req.limits.timeoutSec * 1000,
       signal,
       onSpawn: req.onProcess,
     })) {
