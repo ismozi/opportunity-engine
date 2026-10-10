@@ -6,9 +6,19 @@ import { demoHarnesses, getSettings, hasStoredSetting, seedOpportunity, setSetti
 export function applyDemoSettings(db: DB, speed = 1): void {
   if (!hasStoredSetting(db, "harnessPriority")) setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   if (!hasStoredSetting(db, "harnesses")) setSetting(db, "harnesses", demoHarnesses(speed));
+  // Demo DBs made before a stage existed: their fake harnesses get its recording (the Film brief, 2026-10-10).
+  const harnesses = getSettings(db).harnesses;
+  const recordings = demoHarnesses(speed).fake!.definition.fake!.recordings;
+  let added = false;
+  for (const h of Object.values(harnesses)) {
+    const own = h.definition.fake?.recordings;
+    if (!own) continue;
+    for (const [stage, name] of Object.entries(recordings)) if (!own[stage]) ((own[stage] = name), (added = true));
+  }
+  if (added) setSetting(db, "harnesses", harnesses);
   // Demo landing pages are served by the dashboard and post to the embedded edge; identity is obviously fake.
   if (!hasStoredSetting(db, "publish")) setSetting(db, "publish", { target: "local" });
-  // Films in two runs on local stand-ins (a synthetic track, placeholder images and sounds): the flow, at no cost.
+  // Films on local stand-ins (a synthetic track, placeholder images and sounds): the flow, at no cost.
   if (!hasStoredSetting(db, "videoMusic")) setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "fake" });
   if (!hasStoredSetting(db, "videoMedia")) setSetting(db, "videoMedia", { ...getSettings(db).videoMedia, provider: "fake" });
   if (!hasStoredSetting(db, "operator")) {

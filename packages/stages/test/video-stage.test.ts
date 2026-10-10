@@ -10,6 +10,7 @@ import { recordingsDir } from "@oe/core";
 import type { RenderVideoInput } from "../src";
 import { VideoOutputSchema } from "@oe/core";
 import { Scheduler } from "../src";
+import { filmFormsVars } from "../src/stages/video";
 
 /** The Video stage in the pipeline: every new pitch gets a film, made by an agent and rendered without tokens. */
 
@@ -104,7 +105,8 @@ describe("video stage", () => {
     const latest = currentVideo(db, first!.id)!;
     db.update(schema.videos).set({ meta: { ...(latest.meta as object), form: "pixel-sprite", look: "Green LCD pixels", visual_anchor: "a stylus" } }).where(eq(schema.videos.id, latest.id)).run();
     const ctx = { db, job: { id: 999, payload: { pitchId: second!.id } }, settings: getSettings(db), now: new Date(), today: "2026-10-08", renderVideo: quickRenderVideo } as unknown as StageContext;
-    const vars = videoStage.promptVars(ctx);
+    const vars = { ...videoStage.promptVars(ctx), ...filmFormsVars(ctx) };
+    expect(vars.direction).toContain(`Dealt for this film: ${vars.dealt_forms}`);
     expect(vars.recent_films).toMatch(/Pixel-art sprite story\. Green LCD pixels \(anchor: a stylus\)/);
     expect(vars.recent_films).toMatch(/Hand-drawn ink and pencil/);
     const dealt = [...vars.dealt_forms!.matchAll(/\(`([a-z-]+)`\)/g)].map((m) => m[1]);

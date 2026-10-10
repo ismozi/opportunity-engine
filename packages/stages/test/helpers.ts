@@ -115,6 +115,11 @@ export interface PipelineOptions {
   speed?: number;
   now?: () => Date;
   recordingsDir?: string;
+  /**
+   * A Film brief job before each Video job (`settings.videoStudio.brief`, on by default in the product). Off unless
+   * asked: most film tests are about the build session and queue its job directly.
+   */
+  filmBrief?: boolean;
 }
 
 export interface Pipeline {
@@ -133,7 +138,8 @@ export async function pipeline(opts: PipelineOptions = {}): Promise<Pipeline> {
   // Films never reach a paid service in tests, whatever keys the shell has: a test that wants media sets "fake".
   setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "off" });
   setSetting(db, "videoMedia", { ...getSettings(db).videoMedia, provider: "off" });
-  const defaults = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", video: "demo-video", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design", audit: "demo-audit" };
+  setSetting(db, "videoStudio", { ...getSettings(db).videoStudio, brief: opts.filmBrief ?? false });
+  const defaults = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", film_brief: "demo-film-brief", video: "demo-video", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design", audit: "demo-audit" };
   const make = (id: "fake" | "fake-b", model: string) =>
     new FakeRunner({
       id,

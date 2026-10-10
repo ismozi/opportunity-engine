@@ -593,6 +593,55 @@ write("demo-pitch", {
   },
 });
 
+// A film brief: the creative call on the film before it is built (stage film_brief). The Capo Sheet ink film, as a
+// director would brief it; the demo's Video run then builds it (demo-video).
+write("demo-film-brief", {
+  version: 1,
+  source: SOURCE,
+  stage: "film_brief",
+  model: "fake-model",
+  events: [
+    msg(400, "Reading the pitch page: who it is for, its words, its promise."),
+    usage(300, 11_000, 400, 0.03, 2),
+    msg(500, "Three concepts in three forms; the swap test kills the interface film. Keeping the chord chart under pencil."),
+    tool(300, "file_write", "./output.json"),
+    usage(200, 12_500, 2_400, 0.07, 3),
+  ],
+  output: {
+    concepts: [
+      { form: "ink-doodle", anchor: "A capo, inked, that clamps onto the scanned chart.", hook: "Pencil writes “Sunday’s chart is in the wrong key.” over a scanned chord chart.", turn: "The capo clamps on and every chord flips a whole step up on the same downbeat as the music." },
+      { form: "one-shape", anchor: "The key pill in the app.", hook: "A key pill reading G slides across a black frame.", turn: "The pill morphs through the steps of the app." },
+      { form: "own: kitchen-table short", anchor: "A tired guitarist’s pencil.", hook: "A volunteer guitarist at a kitchen table at midnight, rewriting chords.", turn: "The rewritten sheet is replaced by the app’s result." },
+    ],
+    chosen: 0,
+    why: "Only this product turns a scan into music in another key, so the film’s rule is that the chart is the music: the chords you see are the chords you hear, and when the capo clamps on, both change key on the same downbeat. The interface film fails the swap test; the kitchen-table short needs a person and more time than the idea does.",
+    form: "ink-doodle",
+    formal_rule: "The chart is the score: every chord on screen sounds when it lights up, and the key change happens in picture and sound at once.",
+    visual_anchor: "A capo, drawn in ink, that clamps onto the chart and later becomes the bar across the logo.",
+    hook: "Pencil writes “Sunday’s chart / is in the wrong key.” over a scanned chord chart as the camera pushes in; a double red underline snaps under it.",
+    turn: "After a beat of silence the inked capo clamps onto the chart: the frame punches, every chord flips from G to A a 16th note apart, and the sung line rises into range.",
+    end_card: "Same paper: the chart drops away, the capo flies onto the drawn logo’s neck; “Capo Sheet”, “Any scanned chart. Any key.”, a purple “Join the waitlist” circled in red pencil, the notice.",
+    look: "Cream staff paper with grain, pencil-grey handwriting, the chart’s chords in one purple, a yellow highlighter and a red correction pencil as the accent. Hand-drawn type next to the chart’s clean type. The camera pushes and settles like a hand moving a sheet.",
+    sound: "A worship-band chord in G heard through a wall, pencil and eraser foley, then the drop a whole step up (kick, clap, a choir pad) when the capo clamps; a tick for every chord flipping; the final chord rings with a chime.",
+    duration_sec: 24,
+    beats: [
+      { at_sec: 0, scene: "Push onto the chart: the hook writes itself in pencil, double red underline.", sound: "The band muffled through a wall, pencil scribbles, a snap on the underline." },
+      { at_sec: 2.4, scene: "Chords light up in highlighter as they play; the singer’s notes sink below a dashed range line: “too low to sing”.", sound: "A chord per beat, a sung melody that croaks on the low note." },
+      { at_sec: 4.8, scene: "“So you rewrite every chord by hand.” Eraser zigzags and scribbled chords.", sound: "The band dragging, a clock, eraser foley." },
+      { at_sec: 7.2, scene: "Red pencil crosses it out. Silence. The inked capo floats down…", sound: "Two snaps, then nothing but a swell." },
+      { at_sec: 9.6, scene: "…and clamps on: every chord flips to A, the notes rise into range. “Change / the key.”", sound: "The drop a whole step up, a tick per chord." },
+      { at_sec: 14.4, scene: "“No / retyping.” A red ring jumps across key pills; the chart flips with it each time.", sound: "A stab in each new key." },
+      { at_sec: 19.2, scene: "End card on the same paper with the capo on the logo, the name, the promise, the waitlist, the notice.", sound: "A cadence in A, the last chord rings." },
+    ],
+    material: [],
+    generic_traps: [
+      "A phone mockup floating over a gradient while the app’s screens slide past.",
+      "A stock-looking church stage with a band and a lens flare.",
+      "Feature lines (“Transpose any key”, “Works offline”) fading in one after another on a plain background.",
+    ],
+  },
+});
+
 // A pitch video, made in one session with the film studio (./film). Without generated media: the Capo Sheet ink film
 // (fixtures/video/capo-sheet, 24 s), rendered once in the studio. With media (stand-ins in the demo): the Capo Sheet
 // depth film (fixtures/video/capo-sheet-depth): its images, sounds and music ordered from the studio (the list in its

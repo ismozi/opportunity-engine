@@ -73,21 +73,7 @@ a number, a feature the page doesn't describe, a person or a quote.
 
 ## Finding the film
 
-Before you build, find the film worth building. Who these people are, where they are and what they see and hear when
-the problem bites: their world gives you the material (places, objects, textures, light, sounds, a way of talking).
-Pitch yourself three concepts in three different forms, one line each (the form, the anchor, the hook, the turn), and
-keep the one that only this product could have and that would surprise someone who has seen a hundred product films.
-The obvious one is usually the template. Put the others in `brief.rejected`.
-
-Dealt for this film: {dealt_forms}. Start from these; one of your three may be another form from the list below or a
-form of your own.
-
-The most recent films (don't repeat their form, their look or their anchor):
-{recent_films}
-
-All the forms. Each is a starting idea, not a template: bend it to this product.
-
-{film_forms}
+{direction}
 
 ## The studio
 

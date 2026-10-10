@@ -190,6 +190,18 @@ Runtime data:
   (`prompts/video.md`, `stages/video.ts`) reads the pitch page (copied read-only into `page/`) and writes a composition
   into `video/` (HTML/CSS/JS/SVG, same bundle limits as pages) plus `VideoOutputSchema` metadata (form, visual anchor,
   look, tempo, storyboard, caption, brief). No web access.
+- **The Film brief finds the film; the Video job builds it** (`settings.videoStudio.brief`, on by default since
+  2026-10-10; stage `film_brief`, `prompts/film-brief.md`, `stages/film-brief.ts`, `FilmBriefSchema`). The user found
+  films made start to finish by a cheaper model generic, so the creative call is its own stage with its own harness
+  and model on the Harnesses page: `requestVideo()` queues a `film_brief` job; it reads the page, pitches three concepts
+  (dealt forms, the swap/first-idea/world/sale tests) and writes the brief (form, formal rule, anchor, hook, turn, end
+  card, look, sound, rough beats, material, `generic_traps`); its `apply` queues the `video` job with the brief in its
+  payload (`requestFilmBuild()`). The build gets it as `{direction}` in "Finding the film" and in `plan/brief.json`
+  (read-only): a direction, not a shot list; departures go in `brief.departures` (a changed form without one is a
+  warning). It is not a return to the old treatment run: the brief commissions nothing and the build keeps the whole
+  studio. `video.md` and `film-brief.md` share "The bar", "The material", "What the film must do" and "Honesty rules"
+  word for word (`prompts.test.ts`): change them together. Without the setting, `{direction}` is the session's own
+  finding (the dealt hand, recent films, the catalog), as before.
 - **One agent session makes the whole film, with a studio** (since 2026-10-10; `src/video/studio.ts`, the user found
   the treatment → production → review runs "too structured, LLM calls stitched together"). The prompt gives the goal,
   the bar, the rules and the tools, never a sequence of steps ("how to work is yours to decide"): keep it that way. The

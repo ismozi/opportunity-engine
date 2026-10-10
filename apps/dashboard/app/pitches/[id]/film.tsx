@@ -25,6 +25,7 @@ export function PitchFilm({ database, pitch }: { database: DB; pitch: Pitch }) {
   const making = job && (
     <p className="small muted fl-film-status">
       <LoaderCircle className="spin" aria-hidden /> {video ? "Making another" : "Making its video"}
+      {job.stage === "film_brief" ? ": writing its brief" : ""}
       {job.status === "running" ? (
         <>
           {" "}
