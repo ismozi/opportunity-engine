@@ -9,7 +9,8 @@
  *   --music fal (Lyria 3 Pro, the default when FAL_KEY is set; a paid call), --music elevenlabs (needs
  *   ELEVENLABS_API_KEY and a paid plan), --music fake (a synthetic track),
  *   or --music <audio file> (a track you already have, analysed against the brief's sections).
- * A folder with a treatment.json (a film made in two runs) takes its music brief from it, and its images and sounds:
+ * A folder with a treatment.json (the images, sounds and music brief of a film on generated media) takes its music
+ * brief from it, and its images and sounds:
  *   --media fal (the default when FAL_KEY is set; paid calls within the treatment's budget, cached in
  *   data/videos/media/) or --media fake (local stand-ins, no call).
  * The lint runs against the pitch page metadata in landing.json next to output.json when present.
@@ -32,7 +33,7 @@ const flag = (name: string) => {
 const output = VideoOutputSchema.parse(JSON.parse(readFileSync(path.join(dir, "output.json"), "utf8")));
 const treatmentFile = path.join(dir, "treatment.json");
 const treatment = existsSync(treatmentFile) ? FilmPlanSchema.parse(JSON.parse(readFileSync(treatmentFile, "utf8"))) : null;
-// A film made in two runs: the track comes from the treatment's brief.
+// A film on generated media: the track comes from the treatment's brief.
 if (treatment?.music && !output.music) output.music = treatment.music;
 const site = readSiteDir(path.join(dir, "video"));
 if (site.errors.length) throw new Error(site.errors.join("\n"));
