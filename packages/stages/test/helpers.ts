@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { FakeRunner, RecordingSchema, type AgentRunner, type FakeFault } from "@oe/runner";
-import { PageLandingSchema, demoHarnesses, lintPageText, openTestDb, recordingsDir, repoRoot, setSetting, type DB } from "@oe/core";
+import { PageLandingSchema, demoHarnesses, getSettings, lintPageText, openTestDb, recordingsDir, repoRoot, setSetting, type DB } from "@oe/core";
 import { readSiteDir } from "../src/landing/site-dir";
 import { CHECKS_VERSION, Scheduler, staticPageErrors, staticVideoErrors, type PageCheckInput, type PageCheckReport, type RenderVideoInput, type VideoReport } from "../src";
 
@@ -115,8 +115,6 @@ export interface PipelineOptions {
   speed?: number;
   now?: () => Date;
   recordingsDir?: string;
-  /** Films' review rounds (Settings → videoReview.maxRounds); off unless a test is about the review. */
-  reviewRounds?: number;
 }
 
 export interface Pipeline {
@@ -132,7 +130,9 @@ export async function pipeline(opts: PipelineOptions = {}): Promise<Pipeline> {
   const runsDir = mkdtempSync(path.join(os.tmpdir(), "oe-engine-"));
   setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   setSetting(db, "harnesses", demoHarnesses(opts.speed ?? 0));
-  setSetting(db, "videoReview", { maxRounds: opts.reviewRounds ?? 0 });
+  // Films never reach a paid service in tests, whatever keys the shell has: a test that wants media sets "fake".
+  setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "off" });
+  setSetting(db, "videoMedia", { ...getSettings(db).videoMedia, provider: "off" });
   const defaults = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", video: "demo-video", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design", audit: "demo-audit" };
   const make = (id: "fake" | "fake-b", model: string) =>
     new FakeRunner({

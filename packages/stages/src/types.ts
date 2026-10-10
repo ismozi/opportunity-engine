@@ -43,58 +43,9 @@ export interface PrepareDeps {
   fetch?: typeof fetch;
 }
 
-/**
- * An agent run before the stage's own (the video's treatment): its own prompt and schema, validated like a stage
- * output (one repair run), then `produce` does the non-agent work between the two runs (paid generation). Its output
- * and what `produce` returned are kept in the job's payload (`prelude`), so a requeued job never runs it again.
- */
-export interface PreludeModule<P = unknown> {
-  promptName: string;
-  schema: z.ZodType<P>;
-  policy(outputFile: string): PermissionPolicy;
-  promptVars(ctx: StageContext): Record<string, string>;
-  validate?(ctx: StageContext, output: P, input: ValidateInput): ValidateResult | Promise<ValidateResult>;
-  /** The progress line shown while `produce` runs. */
-  producingNote: string;
-  /** Non-agent work on the valid output (it may throw the machine's errors: a service that fails fails the job). */
-  produce(ctx: StageContext, output: P, input: { workdir: string }): Promise<Record<string, unknown>>;
-}
-
-/** A prelude's result as the job's payload keeps it. */
-export interface PreludeRecord {
-  output: unknown;
-  produced: Record<string, unknown>;
-  runId: number;
-}
-
-/** What one review round knows: its number, the cap, the workdir, and what the earlier rounds answered. */
-export interface ReviewRound {
-  round: number;
-  maxRounds: number;
-  workdir: string;
-  previous: unknown[];
-}
-
-/**
- * Review rounds after a valid output (the video's self-review): the agent looks at what it made, as it really came
- * out, and improves it round after round until it says it is satisfied, or `maxRounds`. Each round runs in the same
- * workdir on the same harness and is checked like the stage's output (one repair run). A round that fails or errors
- * ends the review without failing the job: the last good output is applied.
- */
-export interface ReviewModule<T = unknown> {
-  promptName: string;
-  /** The stage's output plus the round's verdict. */
-  schema: z.ZodType<T>;
-  maxRounds(ctx: StageContext): number;
-  promptVars(ctx: StageContext, round: ReviewRound): Record<string, string>;
-  /** The agent says the work is done: no more rounds. */
-  satisfied(output: T): boolean;
-  /** One line for the job's log: what the round saw and changed. */
-  summary(output: T): string;
-  /** Before each round, with the last good run: keep what lives outside the workdir (the rendered video). */
-  keep?(ctx: StageContext, run: RunInfo, workdir: string): void;
-  /** After a failed round: put it back. */
-  restore?(ctx: StageContext, run: RunInfo, workdir: string): void;
+/** Tools a stage serves to its agent while a run lasts (the video's film studio). The engine closes them when it ends. */
+export interface StageToolServer {
+  close(): Promise<void>;
 }
 
 /**
@@ -102,15 +53,9 @@ export interface ReviewModule<T = unknown> {
  * the validated output. It never imports a specific adapter; the engine hands it whatever runner was selected.
  */
 export interface StageModule<T = unknown> {
-  /** Review rounds after the output is valid (see ReviewModule). */
-  review?: ReviewModule;
-  /** An agent run before this stage's own, for this job (null: none). See PreludeModule. */
-  prelude?(ctx: StageContext): PreludeModule | null;
   stage: string;
   /** File name in prompts/ (without .md). */
   promptName: string;
-  /** The prompt for this job when it isn't always `promptName` (the video's production run after its treatment). */
-  promptFor?(ctx: StageContext): string;
   schema: z.ZodType<T>;
   policy(outputFile: string): PermissionPolicy;
   /** Optional non-agent work before the first run (e.g. the worker's own HTTP check of sources). */
@@ -118,6 +63,11 @@ export interface StageModule<T = unknown> {
   promptVars(ctx: StageContext): Record<string, string>;
   /** Optional: files the agent works from, written into its workdir before the first run (e.g. a page to audit). */
   setupWorkdir?(ctx: StageContext, workdir: string): void;
+  /**
+   * Optional: tools the agent calls during each of its runs (the repair run included), served from the worker for as
+   * long as the run lasts, in its workdir. They do what the agent must not do itself (paid calls, rendering).
+   */
+  serveTools?(ctx: StageContext, run: { workdir: string; runId: number }): StageToolServer;
   /**
    * Checks beyond the schema (honesty, trademarks…). Errors make the output invalid: one repair run on the same
    * harness (the errors are in the repair prompt), then failover — exactly like schema errors.

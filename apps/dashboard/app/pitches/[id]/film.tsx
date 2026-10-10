@@ -13,7 +13,7 @@ export function PitchFilm({ database, pitch }: { database: DB; pitch: Pitch }) {
   const video = currentVideo(database, pitch.id);
   const job = activeVideoJob(database, pitch.id);
   const meta = (video?.meta ?? {}) as { title?: string; caption?: string; hook?: string };
-  // What was generated for it (films made from a treatment): the track, images and sounds, and what they cost.
+  // What the studio generated for it: the track, images and sounds, and what they cost.
   const report = (video?.report ?? {}) as { music?: { provider?: string }; media?: { images?: string[]; sounds?: string[]; spentUsd?: number } };
   const madeWith = report.media
     ? [

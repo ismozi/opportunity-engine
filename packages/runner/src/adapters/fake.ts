@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { cpSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -68,6 +69,13 @@ export const RecordingSchema = z.object({
   siteDirByKey: z.record(z.string(), z.string()).optional(),
   /** The workdir folder the files are copied into (default "site"; "video" for video compositions). */
   siteTarget: z.string().regex(/^[a-z]+$/).optional(),
+  /**
+   * Shell commands the run executes in its workdir after its files and output are written (the film studio's
+   * `./film …`), in order; each becomes a `tool` event with its exit code and the start of its output.
+   * `commandsByKey` picks by the same rule as `outputsByKey`.
+   */
+  commands: z.array(z.string()).optional(),
+  commandsByKey: z.record(z.string(), z.array(z.string())).optional(),
 });
 export type Recording = z.infer<typeof RecordingSchema>;
 
@@ -138,6 +146,20 @@ function resolveRetryAt(spec: string | undefined, now: Date): string | undefined
   if (!rel) return spec;
   const ms = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 }[rel[2] as "s" | "m" | "h" | "d"];
   return new Date(now.getTime() + Number(rel[1]) * ms).toISOString();
+}
+
+/** Runs one recorded command in the workdir (asynchronously: the film studio answers it from this same process). */
+function runCommand(command: string, cwd: string): Promise<{ code: number; output: string }> {
+  return new Promise((resolve) => {
+    const env: Record<string, string> = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "" };
+    // Cast: some frameworks declare required ProcessEnv keys.
+    const child = spawn("/bin/sh", ["-c", command], { cwd, env: env as NodeJS.ProcessEnv, stdio: ["ignore", "pipe", "pipe"] });
+    let output = "";
+    child.stdout.on("data", (d: Buffer) => (output += d.toString("utf8")));
+    child.stderr.on("data", (d: Buffer) => (output += d.toString("utf8")));
+    child.on("error", (err) => resolve({ code: 127, output: err.message }));
+    child.on("close", (code) => resolve({ code: code ?? 1, output }));
+  });
 }
 
 export function loadRecording(dir: string, name: string): Recording {
@@ -277,6 +299,13 @@ export class FakeRunner implements AgentRunner {
       const tmp = `${req.outputPath}.tmp`;
       writeFileSync(tmp, body);
       renameSync(tmp, req.outputPath);
+    }
+    const cmdKey = rec.commandsByKey ? Object.keys(rec.commandsByKey).find((k) => req.prompt.includes(k)) : undefined;
+    const commands = cmdKey !== undefined ? rec.commandsByKey![cmdKey]! : (rec.commands ?? []);
+    if (commands.length && !req.policy.shell) throw new Error(`fake adapter "${this.id}": the recording runs commands but the policy has no shell`);
+    for (const command of commands) {
+      const r = await runCommand(command, req.workdir);
+      yield { type: "tool", name: "shell", summary: `${command} → exit ${r.code}: ${r.output.trim().slice(0, 600)}` };
     }
     yield { type: "result", ok: true, outputPath: existsSync(req.outputPath) ? req.outputPath : undefined };
   }

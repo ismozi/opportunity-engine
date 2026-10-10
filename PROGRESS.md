@@ -1,5 +1,76 @@
 # PROGRESS.md — handoff log
 
+## Pitch films made in one agent session with a film studio (2026-10-10, requested)
+
+The user felt the video pipeline was "too structured, like different LLM calls stitched together rather than an agent
+given a detailed and structured goal and navigating the action space". It was: a treatment run, then the engine
+generated media, then a production run, then the engine's checks, a repair run, and up to 6 review rounds, each a
+fresh run told "here is your input, write your output". The agent could never act on what it discovered (order
+another image mid-build, look before committing, try a track and drop it).
+
+### What changed
+- **One session, one prompt** (`prompts/video.md`, rewritten; `film-treatment.md`, `film-production.md` and
+  `film-review.md` deleted). The prompt gives the goal, the bar (showreel stakes, "And it must sell."), the material,
+  the forms, what the studio can make and at what price, the craft and the honesty rules, and when it is done. It
+  says how good directors tend to work but "how to work is yours to decide": no sequence of steps.
+- **The film studio** (`packages/stages/src/video/studio.ts`): `./film render [--at …]` (the real render and every
+  check; frames of the MP4, cut strips, contact sheet, loudness; capped by `settings.videoStudio.maxRenders`, default
+  10), `stills`, `image`, `sound`, `music` (spec as flags, a file in `plan/`, or `--json`), `music off`, `status`,
+  `wait`. Every order is priced and checked against the film's budget before any call (`produceImage()` /
+  `produceSound()` split out of `produceFilmMedia()`, which stays for the sample-film script). A service failure
+  closes that service for the film (`StudioState.down`) and is a warning, not a job failure.
+- **Transport**: `./film` (`static/film.cjs`, installed read-only and executable in the workdir) only writes a request
+  into `.studio/requests/` and waits for `.studio/answers/` (100 s per call, then "run `./film wait <id>`"). The worker
+  serves it for exactly as long as each run: `StageModule.serveTools`, started and closed by `runOnce()`. No network,
+  works in every sandbox, keys stay in the worker.
+- **Engine**: the prelude (`PreludeModule`, `preludeOf()`, `prelude.ts`) and review rounds (`ReviewModule`,
+  `reviewRounds()`, `continueIn`, soft attempts) are removed; nothing else used them.
+- **State on the job** (`payload.studio`, `StudioState` in `src/video/film.ts`): what was made (with cache hashes),
+  renders used, the last clean render's key + report. A failover's new workdir gets the files back
+  (`placeStudioFiles()`) and the prompt says they are already paid for. A job from before the change keeps its
+  treatment's media (`studioState()` reads an old `prelude` record).
+- **The final check reuses the studio's last clean render** when `renderKey()` (files, fonts, length, media) matches
+  and the MP4 is there (the renderer only writes the MP4 on a clean render, so it is always the last clean one).
+- **Policy**: video gets `shell: true, allowedCommands: ["./film"]` and writes to `video/**`, `plan/**`,
+  `output.json`. Claude Code now maps `allowedCommands` to `Bash(./film)` + `Bash(./film *)` (it ignored them before);
+  with no credentials that counts as enforced (checked against `claude --help` 2.1.296: `--allowedTools "Bash(git *)
+  Edit"`). With credentials (Deploy) it stays a gap, so Deploy still refuses Claude. OpenCode reports the limit as a
+  text pattern only.
+- Settings: `videoReview` → `videoStudio { maxRenders }` (dashboard card "Pitch film studio"); `stageLimits.video`
+  default 300 turns, $6, no time limit (one session does what up to 9 runs did).
+- Fake adapter: recordings can run shell commands (`commands`, `commandsByKey`) after writing their files, so tests
+  and the demo drive the real studio. `demo-video` replays the ink film with one `./film render`, or, when the prompt
+  offers images (demo stand-ins), a whole studio session on the depth film (orders from its `treatment.json`, music,
+  render). The test pipeline sets both media providers to "off" by default so no test can reach a paid service
+  whatever keys the shell has.
+
+### Verified
+- `pnpm typecheck` clean. `pnpm test`: everything passes except `audit.test.ts` "reads the page files read-only…"
+  (fails on main too, see below). New `film-studio.test.ts`: the whole session on fakes (orders, files read-only, state,
+  events, render inputs), reuse of the last clean render, failover with nothing made twice, budget refusal before any
+  call (paid ElevenLabs settings with $0.18 already spent), argument checks and trademark refusal, no-media prompts,
+  the file mailbox with the real `./film` (answer, "still working" + `wait`, studio not running), the prompt with
+  nothing unfilled, and a real render through the studio (frames, cut strips, final check reused).
+- A one-off end-to-end run of the demo recording on the real renderer with stand-in media: the session ordered 2
+  images, 3 sounds and a track, rendered once (40 s), got 7 frames + 3 cut strips, and the final check reused the
+  render (47 s in all). Settings page checked on a worktree demo DB: dark desktop, light 375 px, save toast.
+- No real harness run (needs approval: it would spend quota).
+
+### Known issues
+- Codex and OpenCode can't limit the shell to `./film` (reported as policy gaps; the engine warns and runs with no
+  credentials, as for any gap). Their shell can run other commands and read outside the workdir (keys are only in
+  the repo's `.env`, never in the agent's environment). Route Video to Claude Code (Harnesses page) for the enforced
+  version, or make Video a strict-policy stage if that is preferred.
+- A user's stored `stageLimits.video` (if they ever saved that card) overrides the new 300-turn default: 30 turns is
+  far too few for a whole session. Check Settings → limits.
+- `packages/stages/test/audit.test.ts` "reads the page files read-only…" still fails on main
+  (`run.workdir.startsWith(runsDir)`: realpath vs tmpdir), not looked into.
+
+### Next steps
+- One real Video run on Claude Code (cheap model, approval first) to see how an agent paces itself with the studio:
+  renders used, turns, whether it looks at frames, whether 100 s per call fits its shell timeout.
+- If agents over-render, lower `maxRenders`; if they under-look, the prompt's "When you are done" is the place.
+
 ## Claude Code advisor + Sonnet 5.5 / Haiku 5.5 (2026-10-09, requested)
 
 The user asked for Claude Code's advisor tool (a cheaper main model that consults a stronger one at decision points,

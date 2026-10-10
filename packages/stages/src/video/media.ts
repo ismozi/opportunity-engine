@@ -562,9 +562,106 @@ export function audioSeconds(file: string): number {
   return pcm.length / 2 / 8000;
 }
 
+/** A generated file already in the cache, by its request hash (an earlier image used as a style reference). */
+export function cachedMedia(hash: string): CachedMedia | null {
+  const ledger = path.join(mediaDir(), `${hash}.json`);
+  if (!existsSync(ledger)) return null;
+  const row = LedgerSchema.safeParse(JSON.parse(readFileSync(ledger, "utf8")));
+  if (!row.success || !row.data.files.every((f) => existsSync(path.join(mediaDir(), f)))) return null;
+  return { hash, files: row.data.files.map((f) => path.join(mediaDir(), f)), urls: row.data.urls, createdAt: row.data.createdAt, generated: false, usd: 0 };
+}
+
+/** What one item cost and what was left out of it (over the budget, or refused by the service). */
+interface ItemResult<T> {
+  made: T | null;
+  /** Newly spent (cached reuse costs nothing). */
+  spentUsd: number;
+  skipped: string[];
+}
+
+/** Whether `cost` still fits in the film's budget (spend read from the ledgers; free backends always fit). */
+function fits(backend: MediaBackend, jobId: number, budgetUsd: number, cost: number, what: string, skipped: string[]): boolean {
+  if (!backend.paid) return true;
+  const spent = spentForJob(jobId);
+  if (spent + cost <= budgetUsd + 1e-9) return true;
+  skipped.push(`${what}: over the film's budget (${usd(spent)} spent of ${usd(budgetUsd)}, it costs ${usd(cost)})`);
+  return false;
+}
+
+async function orSkip<T>(what: string, skipped: string[], fn: () => Promise<T>): Promise<T | null> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof MediaItemError) {
+      skipped.push(`${what}: ${err.message}`);
+      return null;
+    }
+    throw err;
+  }
+}
+
 /**
- * Generates (or reuses) every image and sound of a treatment, in order, within the film's budget: an item that would
- * take the film over it is skipped, as is one the service refuses. `alreadyUsd` is what the film's music costs.
+ * Generates (or reuses) one image, with its cutout and depth map when asked, within the film's budget. `style` is the
+ * earlier image it follows (its cache entry). The base image's hash comes back with it, for a later style reference.
+ */
+export async function produceImage(
+  backend: MediaBackend,
+  img: FilmImage,
+  opts: { jobId: number; budgetUsd: number; style?: CachedMedia | null; onProgress?: (note: string) => void },
+): Promise<ItemResult<FilmImageFile & { hash: string }>> {
+  const out: ItemResult<FilmImageFile & { hash: string }> = { made: null, spentUsd: 0, skipped: [] };
+  const model = IMAGE_MODELS[img.model];
+  const style = img.style_of && img.model !== "krea-2-turbo" ? (opts.style ?? undefined) : undefined;
+  const cost = model.usd(style ? img : { ...img, style_of: undefined });
+  if (!fits(backend, opts.jobId, opts.budgetUsd, cost, `image ${img.name}`, out.skipped)) return out;
+  opts.onProgress?.(`image ${img.name} (${model.label})`);
+  const seed = hashInt(`${img.name}:${img.prompt}`) % 1_000_000;
+  const base = await orSkip(`image ${img.name}`, out.skipped, () =>
+    ensureMedia(backend, model.endpoint, { ...imageInput(img, style ? `ref:${style.hash}` : null, seed) }, () => imageInput(img, style ? inputUrl(style) : null, seed), { usd: cost, jobId: opts.jobId }),
+  );
+  if (!base) return out;
+  out.spentUsd += base.usd;
+  const file = asJpeg(base.files[0]!);
+  const entry: FilmImageFile & { hash: string } = { name: img.name, role: img.role, model: img.model, file, ...imageSize(file), palette: imagePalette(file), hash: base.hash };
+  const derived = async (kind: "cutout" | "depth") => {
+    const spec = kind === "cutout" ? CUTOUT : DEPTH;
+    if (!fits(backend, opts.jobId, opts.budgetUsd, spec.usd, `${img.name} ${kind}`, out.skipped)) return null;
+    opts.onProgress?.(`${img.name} ${kind}`);
+    const extra = kind === "cutout" ? { model: "General Use (Heavy)", operating_resolution: "2048x2048", output_format: "png", refine_foreground: true } : {};
+    const m = await orSkip(`${img.name} ${kind}`, out.skipped, () =>
+      ensureMedia(backend, spec.endpoint, { image: `ref:${base.hash}`, ...extra }, () => ({ image_url: inputUrl(base), ...extra }), { usd: spec.usd, jobId: opts.jobId }),
+    );
+    if (!m) return null;
+    out.spentUsd += m.usd;
+    return asPng(m.files[0]!, kind === "depth");
+  };
+  if (img.cutout) entry.cutout = (await derived("cutout")) ?? undefined;
+  if (img.depth) entry.depth = (await derived("depth")) ?? undefined;
+  out.made = entry;
+  return out;
+}
+
+/** Generates (or reuses) one sound effect within the film's budget. */
+export async function produceSound(
+  backend: MediaBackend,
+  s: FilmSound,
+  opts: { jobId: number; budgetUsd: number; onProgress?: (note: string) => void },
+): Promise<ItemResult<FilmSoundFile>> {
+  const out: ItemResult<FilmSoundFile> = { made: null, spentUsd: 0, skipped: [] };
+  const cost = soundUsd(s);
+  if (!fits(backend, opts.jobId, opts.budgetUsd, cost, `sound ${s.name}`, out.skipped)) return out;
+  opts.onProgress?.(`sound ${s.name}`);
+  const input = { text: s.prompt, duration_seconds: s.duration_sec, prompt_influence: 0.5, loop: s.loop, output_format: "mp3_44100_128" };
+  const m = await orSkip(`sound ${s.name}`, out.skipped, () => ensureMedia(backend, SFX.endpoint, input, () => input, { usd: cost, jobId: opts.jobId }));
+  if (!m) return out;
+  out.spentUsd += m.usd;
+  out.made = { name: s.name, file: m.files[0]!, durationSec: Math.round(audioSeconds(m.files[0]!) * 1000) / 1000, loop: s.loop };
+  return out;
+}
+
+/**
+ * Generates (or reuses) every image and sound of a list (a sample film's `treatment.json`), in order, within the
+ * film's budget: an item that would take the film over it is skipped, as is one the service refuses.
  */
 export async function produceFilmMedia(
   backend: MediaBackend,
@@ -573,66 +670,22 @@ export async function produceFilmMedia(
 ): Promise<FilmMedia> {
   const media: FilmMedia = { provider: backend.id, images: [], sounds: [], spentUsd: 0, jobSpentUsd: 0, skipped: [] };
   const generated = new Map<string, CachedMedia>();
-  const affordable = (cost: number, what: string) => {
-    if (!backend.paid) return true;
-    const spent = spentForJob(opts.jobId);
-    if (spent + cost <= opts.budgetUsd + 1e-9) return true;
-    media.skipped.push(`${what}: over the film's budget (${usd(spent)} spent of ${usd(opts.budgetUsd)}, it costs ${usd(cost)})`);
-    return false;
-  };
-  const step = async <T>(what: string, fn: () => Promise<T>): Promise<T | null> => {
-    try {
-      return await fn();
-    } catch (err) {
-      if (err instanceof MediaItemError) {
-        media.skipped.push(`${what}: ${err.message}`);
-        return null;
-      }
-      throw err;
-    }
-  };
-
   for (const img of plan.images) {
-    const model = IMAGE_MODELS[img.model];
-    const style = img.style_of && img.model !== "krea-2-turbo" ? generated.get(img.style_of) : undefined;
-    const cost = model.usd(style ? img : { ...img, style_of: undefined });
-    if (!affordable(cost, `image ${img.name}`)) continue;
-    opts.onProgress?.(`image ${img.name} (${model.label})`);
-    const seed = hashInt(`${img.name}:${img.prompt}`) % 1_000_000;
-    const base = await step(`image ${img.name}`, () =>
-      ensureMedia(backend, model.endpoint, { ...imageInput(img, style ? `ref:${style.hash}` : null, seed) }, () => imageInput(img, style ? inputUrl(style) : null, seed), { usd: cost, jobId: opts.jobId }),
-    );
-    if (!base) continue;
-    generated.set(img.name, base);
-    media.spentUsd += base.usd;
-    const file = asJpeg(base.files[0]!);
-    const entry: FilmImageFile = { name: img.name, role: img.role, model: img.model, file, ...imageSize(file), palette: imagePalette(file) };
-    const derived = async (kind: "cutout" | "depth") => {
-      const spec = kind === "cutout" ? CUTOUT : DEPTH;
-      if (!affordable(spec.usd, `${img.name} ${kind}`)) return null;
-      opts.onProgress?.(`${img.name} ${kind}`);
-      const extra = kind === "cutout" ? { model: "General Use (Heavy)", operating_resolution: "2048x2048", output_format: "png", refine_foreground: true } : {};
-      const m = await step(`${img.name} ${kind}`, () =>
-        ensureMedia(backend, spec.endpoint, { image: `ref:${base.hash}`, ...extra }, () => ({ image_url: inputUrl(base), ...extra }), { usd: spec.usd, jobId: opts.jobId }),
-      );
-      if (!m) return null;
-      media.spentUsd += m.usd;
-      return asPng(m.files[0]!, kind === "depth");
-    };
-    if (img.cutout) entry.cutout = (await derived("cutout")) ?? undefined;
-    if (img.depth) entry.depth = (await derived("depth")) ?? undefined;
-    media.images.push(entry);
+    const style = img.style_of ? (generated.get(img.style_of) ?? null) : null;
+    const r = await produceImage(backend, img, { ...opts, style });
+    media.spentUsd += r.spentUsd;
+    media.skipped.push(...r.skipped);
+    if (!r.made) continue;
+    const { hash, ...file } = r.made;
+    const cached = cachedMedia(hash);
+    if (cached) generated.set(img.name, cached);
+    media.images.push(file);
   }
-
   for (const s of plan.sounds) {
-    const cost = soundUsd(s);
-    if (!affordable(cost, `sound ${s.name}`)) continue;
-    opts.onProgress?.(`sound ${s.name}`);
-    const input = { text: s.prompt, duration_seconds: s.duration_sec, prompt_influence: 0.5, loop: s.loop, output_format: "mp3_44100_128" };
-    const m = await step(`sound ${s.name}`, () => ensureMedia(backend, SFX.endpoint, input, () => input, { usd: cost, jobId: opts.jobId }));
-    if (!m) continue;
-    media.spentUsd += m.usd;
-    media.sounds.push({ name: s.name, file: m.files[0]!, durationSec: Math.round(audioSeconds(m.files[0]!) * 1000) / 1000, loop: s.loop });
+    const r = await produceSound(backend, s, opts);
+    media.spentUsd += r.spentUsd;
+    media.skipped.push(...r.skipped);
+    if (r.made) media.sounds.push(r.made);
   }
   media.spentUsd = Math.round(media.spentUsd * 10000) / 10000;
   media.jobSpentUsd = backend.paid ? spentForJob(opts.jobId) : 0;
