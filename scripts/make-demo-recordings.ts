@@ -593,16 +593,28 @@ write("demo-pitch", {
   },
 });
 
-// A pitch video. In one run (no media service): the Capo Sheet ink film (fixtures/video/capo-sheet, 24 s: new films run 25 s at most). In two runs (a treatment, then the
-// film, with stand-in media in the demo): the Capo Sheet depth film (fixtures/video/capo-sheet-depth). Both are
-// rendered for real by the stage's validation; the prompt's own words pick which answer a run gets.
+// A pitch video, made in one session with the film studio (./film). Without generated media: the Capo Sheet ink film
+// (fixtures/video/capo-sheet, 24 s), rendered once in the studio. With media (stand-ins in the demo): the Capo Sheet
+// depth film (fixtures/video/capo-sheet-depth): its images, sounds and music ordered from the studio (the list in its
+// treatment.json), then a render. The studio and the final check render for real; the prompt's own words (whether it
+// offers images) pick which session a run replays.
 const FILM_DIR = path.join(import.meta.dirname, "..", "fixtures", "video", "capo-sheet-depth");
-const TREATMENT_KEY = "This is the first of two runs";
-const PRODUCTION_KEY = "the pipeline has now generated what you commissioned";
-// Review rounds: one look at each film, satisfied at once (the film's files stay as they are).
-const REVIEW_ONE_RUN_KEY = "The film was made in code and scored with the kit";
-const REVIEW_TWO_RUN_KEY = "Your treatment is in `treatment.json`";
-const satisfied = (seen: string) => ({ seen, changes: [], satisfied: true, look_closer: [] });
+const MEDIA_KEY = "**Images and sound effects** can be generated for this film";
+const shq = (v: string) => `'${v.replace(/'/g, "'\\''")}'`;
+const depthPlan = JSON.parse(readFileSync(path.join(FILM_DIR, "treatment.json"), "utf8")) as {
+  duration_sec: number;
+  tempo_bpm: number;
+  music: Record<string, unknown>;
+  images: Array<{ name: string }>;
+  sounds: Array<{ name: string; prompt: string; duration_sec: number }>;
+};
+const depthSession = [
+  "./film status",
+  ...depthPlan.images.map((img) => `./film image ${img.name} --json ${shq(JSON.stringify(img))}`),
+  ...depthPlan.sounds.map((snd) => `./film sound ${snd.name} --prompt ${shq(snd.prompt)} --sec ${snd.duration_sec}`),
+  `./film music --json ${shq(JSON.stringify({ ...depthPlan.music, duration_sec: depthPlan.duration_sec, tempo_bpm: depthPlan.tempo_bpm }))}`,
+  "./film render --at 9.4",
+];
 write("demo-video", {
   version: 1,
   source: SOURCE,
@@ -611,29 +623,20 @@ write("demo-video", {
   events: [
     msg(400, "Reading the pitch page: its words, colors and type."),
     usage(300, 14_000, 600, 0.04, 2),
-    msg(500, "Storyboard on a 96 BPM grid, then the scenes and the score."),
+    msg(500, "Three concepts; keeping the one only this product has. Storyboard on a 96 BPM grid, then the scenes and the score."),
     tool(300, "file_write", "./video/index.html"),
     tool(200, "file_write", "./video/film.js"),
     tool(200, "file_write", "./output.json"),
     usage(200, 15_500, 9_800, 0.12, 4),
+    msg(300, "Rendering it in the studio to look at the frames."),
   ],
   output: JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "video", "capo-sheet", "output.json"), "utf8")),
-  outputsByKey: {
-    [TREATMENT_KEY]: JSON.parse(readFileSync(path.join(FILM_DIR, "treatment.json"), "utf8")),
-    [PRODUCTION_KEY]: JSON.parse(readFileSync(path.join(FILM_DIR, "output.json"), "utf8")),
-    [REVIEW_ONE_RUN_KEY]: {
-      ...JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "fixtures", "video", "capo-sheet", "output.json"), "utf8")),
-      review: satisfied("The ink lines read cleanly at phone size, the key change lands on the drop and the end card is the most legible frame."),
-    },
-    [REVIEW_TWO_RUN_KEY]: {
-      ...JSON.parse(readFileSync(path.join(FILM_DIR, "output.json"), "utf8")),
-      review: satisfied("The depth push holds up in the frames, the particles re-form on the hit and the end card reads at a glance."),
-    },
-  },
+  outputsByKey: { [MEDIA_KEY]: JSON.parse(readFileSync(path.join(FILM_DIR, "output.json"), "utf8")) },
   siteDir: "../video/capo-sheet/video",
-  // The treatment writes no files ("" = none); the production run writes the film.
-  siteDirByKey: { [TREATMENT_KEY]: "", [PRODUCTION_KEY]: "../video/capo-sheet-depth/video", [REVIEW_ONE_RUN_KEY]: "", [REVIEW_TWO_RUN_KEY]: "" },
+  siteDirByKey: { [MEDIA_KEY]: "../video/capo-sheet-depth/video" },
   siteTarget: "video",
+  commands: ["./film render"],
+  commandsByKey: { [MEDIA_KEY]: depthSession },
 });
 
 // Going deeper on Capo Sheet: its concept keeps the pitched product, and its test page starts from the pitch page.

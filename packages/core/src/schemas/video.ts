@@ -76,9 +76,10 @@ export const FilmSoundSchema = z.object({
 export type FilmSound = z.infer<typeof FilmSoundSchema>;
 
 /**
- * The treatment: the first of a film's two agent runs. The agent finds the film (three concepts, one kept) and lists
- * what must be generated for it: the music brief, the images and the sound effects. The pipeline generates them within
- * the film's budget; the production run then builds the composition with the real files in front of it.
+ * A film's plan with what to generate for it: the music brief, the images and the sound effects. Films were once made
+ * from it in two runs (a treatment, then production; until 2026-10-10, older jobs' payloads still hold one); now the
+ * agent orders the same items from the film studio one by one. Sample films on generated media keep their list in a
+ * `treatment.json` in this shape (`pnpm video:render`, the demo recording).
  */
 export const FilmPlanSchema = z.object({
   title: text(80, "A working title for the film (for you, not shown in it)."),

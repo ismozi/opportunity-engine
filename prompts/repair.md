@@ -21,7 +21,8 @@ files, changing only what each error is about, and keep the JSON file in step wi
 Errors about a film in `video/` (its script, its soundtrack, its text, its timing and layout) are fixed in the
 film's files the same way: change only what each error is about, keep the film's idea, and keep the JSON file in
 step with it. When `review/contact-sheet.png` exists, it shows the film as it rendered, one still per second: look
-at it first.
+at it first. When your working directory has the studio command `./film`, run `./film render` after your fix to see
+that the film now renders cleanly.
 
 Write exactly one JSON file to `{output_path}` matching this schema. Write nothing else to disk.
 

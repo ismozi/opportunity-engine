@@ -159,27 +159,27 @@ export default async function SettingsPage() {
                   label: "Images and sound effects for pitch films",
                   type: "choice",
                   options: [
-                    { value: "fal", title: "fal.ai", desc: "Krea 2 images (with cutouts and depth maps) and sound effects, commissioned by the agent's treatment and generated before it builds the film. Needs FAL_KEY in .env." },
+                    { value: "fal", title: "fal.ai", desc: "Krea 2 images (with cutouts and depth maps) and sound effects, which the agent orders from its studio while it makes the film. Needs FAL_KEY in .env." },
                     { value: "off", title: "None", desc: "Films are made in code: shapes, type, WebGL and the synth kit. No API call." },
                     { value: "fake", title: "Stand-ins", desc: "Local placeholder images and sounds, for trying the flow without spending anything." },
                   ],
-                  help: "A film with music or media is made in two agent runs: a treatment, then the film. Repair runs and failovers reuse what was made.",
+                  help: "The studio checks every order against the film's budget before anything is made. Repair runs and failovers reuse what was made.",
                 },
                 { key: "videoMedia", path: ["budgetUsd"], label: "Budget per film", type: "currency", unit: "max", row: "m", help: "Everything generated for one film, music included. Never above $0.20." },
                 { key: "videoMedia", path: ["maxUsdPerDay"], label: "Per day", type: "currency", unit: "max", row: "m", help: "Generation stops for the rest of the day (local time) once reached." },
               ],
             )}
             {card(
-              "Pitch film review",
-              ["videoReview"],
+              "Pitch film studio",
+              ["videoStudio"],
               [
                 {
-                  key: "videoReview",
-                  path: ["maxRounds"],
-                  label: "Review rounds",
+                  key: "videoStudio",
+                  path: ["maxRenders"],
+                  label: "Renders per film",
                   type: "int",
                   unit: "max",
-                  help: "After a film renders cleanly, the agent looks at frames of the real render and improves it until it is satisfied. This caps the rounds (each is another agent run and a render); 0 turns the review off.",
+                  help: "The agent renders its film whenever it wants to see it (frames of the real MP4) and refines it until it is done. Each render takes a minute or more of this machine; this caps them. The final render doesn't count.",
                 },
               ],
             )}
