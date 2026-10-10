@@ -48,7 +48,8 @@ packages/stages   One module per stage (scout, verify, pitch, video, concept, as
                   in headless Chromium, `site-dir.ts`), the old template kept for older bundles (`render.ts`,
                   `theme.ts`, art directions), and the non-agent `publish` task, deployers and edge client
                   (`src/publish.ts`). `src/video/`: the motion-video runtime (`static/oe-video.js`) and renderer
-                  (`render.ts`: headless Chromium frames + Web Audio score + ffmpeg → MP4), the WebGL kit (`static/oe-fx.js` on
+                  (`render.ts`: headless Chromium frames + Web Audio score + ffmpeg → MP4), the film studio the agent works with
+  (`studio.ts` + `static/film.cjs`, state in `film.ts`), the WebGL kit (`static/oe-fx.js` on
   three.js) and generated media (`media.ts`: fal.ai images and sounds, prices, cache, the per-film budget).
 apps/worker       Polls jobs and runs them through the engine. Recovers stale jobs; pulls edge data (sync).
 apps/dashboard    Next.js 16 (app router), localhost only. Reads/writes the same SQLite DB via @oe/core.
@@ -186,17 +187,28 @@ Runtime data:
   (`prompts/video.md`, `stages/video.ts`) reads the pitch page (copied read-only into `page/`) and writes a composition
   into `video/` (HTML/CSS/JS/SVG, same bundle limits as pages) plus `VideoOutputSchema` metadata (form, visual anchor,
   look, tempo, storyboard, caption, brief). No web access.
-- **New films run 12–25 s** (`VIDEO_DURATION`, since 2026-10-09; the treatment and one-run validation hold them to
-  it). Stored films, treatments already made and sample films may run to 45 s (`VIDEO_DURATION_ACCEPTED`, what the
-  schemas and the renderer accept): never cut or reject an existing film for its length.
-- **Films review themselves** (`settings.videoReview.maxRounds`, default 6; `ReviewModule` in `types.ts`, the
-  engine's `reviewRounds()`, `prompts/film-review.md`, `src/video/review.ts`): after a clean render, the agent gets
-  frames of the real MP4 (`review/frames/`: each scene once landed, first and last frames, moments it asked for in
-  `review.look_closer`), a 9-frame strip across every cut (`review/cuts/`), the contact sheet and the loudness per
-  second, and edits the film in the same workdir; it re-renders and is re-checked, round after round, until it sets
-  `review.satisfied` (or the cap). The prompt names the kinds of things to look for, not a checklist: keep it that way.
-  A round that fails or errors never costs the film: no failover, no failure counted, the last good render is put
-  back (`keepRender`/`restoreRender`) and applied.
+- **One agent session makes the whole film, with a studio** (since 2026-10-10; `src/video/studio.ts`, the user found
+  the treatment → production → review runs "too structured, LLM calls stitched together"). The prompt gives the goal,
+  the bar, the rules and the tools, never a sequence of steps ("how to work is yours to decide"): keep it that way. The
+  agent runs `./film <command>` in its workdir whenever it wants: `render` (the real render and every check, then
+  frames of the MP4 in `review/frames/`, a 9-frame strip across every cut in `review/cuts/`, the contact sheet and the
+  loudness per second; `--at` adds moments; capped by `settings.videoStudio.maxRenders`), `stills` (quick looks, no
+  sound or checks), `image`, `sound`, `music` (generated media, below), `status`, `wait`. It finishes when it is
+  satisfied; the stage's validation then renders the film once more, or reuses the studio's last clean render when
+  `renderKey()` (files, fonts, length, media) is unchanged. The repair run has the studio too.
+- **How the studio works**: `./film` (`static/film.cjs`, installed read-only) holds no logic and no secrets: it writes
+  the request into `.studio/requests/`, waits for `.studio/answers/` (100 s per call, then "run `./film wait <id>`":
+  shells stop long commands) and prints it. The engine serves a stage's tools for exactly as long as each agent run
+  (`StageModule.serveTools`), so it works in every harness's sandbox with no network, and paid calls, keys, prices
+  and the renderer stay in the worker. The policy is a shell limited to `./film` (`allowedCommands`; Claude Code maps
+  it to `Bash(./film *)` rules; OpenCode and Codex report it as a gap) plus writes to `video/**`, `plan/**` and
+  `output.json`. Never add a command that runs agent-chosen programs or reaches the network from the agent's side.
+  What the studio made is kept on the job (`payload.studio`, `StudioState` in `src/video/film.ts`): a failover's new
+  workdir gets it back (`placeStudioFiles()`), so nothing is generated twice. A studio error is an answer to the
+  agent, never a job failure.
+- **New films run 12–25 s** (`VIDEO_DURATION`, since 2026-10-09; the studio's music brief and the validation hold
+  them to it). Stored films, tracks made for older jobs and sample films may run to 45 s (`VIDEO_DURATION_ACCEPTED`,
+  what the schemas and the renderer accept): never cut or reject an existing film for its length.
 - **Every film is made in a form, tailored to its product** (`src/video/forms.ts`, `FILM_FORMS`: continuous zoom, one
   shape never cut, typographic architecture, paper theatre, pixel sprite, sound machine…). The prompt has the whole
   catalog, a hand of three dealt per job (`dealForms()`, seeded by the job id, never a form the last four films used)
@@ -213,7 +225,8 @@ Runtime data:
   browser fails the job with the install hint. Craft checks (`src/video/craft.ts`, sampled every 0.25 s) catch what a
   viewer sees at once: a held sentence off the frame, similar-size texts on top of each other, words under 20 px,
   dead time over 2.5 s, a still opening. Keep them conservative (each one costs a repair run) and test new rules with
-  a real film. The repair run gets `review/contact-sheet.png` (one still per second). `OE.define({ motionBlur })`
+  a real film. The agent sees the same checks on every `./film render`; the repair run gets
+  `review/contact-sheet.png` (one still per second). `OE.define({ motionBlur })`
   blends 2–4 sub-frames per frame (render time × n).
 - The runtime contract (`VIDEO_CONTRACT`, `static/oe-video.js`: `OE.define/onFrame/score`, the motion helpers
   (springs, tween, grid, split, draw, steps, boil, shake…), the sound kit `S` (instruments, drums and `S.pattern`,
@@ -223,34 +236,35 @@ Runtime data:
   matching `VIDEO_FILE_NAME`). Sample films in `fixtures/video/`, each in a different form: `told/` (kinetic type, 35 s:
   from before the 25 s limit), `capo-sheet/` (ink doodle with a key change; the demo's one-run film), `memo-lift/` (pixel sprite), and
   `capo-sheet-music/` (Capo Sheet re-cut onto a generated track: its cue sheet warped onto `OE.music`; tested with the
-  fake provider), and `capo-sheet-depth/` (a two-run film: `treatment.json` + a composition on `oe/fx.js`, depth
-  plane, particles, post, generated sounds; tested on fake media, the demo's two-run film). Every change to
+  fake provider), and `capo-sheet-depth/` (a film on generated media: `treatment.json` lists its images, sounds and
+  music brief, + a composition on `oe/fx.js`, depth plane, particles, post, generated sounds; tested on fake media; the
+  demo replays it as a studio session). Every change to
   the runtime must keep them all passing `video.test.ts`. Check a composition with `pnpm video:render <dir> --stills …`.
-- **Films with generated media are made in two runs** (`settings.videoMusic`, `settings.videoMedia`): when a music
-  model (Lyria 3 Pro on fal with `FAL_KEY`, or ElevenLabs with `ELEVENLABS_API_KEY`) or fal.ai (`FAL_KEY`: Krea 2 images, BiRefNet cutouts, Depth Anything
-  depth maps, ElevenLabs sound effects) is available, the job runs a **treatment** first (`prompts/film-treatment.md`,
-  `FilmPlanSchema`: three concepts, the form, the music brief, the images and sounds to generate), then the pipeline
-  generates them (the stage's `prelude.produce`, `src/video/media.ts`), then the **production** run
-  (`prompts/film-production.md`) builds the composition with the files in `assets/`, `treatment.json`, the cues in
-  `review/music.json` and the track's spectrogram in `review/music.png`. Without either service, one run as before
-  (`prompts/video.md`, kit score). The engine's prelude mechanism (`StageModule.prelude`, `preludeOf()`) keeps the
-  treatment and what was made in the job's payload: a failover or a repair never runs the treatment or a paid call
-  again. Decided once per job (`musicPlan()`, `mediaPlan()`).
+- **Generated media, ordered from the studio** (`settings.videoMusic`, `settings.videoMedia`): when a music model
+  (Lyria 3 Pro on fal with `FAL_KEY`, or ElevenLabs with `ELEVENLABS_API_KEY`) or fal.ai (`FAL_KEY`: Krea 2 images,
+  BiRefNet cutouts, Depth Anything depth maps, ElevenLabs sound effects) is available, the prompt says so with the
+  prices (`filmMeans()`, `studioPrices()`) and the agent orders what it wants, when it wants: `./film image <name>
+  --prompt … [--cutout] [--depth] [--style-of …]`, `./film sound`, `./film music <brief.json>` (or `--json '{…}'`).
+  Files land read-only in `assets/` (and `review/music.json`, `review/music.png`); the agent looks at them and can
+  order again or drop the track (`./film music off`). Without either service the prompt says why and the film is made
+  in code with the kit.
 - **The budget is a hard cap: at most $0.20 per film, music included** (`videoMedia.budgetUsd`, schema max 0.2;
   `maxUsdPerDay` for all films). Prices live in the catalog in `media.ts` (`IMAGE_MODELS`, `CUTOUT`, `DEPTH`, `SFX`;
-  music at `videoMusic.usdPerMinute`, the plan's rate); a treatment whose estimate is over goes back to the agent
-  before anything is made, and `produceFilmMedia()` skips any item that would take the film over (spend is read from
-  the ledgers, `spentForJob()`). Every call is cached by its request hash in `data/videos/media/` (ledger rows with
-  the cost) and `data/videos/music/`. Generation is never an agent action and the keys never reach an agent; a key or
-  balance problem fails the job (`MediaServiceError`, no repair run), a refused item is skipped (`MediaItemError`).
+  music at `videoMusic.usdPerMinute`, the plan's rate); the studio checks every order against what the film has spent
+  (read from the ledgers, `spentForJob()`) before any call (`produceImage()`/`produceSound()` skip an item that would
+  go over) and answers with what is left. Every call is cached by its request hash in `data/videos/media/` (ledger
+  rows with the cost) and `data/videos/music/`. Generation is never an agent action and the keys never reach an agent;
+  a key or balance problem (`MediaServiceError`, `MusicServiceError`) is logged as a warning and closes that service
+  for the rest of the film (`StudioState.down`): the agent is told and works without it. A refused item is skipped
+  (`MediaItemError`).
   Generated images carry no words (the prompt forbids them and `NO_TEXT` is appended): every word is HTML, so the lint
   reads it. When you change prices or add a model, check fal's page for the endpoint and its input schema
   (`https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=<id>`) and record it in PROGRESS.md.
-- **Figures come from the image model, never from code** (`FIGURES_*` in `stages/video.ts`, `{figures}` in the three
-  film prompts): code draws type, geometry and interfaces well and hands, faces, bodies, animals or detailed objects
-  badly (a real film's hand-signing icon in SVG read as a scribble). With images, the treatment commissions every
-  figure (a cutout to reuse as a sprite); production uses only those; without images the film is planned to need
-  none (pixel art and simple geometric characters are fine).
+- **Figures come from the image model, never from code** (`FIGURES_*` in `stages/video.ts`, `{figures}` in the film
+  prompt): code draws type, geometry and interfaces well and hands, faces, bodies, animals or detailed objects badly
+  (a real film's hand-signing icon in SVG read as a scribble). With images, every figure is generated (a cutout to
+  reuse as a sprite); without images the film is made to need none (pixel art and simple geometric characters are
+  fine).
 - **The WebGL kit** (`static/oe-fx.js`, served as `oe/fx.js` with three.js as `oe/three.module.js`): `stage`,
   `texture` (waits via `OE.ready`), `imagePlane` (depth displacement), `particles` (an image as points that scatter
   and re-form), `spectrumTerrain` (the track's spectrogram), `post` (bloom, chroma, grain, dither, halftone, glitch,
@@ -258,12 +272,11 @@ Runtime data:
   `S.sample(t, name)` (generated sounds) and the spectrum on `OE.music` (`spectrum`, `band`, `bass`/`mid`/`high`,
   `spectrogram`). Like `oe/video.js`, it is a contract agents depend on: add to it, don't change it. Film renders use
   the Mac's GPU (`launchBrowser({ gpu: true })`, Metal; `OE_RENDER_GPU=0` for software GL); page checks never do.
-- **Music from a music model** (`settings.videoMusic`, `src/video/music.ts`): the treatment writes a `music` brief
-  (sections with lengths adding up to the film's); the track is generated (cached by request hash in
+- **Music from a music model** (`settings.videoMusic`, `src/video/music.ts`): the agent writes a brief (sections with
+  lengths adding up to the film's) and runs `./film music`; the track is generated (cached by request hash in
   `data/videos/music/`, a daily cap), analysed (beats, bars, sections, hits, quiet, loudness, a 24-band spectrum) and
   the composition syncs to the cues in `OE.music`; the track plays on the kit's music bus (mix moves apply) with kit
-  effects and generated sounds on top. Without a key, off or over the cap, the film is scored with the kit. A failing
-  music service fails the job (no repair run). Providers: `elevenlabs` (the default since 2026-10-09) holds each section to its length but needs a paid ElevenLabs plan with music (the free plan answers 402); `fal` (`fal-ai/lyria3/pro`, $0.08 a track, `FAL_MUSIC`)
+  effects and generated sounds on top. Without a key, off or over the cap, the film is scored with the kit. Providers: `elevenlabs` (the default since 2026-10-09) holds each section to its length but needs a paid ElevenLabs plan with music (the free plan answers 402); `fal` (`fal-ai/lyria3/pro`, $0.08 a track, `FAL_MUSIC`)
   takes one prompt, so the brief becomes an instrumental prompt with timestamped sections (`[0:05 - 0:10] hush: …`,
   Lyria's documented way to hold a structure), the MP3 is fitted to the film's length (`fitToLength()`) and loose
   sections are placed where the loudness changes near the plan (MiniMax Music 3 was dropped on 2026-10-09: the user

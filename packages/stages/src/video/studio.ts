@@ -269,6 +269,8 @@ function availability(ctx: StageContext, state: StudioState) {
   return { media, music, paidMusic: ctx.settings.videoMusic.provider === "elevenlabs" || ctx.settings.videoMusic.provider === "fal" };
 }
 
+const costNote = (paid: boolean, spent: number) => (spent ? `Cost ${usd(spent)}.` : paid ? "From the cache (no cost)." : "No cost (stand-ins).");
+
 function budgetLine(ctx: StageContext): string {
   const spent = spentForJob(ctx.job.id);
   const budget = ctx.settings.videoMedia.budgetUsd;
@@ -546,7 +548,7 @@ async function image(ctx: StageContext, workdir: string, args: ReturnType<typeof
   const made = r.made;
   const files = [`${ASSETS_DIR}/${made.name}.jpg`, made.cutout ? `${ASSETS_DIR}/${made.name}.cutout.png` : "", made.depth ? `${ASSETS_DIR}/${made.name}.depth.png` : ""].filter(Boolean);
   const lines = [
-    `Made ${files.join(", ")}: ${made.width}×${made.height}, colours ${made.palette.join(" ")}. ${r.spentUsd ? `Cost ${usd(r.spentUsd)}.` : "From the cache (no cost)."}`,
+    `Made ${files.join(", ")}: ${made.width}×${made.height}, colours ${made.palette.join(" ")}. ${costNote(media.backend.paid, r.spentUsd)}`,
     `Open it and look at it before you use it: it may differ from what you asked for.`,
   ];
   if (r.skipped.length) lines.push(`Not made: ${r.skipped.join("; ")}.`);
@@ -576,7 +578,7 @@ async function sound(ctx: StageContext, workdir: string, args: ReturnType<typeof
   const next = currentStudio(ctx.db, ctx.job.id);
   next.sounds = [...next.sounds.filter((x) => x.name !== s.name), { ...r.made, prompt: s.prompt }];
   saveStudio(ctx.db, ctx.job.id, next);
-  return ok(`Made the sound "${s.name}": ${r.made.durationSec} s${s.loop ? ", a loop" : ""}. Play it with S.sample(t, "${s.name}"). ${r.spentUsd ? `Cost ${usd(r.spentUsd)}.` : "From the cache (no cost)."}\n${budgetLine(ctx)}`);
+  return ok(`Made the sound "${s.name}": ${r.made.durationSec} s${s.loop ? ", a loop" : ""}. Play it with S.sample(t, "${s.name}"). ${costNote(media.backend.paid, r.spentUsd)}\n${budgetLine(ctx)}`);
 }
 
 const MusicRequestSchema = MusicBriefSchema.extend({
