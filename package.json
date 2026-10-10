@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "pnpm db:migrate && pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
     "dev:demo": "OE_DB_PATH=data/demo.sqlite OE_DEMO=1 OE_EDGE_URL=http://127.0.0.1:8788 OE_EDGE_SECRET=demo-edge-secret-0123456789 pnpm db:migrate && OE_DB_PATH=data/demo.sqlite OE_DEMO=1 OE_EDGE_URL=http://127.0.0.1:8788 OE_EDGE_SECRET=demo-edge-secret-0123456789 pnpm run --parallel --filter @oe/worker --filter @oe/dashboard dev",
+    "start": "pnpm db:migrate && pnpm build && pnpm run --parallel --filter @oe/worker --filter @oe/dashboard start",
+    "start:demo": "OE_DB_PATH=data/demo.sqlite OE_DEMO=1 OE_EDGE_URL=http://127.0.0.1:8788 OE_EDGE_SECRET=demo-edge-secret-0123456789 pnpm db:migrate && pnpm build && OE_DB_PATH=data/demo.sqlite OE_DEMO=1 OE_EDGE_URL=http://127.0.0.1:8788 OE_EDGE_SECRET=demo-edge-secret-0123456789 pnpm run --parallel --filter @oe/worker --filter @oe/dashboard start",
     "worker": "pnpm --filter @oe/worker start",
     "dashboard": "pnpm --filter @oe/dashboard dev",
     "build": "pnpm --filter @oe/dashboard build",
@@ -28,6 +30,7 @@
     "landing:gallery": "tsx scripts/landing-gallery.ts",
     "video:render": "tsx scripts/video.ts",
     "android:build": "bash apps/android/build.sh",
+    "android:check": "tsx scripts/android-check.ts",
     "browser:install": "pnpm --filter @oe/stages exec playwright-core install --only-shell chromium"
   },
   "devDependencies": {

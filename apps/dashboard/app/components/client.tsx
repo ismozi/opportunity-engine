@@ -352,7 +352,7 @@ export function ReasonButton({
             }}
             autoFocus
           />
-          {error ? <span className="field-error">{error}</span> : <span className="field-help">Saved in the history with the time. ⌘↵ to submit.</span>}
+          {error ? <span className="field-error">{error}</span> : <span className="field-help">Saved in the history with the time.<span className="keys-only"> ⌘↵ to submit.</span></span>}
         </label>
       </Dialog>
     </>

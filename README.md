@@ -87,7 +87,7 @@ It replaces `data/demo.sqlite` (stop `pnpm dev:demo` first), then run `pnpm dev:
 
 <http://127.0.0.1:3000>, localhost only. Light and dark follow your system; the sidebar's theme button overrides it.
 
-**On your phone** (same Wi-Fi): put `OE_DASHBOARD_LAN=1` in `.env` and restart `pnpm dev`. It prints a QR code;
+**On your phone** (same Wi-Fi): put `OE_DASHBOARD_LAN=1` in `.env` and restart `pnpm start`. It prints a QR code;
 scan it once to pair the phone (a cookie, valid 400 days), then use the `http://<your-mac-ip>:3000` address it
 shows. Unpaired devices get a 401, and nothing outside your private network gets in. To unpair every device, delete
 `data/dashboard-token`. macOS may ask once whether `node` may accept incoming connections: allow it. The traffic is
@@ -190,10 +190,13 @@ thumbnails) and serves them on <http://127.0.0.1:3300>.
 ## Run it for real
 
 ```bash
-pnpm dev
+pnpm start
 ```
 
-Starts the worker and the dashboard (<http://127.0.0.1:3000>, localhost only) on `data/oe.sqlite`.
+Builds the dashboard, then starts the worker and the production dashboard (<http://127.0.0.1:3000>, localhost only) on
+`data/oe.sqlite`. Use it every day, and always for your phone: `pnpm dev` (the development server, recompiling as you
+edit) is for working on the code, and on a phone it is several times slower (4.3 MB of scripts against 0.6 MB, and
+a pause the first time each screen opens).
 
 ### M1 acceptance runbook
 
@@ -257,7 +260,9 @@ real Worker in `wrangler dev`, local D1), and put the two `edge:dev` values from
 
 | Command | What it does |
 | --- | --- |
-| `pnpm dev` / `pnpm dev:demo` | Worker + dashboard (real harnesses / fake harnesses) |
+| `pnpm start` / `pnpm start:demo` | Worker + production dashboard (real harnesses / fake harnesses): use this day to day and on a phone |
+| `pnpm dev` / `pnpm dev:demo` | Same with the development server (recompiles as you edit the code) |
+| `pnpm android:check` | Drive the Android app on an emulator or phone and check every screen (see `apps/android/README.md`) |
 | `pnpm worker`, `pnpm dashboard` | One process only |
 | `pnpm test` | All tests (no tokens, no network) |
 | `pnpm typecheck` | TypeScript in every package |

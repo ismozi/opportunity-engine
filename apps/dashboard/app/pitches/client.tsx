@@ -279,7 +279,7 @@ export function Decide({
             }}
             autoFocus={dialog === "deeper"}
           />
-          {error ? <span className="field-error">{error}</span> : <span className="field-help">Saved in the history. ⌘↵ to submit.</span>}
+          {error ? <span className="field-error">{error}</span> : <span className="field-help">Saved in the history.<span className="keys-only"> ⌘↵ to submit.</span></span>}
         </label>
       </Dialog>
     </>
