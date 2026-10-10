@@ -31,22 +31,20 @@ const handleOf = (name: string) =>
     .slice(0, 24) || "pitch";
 
 /**
- * Every current pitch that has a video, as a reel: the ones waiting for your first look first (in the queue's order),
- * then the rest, newest first. Built from stored data only (no agent runs).
+ * Every current pitch that has a video, newest film first regardless of first-look or decision status.
+ * Built from stored data only (no agent runs).
  */
 export function reelFeed(database: DB): Reel[] {
-  const videos = currentVideos(database);
-  const queue = firstLookQueue(database);
-  const waiting = new Set(queue.map((i) => i.opp.id));
-  const rest = [...currentPitches(database).values()]
-    .filter((p) => !waiting.has(p.opportunityId))
-    .sort((a, b) => (b.decidedAt ?? b.createdAt).localeCompare(a.decidedAt ?? a.createdAt))
-    .map((pitch) => ({ pitch, opp: getOpportunity(database, pitch.opportunityId) }))
-    .filter((x): x is { pitch: typeof x.pitch; opp: NonNullable<typeof x.opp> } => !!x.opp);
+  const videos = [...currentVideos(database).values()]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
+  const pitches = currentPitches(database);
+  const waiting = new Set(firstLookQueue(database).map((i) => i.opp.id));
   const reels: Reel[] = [];
-  for (const { opp, pitch } of [...queue.map((i) => ({ pitch: i.pitch, opp: i.opp })), ...rest]) {
-    const video = videos.get(pitch.id);
-    if (!video) continue;
+  for (const video of videos) {
+    const pitch = pitches.get(video.opportunityId);
+    if (!pitch || pitch.id !== video.pitchId) continue;
+    const opp = getOpportunity(database, pitch.opportunityId);
+    if (!opp) continue;
     const brief = briefFor(database, opp, pitch);
     const product = (brief.landing as LandingInput | null)?.product_name ?? opp.title;
     const meta = (video.meta ?? {}) as { caption?: string };

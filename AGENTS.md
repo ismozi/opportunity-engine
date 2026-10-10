@@ -315,7 +315,7 @@ Runtime data:
   sections are placed where the loudness changes near the plan (MiniMax Music 3 was dropped on 2026-10-09: the user
   found it poor). `OE.music` is part of the runtime contract: add to it, don't change it.
 - **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`): the current videos as an Instagram-Reels-style vertical feed,
-  one per screen (waiting-for-first-look first). It only plays and links: decisions stay on the pitch's page ("Details").
+  one per screen, newest video first regardless of first-look or decision status. It only plays and links: decisions stay on the pitch's page ("Details").
   It reads stored data only; viewing never runs an agent.
 
 ### Landing pages, publishing and the edge (M2)

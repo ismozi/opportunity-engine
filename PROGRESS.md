@@ -1,5 +1,19 @@
 # PROGRESS.md — handoff log
 
+## Reels: newest films first (2026-10-10, requested)
+
+- [x] `reelFeed()` sorts current videos by their creation timestamp descending, then video id for ties. First-look
+  and decision status no longer affect the order; a new film for an older pitch rises to the top. Superseded pitches
+  and videos stay excluded; waiting badges and direct `?at=` links still work.
+- [x] Updated the Reels convention in `AGENTS.md`.
+- [x] Verified: dashboard typecheck; all 16 dashboard tests; headless Chromium against a copy of the real database
+  (22 reels), light/dark at 1440 and 375 px: full feed matches newest-to-oldest video timestamps, direct links open
+  the requested reel, no horizontal overflow or script errors. Screenshots inspected in all four layouts.
+- Browser navigation that aborted video streams produced `Controller is already closed` in the dev server log;
+  playback and browser checks passed. The video-serving route is unchanged by this ordering fix.
+- Next: restart the everyday `pnpm start` stack to build and load the change; existing production processes still
+  serve their earlier build. Milestone scope unchanged.
+
 ## Pitch films: the references' level of craft (2026-10-10, requested)
 
 The user found the films' creativity held back by what they had to adapt to (the landing page above all) and shared
