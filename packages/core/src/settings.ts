@@ -176,10 +176,11 @@ export const SettingsSchema = z.object({
     maxUsdPerDay: z.number().min(0).max(100),
   }),
   /**
-   * Pitch films' self-review: after a film renders cleanly, the agent looks at frames of the real render and improves
-   * it, round after round, until it says it is satisfied. `maxRounds` is the safety cap (0 = no review).
+   * Pitch films' studio (packages/stages/src/video/studio.ts): the agent renders its film whenever it wants to look at
+   * it (`./film render`) and refines it until it is done. `maxRenders` caps the full renders one film may ask for
+   * (each takes a minute or more of the machine); the pipeline's final render doesn't count.
    */
-  videoReview: z.object({ maxRounds: z.number().int().min(0).max(12) }),
+  videoStudio: z.object({ maxRenders: z.number().int().min(1).max(30) }),
   /**
    * Alert when Verify looks miscalibrated: over its last `window` judgments on one harness + model, it killed more
    * than `maxKillRate` of them (once at least `minSample` were judged). Evidence-rule kills don't count: they are facts.
@@ -232,8 +233,9 @@ export const DEFAULT_SETTINGS: Settings = {
     design: { maxTurns: 20, timeoutSec: 10 * 60, maxUsd: 0.5 },
     pitch: { maxTurns: 20, timeoutSec: 10 * 60, maxUsd: 0.5 },
     audit: { maxTurns: 30, timeoutSec: 10 * 60, maxUsd: 0.5 },
-    // No time limit: a production run can plan for over 15 minutes before it writes the film (2026-10-09).
-    video: { maxTurns: 30, maxUsd: 0.75 },
+    // One session makes the whole film (finding it, generating media, rendering and refining it): many turns, no time
+    // limit (a run planned for over 15 minutes before writing a film on 2026-10-09).
+    video: { maxTurns: 300, maxUsd: 6 },
   },
   evidence: { minSources: 2, maxAgeDays: 90 },
   dedupeThreshold: 0.6,
@@ -247,7 +249,7 @@ export const DEFAULT_SETTINGS: Settings = {
   edgeSyncIntervalSec: 60,
   videoMusic: { provider: "elevenlabs", model: "music_v2_5", maxPerDay: 10, usdPerMinute: 0.15 },
   videoMedia: { provider: "fal", budgetUsd: 0.2, maxUsdPerDay: 3 },
-  videoReview: { maxRounds: 6 },
+  videoStudio: { maxRenders: 10 },
   verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 },
   verifyBar: 3,
 };
