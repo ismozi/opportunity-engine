@@ -256,6 +256,11 @@ describe("the studio's commands", () => {
     expect(gone.code).toBe(2);
     expect(gone.out).toMatch(/The studio is not running/);
     expect(eventsOf(db, ctx.job.id).filter((e) => e.startsWith("Studio: ./film"))).toHaveLength(2);
+    // The repair run serves the same workdir: requests the first run already answered are not run again.
+    const repair = serveStudio(ctx, { workdir, runId: 0 });
+    await new Promise((r) => setTimeout(r, 600));
+    await repair.close();
+    expect(eventsOf(db, ctx.job.id).filter((e) => e.startsWith("Studio: ./film"))).toHaveLength(2);
     rmSync(workdir, { recursive: true, force: true });
   }, 60_000);
 

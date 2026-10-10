@@ -234,6 +234,8 @@ export function serveStudio(ctx: StageContext, run: { workdir: string; runId: nu
     for (const name of names) {
       if (seen.has(name)) continue;
       seen.add(name);
+      // Answered by an earlier run in this workdir (the repair run serves the same one): never run it again.
+      if (existsSync(path.join(dir, "answers", name))) continue;
       let req: Request;
       try {
         const parsed = RequestSchema.safeParse(JSON.parse(readFileSync(path.join(dir, "requests", name), "utf8")));

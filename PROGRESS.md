@@ -1,5 +1,23 @@
 # PROGRESS.md — handoff log
 
+## Film studio: a real run checked; the repair run no longer replays the studio (2026-10-10, requested)
+
+Checked job 307 (Haiku 5.5, first real studio run). Media worked: `FAL_KEY` and `ELEVENLABS_API_KEY` set, music and
+images available (`musicProviderFor`/`mediaBackendFor` both ready), 4 fal sound effects made ($0.02). The agent chose
+a typographic form and ordered no image and no track: both are optional in the prompt ("a real track, if the film
+wants one").
+
+- [x] Fix: the repair run serves the same workdir, and its studio re-ran every request of the first run (8 renders,
+  the 4 sounds from the cache): renders 9 and 10 were spent by replays, and the agent's own renders were refused.
+  `serveStudio()` now skips a request that already has an answer (test in `film-studio.test.ts`).
+- [x] `VideoOutputSchema.music` said "when the Sound section asks for one"; the agent read it as "no music wanted".
+  It now says to leave it out (a track is made with `./film music`).
+
+### Known issues
+- `film-studio.test.ts` "talks to ./film through files" is flaky when run next to `video.test.ts` (the slow render
+  call gets exit 2, "studio not running", instead of 75): the heartbeat is judged stale under load. Passes alone.
+- Open question for the user: whether a film should have to order a track (and images) when they are available.
+
 ## Android app on an emulator; the production dashboard for every day (2026-10-10, requested)
 
 The user: "the android app is not smooth at all and buggy … is there a way you could test it and iterate on it",
