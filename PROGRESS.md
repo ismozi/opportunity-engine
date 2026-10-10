@@ -16,7 +16,15 @@ wants one").
 ### Known issues
 - `film-studio.test.ts` "talks to ./film through files" is flaky when run next to `video.test.ts` (the slow render
   call gets exit 2, "studio not running", instead of 75): the heartbeat is judged stale under load. Passes alone.
-- Open question for the user: whether a film should have to order a track (and images) when they are available.
+
+## Every pitch film has a music track (2026-10-10, requested)
+
+- [x] The user's call after job 307: a film must be cut to a generated track whenever one can be made. The prompt's
+  Sound section says so (compose it early; it comes first in the budget), `./film music off` is refused while the
+  music model works, and validation fails a film without a track (`trackRequired()` in `studio.ts`, an error for the
+  repair run). It lets go when the music is off, the service failed for the film (`down.music`), the day's tracks are
+  used or the film's budget or the day's media budget can't pay for a track: the kit scores the film then.
+- Images stay optional (not asked for).
 
 ## Android app on an emulator; the production dashboard for every day (2026-10-10, requested)
 
