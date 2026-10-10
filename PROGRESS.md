@@ -1,5 +1,71 @@
 # PROGRESS.md — handoff log
 
+## Android app on an emulator; the production dashboard for every day (2026-10-10, requested)
+
+The user: "the android app is not smooth at all and buggy … is there a way you could test it and iterate on it",
+then "go ahead with the emulator, and switch to production build".
+
+### What changed
+- **Production stack**: `pnpm start` / `pnpm start:demo` (migrate → `next build` → worker + `next start`, LAN pairing as
+  before). Measured against `next dev` on the same demo data: 0.64 MB of scripts instead of 4.3 MB, 10–15 ms per
+  screen render instead of 35–190 ms warm, and no first-visit compile pauses (up to 1.9 s). The docs, the Settings →
+  Phone app text, the pairing error messages and the app's own texts now say `pnpm start`; `pnpm dev` stays for working
+  on the code.
+- **Emulator testing**: SDK `emulator` + `system-images;android-35;google_apis;arm64-v8a`, AVD `oe-test` (Pixel-7-like,
+  1080×2400 @ 420 dpi, host GPU). `pnpm android:build --debug` builds `opportunity-engine-debug.apk` (aapt2
+  `--debug-mode`, `d8 --debug`) whose WebView turns on `setWebContentsDebuggingEnabled` (only when debuggable, so the
+  served release APK is unchanged). `pnpm android:check` (`scripts/android-check.ts`): Playwright's `_android` attaches
+  to the app's WebView, touches go through `adb input`; checks every screen fits with no console/script/5xx errors in
+  light and dark, tab bar + active tab, back key history, first look preview width + a short swipe springs back, reels
+  play and swipe, offline recovery (wifi/data off and on); frame times from `dumpsys gfxinfo`; screenshots in
+  `data/android-check/`. 32 checks, all pass. How-to in `apps/android/README.md`.
+- **Bugs found and fixed** (all seen on the emulator first):
+  - First look: the page preview was only as wide as its content (347 of 380 px on a 412 px phone): the desktop
+    grid's `align-items: start` survived into the phone's flex column. Now `stretch`.
+  - `/prompts` laid out 447 px wide (an inline `gridTemplateColumns` beat the phone media query) and `/budget` 416 px
+    (a header's segmented control didn't fit): `.settings-layout.wide-nav`, card/section head actions wrap, segmented
+    controls scroll inside themselves.
+  - Phone chrome (top bar, tab bar, decision dock) was translucent with a backdrop blur: page text showed through the
+    dock's Skip and counter, and a blur over scrolling content costs GPU time on every frame. Now opaque.
+  - The app's "Can't reach your Mac" screen stayed up after the dashboard came back (only "Try again" cleared it): it
+    now hides when a main-frame load finishes without error, and retries by itself every 5 s while shown and in front.
+  - "⌘↵ to submit" / "⌘S" hints hidden on touch screens (`.keys-only`).
+
+### Decisions (and why)
+- **Keep the WebView shell.** The jank wasn't from the shell: no main-thread long tasks during swipes or tab changes,
+  and the big costs were the dev server and GPU-heavy CSS. Capacitor is the same WebView; a TWA needs HTTPS (a
+  `*.ts.net` name, which `lan.ts` refuses on purpose); a native rewrite doubles the UI. Revisit with native screens for
+  the swipe deck and reels only if a real phone still shows jank there with the production build.
+- **The emulator finds bugs, not smoothness**: its GPU is emulated, frame times sit near 17–20 ms whatever the page does
+  (A/B with blur off and live thumbnails hidden showed no difference beyond noise). The check prints frame times as
+  information only.
+- Playwright emulates `prefers-color-scheme: light` on any page it attaches to; the check turns that off
+  (`emulateMedia({ colorScheme: null })`) or every dark check reads light. The app follows the system theme live.
+- The check disables Android's stylus-handwriting tutorial (`stylus_handwriting_enabled 0`): it popped over the app
+  after `adb input text`. Text goes through Playwright's `fill` instead.
+
+### Verified
+- `pnpm typecheck` clean. `pnpm test`: 479 passed, 1 failed: `audit.test.ts` "reads the page files read-only…", the
+  known failure from before (runs dir through macOS's /var → /private/var symlink), untouched here.
+- `pnpm android:check` on the emulator (WebView 124) against `pnpm start:demo` on fresh `pnpm demo:data` + three sample
+  films: 32/32 pass. By hand: pairing via `oeapp://connect`, go deeper with a reason (stamp, confetti, next pitch,
+  "Queue cleared"), pass with a one-tap reason, reels with sound, dark mode switched live, offline → online.
+
+### Known issues
+- Reel swipes have the worst frame times on the emulator (p90 34–69 ms, p99 110–150 ms; no long tasks): likely video
+  decoder start-up for the next reel. Needs a real phone to tell.
+- The emulator's WebView is 124 (no Play Store image); phones have newer ones.
+- `pnpm video:render … --pitch` failed once per film on the first try ("Command failed", worked on retry) while
+  filling demo data; not investigated.
+- Each screen prefetches its visible links (production `next start` behaviour): many small RSC requests on lists such
+  as Jobs. The server answers each in ~1 ms; watch it over Tailscale.
+
+### Next
+- The user installs the new build on the phone and runs `pnpm start` instead of `pnpm dev`. Then the same check on the
+  real phone over wireless debugging (`adb pair` / `adb connect`, `--url http://<mac-ip>:3000`) for real frame times,
+  especially reels and the swipe deck.
+- Ask the user which bugs they saw on the phone; add each as a check in `scripts/android-check.ts`.
+
 ## Claude Code advisor + Sonnet 5.5 / Haiku 5.5 (2026-10-09, requested)
 
 The user asked for Claude Code's advisor tool (a cheaper main model that consults a stronger one at decision points,

@@ -608,8 +608,7 @@ svg {
     align-items: center;
     gap: 10px;
     padding: 10px 16px;
-    background: color-mix(in oklab, var(--bg) 88%, transparent);
-    backdrop-filter: blur(10px);
+    background: var(--bg); /* opaque: a backdrop blur over scrolling content costs frames on phones */
     border-bottom: 1px solid var(--line);
   }
   .page {
@@ -705,8 +704,11 @@ svg {
 .section-head .actions {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
 }
 .eyebrow {
   font-size: 12px;
@@ -1061,6 +1063,9 @@ svg {
 /* segmented control */
 .segmented {
   display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 2px;
   gap: 2px;
   border-radius: var(--r-sm);
@@ -1083,6 +1088,7 @@ svg {
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+  flex: none;
 }
 .segmented button:hover,
 .segmented a:hover {
@@ -1232,8 +1238,11 @@ input[type="checkbox"] {
 .card-head .actions {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
 }
 .card-body {
   padding: 16px 18px;
@@ -2974,6 +2983,9 @@ input[type="checkbox"] {
   gap: 36px;
   align-items: start;
 }
+.settings-layout.wide-nav {
+  grid-template-columns: 230px minmax(0, 1fr);
+}
 .settings-nav {
   position: sticky;
   top: 24px;
@@ -3020,7 +3032,8 @@ input[type="checkbox"] {
   margin-right: auto;
 }
 @media (max-width: 900px) {
-  .settings-layout {
+  .settings-layout,
+  .settings-layout.wide-nav {
     grid-template-columns: minmax(0, 1fr);
   }
   .settings-nav {
@@ -3621,6 +3634,12 @@ dialog.palette {
 }
 .decide-nav .kbd {
   font-size: 10.5px;
+}
+/* Keyboard shortcuts in help text: not on a touch screen. */
+@media (hover: none) and (pointer: coarse) {
+  .keys-only {
+    display: none;
+  }
 }
 @media (hover: none) {
   .decide-keys {
@@ -4812,9 +4831,7 @@ label,
     grid-template-columns: repeat(5, 1fr);
     height: calc(58px + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
-    background: color-mix(in oklab, var(--bg) 82%, transparent);
-    backdrop-filter: saturate(1.4) blur(16px);
-    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    background: var(--bg); /* opaque, like .mobile-bar */
     border-top: 1px solid var(--line);
     transition: transform 280ms var(--spring-soft);
   }
@@ -4908,7 +4925,7 @@ label,
     display: none;
   }
   :root:has(.reels-page) .tabbar {
-    background: color-mix(in oklab, var(--reel-bg) 92%, transparent);
+    background: var(--reel-bg);
     border-top-color: var(--reel-chrome);
   }
   :root:has(.reels-page) .tab {
@@ -4944,9 +4961,7 @@ label,
     gap: 12px;
     height: var(--dock-h);
     padding: 10px 18px calc(10px + env(safe-area-inset-bottom));
-    background: color-mix(in oklab, var(--bg) 84%, transparent);
-    backdrop-filter: saturate(1.4) blur(16px);
-    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    background: var(--bg); /* opaque: the page never shows through the buttons */
     border-top: 1px solid var(--line);
     animation: dock-in 420ms var(--spring-soft) both;
   }
@@ -5039,6 +5054,7 @@ label,
   .first-look .fl-grid {
     display: flex;
     flex-direction: column;
+    align-items: stretch; /* not the grid's start: the page preview takes the full width */
     gap: 16px;
   }
   .first-look .fl-rail {

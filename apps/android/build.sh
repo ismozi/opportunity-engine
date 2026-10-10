@@ -2,7 +2,11 @@
 # Builds the Android app without Gradle: aapt2 → javac → d8 → zipalign → apksigner, straight from the SDK.
 # Needs JDK 17+ and an Android SDK with platforms;android-35 and build-tools;35.0.0 (see apps/android/README.md).
 # Output: data/android/opportunity-engine.apk (served by the dashboard at /download/android).
+# --debug: a debuggable build (data/android/opportunity-engine-debug.apk) whose WebView can be inspected over adb
+# (chrome://inspect, scripts/android-check.ts). The download the dashboard serves is always the release build.
 set -euo pipefail
+debug=0
+[ "${1:-}" = "--debug" ] && debug=1
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
@@ -23,14 +27,14 @@ mkdir -p "$work/res" "$work/classes" "$work/dex"
 echo "› resources"
 "$bt/aapt2" compile --dir "$here/res" -o "$work/res"
 "$bt/aapt2" link -o "$work/unsigned.apk" -I "$jar" --manifest "$here/AndroidManifest.xml" \
-  --java "$work/gen" --min-sdk-version 26 --target-sdk-version 35 "$work"/res/*.flat
+  --java "$work/gen" --min-sdk-version 26 --target-sdk-version 35 $([ $debug = 1 ] && echo --debug-mode) "$work"/res/*.flat
 
 echo "› java"
 find "$here/src" "$work/gen" -name '*.java' > "$work/sources.txt"
 "${java_bin}javac" -source 17 -target 17 -encoding UTF-8 -Xlint:-options -Xlint:deprecation -classpath "$jar" -d "$work/classes" @"$work/sources.txt"
 
 echo "› dex"
-"$bt/d8" --release --min-api 26 --lib "$jar" --output "$work/dex" $(find "$work/classes" -name '*.class')
+"$bt/d8" $([ $debug = 1 ] && echo --debug || echo --release) --min-api 26 --lib "$jar" --output "$work/dex" $(find "$work/classes" -name '*.class')
 (cd "$work/dex" && zip -q -u "$work/unsigned.apk" classes.dex)
 
 echo "› align + sign"
@@ -43,7 +47,8 @@ if [ ! -f "$key" ]; then
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Opportunity Engine (local build)" >/dev/null 2>&1
   chmod 600 "$key"
 fi
-"$bt/apksigner" sign --ks "$key" --ks-pass pass:opportunity --ks-key-alias oe --out "$out/opportunity-engine.apk" "$work/aligned.apk"
-"$bt/apksigner" verify "$out/opportunity-engine.apk"
+apk="$out/opportunity-engine$([ $debug = 1 ] && echo -debug).apk"
+"$bt/apksigner" sign --ks "$key" --ks-pass pass:opportunity --ks-key-alias oe --out "$apk" "$work/aligned.apk"
+"$bt/apksigner" verify "$apk"
 rm -rf "$work"
-echo "✓ $out/opportunity-engine.apk ($(du -h "$out/opportunity-engine.apk" | cut -f1))"
+echo "✓ $apk ($(du -h "$apk" | cut -f1))"

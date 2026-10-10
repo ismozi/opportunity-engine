@@ -6,6 +6,7 @@ import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -14,6 +15,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -42,7 +45,7 @@ import android.widget.Toast;
  * The whole app: one WebView on your own dashboard, plus the two native things a web page can't do well — real
  * haptics and system bars in the page's colors (window.OEApp, see apps/dashboard/app/components/feel.tsx).
  *
- * First run (or "Change server"): paste the pairing link `pnpm dev` prints (http://100.x.y.z:3000/?pair=…), or open
+ * First run (or "Change server"): paste the pairing link `pnpm start` prints (http://100.x.y.z:3000/?pair=…), or open
  * oeapp://connect?u=<that link>. The link is loaded once so the dashboard sets its pairing cookie in this WebView; only
  * the origin (scheme://host:port) is kept. Links to anywhere else open in your browser, never in here.
  */
@@ -54,6 +57,18 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private WebView web;
     private View overlay;
+    private boolean offlineShown;
+    private boolean mainFrameFailed;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    /** While the offline screen is up (and the app in front), try again every few seconds. */
+    private final Runnable autoRetry = new Runnable() {
+        @Override
+        public void run() {
+            if (!offlineShown) return;
+            web.reload();
+            handler.postDelayed(this, 5000);
+        }
+    };
     private String origin;
     private int barColor;
     private boolean darkBars;
@@ -107,7 +122,7 @@ public class MainActivity extends Activity {
         if (data == null || !"oeapp".equals(data.getScheme())) return false;
         String link = data.getQueryParameter("u");
         if (link == null || !connect(link)) {
-            showSetup("That link isn't a dashboard address. Paste the pairing link `pnpm dev` prints.");
+            showSetup("That link isn't a dashboard address. Paste the pairing link `pnpm start` prints.");
         }
         return true;
     }
@@ -128,6 +143,8 @@ public class MainActivity extends Activity {
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
     private WebView buildWebView() {
+        // Debug builds only (pnpm android:build --debug): lets adb inspect and drive the page (scripts/android-check.ts).
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         WebView w = new WebView(this);
         w.setBackgroundColor(barColor);
         w.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -162,8 +179,16 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                mainFrameFailed = false;
+            }
+
+            @Override
             public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
-                if (req.isForMainFrame()) showOffline(String.valueOf(err.getDescription()));
+                if (req.isForMainFrame()) {
+                    mainFrameFailed = true;
+                    showOffline(String.valueOf(err.getDescription()));
+                }
             }
 
             @Override
@@ -177,6 +202,8 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
+                // Back online (a reload, the page's own refresh, a link): the offline screen goes away by itself.
+                if (offlineShown && !mainFrameFailed && url != null && url.startsWith("http")) hideOverlay();
             }
         });
 
@@ -262,7 +289,7 @@ public class MainActivity extends Activity {
     private void showSetup(String error) {
         LinearLayout box = panel();
         box.addView(title("Connect to your dashboard"));
-        box.addView(body("On your Mac, set OE_DASHBOARD_LAN=1 in .env and run pnpm dev. Paste the pairing link it prints — the Tailscale one works from anywhere on your tailnet."));
+        box.addView(body("On your Mac, set OE_DASHBOARD_LAN=1 in .env and run pnpm start. Paste the pairing link it prints — the Tailscale one works from anywhere on your tailnet."));
         EditText field = new EditText(this);
         field.setHint("http://100.x.y.z:3000/?pair=…");
         field.setSingleLine(true);
@@ -294,7 +321,7 @@ public class MainActivity extends Activity {
     private void showOffline(String why) {
         LinearLayout box = panel();
         box.addView(title("Can't reach your Mac"));
-        box.addView(body("Is Tailscale on (here and on the Mac), and is pnpm dev running there?\n\n" + origin + "\n" + why));
+        box.addView(body("Is Tailscale on (here and on the Mac), and is the dashboard running there (pnpm start)?\n\n" + origin + "\n" + why));
         Button retry = primaryButton("Try again");
         retry.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
@@ -306,6 +333,9 @@ public class MainActivity extends Activity {
         change.setOnClickListener(v -> showSetup(null));
         box.addView(change, matchWidth(dp(8)));
         showOverlay(box);
+        offlineShown = true;
+        handler.removeCallbacks(autoRetry);
+        handler.postDelayed(autoRetry, 5000);
     }
 
     private void showOverlay(View v) {
@@ -324,6 +354,7 @@ public class MainActivity extends Activity {
     private void hideOverlay() {
         if (overlay != null) root.removeView(overlay);
         overlay = null;
+        offlineShown = false;
     }
 
     private LinearLayout panel() {
@@ -422,6 +453,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        handler.removeCallbacks(autoRetry);
         CookieManager.getInstance().flush();
         web.onPause();
     }
@@ -430,5 +462,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (offlineShown) handler.post(autoRetry);
     }
 }

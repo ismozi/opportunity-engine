@@ -32,7 +32,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- oeapp://connect?u=<pairing link>: printed by `pnpm dev` with LAN access on; opens the app paired. -->
+            <!-- oeapp://connect?u=<pairing link>: printed by `pnpm start` (or `pnpm dev`) with LAN access on; opens the app paired. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
