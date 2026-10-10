@@ -4,7 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FilmPlanSchema, getJob, recordingsDir, type FilmPlan } from "@oe/core";
-import { Scheduler, ffmpegPath, mediaDir, readStudioCommand, renderPrompt, requestScout, requestVideo, runStudioCommand, serveStudio, videoStage, videosDir, type RenderVideoInput, type StudioState } from "../src";
+import { Scheduler, currentStudio, ffmpegPath, mediaDir, readStudioCommand, renderPrompt, requestScout, requestVideo, runStudioCommand, serveStudio, videoStage, videosDir, type RenderVideoInput, type StudioState } from "../src";
+import { trackRequired } from "../src/video/studio";
 import type { StageContext } from "../src/types";
 import { readReviewIndex, writeReviewMaterial } from "../src/video/review";
 import { currentPitches, eq, getSettings, repoRoot, schema, setSetting, type DB } from "./helpers";
@@ -198,6 +199,36 @@ describe("the studio's commands", () => {
       expect(r.exit).toBe(1);
       expect(r.text).toMatch(/Not made: the track costs \$0\.050 and \$0\.18 of the film's \$0\.20 is spent/);
       expect((await run("status")).text).toMatch(/Budget: \$0\.18 spent of \$0\.20 for this film \(\$0\.020 left\)/);
+    } finally {
+      if (key === undefined) delete process.env.ELEVENLABS_API_KEY;
+      else process.env.ELEVENLABS_API_KEY = key;
+    }
+  }, 60_000);
+
+  it("makes every film have a music track while one can be made, and lets go when it can't", async () => {
+    const { run, ctx, db, jobId } = await setup();
+    const empty: StudioState = { music: null, images: [], sounds: [], renders: 0, lastRender: null, down: {} };
+    expect(trackRequired(ctx, empty, 18)).toMatch(/no music track: every film is cut to one/);
+    expect((await run("music", "off")).text).toMatch(/Every film has a music track/);
+    const brief = { ...plan().music, duration_sec: 20, tempo_bpm: 96 };
+    expect((await run("music", "--json", JSON.stringify(brief))).exit).toBe(0);
+    expect(trackRequired(ctx, currentStudio(db, jobId), 20)).toBeNull();
+    // The music service failed for this film: the kit scores it.
+    expect(trackRequired(ctx, { ...empty, down: { music: "402 payment required" } }, 18)).toBeNull();
+    // Music off in Settings.
+    expect(trackRequired({ ...ctx, settings: { ...ctx.settings, videoMusic: { ...ctx.settings.videoMusic, provider: "off" } } }, empty, 18)).toBeNull();
+  }, 60_000);
+
+  it("doesn't ask for a track the film's budget can't pay for", async () => {
+    const key = process.env.ELEVENLABS_API_KEY;
+    process.env.ELEVENLABS_API_KEY = "test-key-not-used";
+    try {
+      const { ctx, jobId } = await setup({ music: "elevenlabs" });
+      const empty: StudioState = { music: null, images: [], sounds: [], renders: 0, lastRender: null, down: {} };
+      expect(trackRequired(ctx, empty, 20)).toMatch(/no music track/);
+      mkdirSync(mediaDir(), { recursive: true });
+      writeFileSync(path.join(mediaDir(), "spent.json"), JSON.stringify({ hash: "spent", provider: "fal", paid: true, endpoint: "x", usd: 0.18, files: [], urls: [], createdAt: new Date().toISOString(), jobId }));
+      expect(trackRequired(ctx, empty, 20)).toBeNull();
     } finally {
       if (key === undefined) delete process.env.ELEVENLABS_API_KEY;
       else process.env.ELEVENLABS_API_KEY = key;

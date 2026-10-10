@@ -37,7 +37,7 @@ import { FILM_FORMS, dealForms, filmFormsText, formOf, formsFor } from "../video
 import { mediaBackendFor } from "../video/media";
 import { musicProviderFor } from "../video/music";
 import { readFxStatic, readVideoStatic, videoContract, videosDir, type VideoReport } from "../video/render";
-import { PLAN_DIR, STUDIO_COMMAND, readStudioCommand, serveStudio, studioHelp, studioPrices } from "../video/studio";
+import { PLAN_DIR, STUDIO_COMMAND, readStudioCommand, serveStudio, studioHelp, studioPrices, trackRequired } from "../video/studio";
 import { opportunityBrief } from "./concept";
 import { writeFilesInto } from "./page-common";
 
@@ -84,15 +84,16 @@ const KIT_SOUND = `- **Score this film's world** with the kit, not a stock jingl
   ticks under typing, an impact (and a duck of the music) on a hard cut, a chime on the logo. Silence is a sound too.
 - Keep levels sensible: the mix is normalised afterwards.`;
 
-const MUSIC_SOUND = `- **A real track, if the film wants one**: write its brief like a music supervisor and compose it with
-  \`./film music\`. \`styles\` for the whole track: the genre, the instruments that belong to this world, the mood and
+const MUSIC_SOUND = `- **Every film is cut to a real music track**: the film isn't finished without one. Compose it early (the
+  picture is cut to it, and it comes first in the budget: images and sounds share what's left). Write its brief like
+  a music supervisor and compose it with \`./film music\`. \`styles\` for the whole track: the genre, the instruments that belong to this world, the mood and
   the production, specific ("felt piano, close-miked", "brushed snare", "tape hiss", "a wordless choir", "distorted
   808, phonk cowbell") rather than "nice music"; \`avoid\` what would cheapen it. \`sections\` in order, each 3 s or
   more, adding up exactly to the film's length, named for what they do ("hook", "pressure", "silence", "drop",
   "end"), each saying what happens ("muffled, as if heard through a wall", "everything enters on the first beat").
   No sung lyrics. Then listen with your eyes: its cues (\`${MUSIC_CUES_FILE}\`) and spectrogram (\`${MUSIC_PICTURE}\`).
-  If it doesn't serve the film, brief it again or drop it (\`./film music off\`).
-- **With a track, cut on the music it got**: \`OE.music.section(name)\`, \`beats\`, \`downbeats\`, \`beat(i)\`, \`bar(i)\`,
+  If it doesn't serve the film, brief it again.
+- **Cut on the music it got**: \`OE.music.section(name)\`, \`beats\`, \`downbeats\`, \`beat(i)\`, \`bar(i)\`,
   \`nearestBeat(t)\`, \`hits\`, \`quiet\`, \`level(t)\`, \`pulse(t, decay)\` and the spectrum (\`spectrum(t)\`,
   \`band(t, "bass")\`…). Read times from them, never hard-code one: cuts on bar lines, the reveal on its section, the end
   card on the last one. Let the picture play the music: something in the frame answers the kick, the bass or the
@@ -100,7 +101,7 @@ const MUSIC_SOUND = `- **A real track, if the film wants one**: write its brief 
 - **Sound design on top**: \`OE.score(async (ctx, S) => { … })\` with generated sounds (\`S.sample\`) and the kit's
   effects at the times your picture uses; the track plays on the kit's music bus (\`S.duck(t)\` under a hit,
   \`S.pump\`, \`S.muffle\` / \`S.unmuffle\`, \`S.fadeOut\`, \`S.track.gain\`).
-- **Or score it with the kit**, when that suits the film better:
+- **If the music service fails** during the film (the studio says so), score it with the kit instead:
 ${KIT_SOUND.replace(/^/gm, "  ")}`;
 
 /**
@@ -183,7 +184,7 @@ function meansText(ctx: StageContext, means: ReturnType<typeof filmMeans>): stri
   const lines: string[] = [];
   if (means.images) lines.push("- **Images and sound effects** can be generated for this film.");
   else lines.push(`- **No images or sound effects** can be generated for this film (${means.whyNoImages}): the picture is made in code (shapes, type, SVG, canvas, WebGL) and the sound with the kit.`);
-  if (means.music) lines.push("- **A music track** can be composed for this film from your brief.");
+  if (means.music) lines.push("- **A music track** is composed for this film from your brief (every film has one).");
   else lines.push(`- **No music model** for this film (${means.whyNoMusic}): score it with the kit.`);
   if (means.images || means.music) lines.push("", "What they cost:", studioPrices(ctx, means));
   return lines.join("\n");
@@ -281,6 +282,8 @@ export const videoStage: StageModule<VideoOutput> = {
     const oldTrack = state.music && state.music.durationSec > VIDEO_DURATION.max && Math.abs(state.music.durationSec - output.duration_sec) <= 0.05;
     if (output.duration_sec > VIDEO_DURATION.max && !oldTrack) return { errors: [`duration_sec: ${output.duration_sec} s is too long: a film runs ${VIDEO_DURATION.min}–${VIDEO_DURATION.max} s (OE.define and output.json)`], warnings: [] };
     if (output.music) warnings.push("music brief in output.json ignored: a track is made with ./film music");
+    const noTrack = trackRequired(ctx, state, output.duration_sec);
+    if (noTrack) return { errors: [noTrack], warnings };
 
     let report: VideoReport;
     const key = renderKey(files, output.fonts, output.duration_sec, state);

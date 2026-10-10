@@ -249,8 +249,11 @@ Runtime data:
   prices (`filmMeans()`, `studioPrices()`) and the agent orders what it wants, when it wants: `./film image <name>
   --prompt … [--cutout] [--depth] [--style-of …]`, `./film sound`, `./film music <brief.json>` (or `--json '{…}'`).
   Files land read-only in `assets/` (and `review/music.json`, `review/music.png`); the agent looks at them and can
-  order again or drop the track (`./film music off`). Without either service the prompt says why and the film is made
-  in code with the kit.
+  order again. **Every film has a music track** (since 2026-10-10, the user's call after a run scored only with the
+  kit): while the music model can make one within the film's budget and the daily cap, `./film music off` is refused
+  and validation fails a film without one (`trackRequired()` in `studio.ts`). A music service that fails for the film
+  (`StudioState.down.music`) lifts it. Without either service the prompt says why and the film is made in code with
+  the kit.
 - **The budget is a hard cap: at most $0.20 per film, music included** (`videoMedia.budgetUsd`, schema max 0.2;
   `maxUsdPerDay` for all films). Prices live in the catalog in `media.ts` (`IMAGE_MODELS`, `CUTOUT`, `DEPTH`, `SFX`;
   music at `videoMusic.usdPerMinute`, the plan's rate); the studio checks every order against what the film has spent

@@ -161,7 +161,7 @@ export async function renderFilm(
   const key = renderKey(files, draft.fonts, draft.duration_sec, state);
   const music = musicInput(state);
   if (music && Math.abs(draft.duration_sec - music.cues.duration) > 0.05) {
-    const report: VideoReport = { ranAt: new Date().toISOString(), errors: [`duration_sec is ${draft.duration_sec} but the music track is ${music.cues.duration} s: the film is exactly as long as its track (or drop the track with \`./film music off\`)`], warnings: [], durationSec: null, frames: 0, audio: null, visibleText: "", renderMs: 0 };
+    const report: VideoReport = { ranAt: new Date().toISOString(), errors: [`duration_sec is ${draft.duration_sec} but the music track is ${music.cues.duration} s: the film is exactly as long as its track (or brief a new track as long as the film)`], warnings: [], durationSec: null, frames: 0, audio: null, visibleText: "", renderMs: 0 };
     return { report, key };
   }
   const report = await (ctx.renderVideo ?? renderVideo)({

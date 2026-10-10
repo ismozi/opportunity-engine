@@ -144,8 +144,8 @@ export function studioHelp(opts: { images: boolean; music: boolean }): string {
     lines.push(
       `./film music ${PLAN_DIR}/music.json      Compose the film's music track from a brief (a file, or inline with --json '{…}'): {"duration_sec", "tempo_bpm", "styles",`,
       '                                 "avoid", "sections": [{"name", "duration_sec", "styles", "avoid"}]}. Its cues land',
-      `                                 in ${MUSIC_CUES_FILE}, its spectrogram in ${MUSIC_PICTURE}. Another brief replaces it;`,
-      "./film music off                 drops it (the film is then scored with the kit).",
+      `                                 in ${MUSIC_CUES_FILE}, its spectrogram in ${MUSIC_PICTURE}. Every film has one;`,
+      "                                 another brief replaces it.",
     );
   lines.push(
     "./film status                    The budget, what has been made, the renders used.",
@@ -269,6 +269,20 @@ function availability(ctx: StageContext, state: StudioState) {
   const media = state.down.media ? { backend: null, why: state.down.media } : mediaBackendFor(ctx.settings);
   const music = state.down.music ? { provider: null, why: state.down.music } : musicProviderFor(ctx.settings);
   return { media, music, paidMusic: ctx.settings.videoMusic.provider === "elevenlabs" || ctx.settings.videoMusic.provider === "fal" };
+}
+
+/**
+ * Why this film must still get a music track, or null: every film has one while the music model can make it (not off,
+ * not down for this film, under the daily cap) and the film's budget has room for a track as long as the film.
+ */
+export function trackRequired(ctx: StageContext, state: StudioState, durationSec: number): string | null {
+  if (state.music) return null;
+  const { music: m, paidMusic } = availability(ctx, state);
+  if (!m.provider) return null;
+  const cost = paidMusic ? musicTrackUsd(ctx.settings, durationSec) : 0;
+  if (spentForJob(ctx.job.id) + cost > ctx.settings.videoMedia.budgetUsd + 1e-9) return null;
+  if (paidMusic && spentToday() + cost > ctx.settings.videoMedia.maxUsdPerDay) return null;
+  return `the film has no music track: every film is cut to one. Write a brief and run ./film music ${PLAN_DIR}/music.json, then cut the picture on its cues (OE.music)`;
 }
 
 const costNote = (paid: boolean, spent: number) => (spent ? `Cost ${usd(spent)}.` : paid ? "From the cache (no cost)." : "No cost (stand-ins).");
@@ -591,6 +605,7 @@ const MusicRequestSchema = MusicBriefSchema.extend({
 async function music(ctx: StageContext, workdir: string, args: ReturnType<typeof parseArgs>, note: (l: string) => void): Promise<Answer> {
   const state = currentStudio(ctx.db, ctx.job.id);
   if (args.positional[0] === "off") {
+    if (availability(ctx, state).music.provider) return no("Every film has a music track: if this one doesn't serve the film, brief it again (./film music <brief>).");
     state.music = null;
     saveStudio(ctx.db, ctx.job.id, state);
     rmSync(path.join(workdir, MUSIC_CUES_FILE), { force: true });
