@@ -59,7 +59,7 @@ export function PromptEditor({ name, content, save, terms }: { name: string; con
         </span>
         <span className="spacer" />
         {error && <span className="form-message err">{error}</span>}
-        {dirty && !error && <span className="faint xs">Unsaved changes · ⌘S</span>}
+        {dirty && !error && <span className="faint xs">Unsaved changes<span className="keys-only"> · ⌘S</span></span>}
         {dirty && (
           <button type="button" className="btn sm ghost" onClick={() => (setText(base), setError(null))} disabled={pending}>
             Discard

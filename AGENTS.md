@@ -16,14 +16,17 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm install` | Install deps (pnpm 12, Node >= 22.12) |
 | `pnpm test` | All tests (vitest). Never spends tokens: agents are replaced by the `fake` adapter |
 | `pnpm typecheck` | `tsc --noEmit` in every package |
-| `pnpm dev` | Worker + dashboard (http://127.0.0.1:3000) against `data/oe.sqlite` with real harnesses |
+| `pnpm start` | Build, then worker + production dashboard (http://127.0.0.1:3000) on `data/oe.sqlite`: the user's everyday stack and the one phones use |
+| `pnpm start:demo` | Same on `data/demo.sqlite` with fake harnesses (what `pnpm android:check` should run against) |
+| `pnpm dev` | Worker + dashboard dev server against `data/oe.sqlite` with real harnesses (recompiles; slow on a phone) |
 | `pnpm dev:demo` | Same, but against `data/demo.sqlite` with two fake harnesses (no tokens) |
 | `pnpm worker` / `pnpm dashboard` | Run one process only |
 | `pnpm demo:m1`, `pnpm demo:m2` | Scripted, non-interactive acceptance demos on fakes; print PASS/FAIL per criterion |
 | `pnpm demo:data` | Replace `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` (stop it first) |
 | `pnpm landing:gallery [--checks] [--legacy] [--serve]` | Render the sample agent pages (`fixtures/landing/`) into `data/landing-gallery/`; `--checks` runs the code checks, `--legacy` adds the old template samples, `--serve` on :3300 |
 | `pnpm video:render <dir> [--stills t1,t2] [--check] [--pitch N] [--music elevenlabs\|fake\|<file>] [--media fal\|fake]` | Render a video composition folder (`fixtures/video/<name>/`: output.json + video/) to `data/videos/`; `--stills` PNGs, `--check` checks only, `--pitch` attaches it to a pitch as a hand-made Video job, `--music` the track for a film with a music brief (elevenlabs is a paid call), `--media` the images and sounds of a folder with a treatment.json (fal is paid, within the film budget) |
-| `pnpm android:build` | Build the Android app into `data/android/opportunity-engine.apk` (no Gradle; needs JDK 17 + SDK 35, see `apps/android/README.md`) |
+| `pnpm android:build [--debug]` | Build the Android app into `data/android/opportunity-engine.apk` (no Gradle; needs JDK 17 + SDK 35, see `apps/android/README.md`); `--debug` a debuggable `-debug.apk` whose WebView adb can inspect |
+| `pnpm android:check [--url U] [--pair T] [--no-install] [--only light\|dark]` | Install the debug app on the emulator/phone and drive it with real touches: every screen fits with no errors (light, dark), tabs, back, first look, reels, offline recovery; frame times; screenshots in `data/android-check/` |
 | `pnpm browser:install` | Download the headless Chromium the page checks use (once per machine; the user's call, ~100 MB) |
 | `pnpm edge:dev` | The edge Worker in `wrangler dev` (workerd + local D1, port `OE_EDGE_PORT` or 8787) |
 | `pnpm edge:setup [--dry-run]` | One-time Cloudflare setup on the **user's** account. Only the user runs it (it needs their token) |

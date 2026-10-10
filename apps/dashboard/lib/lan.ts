@@ -4,7 +4,7 @@ import os from "node:os";
 /**
  * Phone access on your own network (opt-in with OE_DASHBOARD_LAN=1). The dashboard stays localhost-only by default.
  * With LAN access on, a request from another device needs a pairing cookie, set once by opening the pairing link
- * (`?pair=<token>`) that `pnpm dev` prints as a QR code. Loopback requests never need it.
+ * (`?pair=<token>`) that `pnpm start` / `pnpm dev` print as a QR code. Loopback requests never need it.
  * Plain functions with no Next imports: the proxy, the launcher and next.config all use them.
  */
 
@@ -85,10 +85,10 @@ export function decideAccess(req: { host: string; path?: string; pairParam?: str
   if (req.pairParam != null) {
     return tokenMatches(req.pairParam, token)
       ? { kind: "pair" }
-      : { kind: "deny", status: 403, message: "This pairing link is not valid. Scan the QR code that `pnpm dev` prints." };
+      : { kind: "deny", status: 403, message: "This pairing link is not valid. Scan the QR code that `pnpm start` prints." };
   }
   if (tokenMatches(req.cookie, token)) return { kind: "allow" };
-  return { kind: "deny", status: 401, message: "This device is not paired. Scan the QR code that `pnpm dev` prints on your computer." };
+  return { kind: "deny", status: 401, message: "This device is not paired. Scan the QR code that `pnpm start` prints on your computer." };
 }
 
 /** This machine's private IPv4 addresses, for the pairing link and Next's allowedDevOrigins. */
