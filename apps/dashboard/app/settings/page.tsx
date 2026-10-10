@@ -317,9 +317,9 @@ export default async function SettingsPage() {
                     On this computer: <code>pnpm android:build</code>{apk ? " (again after updates)" : ""}.
                   </li>
                   <li>
-                    {lan ? "Your phone is paired: open this page on it and tap Download." : <>Set <code>OE_DASHBOARD_LAN=1</code> in <code>.env</code>, restart <code>pnpm dev</code>, and pair your phone with the link it prints.</>}
+                    {lan ? "Your phone is paired: open this page on it and tap Download." : <>Set <code>OE_DASHBOARD_LAN=1</code> in <code>.env</code>, restart <code>pnpm start</code>, and pair your phone with the link it prints.</>}
                   </li>
-                  <li>Install it (allow your browser to install apps once), open it, and paste the same pairing link, or open the app link <code>pnpm dev</code> prints.</li>
+                  <li>Install it (allow your browser to install apps once), open it, and paste the same pairing link, or open the app link <code>pnpm start</code> prints.</li>
                 </ol>
               </div>
               {apk && (

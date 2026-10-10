@@ -41,7 +41,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
         title="Prompts"
         description="The instructions each stage gives an agent (files in prompts/). Saving creates a new version, named by its content hash; every run records the version it used, and old versions stay readable."
       />
-      <div className="settings-layout" style={{ gridTemplateColumns: "230px minmax(0, 1fr)" }}>
+      <div className="settings-layout wide-nav">
         <nav className="settings-nav" aria-label="Prompts">
           {names.map((n) => {
             const p = loadPrompt(n);
