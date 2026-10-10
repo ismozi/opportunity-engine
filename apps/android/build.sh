@@ -47,7 +47,8 @@ if [ ! -f "$key" ]; then
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Opportunity Engine (local build)" >/dev/null 2>&1
   chmod 600 "$key"
 fi
-apk="$out/opportunity-engine$([ $debug = 1 ] && echo -debug).apk"
+apk="$out/opportunity-engine.apk"
+[ $debug = 1 ] && apk="$out/opportunity-engine-debug.apk" || true
 "$bt/apksigner" sign --ks "$key" --ks-pass pass:opportunity --ks-key-alias oe --out "$apk" "$work/aligned.apk"
 "$bt/apksigner" verify "$apk"
 rm -rf "$work"
