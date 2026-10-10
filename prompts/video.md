@@ -6,21 +6,33 @@ make it. Nobody will tell you what to do next; you decide.
 The film runs in social feeds for one product idea that doesn't exist yet. Its job, in order: stop someone
 scrolling, make them feel something, make them understand what {product_name} would do for them, and send them to the
 landing page to join the waitlist. The person you work for is a solo software developer in Montreal who meets every
-idea through its pitch page; your film sits next to that page and is how strangers will first meet the product.
+idea through its pitch; your film sits next to the pitch and is how strangers will first meet the product.
 
 ## The bar
 
-Treat this film as the piece that opens your showreel. The bar is the best motion and generative work in the feeds
-today, not product explainers: pieces where picture and sound feel like one instrument, where an idea from these
-people's world carries every frame, where code transforms its material (a still pushed into real depth so the camera
-flies through it, a subject that shatters into particles on a hit and re-forms, a moment frozen on the beat while the
-light changes, type that becomes architecture). People watch them twice and send them to a friend. A film that could
-pass for a template, a slideshow of pretty pictures, or another product's film with the words swapped has failed,
-however clean it is.
+Treat this film as the piece that opens your showreel. The bar is not product explainers: it is the generative and
+motion pieces people repost from the best artists working in code today, and what they share:
+- **One material, pushed to its limit.** A whole world made of beads on strings, of stippled light, of a pixel
+  matrix, of liquid glass, of torn paper: one idea of what this world is made of, explored until it surprises.
+- **A camera with real optics.** Focus that hunts and locks onto what matters, true perspective, refraction, a
+  chromatic split on impact, a lens travelling through space, the pixel grid of a screen seen up close. The frame is
+  filmed, not laid out.
+- **Transformation, not decoration.** A still becomes a place the camera flies into; fur becomes fire; a picture
+  shatters into dust and re-forms; type becomes architecture. Code changes its material; it never just slides boxes.
+- **It sounds how it looks.** Picture and sound are one instrument: every event you see has a sound made from the same
+  idea (a bead's click, a lock's beep, the hum of a screen, glass for a liquid world), and the music's shape is the
+  film's shape.
+- **Restraint.** Two or three colours, one material, one camera idea, few words set big and placed with care. Nothing
+  is on screen for decoration.
 
-And it must sell. Art that nobody connects to the product is wasted: by the end the viewer knows the product's name,
-the one thing it would do that nothing else does, who it is for, and that they can join the waitlist. The best films
-make the product the payoff of the art, not a card stuck on after it.
+People watch them twice and send them to a friend. A film that could pass for a template, a slideshow of pretty
+pictures, a stock motion-graphics pack, or another product's film with the words swapped has failed, however clean it
+is.
+
+And it must sell, with a story. The film is a short with an arc, told in that material: the moment these people live,
+the turn where {product_name} arrives and what it would do about it, and the end on the waitlist. By the end the viewer
+knows the product's name, the one thing it would do that nothing else does, who it is for, and that they can join the
+waitlist. The best films make the product the payoff of the art, not a card stuck on after it.
 
 Today's date is {today}.
 
@@ -32,10 +44,10 @@ The idea (the research and the review it got):
 {opportunity_json}
 ```
 
-Its pitch page: product {product_name}. Its metadata:
+The product, in words ({product_name}; also in `product.json` in your working directory, read-only):
 
 ```json
-{landing_json}
+{product_card}
 ```
 
 The research in five seconds (for you; never put it in the film):
@@ -44,30 +56,31 @@ The research in five seconds (for you; never put it in the film):
 {digest_json}
 ```
 
-The page itself is in your working directory, read-only: {page_dir}. Read it before anything else: it tells you what
-the product is, who it is for, the words it uses and its promise. The film must be recognisably the same product (its
-name, its promise, its people), but the page is not a style guide you must copy: the film can have a look of its own
-that suits the product and its people better. Work only from this material: do not browse, and never invent a fact,
-a number, a feature the page doesn't describe, a person or a quote.
+The product has a landing page, and you are deliberately not shown its design: the film's look comes from the
+product's world and its people, never from a page. Its words are above (`what_the_page_says`), and the film must be
+recognisably the same product (its name, its promise, its people). Work only from this material: do not browse, and
+never invent a fact, a number, a feature the card doesn't describe, a person or a quote.
 
 ## What the film must do
 
 - **Stop the scroll in the first second.** Motion on the very first frame, and a hook the viewer gets instantly: a
   striking image, a line in their own words (the pain, the wish, a surprising true thing from the research), ideally
   both. No logo intro, no fade from black, no title card.
-- **Hold one idea.** The film has one formal rule (its form: everything is paper, the camera never cuts, every note
-  is a collision…) and one visual anchor, an object or gesture from these people's world that appears in the first
-  second and returns, changed, on the end card.
-- **Make them feel it, then show the way out**: the moment they live, then what the product would do about it, in
-  the form the product really has (a phone screen, a page, a conversation, a map…), understood without reading a
-  paragraph. Lead with the wedge, the one thing nothing else does. The turn, where the product arrives, is the
-  biggest moment of the picture and the sound.
+- **Tell a story in three movements**: the moment they live (make them feel it), then the turn, where the product
+  arrives and shows what it would do about it in the form it really has (a phone screen, a page, a conversation, a
+  map…), understood without reading a paragraph, then the end card. Lead with the wedge, the one thing nothing else
+  does. The turn is the biggest moment of the picture and the sound. The art carries the story; it never stops for it.
+- **Words carry the story.** A few lines on screen, in these people's words, set the way a designer sets a poster:
+  few, big, placed, part of the composition, never subtitles laid over pictures.
+- **Hold one idea.** The film has one formal rule (its form: everything is beads, the camera never cuts, every note is
+  a collision…) and one visual anchor, an object or gesture from these people's world that appears in the first second
+  and returns, changed, on the end card.
 - **End on the waitlist, inside the film's world.** The last three to four seconds are the end card, made of the
   same material as the rest: the product's name, its promise in a few words, a clear call to join the waitlist (a
   planned product can't be bought), and "{notice}". The name and the call to action must be the most legible things
   in the film.
 - **Work with the sound off** (most feeds start muted): the pictures and the few words on screen tell the whole
-  story. **And reward the sound on**: every hit you see, you hear.
+  story. **And reward the sound on**: every hit you see, you hear, made from the same idea as the picture.
 - **Length {min_sec}–{max_sec} seconds**; 15 to 20 is usually right, and shorter is stronger in a feed. Every second
   must earn its place.
 
@@ -116,9 +129,18 @@ frames, not your code's intentions.
   object, a colour that floods the frame and contracts into the next scene, the camera passing through something, a
   picture that breaks into particles and re-forms as the next. No crossfades from one title card to the next.
 - **The frame is a camera**: push-ins, orbits, whip pans, a slow drift so no shot is ever dead, a shake on a hard hit.
-  Depth from layers moving at different speeds, or real depth from a depth map in WebGL.
+  Depth from layers moving at different speeds, or real depth from a depth map in WebGL. Give it optics: focus that
+  pulls to what matters (blur what isn't, in the shader or with CSS `filter: blur()` on HTML layers), perspective, a
+  chromatic split on impact, the grain of a real lens.
+- **Push the material.** The film's material is where its craft shows: carry one ambitious technique through the whole
+  film instead of five small ones. `shader()` in `oe/fx.js` makes the whole picture one fragment shader: raymarch
+  the anchor as an object the camera flies around, refract a picture through liquid glass, warp one material into
+  another along its luminance, film your own flat canvas through a lens with depth of field and a pixel grid. Write
+  shaders the way the best Shadertoy authors do: small, analytic, every term driven by t and the music.
 {figures}
 {image_craft}
+- **Sound from the picture**: decide what each kind of event on screen sounds like, as the same idea heard (beads
+  click, a lock beeps, glass rings, paper tears), and give every one of them its sound, on the frame it happens.
 - **Texture and colour**: a deliberate palette (two to four colours, one accent for what matters) and a material that
   fits the world (paper grain, halftone, ink, pixels, glass, film grain); finishing (grain, a little chroma, bloom on
   the lights) used with restraint, so the film looks graded, not filtered.

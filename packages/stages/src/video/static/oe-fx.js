@@ -1,7 +1,7 @@
 /*
  * oe/fx.js — the film's WebGL kit, on three.js (served as oe/three.module.js). An ES module:
  *
- *   import { THREE, stage, texture, imagePlane, particles, spectrumTerrain, post } from "./oe/fx.js";
+ *   import { THREE, stage, texture, imagePlane, particles, spectrumTerrain, shader, post } from "./oe/fx.js";
  *
  * Everything is a pure function of the time you pass in (uniforms set from t in OE.onFrame): the renderer seeks
  * frames in any order. Textures register with OE.ready, so the first frame waits for them. Words never go into
@@ -351,6 +351,108 @@ export function spectrumTerrain({ width = 8, length = 14, height = 1.4, seconds 
     mat.uniforms.uNow.value = t;
   };
   return mesh;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// A full-frame fragment shader: the whole picture is one function of the pixel and t (Shadertoy-style).
+// ---------------------------------------------------------------------------------------------------------------
+
+const GLSL_SHADER_KIT = /* glsl */ `
+${GLSL_NOISE}
+float oeFbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * oeNoise3(p); p = p * 2.02 + vec3(1.7, 9.2, 4.1); a *= 0.5; } return s; }
+mat2 oeRot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+float oeLuma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+`;
+
+/**
+ * shader(glsl, { channels, uniforms, z, transparent }) → a stage ({ renderer, scene, camera, canvas, material,
+ * render(t) }) whose picture is one fragment shader over the whole frame. Write Shadertoy-style
+ * `void mainImage(out vec4 fragColor, in vec2 fragCoord)` (or your own `main` writing gl_FragColor) with:
+ *   iResolution (vec3), iTime (= t), iFrame, iMusic (vec4: bass, mid, high, beat pulse; zeros without a track),
+ *   iChannel0..3 (sampler2D) and the kit's helpers oeNoise3, oeNoiseVec, oeFbm, oeRot, oeLuma, oeHash.
+ * `channels`: up to four sources, each a path ("assets/hero.jpg"), a THREE.Texture, a 2D canvas you draw in
+ * OE.onFrame, or another stage (its canvas: render that stage first each frame). `uniforms`: { uName: value } for
+ * your own `uniform`s (numbers, [x, y] arrays for vec2–vec4, colours, textures), where a value can be a function of t
+ * (`uGlow: (t) => OE.music.pulse(t)`); `st.uniforms.uName.value` can also be set in OE.onFrame. Channels are y-up like
+ * Shadertoy's: `texture(iChannel0, fragCoord / iResolution.xy)` shows a frame-sized canvas upright. post(st, …) works on
+ * it like on any stage. Words never go into the shader: text stays in HTML on top.
+ */
+export function shader(glsl, { channels = [], uniforms = {}, z = 0, canvas = null, transparent = false } = {}) {
+  const st = stage({ z, canvas, transparent, background: null });
+  st.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const live = [];
+  const sources = channels.slice(0, 4).map((src) => {
+    if (!src) return null;
+    if (typeof src === "string") return texture(src);
+    if (src.isTexture) return src;
+    const el = src.canvas instanceof HTMLCanvasElement ? src.canvas : src;
+    if (!(el instanceof HTMLCanvasElement)) throw new Error("oe/fx.js shader: a channel is a path, a THREE.Texture, a canvas or a stage");
+    const tex = new THREE.CanvasTexture(el);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    live.push(tex);
+    return tex;
+  });
+  // [x, y] / [x, y, z] / [x, y, z, w] become vectors, so a uniform can be written and returned as a plain array.
+  const VEC = { 2: THREE.Vector2, 3: THREE.Vector3, 4: THREE.Vector4 };
+  const asUniform = (v) => (Array.isArray(v) && VEC[v.length] && v.every((x) => typeof x === "number") ? new VEC[v.length](...v) : v);
+  const own = {};
+  const dynamic = [];
+  for (const [name, value] of Object.entries(uniforms)) {
+    if (typeof value === "function") {
+      dynamic.push([name, value]);
+      own[name] = { value: asUniform(value(0)) };
+    } else own[name] = { value: asUniform(value) };
+  }
+  const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  blank.needsUpdate = true;
+  const u = {
+    ...own,
+    iResolution: { value: new THREE.Vector3(W, H, 1) },
+    iTime: { value: 0 },
+    iFrame: { value: 0 },
+    iMusic: { value: new THREE.Vector4() },
+    uOeLinear: { value: 0 },
+  };
+  for (let i = 0; i < 4; i++) u[`iChannel${i}`] = { value: sources[i] || blank };
+  const body = /void\s+mainImage\s*\(/.test(glsl)
+    ? `${glsl}
+void main() { vec4 c = vec4(0.0, 0.0, 0.0, 1.0); mainImage(c, vUv * iResolution.xy); gl_FragColor = c; ${"OE_LINEAR"} }`
+    : glsl.replace(/}\s*$/, ` ${"OE_LINEAR"} }`);
+  const material = new THREE.ShaderMaterial({
+    uniforms: u,
+    transparent,
+    depthTest: false,
+    depthWrite: false,
+    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: /* glsl */ `
+uniform vec3 iResolution; uniform float iTime; uniform int iFrame; uniform vec4 iMusic; uniform float uOeLinear;
+uniform sampler2D iChannel0, iChannel1, iChannel2, iChannel3;
+varying vec2 vUv;
+${GLSL_SHADER_KIT}
+${body.replace("OE_LINEAR", "gl_FragColor.rgb = mix(gl_FragColor.rgb, pow(max(gl_FragColor.rgb, 0.0), vec3(2.2)), uOeLinear);")}`,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  quad.frustumCulled = false;
+  st.scene.add(quad);
+  st.material = material;
+  st.uniforms = u;
+  const draw = st.render;
+  st.render = (t = 0) => {
+    u.iTime.value = t;
+    u.iFrame.value = Math.round(t * OE.fps);
+    const m = OE.music;
+    if (m && m.bass) u.iMusic.value.set(m.bass(t), m.mid(t), m.high(t), m.pulse ? m.pulse(t) : 0);
+    for (const [name, fn] of dynamic) {
+      const v = fn(t);
+      if (Array.isArray(v) && u[name].value && u[name].value.fromArray) u[name].value.fromArray(v);
+      else u[name].value = v;
+    }
+    for (const tex of live) tex.needsUpdate = true;
+    // Through post the scene is read as linear light; the shader writes display colours, like Shadertoy.
+    u.uOeLinear.value = st.post ? 1 : 0;
+    draw(t);
+  };
+  return st;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

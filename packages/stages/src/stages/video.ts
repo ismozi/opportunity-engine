@@ -34,7 +34,7 @@ import {
   renderKey,
   videoName,
 } from "../video/film";
-import { FILM_FORMS, dealForms, filmFormsText, formOf, formsFor } from "../video/forms";
+import { FILM_FORMS, dealForms, dealWildCards, filmFormsText, formOf, formsFor } from "../video/forms";
 import { mediaBackendFor } from "../video/media";
 import { musicProviderFor } from "../video/music";
 import { readFxStatic, readVideoStatic, videoContract, videosDir, type VideoReport } from "../video/render";
@@ -46,9 +46,9 @@ import { writeFilesInto } from "./page-common";
 /**
  * Video: a short vertical motion film for a pitch, to stop someone scrolling and send them to the page's waitlist.
  *
- * One agent session makes the whole film, like a director with a crew: it reads the page, finds the film, and works
- * with the film studio (`./film`, src/video/studio.ts) as often as it likes: it commissions images, sound effects and
- * a music track (priced, within the film's budget, made by the worker: the agent never holds a key), renders the film
+ * One agent session makes the whole film, like a director with a crew: it reads the product card (the product in words,
+ * never the page's design), finds the film (or builds the Film brief's), and works with the film studio (`./film`,
+ * src/video/studio.ts) as often as it likes: it commissions images, sound effects and a music track (priced, within the film's budget, made by the worker: the agent never holds a key), renders the film
  * and looks at frames of the real MP4, and changes what it sees, until it is done. The prompt (`prompts/video.md`)
  * gives it the goal, the bar and the rules, not a sequence of steps.
  *
@@ -59,7 +59,8 @@ import { writeFilesInto } from "./page-common";
  */
 
 export const VIDEO_DIR = "video";
-export const PAGE_REF_DIR = "page";
+/** What the film is about, in words only (no page files: the page's look must not become the film's). */
+export const PRODUCT_CARD = "product.json";
 export const RUNTIME_REF_DIR = "reference";
 export { ASSETS_DIR, CONTACT_SHEET, MUSIC_CUES_FILE, MUSIC_PICTURE, videoName };
 
@@ -203,9 +204,8 @@ export function filmMaterialVars(ctx: StageContext): Record<string, string> {
     today: ctx.today,
     product_name: landing.product_name,
     opportunity_json: JSON.stringify(opportunityBrief(opp), null, 2),
-    landing_json: JSON.stringify(pitch.landing, null, 2),
+    product_card: JSON.stringify(productCard(pitch), null, 2),
     digest_json: JSON.stringify(pitch.digest, null, 2),
-    page_dir: pitch.site ? `${PAGE_REF_DIR}/ (index.html and its files, plus landing.json)` : `${PAGE_REF_DIR}/landing.json (this pitch has no page files)`,
     notice: CONCEPT_NOTICE,
     min_sec: String(VIDEO_DURATION.min),
     max_sec: String(VIDEO_DURATION.max),
@@ -216,34 +216,77 @@ export function filmMaterialVars(ctx: StageContext): Record<string, string> {
   };
 }
 
-/** The forms to find a film in: the hand dealt for this job, the recent films to stay away from, the whole catalog. */
-export function filmFormsVars(ctx: StageContext, means: ReturnType<typeof filmMeans> = filmMeans(ctx)): { dealt_forms: string; recent_films: string; film_forms: string } {
+/**
+ * Where to find a film: one form dealt from the catalog and two wild cards from outside product films (both seeded by
+ * the job, the form never one the recent films used), the recent films to stay away from, and the whole catalog.
+ */
+export function filmFormsVars(ctx: StageContext, means: ReturnType<typeof filmMeans> = filmMeans(ctx)): { dealt_forms: string; wild_cards: string; recent_films: string; film_forms: string } {
   const recent = recentFilms(ctx);
-  const dealt = dealForms(ctx.job.id, recent.slice(0, RECENT_FORMS).map((f) => f.form), 3, { images: means.images, music: means.music });
+  const dealt = dealForms(ctx.job.id, recent.slice(0, RECENT_FORMS).map((f) => f.form), 1, { images: means.images, music: means.music });
   return {
     dealt_forms: dealt.map((f) => `**${f.name}** (\`${f.id}\`)`).join(", "),
+    wild_cards: dealWildCards(ctx.job.id).map((w) => `*${w}*`).join("; "),
     recent_films: recentFilmsText(recent),
     film_forms: filmFormsText(formsFor({ images: means.images, music: means.music })),
   };
 }
 
-/** Writes the page and its metadata into `page/`, read-only: what a film is made from. */
-export function placePitchPage(ctx: StageContext, workdir: string): void {
-  const pitch = pitchFor(ctx);
-  if (pitch.site) writeFilesInto(workdir, PAGE_REF_DIR, pitch.site, true);
-  writeFilesInto(workdir, PAGE_REF_DIR, { "landing.json": JSON.stringify(pitch.landing, null, 2) }, true);
+/** The page's words as a visitor reads them: from its code checks, or its HTML without the markup for older pitches. */
+function pageWords(pitch: ReturnType<typeof pitchFor>): string {
+  const shown = String((pitch.checks as { visibleText?: string } | null)?.visibleText ?? "").trim();
+  if (shown) return shown.slice(0, 3_000);
+  const html = pitch.site?.["index.html"];
+  if (!html) return "";
+  return html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&rsquo;|&lsquo;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 3_000);
+}
+
+/**
+ * What a film is about, in words only: the product, its promise, its people and what its page says. Never the page's
+ * files, fonts or design notes: real films came out looking like their page (its palette, its type, its layout) even
+ * when told the page was not a style guide, so the film's look starts from the product's world instead.
+ */
+export function productCard(pitch: ReturnType<typeof pitchFor>): Record<string, unknown> {
+  const l = landingOf(pitch);
+  const words = pageWords(pitch);
+  return {
+    product_name: l.product_name,
+    headline: l.headline,
+    promise: l.meta_description,
+    who_it_is_for: l.brief.audience,
+    planned_price: l.price.label,
+    works_with: l.works_with,
+    ...(words ? { what_the_page_says: words } : {}),
+  };
+}
+
+/** Writes the product card into the workdir, read-only: what a film is made from. */
+export function placeProductCard(ctx: StageContext, workdir: string): void {
+  writeFilesInto(workdir, ".", { [PRODUCT_CARD]: JSON.stringify(productCard(pitchFor(ctx)), null, 2) }, true);
 }
 
 /** "Finding the film" when the build session finds it itself (no brief: `settings.videoStudio.brief` off). */
 function ownDirection(forms: ReturnType<typeof filmFormsVars>): string {
-  return `Before you build, find the film worth building. Who these people are, where they are and what they see and hear when
-the problem bites: their world gives you the material (places, objects, textures, light, sounds, a way of talking).
-Pitch yourself three concepts in three different forms, one line each (the form, the anchor, the hook, the turn), and
-keep the one that only this product could have and that would surprise someone who has seen a hundred product films.
-The obvious one is usually the template. Put the others in \`brief.rejected\`.
+  return `Before you build, find the film worth building. Who these people are, where they are and what they see and hear
+when the problem bites: their world gives you the material (places, objects, textures, light, sounds, a way of
+talking). Then find what this film is made of: the one material you will push to its limit, the camera's idea, and the
+sound of that material.
 
-Dealt for this film: ${forms.dealt_forms}. Start from these; one of your three may be another form from the list below or a
-form of your own.
+Pitch yourself three concepts, one line each (the form, the material, the anchor, the hook, the turn), and keep the one
+that only this product could have and that someone who follows the best artists working in code would repost. The
+obvious one is usually the template. Put the others in \`brief.rejected\`.
+
+Dealt for this film: ${forms.dealt_forms}, and two wild cards from outside product films: ${forms.wild_cards}. One
+concept starts from the dealt form, one from a wild card, and one is a form of your own that is in no catalog. The
+catalog below is a library of ideas, not a menu.
 
 The most recent films (don't repeat their form, their look or their anchor):
 ${forms.recent_films}
@@ -262,7 +305,7 @@ export function briefDirection(brief: FilmBrief): string {
   const formText = form ? `\n\nIts form, from the catalog (bend it to the brief, not the other way round):\n\n${filmFormsText([form])}` : "";
   return `The film has been found: a director pitched three concepts for this product, kept one and wrote the brief below (also
 in \`${BRIEF_FILE}\`, read-only). It is your goal. Build that film: its form and its rule, its anchor, its hook,
-its turn and its end card. Read it next to the page until you see the film it describes.
+its turn and its end card. Read it next to the product card until you see the film it describes.
 
 \`\`\`json
 ${JSON.stringify(brief, null, 2)}
@@ -271,7 +314,8 @@ ${JSON.stringify(brief, null, 2)}
 It is a direction, not a shot list. The exact times, the words on screen, what to commission from the studio and
 every detail of the craft are yours, and what you see in your renders should change them. Its \`generic_traps\` are
 the films it would be easy to slide into instead: the safe default the director was steering away from. Check your
-frames against them, and when a choice is between the brief's specific idea and a familiar look, keep the idea.
+frames against them, and when a choice is between the brief's specific idea and a familiar look, keep the idea. Its
+\`signature\`, when it has one, is the shot the film will be remembered for: spend your craft there first.
 
 If part of it can't work (it needs what the studio can't make, or a beat breaks a rule below), change as little as you
 can and keep its idea; say what you changed and why in \`brief.departures\`. In \`brief.concept\` describe the film as
@@ -299,7 +343,7 @@ export const videoStage: StageModule<VideoOutput> = {
   },
 
   setupWorkdir(ctx, workdir) {
-    placePitchPage(ctx, workdir);
+    placeProductCard(ctx, workdir);
     const brief = briefOf(ctx.job);
     if (brief) writeFilesInto(workdir, ".", { [BRIEF_FILE]: JSON.stringify(brief, null, 2) }, true);
     // The runtime, to read (real runs went looking for it): the renderer adds the real ones as video/oe/*.js.

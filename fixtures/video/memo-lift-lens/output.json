@@ -1,0 +1,21 @@
+{
+  "title": "Memo Lift — through the lens",
+  "duration_sec": 18,
+  "fonts": ["Silkscreen", "Space Mono"],
+  "form": "lens-on-flat",
+  "visual_anchor": "A red tracker box that hunts the old screen for a memo it can't open, and on the end card frames the way out.",
+  "look": "A green LCD filmed in macro through a virtual lens: tilted, focus hunting, a pixel grid in the sharp band, chroma tearing on every lock; the screen warms to orange as the memos lift off it.",
+  "tempo_bpm": 120,
+  "hook": "Macro on a handheld's green screen, the focus sliding across rows of tiny memo pixels: “DECADES OF NOTES”.",
+  "storyboard": [
+    { "at_sec": 0, "scene": "Macro on the LCD, tilted, focus sliding along rows of memo pixels. “DECADES OF NOTES”, then “STUCK IN A BACKUP.”", "sound": "A screen hum, a soft tick per row the focus crosses." },
+    { "at_sec": 4.6, "scene": "Red tracker boxes hunt the rows and lock, one after another; each lock tears the picture. “THE OLD APP WON'T OPEN.”, “THE EXPORT IS GONE.”", "sound": "A panned beep on each lock, a glitch on each failure, a riser." },
+    { "at_sec": 8.6, "scene": "The turn: the lens pulls back to the whole screen and the memo rows lift off it, row after row, warming from green to orange. “MEMO LIFT”, then the rows settle into four warm files: “OUT AS PLAIN FILES.”", "sound": "Impact and an 808 on the pull, a chip arpeggio in A major over a beat, a pop per row." },
+    { "at_sec": 14.2, "scene": "End card: the files dim behind “MEMO LIFT”, “Your old notes, readable again.”, the red tracker box framing “Join the waitlist”, the notice.", "sound": "A chime on the box's lock, a held chord, fade." }
+  ],
+  "caption": "Decades of notes stuck in an old PDA backup? Memo Lift is a planned tool that would export your memos, contacts and calendar from old desktop backups as text, CSV, vCard and calendar files, on your own computer. It's in development: join the waitlist.",
+  "brief": {
+    "concept": "A virtual camera films the handheld's own screen: the memos are pixel rows the user can see but can't get out, and a tracker that keeps failing to lock is the frustration. The turn pulls the lens back and the rows lift off the glass, which is the product's name done literally. Sample film for the lens-on-flat form and the shader layer (oe/fx.js shader with a 2D canvas channel).",
+    "rejected": "A pixel-sprite game level (made already as Memo Lift's other sample) and a continuous zoom into the device's memory chip (slow to reach the product)."
+  }
+}

@@ -3,18 +3,18 @@ import { defaultPolicy } from "../prompt";
 import type { StageModule } from "../types";
 import { FILM_FORMS, formOf } from "../video/forms";
 import { requestFilmBuild } from "../videos";
-import { filmFormsVars, filmMaterialVars, placePitchPage } from "./video";
+import { filmFormsVars, filmMaterialVars, placeProductCard } from "./video";
 
 /**
  * Film brief: the creative call on a pitch film, made before anyone builds it (`settings.videoStudio.brief`).
  *
- * One run reads the pitch page, pitches itself three concepts in three forms (from a hand dealt per job, away from the
- * recent films) and writes the brief of the one it keeps: the form and its rule, the anchor, the hook, the turn, the
- * end card, the look, the sound, rough beats, the material to commission and the generic films to stay out of. Its
+ * One run reads the product card (the product in words, never the page's design), pitches itself three concepts (one
+ * from a form dealt from the catalog, one from a wild card, one of its own, away from the recent films) and writes the
+ * brief of the one it keeps: the form and its rule, the anchor, the hook, the turn, the end card, the look, the sound, rough beats, the material to commission and the generic films to stay out of. Its
  * `apply` queues the Video job that builds it in the film studio with the brief as its goal. Being its own stage, it
  * has its own harness and model on the Harnesses page (a strong model to find the film, a cheaper one to build it).
  *
- * No studio, no render, no paid call, no web access: it only reads the page and writes output.json.
+ * No studio, no render, no paid call, no web access: it only reads the product card and writes output.json.
  */
 export const filmBriefStage: StageModule<FilmBrief> = {
   stage: "film_brief",
@@ -25,7 +25,7 @@ export const filmBriefStage: StageModule<FilmBrief> = {
   },
 
   setupWorkdir(ctx, workdir) {
-    placePitchPage(ctx, workdir);
+    placeProductCard(ctx, workdir);
   },
 
   promptVars(ctx) {

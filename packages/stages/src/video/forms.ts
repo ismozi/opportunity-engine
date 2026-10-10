@@ -239,6 +239,51 @@ export const FILM_FORMS: readonly FilmForm[] = [
     trap: "random scatter that never lands on a picture.",
   },
   {
+    id: "object-study",
+    name: "One object, explored like a planet",
+    idea: "A single object from these people's world, and nothing else, for the whole film: the camera orbits it, falls into it and travels along it from a wide view to extreme macro, focus pulling as it goes, until its surface becomes a landscape. The product is what the object turns out to hold, or what it becomes on the last push.",
+    fits: "products built around one thing people handle every day (a key, a receipt, a pill, a string of messages, a ball); anything whose world fits in a hand.",
+    build: "one shader (oe/fx.js shader): the object as a raymarched form of simple primitives (beads on strings, rings, tiles, cells) with depth of field from the focus distance and a single light; the camera path one continuous spring-eased move per section; post with grain or a dither for a monochrome stipple, or soft gloss for colour. Or a generated cutout in imagePlane layers at real depths.",
+    sound: "the object's own sound, magnified: a hum that rises with the zoom, a tick or a bead-click on each beat, the room disappearing as the camera goes in, one deep hit when the surface opens.",
+    trap: "a pretty screensaver that never arrives anywhere; the push must end on the product, and the object must be theirs, not a generic sphere.",
+  },
+  {
+    id: "lens-on-flat",
+    name: "A camera films a flat world",
+    idea: "Something flat from their world (a screen, a form, a ticket, a poster, a bank statement) is drawn exactly in 2D, then filmed by a virtual camera with real optics: perspective, a focus that hunts and locks, refraction, a chromatic split, the screen's pixel grid up close. A tracker or the focus finds the one thing that matters on it, and the product is what the camera locks onto.",
+    fits: "products about reading, finding or catching something on a screen or a page (a clause, a charge, an error, a deadline); people who stare at screens or paperwork.",
+    build: "a 2D canvas drawn from t in OE.onFrame (shapes, glyph-like marks, a grid, never words: words stay HTML) passed as a channel to oe/fx.js shader, which casts each pixel's ray at a tilted plane, blurs by distance from the focus, splits RGB on a lock and shows an LED or pixel grid near focus; HTML words placed on top in step with the camera (CSS 3D transforms with the same matrix) and blurred with CSS filter when out of focus.",
+    sound: "a hum under the room, a click per mark the camera passes, a panned beep on each lock, a riser into the turn, a chime and a sub hit on the product.",
+    trap: "a phone mockup floating in space; the camera is inside the screen's world, and the optics must be felt (focus, depth, the grid).",
+  },
+  {
+    id: "metamorphosis",
+    name: "One material becomes another",
+    idea: "The problem's material turns into the answer's: fur into fire, ink into smoke, a pile of paper into water, static into a clear tone. One transformation, held long enough to be hypnotic, timed to the music, and the product is the moment the new material settles.",
+    fits: "products that turn a mess into order, fear into calm, noise into signal; anything whose before and after are two textures.",
+    build: "oe/fx.js shader with the first material as a channel (a generated image or a canvas you draw): a domain warp from oeFbm moving along the luminance gradient, the warp's strength a spring through the turn, a palette map at the end; or particles from a cutout. One continuous change, not a cut.",
+    sound: "the two materials heard: the first one's texture (crackle, rustle, hiss) bending into the second's (a roar, a pour, a pure tone), the change on the drop.",
+    trap: "a filter preset over a still; the material must move like what it is becoming.",
+  },
+  {
+    id: "living-poster",
+    name: "A poster that breathes",
+    idea: "A strict typographic poster (a Swiss grid, a few words in corners, one big title) whose one image is alive: made of dots, pixels, threads or tiles that drift, bloom and re-form with the music. The poster is the end card from the first frame; the film is its image waking up and the words arriving in their places.",
+    fits: "products with a confident, design-literate audience; ideas whose promise fits in a title and a few small lines.",
+    build: "a fixed HTML poster grid (the type) over a canvas or oe/fx.js shader drawing the image as a dot or pixel matrix from a generated image or a shape you build (each cell's size and colour from the source, offset by OE.noise and the spectrum); the image changes once, at the turn, into the product's answer.",
+    sound: "a sparse electronic piece with room: each cell a tiny tick, swells under the bloom, one low note for the title.",
+    trap: "a static poster with a slight wobble; the image must perform, and the type must stay disciplined.",
+  },
+  {
+    id: "liquid-light",
+    name: "Liquid light",
+    idea: "The picture is light refracted through liquid glass: luminance becomes a surface, colours split as they bend, and the image melts, swirls and re-forms on the music. Something from their world surfaces from the liquid and clears into the product's answer.",
+    fits: "products about feeling, calm, clarity, sleep, focus, beauty; moments that are more mood than mechanism.",
+    build: "oe/fx.js shader: a height field from oeFbm (or the luminance of a channel), its gradient as the refraction normal, the three colour channels sampled at different refraction strengths, a slow swirl in polar coordinates, then the field flattening (a spring) so the source image resolves; post with a little bloom.",
+    sound: "a glassy, wet sound world: pads through a filter that opens with the swirl, droplets on beats, the track clearing into a clean chord as the image resolves.",
+    trap: "a lava-lamp loop that says nothing; something from their world must emerge and the resolve must be the turn.",
+  },
+  {
     id: "retro-broadcast",
     name: "Retro broadcast",
     idea: "A lovingly made period piece (a late-night TV ad, a public-service film, a game show on a curved screen) wrapping a modern product.",
@@ -276,22 +321,65 @@ export function dealForms(seed: number, recent: readonly string[], n = 3, means:
   const all = formsFor(means);
   const pool = all.filter((f) => !used.has(f.id));
   const deck = (pool.length >= n ? pool : [...all]).slice();
+  const rand = seeded(seed);
+  shuffle(deck, rand);
+  // A film that has generated media is dealt at least one form made for it, so the new means get used (in a hand
+  // of two or more: a single dealt form is left to chance, so one form doesn't follow every film).
+  const hand = deck.slice(0, n);
+  if (n >= 2 && (means.images || means.music) && !hand.some((f) => f.needs?.length)) {
+    const extra = deck.find((f) => f.needs?.length);
+    if (extra) hand[n - 1] = extra;
+  }
+  return hand;
+}
+
+/** A seeded random generator (mulberry32): the same job gets the same hand on a retry. */
+function seeded(seed: number): () => number {
   let a = (seed * 2654435761) >>> 0 || 1;
-  const rand = () => {
+  return () => {
     a = (a + 0x6d2b79f5) | 0;
     let r = Math.imul(a ^ (a >>> 15), 1 | a);
     r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
     return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+function shuffle<T>(deck: T[], rand: () => number): T[] {
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [deck[i], deck[j]] = [deck[j]!, deck[i]!];
   }
-  // A film that has generated media is dealt at least one form made for it, so the new means get used.
-  const hand = deck.slice(0, n);
-  if ((means.images || means.music) && !hand.some((f) => f.needs?.length)) {
-    const extra = deck.find((f) => f.needs?.length);
-    if (extra) hand[n - 1] = extra;
-  }
-  return hand;
+  return deck;
+}
+
+/**
+ * Wild cards: places to steal a film from that are not product films (other disciplines, other media, other moods).
+ * Two are dealt per film next to one form from the catalog, so the concepts don't all start inside the catalog: the
+ * catalog kept films varied, and it also kept every film a version of one of its entries. Add to the list freely; a
+ * wild card is a direction to look in, never a recipe.
+ */
+export const WILD_CARDS: readonly string[] = [
+  "an album cover for these people's life, alive for twenty seconds",
+  "a scientific instrument's readout of the problem (an oscilloscope, a seismograph, a microscope slide, a weather radar)",
+  "a type specimen: one typeface, its letters doing what the product does",
+  "a generative art piece on a gallery wall: a rule, a seed, emergence, and the product as the rule that changes",
+  "the main title sequence of a cult film about these people",
+  "a music video for one sound from their week",
+  "a nature-documentary shot of an everyday object of theirs, as if it were a rare animal",
+  "a museum's conservation scan (x-ray, infrared, raking light) of an object from their world",
+  "a perfume ad's sensuality for something completely mundane",
+  "one unbroken gesture in extreme slow motion (a pour, a tear, a fold, a drop)",
+  "a perfect loop: the last frame flows back into the first",
+  "a video game's attract mode, playing itself",
+  "an architectural fly-through of something tiny",
+  "a weather forecast for a feeling",
+  "a sound you can see: the waveform, the groove or the vibration is the picture",
+  "a stage lighting cue sheet: one bare stage, and light alone tells the story",
+  "a demoscene intro: everything computed, nothing loaded, showing off to other coders",
+  "a single drawing that redraws itself, line by line, into something else",
+];
+
+/** Two wild cards for a film, seeded by its job (the same on a retry). */
+export function dealWildCards(seed: number, n = 2): string[] {
+  return shuffle([...WILD_CARDS], seeded(seed * 7 + 3)).slice(0, n);
 }

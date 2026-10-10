@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FILM_FORMS, craftErrors, dealForms, filmFormsText, formOf, formsFor, type Sample, type TextBox } from "../src";
+import { FILM_FORMS, WILD_CARDS, craftErrors, dealForms, dealWildCards, filmFormsText, formOf, formsFor, type Sample, type TextBox } from "../src";
 
 /**
  * The craft checks on sampled frames (pure: the renderer feeds them samples from the browser) and the film forms a
@@ -93,6 +93,20 @@ describe("film forms", () => {
     const all = new Set<string>();
     for (let job = 1; job <= 80; job++) for (const f of dealForms(job, [], 3, { images: true, music: true })) all.add(f.id);
     expect(all.size).toBe(FILM_FORMS.length);
+  });
+
+  it("deal two wild cards per job, the same on a retry, and a single form left to chance", () => {
+    const cards = dealWildCards(42);
+    expect(cards).toHaveLength(2);
+    expect(new Set(cards).size).toBe(2);
+    expect(dealWildCards(42)).toEqual(cards);
+    const seen = new Set<string>();
+    for (let job = 1; job <= 60; job++) for (const c of dealWildCards(job)) seen.add(c);
+    expect(seen.size).toBe(WILD_CARDS.length);
+    // One dealt form isn't forced to be a media form, so films with media don't all start from one.
+    const kinds = new Set<boolean>();
+    for (let job = 1; job <= 40; job++) kinds.add(!!dealForms(job, [], 1, { images: true, music: true })[0]!.needs?.length);
+    expect(kinds).toEqual(new Set([true, false]));
   });
 
   it("deal forms that need generated media only to films that have it, and at least one of them when they do", () => {

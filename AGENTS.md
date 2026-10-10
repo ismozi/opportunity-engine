@@ -187,15 +187,16 @@ Runtime data:
 ### Pitch videos
 - Every new pitch gets a short vertical motion film (`settings.autoChain.video`, on by default): Pitch's `apply` queues a
   `video` job (`requestVideo()`, `packages/stages/src/videos.ts`; one active job per pitch). The agent
-  (`prompts/video.md`, `stages/video.ts`) reads the pitch page (copied read-only into `page/`) and writes a composition
+  (`prompts/video.md`, `stages/video.ts`) reads the product card (`product.json`, read-only) and writes a composition
   into `video/` (HTML/CSS/JS/SVG, same bundle limits as pages) plus `VideoOutputSchema` metadata (form, visual anchor,
   look, tempo, storyboard, caption, brief). No web access.
 - **The Film brief finds the film; the Video job builds it** (`settings.videoStudio.brief`, on by default since
   2026-10-10; stage `film_brief`, `prompts/film-brief.md`, `stages/film-brief.ts`, `FilmBriefSchema`). The user found
   films made start to finish by a cheaper model generic, so the creative call is its own stage with its own harness
-  and model on the Harnesses page: `requestVideo()` queues a `film_brief` job; it reads the page, pitches three concepts
-  (dealt forms, the swap/first-idea/world/sale tests) and writes the brief (form, formal rule, anchor, hook, turn, end
-  card, look, sound, rough beats, material, `generic_traps`); its `apply` queues the `video` job with the brief in its
+  and model on the Harnesses page: `requestVideo()` queues a `film_brief` job; it reads the product card, pitches three
+  concepts (one from the dealt form, one from a wild card, one of its own; the swap/first-idea/world/repost/sale tests)
+  and writes the brief (form, formal rule, anchor, hook, turn, signature shot, end card, look, sound, rough beats,
+  material, `generic_traps`); its `apply` queues the `video` job with the brief in its
   payload (`requestFilmBuild()`). The build gets it as `{direction}` in "Finding the film" and in `plan/brief.json`
   (read-only): a direction, not a shot list; departures go in `brief.departures` (a changed form without one is a
   warning). It is not a return to the old treatment run: the brief commissions nothing and the build keeps the whole
@@ -224,12 +225,23 @@ Runtime data:
 - **New films run 12–25 s** (`VIDEO_DURATION`, since 2026-10-09; the studio's music brief and the validation hold
   them to it). Stored films, tracks made for older jobs and sample films may run to 45 s (`VIDEO_DURATION_ACCEPTED`,
   what the schemas and the renderer accept): never cut or reject an existing film for its length.
+- **Films never see the page's design** (since 2026-10-10): both film runs get the product card (`productCard()` in
+  `stages/video.ts`: name, headline, promise, audience, price, works-with and the page's visible words), never the page's
+  files, fonts or design notes. Real films copied their page's palette, type and layout even when told the page was
+  not a style guide. Don't put the page back in the film's workdir.
+- **The bar is the best code-made motion work, the structure stays a story** (the user's call, 2026-10-10, after
+  sharing generative pieces from X as the level they want: one material pushed to its limit, a camera with real
+  optics, transformation, "it sounds how it looks", restraint). The shared "The bar" section names those qualities.
+  The story arc (the moment they live, the turn, the end card) and on-screen words stay required: the references set
+  the craft, not the structure. Don't make the arc or the words optional.
 - **Every film is made in a form, tailored to its product** (`src/video/forms.ts`, `FILM_FORMS`: continuous zoom, one
   shape never cut, typographic architecture, paper theatre, pixel sprite, sound machine…). The prompt has the whole
-  catalog, a hand of three dealt per job (`dealForms()`, seeded by the job id, never a form the last four films used)
-  and the recent films (`recentVideos()`) to stay away from. The agent pitches itself three concepts and keeps one
-  formal rule and one visual anchor to the end card. Keep the prompt's showreel stakes, its list of machine-made looks
-  to avoid and "the page is not a style guide you must copy". When real runs converge on a look, add a form or name
+  catalog as a library (not a menu), one form dealt per job (`dealForms(…, 1)`, seeded by the job id, never a form
+  the last four films used), two wild cards from outside product films (`WILD_CARDS`, `dealWildCards()`: an album
+  cover, a scientific instrument's readout, a demoscene intro…) and the recent films (`recentVideos()`) to stay away
+  from. Of its three concepts, one starts from the form, one from a wild card and one is its own (three dealt forms
+  made every film a version of a catalog entry). It keeps one formal rule and one visual anchor to the end card. Keep the prompt's showreel stakes and its list of machine-made
+  looks to avoid. When real runs converge on a look, add a form or name
   the look as one to avoid; don't tighten the forms into templates. A repeated form is a warning, not an error.
 - Rendering is never an agent action and spends no tokens: `renderVideo()` (`src/video/render.ts`) serves the
   composition on 127.0.0.1 with a CSP that allows its own files only, seeks the timeline frame by frame in headless
@@ -251,7 +263,8 @@ Runtime data:
   matching `VIDEO_FILE_NAME`). Sample films in `fixtures/video/`, each in a different form: `told/` (kinetic type, 35 s:
   from before the 25 s limit), `capo-sheet/` (ink doodle with a key change; the demo's one-run film), `memo-lift/` (pixel sprite), and
   `capo-sheet-music/` (Capo Sheet re-cut onto a generated track: its cue sheet warped onto `OE.music`; tested with the
-  fake provider), and `capo-sheet-depth/` (a film on generated media: `treatment.json` lists its images, sounds and
+  fake provider), `memo-lift-lens/` (a camera films a flat world: a 2D canvas filmed through `shader()` with a tilted plane, depth of
+  field, a pixel grid and chroma; the shader layer's sample), and `capo-sheet-depth/` (a film on generated media: `treatment.json` lists its images, sounds and
   music brief, + a composition on `oe/fx.js`, depth plane, particles, post, generated sounds; tested on fake media; the
   demo replays it as a studio session). Every change to
   the runtime must keep them all passing `video.test.ts`. Check a composition with `pnpm video:render <dir> --stills …`.
@@ -285,7 +298,9 @@ Runtime data:
   fine).
 - **The WebGL kit** (`static/oe-fx.js`, served as `oe/fx.js` with three.js as `oe/three.module.js`): `stage`,
   `texture` (waits via `OE.ready`), `imagePlane` (depth displacement), `particles` (an image as points that scatter
-  and re-form), `spectrumTerrain` (the track's spectrogram), `post` (bloom, chroma, grain, dither, halftone, glitch,
+  and re-form), `spectrumTerrain` (the track's spectrogram), `shader` (the whole picture as one Shadertoy-style
+  fragment shader: `mainImage`, `iTime`, `iMusic`, `iChannel0..3` from images, 2D canvases or other stages, y-up;
+  the way to the references' raymarched objects, refraction and lens-on-a-flat-world looks), `post` (bloom, chroma, grain, dither, halftone, glitch,
   grading). The runtime adds `OE.ready`, `OE.image`, `OE.freeze` (bullet time), `OE.assets`, `OE.sounds`,
   `S.sample(t, name)` (generated sounds) and the spectrum on `OE.music` (`spectrum`, `band`, `bass`/`mid`/`high`,
   `spectrogram`). Like `oe/video.js`, it is a contract agents depend on: add to it, don't change it. Film renders use

@@ -130,9 +130,11 @@ export const FilmBriefSchema = z.object({
   visual_anchor: text(200, "The one object or gesture from these people's world that appears in the first second and returns, changed, on the end card."),
   hook: text(240, "The first second: what the viewer sees (and reads, if anything) that stops the scroll."),
   turn: text(300, "The turn: the moment the product arrives, what it looks like on screen and why it is the biggest moment."),
+  signature: text(300, "The signature shot: the one moment people will screenshot or rewind for, and the technique that makes it (the shader, the camera move, the transformation).")
+    .optional(),
   end_card: text(300, "The end card, made of the film's material: how the name, the promise, the call to join the waitlist and the notice appear."),
-  look: text(400, "The look: palette (two to four colours and the accent), material and texture, type, the camera's behaviour."),
-  sound: text(400, "The sound: the music's world and shape (or the kit's instruments), and the hits that matter."),
+  look: text(400, "The look: the one material the film is made of and how far it is pushed, the palette (two to four colours and the accent), texture, type, the camera and its optics."),
+  sound: text(400, "The sound: the music's world and shape (or the kit's instruments), and what each kind of event on screen sounds like, heard as the same idea as the picture."),
   duration_sec: z.number().min(VIDEO_DURATION.min).max(VIDEO_DURATION.max).meta({ description: `The planned length in seconds (${VIDEO_DURATION.min}–${VIDEO_DURATION.max}).` }),
   beats: z.array(StoryboardItemSchema).min(3).max(12).meta({ description: "The film beat by beat, with planned start times (the builder sets the exact ones)." }),
   material: z

@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FilmBriefSchema, VideoOutputSchema, recordingsDir, updateHarnessSettings } from "@oe/core";
@@ -32,11 +32,12 @@ describe("film brief", () => {
     expect(build.payload).toMatchObject({ pitchId: brief.payload?.pitchId, brief: { form: "ink-doodle" } });
     expect(brief.result).toMatchObject({ videoJobId: build.id, form: "ink-doodle" });
 
-    // The brief's run: its own prompt, no studio, no shell, no web; the page to read, not to change.
+    // The brief's run: its own prompt, no studio, no shell, no web; the product card to read, not to change (never the page's files).
     const [briefRun] = runsOf(db, brief.id);
     expect(briefRun!.promptVersion.split("@")[0]).toBe("film-brief");
     expect(briefRun!.policy).toMatchObject({ web: "none", network: "none", shell: false, writePaths: ["output.json"] });
-    expect(statSync(path.join(briefRun!.workdir, "page", "index.html")).mode & 0o222).toBe(0);
+    expect(statSync(path.join(briefRun!.workdir, "product.json")).mode & 0o222).toBe(0);
+    expect(existsSync(path.join(briefRun!.workdir, "page"))).toBe(false);
 
     // The build's run: the video prompt with the brief as its goal, and the brief in plan/, read-only.
     const [buildRun] = runsOf(db, build.id);

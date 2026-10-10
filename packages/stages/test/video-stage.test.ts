@@ -18,7 +18,7 @@ const runsOf = (db: DB, jobId: number) => db.select().from(schema.runs).where(eq
 const videoJobs = (db: DB) => db.select().from(schema.jobs).where(eq(schema.jobs.stage, "video")).all();
 
 describe("video stage", () => {
-  it("films every new pitch from its page, read-only and offline, and stores the render", async () => {
+  it("films every new pitch from its product card, read-only and offline, and stores the render", async () => {
     const { db, scheduler } = await pipeline();
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
@@ -37,9 +37,11 @@ describe("video stage", () => {
     const run = runsOf(db, job.id)[0]!;
     expect(run.policy).toMatchObject({ web: "none", network: "none" });
     expect((run.policy as { writePaths: string[] }).writePaths).toContain("video/**");
-    // The pitch page is there to read, not to change.
-    const page = path.join(run.workdir, "page", "index.html");
-    expect(statSync(page).mode & 0o222).toBe(0);
+    // The product in words is there to read, not to change; the page's files (its design) are not there at all.
+    const card = path.join(run.workdir, "product.json");
+    expect(statSync(card).mode & 0o222).toBe(0);
+    expect(JSON.parse(readFileSync(card, "utf8"))).toMatchObject({ product_name: expect.any(String), promise: expect.any(String), what_the_page_says: expect.any(String) });
+    expect(existsSync(path.join(run.workdir, "page"))).toBe(false);
     expect(db.select().from(schema.notifications).all().some((n) => n.title === "New pitch videos to watch")).toBe(true);
   }, 60_000);
 
@@ -96,7 +98,7 @@ describe("video stage", () => {
     expect(db.select().from(schema.jobs).where(eq(schema.jobs.id, job.id)).get()).toMatchObject({ status: "done", failures: 0 });
   }, 60_000);
 
-  it("deals each film three forms the recent films didn't use, and shows it the recent films to stay away from", async () => {
+  it("deals each film a form the recent films didn't use and two wild cards, and shows it the recent films to stay away from", async () => {
     const { db, scheduler } = await pipeline();
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
@@ -105,12 +107,13 @@ describe("video stage", () => {
     const latest = currentVideo(db, first!.id)!;
     db.update(schema.videos).set({ meta: { ...(latest.meta as object), form: "pixel-sprite", look: "Green LCD pixels", visual_anchor: "a stylus" } }).where(eq(schema.videos.id, latest.id)).run();
     const ctx = { db, job: { id: 999, payload: { pitchId: second!.id } }, settings: getSettings(db), now: new Date(), today: "2026-10-08", renderVideo: quickRenderVideo } as unknown as StageContext;
-    const vars = { ...videoStage.promptVars(ctx), ...filmFormsVars(ctx) };
-    expect(vars.direction).toContain(`Dealt for this film: ${vars.dealt_forms}`);
+    const vars: Record<string, string> = { ...videoStage.promptVars(ctx), ...filmFormsVars(ctx) };
+    expect(vars.direction).toContain(`Dealt for this film: ${vars.dealt_forms}, and two wild cards from outside product films: ${vars.wild_cards}.`);
+    expect(vars.wild_cards!.split("; ")).toHaveLength(2);
     expect(vars.recent_films).toMatch(/Pixel-art sprite story\. Green LCD pixels \(anchor: a stylus\)/);
     expect(vars.recent_films).toMatch(/Hand-drawn ink and pencil/);
     const dealt = [...vars.dealt_forms!.matchAll(/\(`([a-z-]+)`\)/g)].map((m) => m[1]);
-    expect(dealt).toHaveLength(3);
+    expect(dealt).toHaveLength(1);
     expect(dealt).not.toContain("pixel-sprite");
     expect(vars.film_forms).toContain("(`continuous-zoom`)");
     const prompt = renderPrompt(readFileSync(path.join(repoRoot(), "prompts", "video.md"), "utf8"), { ...vars, output_path: "output.json", output_schema: "{}" });

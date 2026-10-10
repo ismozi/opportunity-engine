@@ -1,0 +1,17 @@
+body { background: #050a06; }
+#caps, #end { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.cap {
+  position: absolute; left: 90px; right: 90px; top: 300px; margin: 0;
+  font-family: "Silkscreen", monospace; font-size: 96px; line-height: 1.05; letter-spacing: 2px;
+  color: #eaffdf; text-align: left;
+  text-shadow: 0 0 18px rgba(120, 255, 140, 0.35), 0 6px 0 #041006;
+  background: rgba(4, 12, 6, 0.74); padding: 34px 40px; visibility: hidden;
+}
+.cap.brand { font-size: 150px; text-align: center; color: #fff4e6; background: rgba(36, 12, 2, 0.7); text-shadow: 0 0 30px rgba(255, 140, 50, 0.6), 0 8px 0 #2a0c00; }
+.cap.warm { color: #fff1e0; background: rgba(36, 12, 2, 0.74); text-shadow: 0 0 18px rgba(255, 140, 50, 0.4), 0 6px 0 #2a0c00; }
+#end { visibility: hidden; text-align: center; color: #fff4e6; }
+#end h1 { position: absolute; left: 0; right: 0; top: 420px; margin: 0; font-family: "Silkscreen", monospace; font-size: 132px; letter-spacing: 2px; white-space: nowrap; text-shadow: 0 0 30px rgba(255, 140, 50, 0.55), 0 8px 0 #2a0c00; }
+#end .promise { position: absolute; left: 80px; right: 80px; top: 640px; margin: 0; font-family: "Space Mono", monospace; font-size: 54px; line-height: 1.25; }
+#end .cta { position: absolute; left: 0; right: 0; top: 840px; margin: 0; }
+#end .cta span { display: inline-block; font-family: "Silkscreen", monospace; font-size: 74px; padding: 30px 46px; color: #fff4e6; border: 8px solid #ff2a1a; background: rgba(40, 8, 2, 0.6); }
+#end .notice { position: absolute; left: 0; right: 0; top: 1050px; margin: 0; font-family: "Space Mono", monospace; font-size: 36px; color: #ffe7cf; }

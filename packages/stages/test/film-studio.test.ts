@@ -302,9 +302,9 @@ describe("the studio's commands", () => {
       const { ctx } = await setup({ media: means, music: means });
       const vars = videoStage.promptVars(ctx);
       const prompt = renderPrompt(readFileSync(path.join(repoRoot(), "prompts", "video.md"), "utf8"), { ...vars, output_path: "output.json", output_schema: "{}" });
-      expect(prompt).not.toMatch(/\{(today|product_name|opportunity_json|landing_json|digest_json|page_dir|notice|min_sec|max_sec|trademarks|film_forms|dealt_forms|recent_films|means|already_made|studio_help|max_renders|image_craft|figures|sound_section|video_contract|fonts|direction)\}/);
+      expect(prompt).not.toMatch(/\{(today|product_name|opportunity_json|product_card|digest_json|notice|min_sec|max_sec|trademarks|film_forms|dealt_forms|wild_cards|recent_films|means|already_made|studio_help|max_renders|image_craft|figures|sound_section|video_contract|fonts|direction)\}/);
       expect(prompt).toContain("the piece that opens your showreel");
-      expect(prompt).toContain("And it must sell.");
+      expect(prompt).toContain("And it must sell, with a story.");
       expect(prompt).toContain("./film render [--at 2.5,9]");
       expect(prompt).toContain("You have 10 full renders for this film");
       expect(prompt).toContain("No testimonials");

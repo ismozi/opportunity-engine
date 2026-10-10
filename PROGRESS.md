@@ -1,5 +1,60 @@
 # PROGRESS.md — handoff log
 
+## Pitch films: the references' level of craft (2026-10-10, requested)
+
+The user found the films' creativity held back by what they had to adapt to (the landing page above all) and shared
+seven code-made pieces from X as the bar (a stippled bead atom with depth of field, a macro push into glossy beads,
+ff-tracking's virtual camera filming a terminal through a lens shader, a living dot-matrix poster, a still cat whose
+fur boils into fire, a refracted-RGB liquid shader, fframes' title). What they share: one material pushed to its
+limit, a camera with real optics, transformation, sound made from the same idea as the picture, restraint. The user
+keeps the story arc and on-screen words: the references set the craft, not the structure.
+
+- [x] **No page design in either film run**: `productCard()` (`stages/video.ts`) gives the product in words only
+  (name, headline, promise, audience, planned price, works-with, the page's visible words from its checks or its
+  stripped HTML), as `{product_card}` and `product.json` (read-only). The `page/` folder and `{landing_json}` /
+  `{page_dir}` are gone from both prompts.
+- [x] **Shared prompt sections rewritten** (`video.md` = `film-brief.md`, word for word): "The bar" names the five
+  qualities; "And it must sell, with a story"; "What the film must do" keeps the hook, adds "Tell a story in three
+  movements" and "Words carry the story" (poster-set words, not subtitles), keeps one rule + one anchor and the end
+  card; every hit you hear is "made from the same idea as the picture".
+- [x] **Finding the film**: one form dealt from the catalog (`dealForms(…, 1)`), two wild cards from outside product
+  films (`WILD_CARDS`, `dealWildCards()`), one concept from each plus one of its own; the catalog is "a library, not a
+  menu"; a new **repost test**. With three dealt forms every film was a version of a catalog entry.
+- [x] **Brief**: new optional `signature` (the shot people rewind for and its technique); `look` asks for the one
+  material and the camera's optics, `sound` for what each kind of event sounds like. The build is told to spend its
+  craft on the signature first.
+- [x] **Five new forms** from the references (`forms.ts`): `object-study`, `lens-on-flat`, `metamorphosis`,
+  `living-poster`, `liquid-light`, all buildable in code (no media needed).
+- [x] **`shader()` in the WebGL kit** (`oe-fx.js`, documented in `videoContract()`): the whole picture as one
+  Shadertoy-style fragment shader (`mainImage`, `iTime`, `iFrame`, `iMusic` = bass/mid/high/beat, `iChannel0..3` from
+  images, textures, 2D canvases or other stages, y-up like Shadertoy; helpers `oeFbm`, `oeRot`, `oeLuma`, the kit's
+  noise; uniforms as values, arrays or functions of t; works under `post()`, converting its display colours to linear).
+  The build prompt's craft gains "Push the material", optics for the camera, and "Sound from the picture".
+- [x] **Sample film `fixtures/video/memo-lift-lens/`** (form `lens-on-flat`): a 2D canvas of an old handheld's screen
+  filmed through `shader()` (tilted plane, focus hunting with 24 golden-angle taps, an LCD grid in the sharp band,
+  chroma and row tears on each tracker lock), the rows lifting off the glass into four warm files, kit score. Passes
+  every check (`pnpm video:render fixtures/video/memo-lift-lens`: OK, 540 frames in 33 s).
+- [x] Tests updated: `prompts.test.ts` (story, words, "sounds how it looks", product card, no page vars, repost test,
+  wild cards), `video-stage.test.ts` / `film-brief.test.ts` (product.json read-only, no `page/`, one dealt form and two
+  wild cards), `video-craft.test.ts` (wild-card dealing, a single dealt form left to chance), `film-studio.test.ts`
+  (vars). Ran: those five files, and `video.test.ts` "every sample film" + "serves three.js" (pass). Typecheck clean.
+
+### Decisions (and why)
+- **fframes not integrated as a renderer.** fframes (github.com/dmtrKovalenko/fframes, MIT) is a Rust + SVG + Skia
+  framework; a film there is a Rust crate compiled per film. Swapping it in would lose what the studio stands on: the
+  honesty lint and craft checks read HTML text, the CSP'd sandbox, the agent's `./film` loop, the kit and Web Audio
+  score. What made its films stand out is reachable here: its second pass (a flat frame filmed through an SkSL lens)
+  is now `shader()` with a canvas channel, and its agent tools (`strip`, `frame`, `audio analyze`) already have
+  equivalents in `./film render` (cut strips, frames, loudness). Its `onion` (blended frames to show a move's easing)
+  could be a future `./film` command.
+- **Model choice left to the user**: Film brief's model is set on the Harnesses page (Opus or Fable suggested).
+
+### Known issues / next
+- Not tried on a real run yet (real runs need the user's approval): brief + build on two or three pitches, compare
+  with the earlier films.
+- Text drawn into a shader can't be linted, so words stay HTML on top (CSS blur/transforms follow the camera). A lens
+  over the words themselves would need the render to film the DOM (a second render pass); not built.
+
 ## Film brief: the film is found in its own run, on its own model (2026-10-10, requested)
 
 The user tried Haiku 5.5 with an Opus advisor on the video stage: the films came out generic. Generic is a concept

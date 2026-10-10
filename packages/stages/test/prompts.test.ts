@@ -69,9 +69,14 @@ describe("film prompt", () => {
     const honesty = section(video, "## Honesty rules");
     expect(honesty).toContain("No testimonials");
     expect(honesty).toContain("in the product's name, an image or a sound");
-    expect(video).toContain("And it must sell.");
+    expect(video).toContain("And it must sell, with a story.");
+    expect(video).toContain("**Tell a story in three movements**");
+    expect(video).toContain("**Words carry the story.**");
+    expect(video).toContain("**It sounds how it looks.**");
     expect(video).toContain("The name and the call to action must be the most legible things");
-    expect(video).toContain("the page is not a style guide you must copy");
+    expect(video).toContain("you are deliberately not shown its design");
+    expect(video).toContain("{product_card}");
+    expect(video).not.toMatch(/\{(landing_json|page_dir)\}/);
     expect(video).toContain("**How to work is yours to decide**");
     for (const gone of ["film-treatment", "film-production", "film-review"]) expect(() => read(gone)).toThrow();
   });
@@ -83,6 +88,8 @@ describe("film prompt", () => {
       expect(section(brief, heading), `film-brief.md ${heading}`).toBe(section(video, heading));
     }
     expect(brief).toContain("**The swap test**");
+    expect(brief).toContain("**The repost test**");
+    expect(brief).toContain("{wild_cards}");
     expect(brief).toContain("**Name the traps.**");
     expect(brief).toContain("What makes a film look machine-made, so avoid it");
     expect(section(video, "## Finding the film").trim()).toBe("## Finding the film\n\n{direction}");

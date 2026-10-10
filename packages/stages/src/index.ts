@@ -32,7 +32,7 @@ export { videoStage, videoName, VIDEO_DIR, CONTACT_SHEET, ASSETS_DIR, MUSIC_CUES
 export { filmBriefStage } from "./stages/film-brief";
 export { serveStudio, runCommand as runStudioCommand, parseArgs as parseStudioArgs, studioHelp, STUDIO_DIR, STUDIO_COMMAND, PLAN_DIR, readStudioCommand } from "./video/studio";
 export { studioState, currentStudio, renderKey, type StudioState } from "./video/film";
-export { FILM_FORMS, dealForms, filmFormsText, formOf, formsFor, type FilmForm, type FilmMeans } from "./video/forms";
+export { FILM_FORMS, WILD_CARDS, dealForms, dealWildCards, filmFormsText, formOf, formsFor, type FilmForm, type FilmMeans } from "./video/forms";
 export {
   CUTOUT,
   DEPTH,
