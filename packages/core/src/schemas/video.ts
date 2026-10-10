@@ -97,7 +97,7 @@ export const FilmPlanSchema = z.object({
   tempo_bpm: z.number().min(40).max(200).meta({ description: "The tempo of the grid the cuts and the music share." }),
   hook: text(140, "What the first second shows, the reason someone stops scrolling."),
   storyboard: z.array(StoryboardItemSchema).min(3).max(14).meta({ description: "The scenes in order, with their planned start times." }),
-  music: MusicBriefSchema.optional().meta({ description: "The soundtrack brief for the music model, when the Sound section asks for one." }),
+  music: MusicBriefSchema.optional().meta({ description: "The soundtrack brief for the music model (older films; a track is now composed with ./film music)." }),
   images: z.array(FilmImageSchema).max(8).default([]).meta({ description: "The images to generate, in order (a style_of reference must come earlier). Each costs money: only what the film needs." }),
   sounds: z.array(FilmSoundSchema).max(16).default([]).meta({ description: "The sound effects to generate (foley and design, not music)." }),
 });
@@ -117,7 +117,7 @@ export const VideoOutputSchema = z.object({
   tempo_bpm: z.number().min(40).max(200).meta({ description: "The tempo of the grid the cuts and the score share, in beats per minute." }),
   hook: text(140, "What the first second shows, the reason someone stops scrolling."),
   storyboard: z.array(StoryboardItemSchema).min(3).max(14).meta({ description: "The scenes in order, with their start times." }),
-  music: MusicBriefSchema.optional().meta({ description: "The soundtrack brief for the music model, when the Sound section asks for one; leave it out otherwise." }),
+  music: MusicBriefSchema.optional().meta({ description: "Leave it out: a track is composed with ./film music in the studio (kept so older outputs still read)." }),
   caption: text(300, "The post text to publish with the film: plain, honest, no hashtag lists, no link (it is added when the page is published)."),
   brief: z.object({
     concept: text(600, "The visual and sound idea and where it comes from (the product, its people, the page)."),
