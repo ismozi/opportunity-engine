@@ -175,6 +175,13 @@ export default async function SettingsPage() {
               [
                 {
                   key: "videoStudio",
+                  path: ["brief"],
+                  label: "Find the film in its own run",
+                  type: "switch",
+                  help: "On by default. A Film brief run finds the film (the concept, its form, the hook, the turn) and the Video run builds it, so each can have its own model on the Harnesses page (a strong one for the brief, a cheaper one to build). Off: one session finds and builds the film.",
+                },
+                {
+                  key: "videoStudio",
                   path: ["maxRenders"],
                   label: "Renders per film",
                   type: "int",

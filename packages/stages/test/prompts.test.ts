@@ -75,4 +75,16 @@ describe("film prompt", () => {
     expect(video).toContain("**How to work is yours to decide**");
     for (const gone of ["film-treatment", "film-production", "film-review"]) expect(() => read(gone)).toThrow();
   });
+
+  it("shares the bar, the material, the film's job and the honesty rules with the film brief's prompt, word for word", () => {
+    const [video, brief] = [read("video"), read("film-brief")];
+    for (const heading of ["## The bar", "## The material", "## What the film must do", "## Honesty rules"]) {
+      expect(section(video, heading), heading).not.toBe("");
+      expect(section(brief, heading), `film-brief.md ${heading}`).toBe(section(video, heading));
+    }
+    expect(brief).toContain("**The swap test**");
+    expect(brief).toContain("**Name the traps.**");
+    expect(brief).toContain("What makes a film look machine-made, so avoid it");
+    expect(section(video, "## Finding the film").trim()).toBe("## Finding the film\n\n{direction}");
+  });
 });

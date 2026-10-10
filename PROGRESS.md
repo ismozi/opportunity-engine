@@ -1,5 +1,44 @@
 # PROGRESS.md — handoff log
 
+## Film brief: the film is found in its own run, on its own model (2026-10-10, requested)
+
+The user tried Haiku 5.5 with an Opus advisor on the video stage: the films came out generic. Generic is a concept
+problem, so the creative call now has its own stage (and its own model on the Harnesses page): a strong model finds the
+film, a cheaper one builds it in the studio.
+
+- [x] Stage `film_brief` (`stages/film-brief.ts`, `prompts/film-brief.md`, `FilmBriefSchema` in
+  `core/schemas/video.ts`): reads the pitch page (read-only in `page/`), pitches three concepts from the dealt hand,
+  holds them to the swap, first-idea, world and sale tests, and writes the brief: form, formal rule, anchor, hook,
+  turn, end card, look, sound, duration, rough beats, material, `generic_traps`. No studio, no shell, no web, no paid
+  call. Validation: a beat at or after the end is an error; an unknown form or one that isn't the chosen concept's is
+  a warning. Its `apply` queues the build (`requestFilmBuild()`, idempotent per brief job); a pitch replaced meanwhile
+  is skipped.
+- [x] `requestVideo()` queues the brief when `settings.videoStudio.brief` is on (default), else the video job as before.
+  `activeVideoJob()` covers both stages (one job on a pitch's film at a time); the pitch page says "writing its brief".
+- [x] The build (`video.md`): "Finding the film" is now `{direction}`. With a brief, it is the brief (also in
+  `plan/brief.json`, read-only) as the goal, with its form's catalog entry: a direction, not a shot list; the timings,
+  words, material and craft stay with the builder, which checks its frames against `generic_traps` and reports any
+  departure in `brief.departures` (a changed form without one is a warning). Without one, the old text (dealt hand,
+  recent films, catalog), unchanged.
+- [x] `video.md` and `film-brief.md` share "The bar", "The material", "What the film must do" and "Honesty rules"
+  word for word (`prompts.test.ts`).
+- [x] Routing: `film_brief` is in `ROUTABLE_STAGES`, the Harnesses page's model list ("Film brief"; video is labelled
+  "Video (film build)") and `stageLimits` (40 turns, 20 min, $1.50). Settings → Pitch film studio has the switch.
+- [x] Demo: `demo-film-brief` recording (the Capo Sheet ink film as a director would brief it); `applyDemoSettings()`
+  adds missing stage recordings to an older demo DB's fake harnesses.
+- [x] Tests: `film-brief.test.ts` (brief then build for every pitch, separate models per stage, the switch off, the
+  brief in the build's prompt and workdir, the departure warning, the brief's checks). The test pipeline turns the
+  brief off unless asked (`pipeline({ filmBrief: true })`): the other film tests are about the build session.
+
+### Suggested setup
+Harnesses page → Claude Code: Film brief on Opus (or Fable), Video on Sonnet 5.5 (optionally with the Opus advisor
+for judging renders). Haiku as the builder was the setup that came out generic.
+
+### Known issues
+- `video.test.ts` "passes every sample film" and "renders a film on generated media" hit their 180 s timeout in a
+  full `pnpm test` on the cloud container (real renders under load); unrelated to this change.
+- Not tried on a real run yet: compare a few films (brief on Opus, build on Sonnet) with the earlier ones.
+
 ## Film studio: a real run checked; the repair run no longer replays the studio (2026-10-10, requested)
 
 Checked job 307 (Haiku 5.5, first real studio run). Media worked: `FAL_KEY` and `ELEVENLABS_API_KEY` set, music and

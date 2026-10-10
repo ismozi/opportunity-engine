@@ -140,6 +140,8 @@ describe("a film made in one session with the studio", () => {
   it("reuses the studio's last clean render when the film didn't change after it: no second render", async () => {
     recording("film", { commands: ["./film render"], output: JSON.parse(readFileSync(path.join(INK, "output.json"), "utf8")), siteDir: "../video/capo-sheet/video" });
     const { db, scheduler, seen, pitch } = await filmPipeline({ fake: "film", "fake-b": "film" }, renderWithFile);
+    // The ink film is scored with the kit: no music model, so no track is required of it.
+    setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "off" });
     const { job } = requestVideo(db, pitch.id);
     await scheduler.runUntilIdle({ timeoutMs: 60_000 });
     expect(getJob(db, job.id)!.status).toBe("done");
@@ -300,7 +302,7 @@ describe("the studio's commands", () => {
       const { ctx } = await setup({ media: means, music: means });
       const vars = videoStage.promptVars(ctx);
       const prompt = renderPrompt(readFileSync(path.join(repoRoot(), "prompts", "video.md"), "utf8"), { ...vars, output_path: "output.json", output_schema: "{}" });
-      expect(prompt).not.toMatch(/\{(today|product_name|opportunity_json|landing_json|digest_json|page_dir|notice|min_sec|max_sec|trademarks|film_forms|dealt_forms|recent_films|means|already_made|studio_help|max_renders|image_craft|figures|sound_section|video_contract|fonts)\}/);
+      expect(prompt).not.toMatch(/\{(today|product_name|opportunity_json|landing_json|digest_json|page_dir|notice|min_sec|max_sec|trademarks|film_forms|dealt_forms|recent_films|means|already_made|studio_help|max_renders|image_craft|figures|sound_section|video_contract|fonts|direction)\}/);
       expect(prompt).toContain("the piece that opens your showreel");
       expect(prompt).toContain("And it must sell.");
       expect(prompt).toContain("./film render [--at 2.5,9]");
@@ -309,7 +311,7 @@ describe("the studio's commands", () => {
       if (means === "fake") {
         expect(prompt).toContain("./film image <name>");
         expect(prompt).toContain("Figures come from the image model, never from code.");
-        expect(prompt).toContain("**A music track** can be composed for this film");
+        expect(prompt).toContain("**A music track** is composed for this film");
         expect(prompt).toContain("Never words, letters, logos, screens with");
       } else {
         expect(prompt).not.toContain("./film image");

@@ -70,7 +70,7 @@ export default async function FirstLookPage({ params }: Params) {
   const prevHref = at > 0 ? href(at - 1) : null;
   const nextHref = at >= 0 ? href(at + 1) : href(0);
   const pitchJob = activeJob(database, opp.id, ["pitch"]);
-  const videoJob = activeJob(database, opp.id, ["video"]);
+  const videoJob = activeJob(database, opp.id, ["film_brief", "video"]);
   const laterJob = activeJob(database, opp.id, ["concept", "assets", "design"]);
   const landing = brief.landing as LandingInput | null;
   const product = landing?.product_name ?? opp.title;

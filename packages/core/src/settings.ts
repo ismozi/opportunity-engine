@@ -178,9 +178,11 @@ export const SettingsSchema = z.object({
   /**
    * Pitch films' studio (packages/stages/src/video/studio.ts): the agent renders its film whenever it wants to look at
    * it (`./film render`) and refines it until it is done. `maxRenders` caps the full renders one film may ask for
-   * (each takes a minute or more of the machine); the pipeline's final render doesn't count.
+   * (each takes a minute or more of the machine); the pipeline's final render doesn't count. `brief`: a Film brief job
+   * (stage `film_brief`) finds the film first and the Video job builds it, so the two can run on different models;
+   * off, the Video job finds and builds the film in one session.
    */
-  videoStudio: z.object({ maxRenders: z.number().int().min(1).max(30) }),
+  videoStudio: z.object({ maxRenders: z.number().int().min(1).max(30), brief: z.boolean() }),
   /**
    * Alert when Verify looks miscalibrated: over its last `window` judgments on one harness + model, it killed more
    * than `maxKillRate` of them (once at least `minSample` were judged). Evidence-rule kills don't count: they are facts.
@@ -236,6 +238,8 @@ export const DEFAULT_SETTINGS: Settings = {
     // One session makes the whole film (finding it, generating media, rendering and refining it): many turns, no time
     // limit (a run planned for over 15 minutes before writing a film on 2026-10-09).
     video: { maxTurns: 300, maxUsd: 6 },
+    // The film's creative call (no studio, no render): reads the page and writes the brief.
+    film_brief: { maxTurns: 40, timeoutSec: 20 * 60, maxUsd: 1.5 },
   },
   evidence: { minSources: 2, maxAgeDays: 90 },
   dedupeThreshold: 0.6,
@@ -249,7 +253,7 @@ export const DEFAULT_SETTINGS: Settings = {
   edgeSyncIntervalSec: 60,
   videoMusic: { provider: "elevenlabs", model: "music_v2_5", maxPerDay: 10, usdPerMinute: 0.15 },
   videoMedia: { provider: "fal", budgetUsd: 0.2, maxUsdPerDay: 3 },
-  videoStudio: { maxRenders: 10 },
+  videoStudio: { maxRenders: 10, brief: true },
   verifyCalibration: { window: 20, minSample: 10, maxKillRate: 0.9 },
   verifyBar: 3,
 };
@@ -261,6 +265,7 @@ export function demoHarnesses(speed = 1): Record<string, HarnessSettings> {
     verify: "demo-verify",
     pitch: "demo-pitch",
     video: "demo-video",
+    film_brief: "demo-film-brief",
     concept: "demo-concept",
     assets: "demo-assets",
     design: "demo-design",
@@ -345,7 +350,7 @@ export function stageHarnessOrder(s: Settings, stage: string): string[] {
 }
 
 /** Stages whose harness can be chosen (agent stages; `publish` runs no agent, connection tests are pinned). */
-export const ROUTABLE_STAGES = ["scout", "verify", "pitch", "video", "concept", "assets", "design", "audit"] as const;
+export const ROUTABLE_STAGES = ["scout", "verify", "pitch", "film_brief", "video", "concept", "assets", "design", "audit"] as const;
 
 /** Model, reasoning level and advisor for a stage on a harness: per-stage override, else the harness default. */
 export function modelFor(h: HarnessSettings | undefined, stage: string): { model?: string; effort?: string; advisor?: string } {

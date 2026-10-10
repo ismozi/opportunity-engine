@@ -104,6 +104,51 @@ export const FilmPlanSchema = z.object({
 export type FilmPlan = z.infer<typeof FilmPlanSchema>;
 
 /**
+ * The film brief (stage `film_brief`, prompts/film-brief.md): a director finds the film before anyone builds it. It
+ * runs before the Video job, so the creative call can be made by a stronger model than the one that builds the film
+ * (each stage has its own model on the Harnesses page). The Video job gets it as its goal: the concept, the form and
+ * its rule, the anchor, the hook, the turn, the end card and the traps to stay out of. It is a direction, not a shot
+ * list: what to commission, the exact timings and the craft stay with the builder, who reports any departure.
+ */
+export const FilmBriefSchema = z.object({
+  concepts: z
+    .array(
+      z.object({
+        form: text(80, 'Its form: an id from the forms list, or "own: <a short name>".'),
+        anchor: text(200, "Its visual anchor: an object or gesture from these people's world."),
+        hook: text(200, "What its first second shows."),
+        turn: text(240, "How the product arrives."),
+      }),
+    )
+    .min(3)
+    .max(3)
+    .meta({ description: "The three concepts you pitched yourself, in three different forms." }),
+  chosen: z.number().int().min(0).max(2).meta({ description: "The index (0–2) of the concept you keep." }),
+  why: text(600, "Why this one: what only this product could have, and what would surprise someone who has seen a hundred product films."),
+  form: text(80, 'The kept film\'s form: an id from the forms list, or "own: <a short name>".'),
+  formal_rule: text(200, "The one rule the whole film obeys (e.g. \"the camera never cuts\", \"everything is torn paper\")."),
+  visual_anchor: text(200, "The one object or gesture from these people's world that appears in the first second and returns, changed, on the end card."),
+  hook: text(240, "The first second: what the viewer sees (and reads, if anything) that stops the scroll."),
+  turn: text(300, "The turn: the moment the product arrives, what it looks like on screen and why it is the biggest moment."),
+  end_card: text(300, "The end card, made of the film's material: how the name, the promise, the call to join the waitlist and the notice appear."),
+  look: text(400, "The look: palette (two to four colours and the accent), material and texture, type, the camera's behaviour."),
+  sound: text(400, "The sound: the music's world and shape (or the kit's instruments), and the hits that matter."),
+  duration_sec: z.number().min(VIDEO_DURATION.min).max(VIDEO_DURATION.max).meta({ description: `The planned length in seconds (${VIDEO_DURATION.min}–${VIDEO_DURATION.max}).` }),
+  beats: z.array(StoryboardItemSchema).min(3).max(12).meta({ description: "The film beat by beat, with planned start times (the builder sets the exact ones)." }),
+  material: z
+    .array(text(300, "One piece of material and what it is for."))
+    .max(12)
+    .default([])
+    .meta({ description: "What the film is made of that the builder will need to commission or make (an image, a cutout, a sound), each with its use. Leave out what code draws." }),
+  generic_traps: z
+    .array(text(240, "One trap, specific to this product."))
+    .min(2)
+    .max(8)
+    .meta({ description: "The obvious, template versions of this film for this product, that a builder could slide into: name each concretely so it can be checked against the frames." }),
+});
+export type FilmBrief = z.infer<typeof FilmBriefSchema>;
+
+/**
  * Video stage output (with the composition in video/): a short vertical motion film that sells the idea's page and
  * sends people to its waitlist. The renderer (packages/stages/src/video) turns the composition into an MP4.
  */
@@ -122,6 +167,7 @@ export const VideoOutputSchema = z.object({
   brief: z.object({
     concept: text(600, "The visual and sound idea and where it comes from (the product, its people, the page)."),
     rejected: text(400, "The other concepts you pitched yourself (their forms) and why this one won."),
+    departures: text(600, "With a director's brief only: where the film departs from it and why (leave it out when it doesn't).").optional(),
   }),
 });
 export type VideoOutput = z.infer<typeof VideoOutputSchema>;

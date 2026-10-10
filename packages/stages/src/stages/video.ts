@@ -14,6 +14,7 @@ import {
   schema,
   systemEvent,
   trademarkTermsFor,
+  type FilmBrief,
   type VideoOutput,
 } from "@oe/core";
 import { fontCatalog } from "../landing/fonts";
@@ -38,6 +39,7 @@ import { mediaBackendFor } from "../video/media";
 import { musicProviderFor } from "../video/music";
 import { readFxStatic, readVideoStatic, videoContract, videosDir, type VideoReport } from "../video/render";
 import { PLAN_DIR, STUDIO_COMMAND, readStudioCommand, serveStudio, studioHelp, studioPrices, trackRequired } from "../video/studio";
+import { briefOf } from "../videos";
 import { opportunityBrief } from "./concept";
 import { writeFilesInto } from "./page-common";
 
@@ -190,6 +192,92 @@ function meansText(ctx: StageContext, means: ReturnType<typeof filmMeans>): stri
   return lines.join("\n");
 }
 
+/** What every film run is given about the product and its means: the brief's run and the build's alike. */
+export function filmMaterialVars(ctx: StageContext): Record<string, string> {
+  const pitch = pitchFor(ctx);
+  const opp = getOpportunity(ctx.db, pitch.opportunityId);
+  if (!opp) throw new Error(`${ctx.job.stage} job #${ctx.job.id}: opportunity ${pitch.opportunityId} not found`);
+  const landing = landingOf(pitch);
+  const means = filmMeans(ctx);
+  return {
+    today: ctx.today,
+    product_name: landing.product_name,
+    opportunity_json: JSON.stringify(opportunityBrief(opp), null, 2),
+    landing_json: JSON.stringify(pitch.landing, null, 2),
+    digest_json: JSON.stringify(pitch.digest, null, 2),
+    page_dir: pitch.site ? `${PAGE_REF_DIR}/ (index.html and its files, plus landing.json)` : `${PAGE_REF_DIR}/landing.json (this pitch has no page files)`,
+    notice: CONCEPT_NOTICE,
+    min_sec: String(VIDEO_DURATION.min),
+    max_sec: String(VIDEO_DURATION.max),
+    trademarks: trademarkTermsFor(ctx.settings, opp).join(", "),
+    means: meansText(ctx, means),
+    figures: means.images ? FIGURES_COMMISSION : FIGURES_NO_IMAGES,
+    fonts: fontCatalog(),
+  };
+}
+
+/** The forms to find a film in: the hand dealt for this job, the recent films to stay away from, the whole catalog. */
+export function filmFormsVars(ctx: StageContext, means: ReturnType<typeof filmMeans> = filmMeans(ctx)): { dealt_forms: string; recent_films: string; film_forms: string } {
+  const recent = recentFilms(ctx);
+  const dealt = dealForms(ctx.job.id, recent.slice(0, RECENT_FORMS).map((f) => f.form), 3, { images: means.images, music: means.music });
+  return {
+    dealt_forms: dealt.map((f) => `**${f.name}** (\`${f.id}\`)`).join(", "),
+    recent_films: recentFilmsText(recent),
+    film_forms: filmFormsText(formsFor({ images: means.images, music: means.music })),
+  };
+}
+
+/** Writes the page and its metadata into `page/`, read-only: what a film is made from. */
+export function placePitchPage(ctx: StageContext, workdir: string): void {
+  const pitch = pitchFor(ctx);
+  if (pitch.site) writeFilesInto(workdir, PAGE_REF_DIR, pitch.site, true);
+  writeFilesInto(workdir, PAGE_REF_DIR, { "landing.json": JSON.stringify(pitch.landing, null, 2) }, true);
+}
+
+/** "Finding the film" when the build session finds it itself (no brief: `settings.videoStudio.brief` off). */
+function ownDirection(forms: ReturnType<typeof filmFormsVars>): string {
+  return `Before you build, find the film worth building. Who these people are, where they are and what they see and hear when
+the problem bites: their world gives you the material (places, objects, textures, light, sounds, a way of talking).
+Pitch yourself three concepts in three different forms, one line each (the form, the anchor, the hook, the turn), and
+keep the one that only this product could have and that would surprise someone who has seen a hundred product films.
+The obvious one is usually the template. Put the others in \`brief.rejected\`.
+
+Dealt for this film: ${forms.dealt_forms}. Start from these; one of your three may be another form from the list below or a
+form of your own.
+
+The most recent films (don't repeat their form, their look or their anchor):
+${forms.recent_films}
+
+All the forms. Each is a starting idea, not a template: bend it to this product.
+
+${forms.film_forms}`;
+}
+
+/** The brief's file in the build's workdir (read-only): the same text as in the prompt, to come back to. */
+export const BRIEF_FILE = "plan/brief.json";
+
+/** "Finding the film" when a director already found it (the Film brief job): the brief is the build's goal. */
+export function briefDirection(brief: FilmBrief): string {
+  const form = formOf(brief.form.trim().toLowerCase());
+  const formText = form ? `\n\nIts form, from the catalog (bend it to the brief, not the other way round):\n\n${filmFormsText([form])}` : "";
+  return `The film has been found: a director pitched three concepts for this product, kept one and wrote the brief below (also
+in \`${BRIEF_FILE}\`, read-only). It is your goal. Build that film: its form and its rule, its anchor, its hook,
+its turn and its end card. Read it next to the page until you see the film it describes.
+
+\`\`\`json
+${JSON.stringify(brief, null, 2)}
+\`\`\`
+
+It is a direction, not a shot list. The exact times, the words on screen, what to commission from the studio and
+every detail of the craft are yours, and what you see in your renders should change them. Its \`generic_traps\` are
+the films it would be easy to slide into instead: the safe default the director was steering away from. Check your
+frames against them, and when a choice is between the brief's specific idea and a familiar look, keep the idea.
+
+If part of it can't work (it needs what the studio can't make, or a beat breaks a rule below), change as little as you
+can and keep its idea; say what you changed and why in \`brief.departures\`. In \`brief.concept\` describe the film as
+built; in \`brief.rejected\`, the concepts the director rejected and why this one won.${formText}`;
+}
+
 export const videoStage: StageModule<VideoOutput> = {
   stage: "video",
   promptName: "video",
@@ -211,9 +299,9 @@ export const videoStage: StageModule<VideoOutput> = {
   },
 
   setupWorkdir(ctx, workdir) {
-    const pitch = pitchFor(ctx);
-    if (pitch.site) writeFilesInto(workdir, PAGE_REF_DIR, pitch.site, true);
-    writeFilesInto(workdir, PAGE_REF_DIR, { "landing.json": JSON.stringify(pitch.landing, null, 2) }, true);
+    placePitchPage(ctx, workdir);
+    const brief = briefOf(ctx.job);
+    if (brief) writeFilesInto(workdir, ".", { [BRIEF_FILE]: JSON.stringify(brief, null, 2) }, true);
     // The runtime, to read (real runs went looking for it): the renderer adds the real ones as video/oe/*.js.
     writeFilesInto(workdir, RUNTIME_REF_DIR, { "oe-video.js": readVideoStatic(), "oe-fx.js": readFxStatic() }, true);
     writeFilesInto(workdir, ".", { [STUDIO_COMMAND]: readStudioCommand() }, true);
@@ -231,13 +319,9 @@ export const videoStage: StageModule<VideoOutput> = {
   },
 
   promptVars(ctx) {
-    const pitch = pitchFor(ctx);
-    const opp = getOpportunity(ctx.db, pitch.opportunityId);
-    if (!opp) throw new Error(`video job #${ctx.job.id}: opportunity ${pitch.opportunityId} not found`);
-    const landing = landingOf(pitch);
+    const material = filmMaterialVars(ctx);
     const means = filmMeans(ctx);
-    const recent = recentFilms(ctx);
-    const dealt = dealForms(ctx.job.id, recent.slice(0, RECENT_FORMS).map((f) => f.form), 3, { images: means.images, music: means.music });
+    const brief = briefOf(ctx.job);
     const state = currentStudio(ctx.db, ctx.job.id);
     const made = [
       state.music ? `a ${state.music.durationSec} s music track (cues in ${MUSIC_CUES_FILE})` : "",
@@ -245,28 +329,14 @@ export const videoStage: StageModule<VideoOutput> = {
       state.sounds.length ? `sounds ${state.sounds.map((s) => s.name).join(", ")}` : "",
     ].filter(Boolean);
     return {
-      today: ctx.today,
-      product_name: landing.product_name,
-      opportunity_json: JSON.stringify(opportunityBrief(opp), null, 2),
-      landing_json: JSON.stringify(pitch.landing, null, 2),
-      digest_json: JSON.stringify(pitch.digest, null, 2),
-      page_dir: pitch.site ? `${PAGE_REF_DIR}/ (index.html and its files, plus landing.json)` : `${PAGE_REF_DIR}/landing.json (this pitch has no page files)`,
-      notice: CONCEPT_NOTICE,
-      min_sec: String(VIDEO_DURATION.min),
-      max_sec: String(VIDEO_DURATION.max),
-      trademarks: trademarkTermsFor(ctx.settings, opp).join(", "),
-      film_forms: filmFormsText(formsFor({ images: means.images, music: means.music })),
-      dealt_forms: dealt.map((f) => `**${f.name}** (\`${f.id}\`)`).join(", "),
-      recent_films: recentFilmsText(recent),
-      means: meansText(ctx, means),
+      ...material,
+      direction: brief ? briefDirection(brief) : ownDirection(filmFormsVars(ctx, means)),
       already_made: made.length ? `An earlier attempt at this film already made ${made.join("; ")}: they are in your working directory and paid for. Use them or not.` : "",
       studio_help: studioHelp({ images: means.images, music: means.music }),
       max_renders: String(ctx.settings.videoStudio.maxRenders),
       image_craft: means.images ? IMAGE_CRAFT : "",
-      figures: means.images ? FIGURES_COMMISSION : FIGURES_NO_IMAGES,
       sound_section: means.music ? MUSIC_SOUND : KIT_SOUND,
       video_contract: videoContract({ music: means.music, media: means.images }),
-      fonts: fontCatalog(),
     };
   },
 
@@ -302,6 +372,10 @@ export const videoStage: StageModule<VideoOutput> = {
     warnings.push(...report.warnings);
     const form = output.form.trim().toLowerCase();
     if (!formOf(form) && !form.startsWith("own")) warnings.push(`form "${output.form}" is neither a listed form (${FILM_FORMS.map((f) => f.id).join(", ")}) nor "own: …"`);
+    const brief = briefOf(ctx.job);
+    if (brief && brief.form.trim().toLowerCase() !== form && !output.brief.departures) {
+      warnings.push(`form "${output.form}" isn't the brief's ("${brief.form}") and brief.departures doesn't say why`);
+    }
     const repeats = recentFilms(ctx).slice(0, RECENT_FORMS).filter((f) => f.form && f.form.trim().toLowerCase() === form);
     if (repeats.length) warnings.push(`form "${output.form}" repeats a recent film (${repeats.map((f) => f.product).join(", ")})`);
     if (state.music || state.images.length || state.sounds.length) (report as VideoReport & { media?: unknown }).media = mediaSummary(ctx.job.id, state);
