@@ -172,7 +172,11 @@ export function openCodeCheckPolicy(policy: PermissionPolicy): PolicyReport {
   }
   if (policy.shell) {
     // Shell runs with the user's own file and network access; permission rules only filter the command text.
-    gaps.push("shell is not sandboxed (write paths and network are not enforced for shell commands)");
+    gaps.push(
+      policy.allowedCommands?.length
+        ? `shell is limited to ${policy.allowedCommands.join(", ")} by a text pattern only, and is not sandboxed`
+        : "shell is not sandboxed (write paths and network are not enforced for shell commands)",
+    );
   }
   return { enforced: gaps.length === 0, gaps };
 }

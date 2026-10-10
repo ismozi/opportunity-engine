@@ -134,7 +134,10 @@ export function buildClaudeArgs(req: RunRequest, opts: { model?: string; effort?
   }
   if (policy.shell) {
     tools.add("Bash");
-    allowed.push("Bash");
+    // A limited shell (the film studio's ./film): only these commands are allowed; dontAsk denies every other one.
+    // Claude Code matches a rule against each part of a compound command, so `./film x && cat y` is denied.
+    if (policy.allowedCommands?.length) for (const c of policy.allowedCommands) allowed.push(`Bash(${c})`, `Bash(${c} *)`);
+    else allowed.push("Bash");
   }
   const args = [
     "-p",
@@ -163,8 +166,10 @@ export function buildClaudeArgs(req: RunRequest, opts: { model?: string; effort?
 
 export function claudeCheckPolicy(policy: PermissionPolicy): PolicyReport {
   const gaps: string[] = [];
-  if (policy.shell) {
-    // The OS sandbox for Bash (settings.sandbox) is not mapped/verified yet; Build (M5) will add it.
+  if (policy.shell && !(policy.allowedCommands?.length && !policy.credentials.length)) {
+    // The OS sandbox for Bash (settings.sandbox) is not mapped/verified yet; Build (M5) will add it. A shell limited to
+    // given commands (permission rules, enforced by Claude Code) with no credentials in its environment needs none:
+    // the film studio's ./film only hands requests to the worker. With credentials (Deploy) it stays a gap.
     gaps.push("shell is not sandboxed by this adapter yet (write paths and network are not enforced for shell commands)");
   }
   if (policy.web !== "none" && policy.network === "none") {

@@ -37,9 +37,8 @@ import { readSiteDir } from "./landing/site-dir";
 import { FfmpegMissingError } from "./video/render";
 import { MediaServiceError } from "./video/media";
 import { MusicServiceError } from "./video/music";
-import { preludeOf } from "./prelude";
 import { STAGES } from "./registry";
-import type { PreludeModule, PreludeRecord, ReviewModule, ReviewRound, RunInfo, StageContext, StageModule, ValidateResult } from "./types";
+import type { StageContext, StageModule, StageToolServer, ValidateResult } from "./types";
 
 export type AbortReason = "harness_disabled" | "kill_switch" | "shutdown";
 
@@ -79,36 +78,6 @@ const OUTPUT_FILE = "output.json";
 const firstLine = (s: string) => s.split("\n").find((l) => l.trim())?.slice(0, 240) ?? s.slice(0, 240);
 
 class PolicyRefusal extends Error {}
-
-/** A prelude as a stage module, so it runs, checks and repairs exactly like the stage's own run (same workdir). */
-function preludeStage(stage: StageModule<unknown>, prelude: PreludeModule): StageModule<unknown> {
-  return {
-    stage: stage.stage,
-    promptName: prelude.promptName,
-    schema: prelude.schema,
-    policy: prelude.policy,
-    promptVars: prelude.promptVars,
-    setupWorkdir: stage.setupWorkdir,
-    validate: prelude.validate,
-    apply: () => ({}),
-  };
-}
-
-/** One review round as a stage module: the stage's files, checks and policy, the review's prompt and schema. */
-function reviewStage(stage: StageModule<unknown>, review: ReviewModule, round: ReviewRound): StageModule<unknown> {
-  return {
-    stage: stage.stage,
-    promptName: review.promptName,
-    schema: review.schema,
-    policy: stage.policy,
-    promptVars: (ctx) => review.promptVars(ctx, round),
-    validate: stage.validate,
-    writesPage: stage.writesPage,
-    siteDir: stage.siteDir,
-    validatingNote: stage.validatingNote,
-    apply: () => ({}),
-  };
-}
 
 /** Finds a JSON value in a final agent message (```json fences, or the outermost {...}). */
 export function extractJson(text: string | undefined): unknown {
@@ -158,7 +127,7 @@ export function readOutput<T>(stage: StageModule<T>, outputPath: string, lastMes
 }
 
 function setFailedOn(db: DB, job: Job, harnessId: string): void {
-  // The current payload, not the one the job started with: the run may have added to it (a prelude, a music plan).
+  // The current payload, not the one the job started with: the run may have added to it (the film studio's state).
   const payload = { ...(getJob(db, job.id)?.payload ?? job.payload ?? {}) };
   const failedOn = new Set(Array.isArray(payload.failedOn) ? (payload.failedOn as string[]) : []);
   failedOn.add(harnessId);
@@ -167,8 +136,7 @@ function setFailedOn(db: DB, job: Job, harnessId: string): void {
 }
 
 /**
- * Runs one claimed job on one harness: the stage run (after its prelude run, if it has one), each with at most one
- * repair run on the same harness.
+ * Runs one claimed job on one harness: the stage run, with at most one repair run on the same harness.
  * Every exit path leaves the job in a consistent state (done / queued for failover / paused / failed).
  */
 export async function executeJob(deps: EngineDeps, jobId: number, harnessId: string, signal: AbortSignal): Promise<JobOutcome> {
@@ -223,15 +191,11 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
   };
 
   type Good = { ok: true; value: unknown; files?: PageFiles; extra?: Record<string, unknown>; result: RunResult; recovered: boolean };
-  /** `soft`: a review round that didn't work out (the job goes on with the last good output); `outcome` ends the job's run. */
-  type Attempt = Good | { ok: false; outcome: JobOutcome; soft?: undefined } | { ok: false; soft: string; outcome?: undefined };
+  type Attempt = Good | { ok: false; outcome: JobOutcome };
 
-  /**
-   * One agent run of `module` and its checks, plus at most one repair run on the same harness. With `soft` (a review
-   * round), a failure ends only the round: no failover, no failure counted, no requeue (a cooldown is still recorded).
-   */
-  const attempt = async (module: StageModule<unknown>, first: RunOptions = {}, soft = false): Promise<Attempt> => {
-    let result = await runOnce(deps, ctx, module, runner, signal, first);
+  /** One agent run of `module` and its checks, plus at most one repair run on the same harness. */
+  const attempt = async (module: StageModule<unknown>): Promise<Attempt> => {
+    let result = await runOnce(deps, ctx, module, runner, signal, {});
     for (let repairUsed = false; ; repairUsed = true) {
       // A run that finished before the abort landed still counts; only an interrupted run is abandoned.
       if (result.error && (result.error.code === "aborted" || signal.aborted)) return { ok: false, outcome: onAbort() };
@@ -243,7 +207,6 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
           const minutes = kind === "rate_limit" ? (hs?.rateLimitCooldownMin ?? 5) : (hs?.defaultCooldownMin ?? 60);
           const until = retryAt && Date.parse(retryAt) > Date.now() ? retryAt : new Date(Date.now() + minutes * 60_000).toISOString();
           setCooldown(db, harnessId, until, kind, redact(firstLine(raw)));
-          if (soft) return { ok: false, soft: `${harnessId} hit a ${kind.replace("_", " ")} error (cooling down until ${until})` };
           requeueJob(db, jobId, { error: `${harnessId}: ${kind}` });
           systemEvent(
             db,
@@ -253,7 +216,6 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
           );
           return { ok: false, outcome: { status: "requeued", reason: kind } };
         }
-        if (soft) return { ok: false, soft: `${harnessId} run ended with ${kind}${code ? ` (${code})` : ""}: ${redact(firstLine(raw))}` };
         if (code === "max_budget") {
           const msg = `${harnessId} stopped at the per-run USD cap`;
           failJob(db, jobId, msg);
@@ -277,9 +239,6 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
         try {
           findings = await module.validate(ctx, check.value, { files, workdir: result.workdir });
         } catch (err) {
-          if (soft && (err instanceof BrowserMissingError || err instanceof FfmpegMissingError || err instanceof MusicServiceError || err instanceof MediaServiceError)) {
-            return { ok: false, soft: redact(firstLine((err as Error).message)) };
-          }
           const failed = machineFailure(err);
           if (failed) return { ok: false, outcome: failed };
           // Anything else thrown while checking the agent's files (its script crashing the renderer, say) is a finding
@@ -294,7 +253,6 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
       if (check.ok) return { ok: true, value: check.value, files, extra, result, recovered: check.recovered };
 
       db.update(schema.runs).set({ outputValid: false, status: "invalid_output" }).where(eq(schema.runs.id, result.runId)).run();
-      if (repairUsed && soft) return { ok: false, soft: `still invalid after one repair run` };
       if (repairUsed) return { ok: false, outcome: countFailure(`output from ${harnessId} is still invalid after one repair run`) };
       if (signal.aborted) return { ok: false, outcome: onAbort() };
       systemEvent(db, jobId, `Output does not match the schema:\n${check.errors}\nOne repair run on ${harnessId}.`, "warn", result.runId);
@@ -304,40 +262,6 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
     }
   };
 
-  /**
-   * The stage's review rounds (if it has any): the agent looks at what it made and improves it until it says it is
-   * satisfied or the cap is reached. A round that fails ends the review and the last good output stands.
-   */
-  const reviewRounds = async (start: Good): Promise<Good | JobOutcome> => {
-    const review = stage.review;
-    const maxRounds = review ? review.maxRounds(ctx) : 0;
-    if (!review || maxRounds <= 0) return start;
-    let good = start;
-    const previous: unknown[] = [];
-    const infoOf = (g: Good): RunInfo => ({ runId: g.result.runId, harnessId, model: g.result.model, files: g.files, extra: g.extra });
-    for (let round = 1; round <= maxRounds; round++) {
-      if (signal.aborted) return onAbort();
-      const workdir = good.result.workdir;
-      db.update(schema.runs).set({ outputValid: true }).where(eq(schema.runs.id, good.result.runId)).run();
-      review.keep?.(ctx, infoOf(good), workdir);
-      systemEvent(db, jobId, `Review round ${round}/${maxRounds}: the agent looks at what it made, as it rendered, and improves it.`, "info", good.result.runId);
-      const r = await attempt(reviewStage(stage, review, { round, maxRounds, workdir, previous: [...previous] }), { continueIn: workdir }, true);
-      if (!r.ok) {
-        if (r.outcome) return r.outcome;
-        review.restore?.(ctx, infoOf(good), workdir);
-        systemEvent(db, jobId, `Review round ${round} ended without a valid result (${r.soft}): the version before it is kept.`, "warn");
-        return good;
-      }
-      previous.push(r.value);
-      good = r;
-      const done = review.satisfied(r.value);
-      systemEvent(db, jobId, `Review round ${round}${done ? " (satisfied)" : ""}: ${review.summary(r.value)}`, "info", r.result.runId);
-      if (done) return good;
-    }
-    systemEvent(db, jobId, `Review stopped at the ${maxRounds}-round limit (Settings); the last version is kept.`, "warn");
-    return good;
-  };
-
   try {
     if (stage.prepare) {
       systemEvent(db, jobId, "Checking sources over HTTP (independent of any agent)…");
@@ -345,31 +269,8 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
     }
     if (signal.aborted) return onAbort();
 
-    const prelude = stage.prelude?.(ctx) ?? null;
-    if (prelude && !preludeOf(ctx.job)) {
-      const pre = await attempt(preludeStage(stage, prelude));
-      if (!pre.ok) return pre.outcome!;
-      db.update(schema.runs).set({ outputValid: true }).where(eq(schema.runs.id, pre.result.runId)).run();
-      systemEvent(db, jobId, `First run's output valid${pre.recovered ? " (recovered from the final message)" : ""}. ${prelude.producingNote}`, "info", pre.result.runId);
-      let produced: Record<string, unknown>;
-      try {
-        produced = await prelude.produce(ctx, pre.value, { workdir: pre.result.workdir });
-      } catch (err) {
-        const failed = machineFailure(err);
-        if (failed) return failed;
-        throw err;
-      }
-      const record: PreludeRecord = { output: pre.value, produced, runId: pre.result.runId };
-      const payload = { ...(getJob(db, jobId)?.payload ?? ctx.job.payload ?? {}), prelude: record };
-      db.update(schema.jobs).set({ payload }).where(eq(schema.jobs.id, jobId)).run();
-      ctx.job = { ...ctx.job, payload };
-      if (signal.aborted) return onAbort();
-    }
-
-    const first = await attempt(stage);
-    if (!first.ok) return first.outcome!;
-    const main = await reviewRounds(first);
-    if ("status" in main) return main;
+    const main = await attempt(stage);
+    if (!main.ok) return main.outcome;
     const { value, files, extra, result } = main;
     const applied = db.transaction((tx) => {
       tx.update(schema.runs).set({ outputValid: true }).where(eq(schema.runs.id, result.runId)).run();
@@ -394,8 +295,6 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
 
 interface RunOptions {
   repair?: { errors: string; previous: string; workdir: string } | { missing: true; workdir: string };
-  /** A follow-up run (a review round) in this workdir: its files and output.json stay as they are. */
-  continueIn?: string;
 }
 
 async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<unknown>, runner: AgentRunner, signal: AbortSignal, opts: RunOptions): Promise<RunResult> {
@@ -403,14 +302,14 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   const job = getJob(db, ctx.job.id)!;
   const harnessId = runner.id;
   const repair = opts.repair;
-  const dir = repair?.workdir ?? opts.continueIn ?? path.join(deps.runsDir, `job-${job.id}`, `attempt-${job.attempts}-${harnessId}`);
+  const dir = repair?.workdir ?? path.join(deps.runsDir, `job-${job.id}`, `attempt-${job.attempts}-${harnessId}`);
   mkdirSync(dir, { recursive: true });
   // The canonical path (macOS /var → /private/var) is what the agent sees as its cwd. OpenCode compares written paths
   // against it and refused the output file as "outside the workdir" when the prompt named the symlinked path.
   const workdir = realpathSync(dir);
   const outputPath = path.join(workdir, OUTPUT_FILE);
-  if (existsSync(outputPath) && !opts.continueIn && (!repair || "missing" in repair)) rmSync(outputPath);
-  if (!repair && !opts.continueIn) stage.setupWorkdir?.(ctx, workdir);
+  if (existsSync(outputPath) && (!repair || "missing" in repair)) rmSync(outputPath);
+  if (!repair) stage.setupWorkdir?.(ctx, workdir);
 
   const base = stage.policy(OUTPUT_FILE);
   let policy: PermissionPolicy = repair && !("missing" in repair) ? { ...base, web: "none", network: "none" } : base;
@@ -422,7 +321,7 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   }
 
   const isFix = repair && !("missing" in repair);
-  const template = loadPrompt(isFix ? "repair" : (stage.promptFor?.(ctx) ?? stage.promptName), deps.promptsDir);
+  const template = loadPrompt(isFix ? "repair" : stage.promptName, deps.promptsDir);
   snapshotPrompt(db, template);
   const vars: Record<string, string> = isFix
     ? { validation_errors: repair.errors, previous_output: repair.previous }
@@ -483,7 +382,9 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   const usage: { inputTokens?: number; outputTokens?: number; cachedInputTokens?: number; usd?: number; turns?: number } = {};
   let lastUsageWrite = 0;
 
+  let tools: StageToolServer | undefined;
   try {
+    tools = stage.serveTools?.(ctx, { workdir, runId: run.id });
     for await (const ev of runner.run({
       stage: job.stage,
       prompt,
@@ -517,6 +418,8 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
     }
   } catch (err) {
     error = { type: "error", kind: "crash", raw: `adapter threw: ${(err as Error).message}` };
+  } finally {
+    await tools?.close();
   }
 
   if (!ok && !error) error = { type: "error", kind: "unknown", raw: "run ended without a result" };

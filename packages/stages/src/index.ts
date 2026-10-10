@@ -28,9 +28,10 @@ export { serveSite } from "./landing/serve";
 export { readSiteDir } from "./landing/site-dir";
 export { checkPage, staticPageErrors, CHECKS_VERSION, type PageCheckReport, type PageCheckInput, type CheckItem } from "./landing/checks";
 export { pagePolicy, pagePromptVars, validatePage, SITE_DIR } from "./stages/page-common";
-export { videoStage, videoName, VIDEO_DIR, CONTACT_SHEET, ASSETS_DIR, TREATMENT_FILE, MEDIA_FILE, MUSIC_PICTURE, mediaPlan, musicPlan } from "./stages/video";
+export { videoStage, videoName, VIDEO_DIR, CONTACT_SHEET, ASSETS_DIR, MUSIC_CUES_FILE, MUSIC_PICTURE, filmMeans } from "./stages/video";
+export { serveStudio, runCommand as runStudioCommand, parseArgs as parseStudioArgs, studioHelp, STUDIO_DIR, STUDIO_COMMAND, PLAN_DIR, readStudioCommand } from "./video/studio";
+export { studioState, currentStudio, renderKey, type StudioState } from "./video/film";
 export { FILM_FORMS, dealForms, filmFormsText, formOf, formsFor, type FilmForm, type FilmMeans } from "./video/forms";
-export { preludeOf } from "./prelude";
 export {
   CUTOUT,
   DEPTH,

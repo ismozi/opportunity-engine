@@ -115,6 +115,17 @@ describe("Claude Code policy mapping", () => {
   it("reports shell as not enforceable yet (Build must refuse)", () => {
     expect(claudeCheckPolicy(buildPolicy).enforced).toBe(false);
   });
+
+  it("limits the shell to the allowed commands with permission rules (the film studio's ./film)", () => {
+    const studio: PermissionPolicy = { web: "none", shell: true, writePaths: ["output.json", "video/**"], network: "none", credentials: [], allowedCommands: ["./film"] };
+    const args = buildClaudeArgs(req(studio));
+    expect(args[args.indexOf("--tools") + 1]).toBe("Read,Write,Edit,Bash");
+    expect(args.slice(args.indexOf("--allowedTools") + 1)).toEqual(["Edit(./output.json)", "Edit(./video/**)", "Bash(./film)", "Bash(./film *)"]);
+    expect(args).not.toContain("Bash");
+    expect(claudeCheckPolicy(studio)).toEqual({ enforced: true, gaps: [] });
+    // With credentials in the shell's environment (Deploy), a command filter is not enough.
+    expect(claudeCheckPolicy({ ...studio, credentials: ["X"] }).enforced).toBe(false);
+  });
 });
 
 describe("Codex JSONL parser (real captures, codex-cli 0.159.2)", () => {

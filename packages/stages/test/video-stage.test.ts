@@ -8,7 +8,7 @@ import { currentPitches, currentVideo, eq, getSettings, repoRoot, schema, setSet
 import { pipeline, quickRenderVideo } from "./helpers";
 import { recordingsDir } from "@oe/core";
 import type { RenderVideoInput } from "../src";
-import { FilmPlanSchema, VideoOutputSchema } from "@oe/core";
+import { VideoOutputSchema } from "@oe/core";
 import { Scheduler } from "../src";
 
 /** The Video stage in the pipeline: every new pitch gets a film, made by an agent and rendered without tokens. */
@@ -67,7 +67,7 @@ describe("video stage", () => {
     expect(db.select().from(schema.videos).where(eq(schema.videos.id, old.id)).get()!.status).toBe("superseded");
   }, 60_000);
 
-  it("sends a check that crashes to the repair run on the same workdir, not to a fresh run", async () => {
+  it("sends a final check that crashes to the repair run on the same workdir, not to a fresh run", async () => {
     const { db, runners, runsDir, scheduler: first } = await pipeline();
     setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
     requestScout(db);
@@ -79,8 +79,9 @@ describe("video stage", () => {
       runsDir,
       workerId: "t",
       heartbeatMs: 50,
+      // Call 0 is the agent's own ./film render in the studio; call 1 is the final check.
       renderVideo: async (input) => {
-        if (calls++ === 0) throw new Error("page.evaluate: TypeError: Failed to execute 'setValueAtTime' on 'AudioParam'");
+        if (calls++ === 1) throw new Error("page.evaluate: TypeError: Failed to execute 'setValueAtTime' on 'AudioParam'");
         return quickRenderVideo(input);
       },
     });
@@ -123,13 +124,14 @@ describe("video stage", () => {
     expect(long.errors.join("\n")).toMatch(/duration_sec: 35 s is too long: a film runs 12–25 s/);
   }, 60_000);
 
-  it("scores with the synth kit when no music model is available, and says why once", async () => {
+  it("scores with the synth kit when no music model is available, and tells the agent why", async () => {
     const keys = { FAL_KEY: process.env.FAL_KEY, ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY };
     delete process.env.FAL_KEY;
     delete process.env.ELEVENLABS_API_KEY;
     try {
       const { db, scheduler } = await pipeline();
       setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
+      setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "elevenlabs" });
       requestScout(db);
       await scheduler.runUntilIdle({ timeoutMs: 30_000 });
       const pitch = [...currentPitches(db).values()][0]!;
@@ -137,33 +139,15 @@ describe("video stage", () => {
       await scheduler.runUntilIdle({ timeoutMs: 30_000 });
       const done = db.select().from(schema.jobs).where(eq(schema.jobs.id, job.id)).get()!;
       expect(done.status).toBe("done");
-      expect(done.payload).toMatchObject({ music: { on: false, why: "no ELEVENLABS_API_KEY in .env" } });
-      const events = db.select().from(schema.events).where(eq(schema.events.jobId, job.id)).all().map((e) => e.text);
-      expect(events.filter((e) => e.includes("Music: scored with the synth kit"))).toHaveLength(1);
       const vars = videoStage.promptVars({ db, job: done, settings: getSettings(db), now: new Date(), today: "2026-10-09" } as StageContext);
-      expect(vars.sound_section).toContain("Leave `music` out of output.json");
+      expect(vars.means).toContain("**No music model** for this film (no ELEVENLABS_API_KEY in .env): score it with the kit.");
+      expect(vars.sound_section).toContain("Score this film's world");
+      expect(vars.sound_section).not.toContain("./film music");
+      expect(vars.studio_help).not.toContain("./film music");
       expect(vars.video_contract).toContain("A video without sound fails.");
     } finally {
       for (const [k, v] of Object.entries(keys)) if (v !== undefined) process.env[k] = v;
     }
-  }, 60_000);
-
-  it("with a music model, the treatment writes the brief: one that doesn't add up goes back before any track is made", async () => {
-    const { db, scheduler } = await pipeline();
-    setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
-    setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "fake" });
-    requestScout(db);
-    await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    const pitch = [...currentPitches(db).values()][0]!;
-    const plan = FilmPlanSchema.parse(JSON.parse(readFileSync(path.join(repoRoot(), "fixtures", "video", "capo-sheet-depth", "treatment.json"), "utf8")));
-    plan.music!.sections[0]!.duration_sec = 6;
-    const ctx = { db, job: { id: 998, payload: { pitchId: pitch.id } }, settings: getSettings(db), now: new Date(), today: "2026-10-09" } as unknown as StageContext;
-    const treatment = videoStage.prelude!(ctx);
-    expect(treatment?.promptName).toBe("film-treatment");
-    const found = await treatment!.validate!(ctx, plan, {});
-    expect(found.errors.join()).toMatch(/music: the sections add up to 21\.6 s but duration_sec is 20/);
-    const long = await treatment!.validate!(ctx, { ...plan, duration_sec: 30 }, {});
-    expect(long.errors.join()).toMatch(/duration_sec: 30 s is too long: a film runs 12–25 s/);
   }, 60_000);
 
   it("accepts a storyboard whose start times are called time or start", () => {

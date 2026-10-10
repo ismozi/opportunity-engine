@@ -1,19 +1,18 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { ffmpegPath, videosDir } from "./render";
+import { ffmpegPath } from "./render";
 
 /**
- * What a review round looks at: frames of the film as it really rendered, taken from the MP4 (motion blur, post,
- * encoding and all), so the agent judges what a viewer sees, not what its code meant. Full-size-ish stills at each
- * scene once it has settled, the first and last frames and any moment the agent asked for, plus a strip of frames
- * across every cut, to judge the motion through it. Written into the run's workdir after every clean render.
+ * What the agent looks at after a clean `./film render`: frames of the film as it really rendered, taken from the MP4
+ * (motion blur, post, encoding and all), so it judges what a viewer sees, not what its code meant. Full-size-ish stills
+ * at each scene once it has settled, the first and last frames and any moment it asked for (`--at`), plus a strip of
+ * frames across every cut, to judge the motion through it. Written into the run's workdir.
  */
 
 export const REVIEW_FRAMES_DIR = "review/frames";
 export const REVIEW_CUTS_DIR = "review/cuts";
 export const REVIEW_INDEX = "review/film.json";
-const KEPT_DIR = "review/kept";
 
 /** A still's width: half the frame, plenty to judge a drawing or a line of type. */
 const STILL_WIDTH = 540;
@@ -94,15 +93,4 @@ export function readReviewIndex(workdir: string): ReviewIndex | null {
   } catch {
     return null;
   }
-}
-
-/** Keeps a rendered film (mp4 + poster) in the workdir before a round may re-render it. */
-export function keepRender(workdir: string, file: string | undefined, poster: string | undefined): void {
-  mkdirSync(path.join(workdir, KEPT_DIR), { recursive: true });
-  for (const f of [file, poster]) if (f && existsSync(path.join(videosDir(), f))) copyFileSync(path.join(videosDir(), f), path.join(workdir, KEPT_DIR, f));
-}
-
-/** Puts the kept render back (a round that failed may have overwritten it). */
-export function restoreRender(workdir: string, file: string | undefined, poster: string | undefined): void {
-  for (const f of [file, poster]) if (f && existsSync(path.join(workdir, KEPT_DIR, f))) copyFileSync(path.join(workdir, KEPT_DIR, f), path.join(videosDir(), f));
 }
