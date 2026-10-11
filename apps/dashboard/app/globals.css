@@ -3479,9 +3479,13 @@ dialog.palette {
 }
 .pc-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+.pc-top > .faint {
+  white-space: nowrap;
 }
 .pc-name {
   font-size: 15px;
@@ -4325,6 +4329,91 @@ dialog.palette {
 .reel-act-icon svg {
   width: 20px;
   height: 20px;
+}
+/* Your taste: like / dislike on an idea (pitch, video, reels). Pressed = filled icon + its word. */
+.taste {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.taste-label {
+  color: var(--text-3);
+  margin-right: 2px;
+}
+.taste-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
+}
+.taste-btn:hover {
+  color: var(--text);
+  border-color: var(--line-3);
+}
+.taste-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.taste.compact .taste-btn {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.taste.compact .taste-label {
+  display: none;
+}
+.taste-btn.taste-like[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.taste-btn.taste-dislike[aria-pressed="true"] {
+  background: var(--crit-soft);
+  border-color: var(--crit-text);
+  color: var(--crit-text);
+}
+.taste-btn[aria-pressed="true"] svg,
+.reel-act[class*="taste-"][aria-pressed="true"] .reel-act-icon svg {
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .taste-btn[aria-pressed="true"] svg,
+  .reel-act[class*="taste-"][aria-pressed="true"] .reel-act-icon svg {
+    animation: taste-pop 320ms var(--spring);
+  }
+}
+@keyframes taste-pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+.reel-act.taste-like[aria-pressed="true"] .reel-act-icon {
+  background: var(--accent);
+  color: var(--reel-ink);
+}
+.reel-act.taste-dislike[aria-pressed="true"] .reel-act-icon {
+  background: var(--crit);
+  color: var(--reel-ink);
+}
+.taste-mark {
+  margin-right: auto;
+}
+.taste-mark.taste-like {
+  color: var(--accent-text);
+}
+.taste-mark.taste-dislike {
+  color: var(--crit-text);
 }
 .reels-nav {
   position: absolute;

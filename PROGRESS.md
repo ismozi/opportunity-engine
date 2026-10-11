@@ -1,5 +1,27 @@
 # PROGRESS.md — handoff log
 
+## Your taste: like / dislike steers Scout (2026-10-11, requested)
+
+- [x] Table `idea_feedback` (migration 0008): one verdict per opportunity (`like` | `dislike`), where it was given
+  (`pitch` | `video` | `reel`), timestamps; cascades with the opportunity. `setTaste()` (null clears), `tasteFor()`,
+  `tasteByOpportunity()`, `tasteProfile()` in `packages/core/src/taste.ts`.
+- [x] Scout's prompt gets `{taste}` (`tasteSection()`): the liked and disliked ideas with family, shape, lens, community
+  and wedge (20 most recent of each), the families/shapes/lenses they lean to, and a steer that grows with the count:
+  1–4 tips close calls, 5–14 at least half the candidates and the pick, 15+ all but one exploration. It says to find
+  new ideas of the liked kind, never the same ones. "Prefer the least-tested families" now comes after taste.
+- [x] Dashboard: Like / Dislike on the pitch page ("Your kind of idea?"), icon buttons beside its video, two buttons on
+  the Reels rail, a Liked/Disliked marker on Pitches cards. Tapping the pressed one clears it; optimistic with a
+  haptic and a toast saying how hard Scout leans now; reverts on error.
+- [x] Decision: the verdict is on the idea, not the film or page (the goal is steering Scout), so one control state is
+  shared across pitch, video and reel. Go deeper / Not for me are unchanged and don't count as taste.
+- [x] Verified: `pnpm typecheck`; taste, scout-breadth, prompts and dashboard tests (39 passed). Browser on a worktree copy of
+  demo.sqlite with two sample films (port 3107): like on the pitch synced to its video buttons and the reel; dislike
+  in Reels (375 px, dark) showed on the pitch page (375 px, light) and the Pitches list (desktop, dark); no overflow
+  or console errors; the rendered `{taste}` section checked against the demo DB. The everyday DB and stack untouched.
+- Known: the breadth rules (half consumer apps, a third capability-lens, one per community) still bind even if your
+  taste points elsewhere; revisit if the likes clearly favour, say, need-driven tools. Verify doesn't see taste.
+- Next: restart the everyday `pnpm start` stack (migration applies on start), rate a dozen ideas, then run Scout.
+
 ## Video Editing: timestamped feedback and a revision job (2026-10-11, requested)
 
 - [x] `video_edit` stage and `video-edit.md`: edits the saved composition with the same studio, renderer,

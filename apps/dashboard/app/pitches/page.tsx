@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { previewSrc } from "../../lib/preview";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Clapperboard, History, LoaderCircle, Megaphone, Sparkles } from "lucide-react";
-import { currentPitches, getOpportunity, inArray, listJobs, schema, type DB, type Opportunity, type Pitch, type PitchDigest } from "@oe/core";
+import { ArrowRight, ChevronRight, Clapperboard, History, LoaderCircle, Megaphone, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { currentPitches, getOpportunity, inArray, listJobs, schema, tasteFor, type DB, type Opportunity, type Pitch, type PitchDigest } from "@oe/core";
 import { firstLookQueue, pitchBacklog, videoBacklog } from "@oe/stages";
 import { makeBacklogVideosAction, writeBacklogPitchesAction } from "../actions";
 import { ActionButton, AutoRefresh, Elapsed, RelTime } from "../components/client";
@@ -19,6 +19,7 @@ function PitchCard({ database, opp, pitch, small }: { database: DB; opp: Opportu
   const product = (pitch.landing as { product_name?: string }).product_name ?? opp.title;
   const digest = pitch.digest as unknown as PitchDigest;
   const decided = pitch.decision === "interested" ? "You went deeper" : pitch.decision === "passed" ? "You passed" : null;
+  const taste = tasteFor(database, opp.id);
   return (
     <li>
       <Link href={`/pitches/${opp.id}`} className={`pitch-card${small ? " small" : ""}`} transitionTypes={["nav-forward"]}>
@@ -26,6 +27,12 @@ function PitchCard({ database, opp, pitch, small }: { database: DB; opp: Opportu
         <span className="pc-body">
           <span className="pc-top">
             <span className={`pill ${chip.tone === "muted" ? "plain" : chip.tone}`}>{decided ?? chip.label}</span>
+            {taste && (
+              <span className={`pill plain taste-mark taste-${taste}`} title={taste === "like" ? "You liked this kind of idea" : "You disliked this kind of idea"}>
+                {taste === "like" ? <ThumbsUp aria-hidden /> : <ThumbsDown aria-hidden />}
+                {taste === "like" ? "Liked" : "Disliked"}
+              </span>
+            )}
             <span className="faint xs">
               <RelTime iso={pitch.decidedAt ?? pitch.createdAt} />
             </span>

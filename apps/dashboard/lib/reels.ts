@@ -1,5 +1,5 @@
 import "server-only";
-import { currentPitches, currentVideos, getOpportunity, type DB, type LandingInput } from "@oe/core";
+import { currentPitches, currentVideos, getOpportunity, tasteByOpportunity, type DB, type LandingInput, type TasteVerdict } from "@oe/core";
 import { firstLookQueue } from "@oe/stages";
 import { briefFor } from "./first-look";
 import type { Tone } from "./meta";
@@ -17,6 +17,8 @@ export interface Reel {
   /** Waiting for your first look (in the Pitches queue). */
   waiting: boolean;
   decided: string | null;
+  /** Your like or dislike on the idea. */
+  taste: TasteVerdict | null;
   /** The post text the Video agent wrote for the film, else the pitch's one-line digest. */
   caption: string;
   quotes: Array<{ text: string; host: string; url: string; date: string | null; verified: boolean }>;
@@ -39,6 +41,7 @@ export function reelFeed(database: DB): Reel[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
   const pitches = currentPitches(database);
   const waiting = new Set(firstLookQueue(database).map((i) => i.opp.id));
+  const taste = tasteByOpportunity(database);
   const reels: Reel[] = [];
   for (const video of videos) {
     const pitch = pitches.get(video.opportunityId);
@@ -59,6 +62,7 @@ export function reelFeed(database: DB): Reel[] {
       chip: brief.chip,
       waiting: waiting.has(opp.id),
       decided: pitch.decision === "interested" ? "You went deeper" : pitch.decision === "passed" ? "You passed" : null,
+      taste: taste.get(opp.id) ?? null,
       caption: meta.caption ?? brief.digest?.tldr ?? opp.oneLiner ?? "",
       quotes: brief.quotes,
       signals: brief.signals,

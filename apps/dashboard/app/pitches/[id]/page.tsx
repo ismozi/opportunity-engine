@@ -3,10 +3,10 @@ import { previewSrc } from "../../../lib/preview";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, LoaderCircle, Lock, Megaphone, Quote, Sparkles, TriangleAlert } from "lucide-react";
-import { and, desc, eq, getOpportunity, inArray, latestPitch, schema, sourcesFor, transitionsFor, type DB, type LandingInput } from "@oe/core";
+import { and, desc, eq, getOpportunity, inArray, latestPitch, schema, sourcesFor, tasteFor, transitionsFor, type DB, type LandingInput } from "@oe/core";
 import { cannotPitch, firstLookQueue } from "@oe/stages";
-import { goDeeperAction, passAction, writePitchAction } from "../../actions";
-import { ActionButton, AutoRefresh, Elapsed, RelTime } from "../../components/client";
+import { goDeeperAction, passAction, setTasteAction, writePitchAction } from "../../actions";
+import { ActionButton, AutoRefresh, Elapsed, RelTime, TasteButtons } from "../../components/client";
 import { EmptyState } from "../../components/ui";
 import { db } from "../../../lib/db";
 import { dateShort } from "../../../lib/format";
@@ -78,6 +78,8 @@ export default async function FirstLookPage({ params }: Params) {
   const decidable = (status === "verified" || status === "your_call" || status === "killed") && !pitch?.decision;
   const noPitchWhy = cannotPitch(database, opp);
   const lastT = transitions.at(-1);
+  const taste = tasteFor(database, opp.id);
+  const tasteAction = setTasteAction.bind(null, opp.id);
 
   let note: React.ReactNode = null;
   if (pitch?.decision === "interested") {
@@ -202,6 +204,7 @@ export default async function FirstLookPage({ params }: Params) {
             </span>
             <h1 className="fl-product">{product}</h1>
             <p className="fl-tldr">{brief.digest?.tldr ?? opp.oneLiner}</p>
+            <TasteButtons initial={taste} action={tasteAction} source="pitch" label="Your kind of idea?" />
           </header>
 
           {decidable && (
@@ -225,7 +228,7 @@ export default async function FirstLookPage({ params }: Params) {
             </Link>
           )}
 
-          {pitch && <PitchFilm database={database} pitch={pitch} />}
+          {pitch && <PitchFilm database={database} pitch={pitch} taste={<TasteButtons initial={taste} action={tasteAction} source="video" variant="compact" label="Rate the idea" />} />}
 
           <section className="fl-sec" aria-label="At a glance">
             <Tiles brief={brief} />

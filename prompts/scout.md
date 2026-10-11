@@ -60,6 +60,7 @@ Context for this run (from the pipeline):
 - Use one of these values for `mechanism_family`: {family_keys}, or "other:<short_name>" if none fits.
 - Use one of these values for `product_shape`: {shape_keys}, or "other:<short_name>" if none fits.
 - Scores are 1–5. `revenue_ceiling` scores your `revenue_ceiling.monthly_usd` estimate (a month): {revenue_scale}. `solo_feasibility` scores whether one developer working with AI coding agents can build and run it, not how small it is.
+{taste}
 {parallel_runs}
 ---
 
@@ -67,7 +68,7 @@ You are running inside an automated pipeline, not a chat. Ignore "one idea per r
 - Return the top 3–5 surviving candidates, each fully researched.
 - Include the full shortlist (every candidate considered) with a kill reason for each one you dropped.
 - Do not propose anything on the kill list or anything in the "prior opportunities" list you are given, or close variants of them.
-- Prefer mechanism families that appear least often in the "already tested" lists you are given. Full consumer products are wanted however often they have been tested; among the other shapes, prefer those that appear least often.
+- My taste (in the context above) comes first: aim where it points. Beyond it, prefer mechanism families that appear least often in the "already tested" lists you are given. Full consumer products are wanted however often they have been tested; among the other shapes, prefer those that appear least often.
 - At least half of the candidates (rounded up) must be full consumer products, with `product_shape` "{consumer_shape}".
 - At least a third of the candidates (rounded up) must start from a capability, with `lens` "capability"; the rest use "need".
 - Every candidate states its `wedge`. `competition_gap` scores the wedge: 3 or more only when no product you found does it for the same people.

@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import { Check, CircleCheck, CircleX, Copy, Ellipsis, Info, LoaderCircle, X, type LucideIcon } from "lucide-react";
+import { Check, CircleCheck, CircleX, Copy, Ellipsis, Info, LoaderCircle, ThumbsDown, ThumbsUp, X, type LucideIcon } from "lucide-react";
+import type { TasteSource, TasteVerdict } from "@oe/core";
 import type { ActionResult } from "../actions";
+import { haptic } from "./feel";
 import { ago, dateTimeFull, until } from "../../lib/format";
 
 /** Re-renders the server components every `ms` while the tab is visible, so boards and panels stay live. */
@@ -503,5 +505,70 @@ export function ActionForm({
         {state?.ok && state.message && !toastOnSuccess && <span className="form-message ok">{state.message}</span>}
       </div>
     </form>
+  );
+}
+
+/**
+ * Like / dislike on an idea: your taste, which steers Scout. Tapping the pressed one clears it. The answer shows at
+ * once (and reverts with a toast if saving fails). `reel` draws it as two buttons for the Reels rail.
+ */
+export function TasteButtons({
+  initial,
+  action,
+  source,
+  variant = "inline",
+  label,
+}: {
+  initial: TasteVerdict | null;
+  action: (verdict: TasteVerdict | null, source: TasteSource) => Promise<ActionResult>;
+  source: TasteSource;
+  variant?: "inline" | "compact" | "reel";
+  label?: string;
+}) {
+  const [verdict, setVerdict] = useState(initial);
+  const [pending, start] = useTransition();
+  useEffect(() => setVerdict(initial), [initial]);
+  const pick = (v: TasteVerdict) => {
+    const next = verdict === v ? null : v;
+    const before = verdict;
+    setVerdict(next);
+    haptic(next ? "success" : "tick");
+    start(async () => {
+      try {
+        const res = await action(next, source);
+        if (!res.ok) throw new Error(res.error);
+        if (next) toast({ tone: "info", title: res.message ?? "Saved" });
+      } catch (err) {
+        setVerdict(before);
+        toast({ tone: "crit", title: "That didn't work", description: (err as Error).message });
+      }
+    });
+  };
+  const items = [
+    { v: "like" as const, icon: <ThumbsUp aria-hidden />, text: "Like", title: "My kind of idea: Scout looks for more like it" },
+    { v: "dislike" as const, icon: <ThumbsDown aria-hidden />, text: "Dislike", title: "Not my kind: Scout steers away from ideas like it" },
+  ];
+  if (variant === "reel") {
+    return (
+      <>
+        {items.map((i) => (
+          <button key={i.v} type="button" className={`reel-act taste-${i.v}`} onClick={() => pick(i.v)} aria-pressed={verdict === i.v} title={i.title}>
+            <span className="reel-act-icon">{i.icon}</span>
+            <span className="reel-act-label">{verdict === i.v ? (i.v === "like" ? "Liked" : "Disliked") : i.text}</span>
+          </button>
+        ))}
+      </>
+    );
+  }
+  return (
+    <div className={`taste ${variant}`} role="group" aria-label={label ?? "Your taste"} aria-busy={pending}>
+      {label && <span className="taste-label xs">{label}</span>}
+      {items.map((i) => (
+        <button key={i.v} type="button" className={`taste-btn taste-${i.v}`} onClick={() => pick(i.v)} aria-pressed={verdict === i.v} title={i.title} aria-label={variant === "compact" ? i.text : undefined}>
+          {i.icon}
+          {variant !== "compact" && <span>{verdict === i.v ? (i.v === "like" ? "Liked" : "Disliked") : i.text}</span>}
+        </button>
+      ))}
+    </div>
   );
 }

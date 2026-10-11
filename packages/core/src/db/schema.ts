@@ -503,6 +503,20 @@ export const edgeCursors = sqliteTable("edge_cursors", {
   updatedAt: text("updated_at").notNull(),
 });
 
+/**
+ * Your taste: one like or dislike per idea, given on its pitch, its video or in Reels. It's about the kind of
+ * opportunity, not the page or the film, and it steers Scout (`tasteSection()` in taste.ts). Clearing it deletes the row.
+ */
+export const ideaFeedback = sqliteTable("idea_feedback", {
+  opportunityId: integer("opportunity_id").primaryKey().references(() => opportunities.id, { onDelete: "cascade" }),
+  /** like | dislike */
+  verdict: text("verdict").notNull(),
+  /** Where you gave it: pitch | video | reel */
+  source: text("source").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 export type Concept = typeof concepts.$inferSelect;
 export type AssetBundle = typeof assetBundles.$inferSelect;
 export type Audit = typeof audits.$inferSelect;
@@ -514,3 +528,4 @@ export type TestEvent = typeof testEvents.$inferSelect;
 export type Signup = typeof signups.$inferSelect;
 export type SurveyAnswer = typeof surveyAnswers.$inferSelect;
 export type Post = typeof posts.$inferSelect;
+export type IdeaFeedback = typeof ideaFeedback.$inferSelect;

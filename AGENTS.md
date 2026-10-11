@@ -119,6 +119,13 @@ Runtime data:
   one developer with AI coding agents builds. There is no first-revenue deadline (dropped 2026-10-05; old checks show
   under `LEGACY_CONSTRAINT_KEYS`), and the MVP limit is `MVP_MAX_DEV_DAYS` (injected as `{mvp_days}`): a test keeps
   prompts free of both old limits.
+- Your taste steers Scout (`packages/core/src/taste.ts`, table `idea_feedback`): one like/dislike per opportunity,
+  given on its pitch, beside its video or in Reels (`TasteButtons` in client.tsx, `setTasteAction`). It is about the
+  kind of opportunity, not the page or the film, and it's separate from Go deeper / Not for me. Scout's `{taste}`
+  (`tasteSection()`) lists the liked and disliked ideas (the 20 most recent of each) and where they lean, and pushes
+  harder as verdicts add up (`TASTE_THRESHOLDS`: early, clear from 5, strong from 15; strong keeps at most one
+  exploration). Taste comes before "prefer the least-tested families"; the breadth rules (`scoutBreadthErrors()`) still
+  apply.
 - Stages must be idempotent: outputs are applied in one DB transaction keyed by job id.
 - Verify CLI flags against the installed CLI's `--help` before changing an adapter; record what you checked in
   PROGRESS.md.

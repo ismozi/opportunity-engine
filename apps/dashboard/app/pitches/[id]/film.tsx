@@ -10,7 +10,7 @@ import { VideoEditor } from "./video-editor";
  * The pitch's motion film, beside its page: what someone scrolling a feed would see first. Rendered by the Video stage
  * (an agent writes it, the renderer turns it into an MP4); served from the videos dir by /videos/<file>.
  */
-export function PitchFilm({ database, pitch }: { database: DB; pitch: Pitch }) {
+export function PitchFilm({ database, pitch, taste }: { database: DB; pitch: Pitch; taste?: React.ReactNode }) {
   const video = currentVideo(database, pitch.id);
   const job = activeVideoJob(database, pitch.id);
   const meta = (video?.meta ?? {}) as { title?: string; caption?: string; hook?: string };
@@ -82,6 +82,7 @@ export function PitchFilm({ database, pitch }: { database: DB; pitch: Pitch }) {
             </>
           )}
           <div className="fl-film-actions">
+            {taste}
             <a className="btn sm" href={`/videos/${video.file}?download`} download>
               <Download aria-hidden /> MP4
             </a>

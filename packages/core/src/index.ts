@@ -20,6 +20,7 @@ export type {
   Signup,
   SurveyAnswer,
   Post,
+  IdeaFeedback,
 } from "./db/schema";
 export * from "./schemas/families";
 export * from "./schemas/shapes";
@@ -49,6 +50,7 @@ export * from "./redaction";
 export * from "./events";
 export * from "./notify";
 export * from "./opportunities";
+export * from "./taste";
 export * from "./seed";
 // Query operators re-exported so other packages use this package's drizzle instance (no duplicate copies).
 export { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, like, lt, lte, ne, not, or, sql } from "drizzle-orm";

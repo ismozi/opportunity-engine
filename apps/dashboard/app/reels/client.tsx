@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronUp, Download, Info, MessageCircle, Play, Volume2, VolumeX } from "lucide-react";
+import type { TasteSource, TasteVerdict } from "@oe/core";
+import type { ActionResult } from "../actions";
 import type { Reel } from "../../lib/reels";
-import { Dialog } from "../components/client";
+import { Dialog, TasteButtons } from "../components/client";
 import { haptic } from "../components/feel";
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
@@ -14,7 +16,9 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isConte
  * stop and rewind. Sound follows one switch for the whole feed (browsers may start it muted until you interact).
  * Keys: ↓/J next, ↑/K previous, Space pause, M sound, O open the pitch.
  */
-export function ReelFeed({ reels, start }: { reels: Reel[]; start: number }) {
+type Rate = (opportunityId: number, verdict: TasteVerdict | null, source: TasteSource) => Promise<ActionResult>;
+
+export function ReelFeed({ reels, start, rate }: { reels: Reel[]; start: number; rate: Rate }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(start);
   const [paused, setPaused] = useState(false);
@@ -88,6 +92,7 @@ export function ReelFeed({ reels, start }: { reels: Reel[]; start: number }) {
               onToggleMute={() => setMuted((m) => !m)}
               onMutedByBrowser={mutedByBrowser}
               onQuotes={() => setSheet(r)}
+              rate={rate}
             />
           </section>
         ))}
@@ -153,6 +158,7 @@ function ReelPlayer({
   onToggleMute,
   onMutedByBrowser,
   onQuotes,
+  rate,
 }: {
   reel: Reel;
   active: boolean;
@@ -163,6 +169,7 @@ function ReelPlayer({
   onToggleMute: () => void;
   onMutedByBrowser: () => void;
   onQuotes: () => void;
+  rate: Rate;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
@@ -253,6 +260,7 @@ function ReelPlayer({
       </div>
 
       <div className="reel-rail">
+        <TasteButtons initial={reel.taste} action={(v, src) => rate(reel.oppId, v, src)} source="reel" variant="reel" />
         <Link href={`/pitches/${reel.oppId}`} className="reel-act" title="See details (O)">
           <span className="reel-act-icon">
             <Info aria-hidden />

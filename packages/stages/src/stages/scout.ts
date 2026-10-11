@@ -14,6 +14,8 @@ import {
   sameCommunity,
   schema,
   shapeCoverage,
+  tasteProfile,
+  tasteSection,
   type Actor,
   type ScoutOutput,
   type State,
@@ -123,6 +125,7 @@ export const scoutStage: StageModule<ScoutOutput> = {
       consumer_shape: CONSUMER_SHAPE,
       revenue_scale: REVENUE_CEILING_SCALE,
       parallel_runs: parallelRunNote(ctx.job.payload),
+      taste: tasteSection(tasteProfile(ctx.db)),
     };
   },
 

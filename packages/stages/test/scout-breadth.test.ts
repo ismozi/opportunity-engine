@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeCandidate, makeScoutOutput } from "@oe/core/testing";
-import { REVENUE_CEILING_SCALE, ScoutOutputSchema, createOpportunity, enqueueJob, getSettings, openTestDb, repoRoot } from "./helpers";
+import { REVENUE_CEILING_SCALE, ScoutOutputSchema, createOpportunity, enqueueJob, getSettings, openTestDb, repoRoot, setTaste } from "./helpers";
 import { scoutBreadthErrors, scoutStage } from "../src";
 
 const parse = (o: unknown) => ScoutOutputSchema.parse(o);
@@ -75,6 +75,20 @@ describe("the Scout prompt's context", () => {
     expect(vars.prior_opportunities).toContain("[new_data_or_api; app_addon; community: Affinity; VERIFIED]");
     expect(vars.shapes_tested).toBe("app_addon: 1, file_conversion: 1");
     expect(vars.shape_keys).toContain("recurring_service");
+  });
+
+  it("carries your likes and dislikes as {taste}", () => {
+    const db = openTestDb();
+    const actor = { actor: { type: "system" as const, name: "t" }, reason: "t" };
+    const job = enqueueJob(db, { stage: "scout", idempotencyKey: "s" }).job;
+    const vars = () => scoutStage.promptVars({ db, job, settings: getSettings(db), now: new Date(), today: "2026-10-11" });
+    expect(vars().taste).toMatch(/no likes or dislikes yet/);
+    const opp = createOpportunity(db, { title: "Camera plant doctor", oneLiner: "Diagnose a plant from a photo", mechanismFamily: "capability_cost_collapse", state: "VERIFIED" }, actor);
+    setTaste(db, opp.id, "like", "reel");
+    expect(vars().taste).toMatch(/1 so far: 1 liked, 0 disliked[\s\S]*Camera plant doctor/);
+    const prompt = readFileSync(path.join(repoRoot(), "prompts", "scout.md"), "utf8");
+    expect(prompt).toContain("{taste}");
+    expect(prompt).toContain("My taste (in the context above) comes first");
   });
 });
 

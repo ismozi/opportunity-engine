@@ -21,10 +21,15 @@ import {
   resumePaused,
   setKillSwitch,
   setSetting,
+  setTaste,
+  tasteProfile,
+  TASTE_THRESHOLDS,
   transition,
   updateHarnessSettings,
   type SettingsKey,
   type State,
+  type TasteSource,
+  type TasteVerdict,
 } from "@oe/core";
 import {
   applyScoreBar,
@@ -457,6 +462,26 @@ export async function passAction(opportunityId: number, _prev: ActionResult | nu
     const { killed } = passOnIdea(getDb(), opportunityId, String(form.get("reason") ?? ""));
     revalidatePath("/", "layout");
     return { ok: true, message: killed ? "Passed. It's killed with your reason; you can revive it." : "Noted: you agree with Verify." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** Your like or dislike on an idea (null clears it): Scout leans toward the liked kind, harder as they add up. */
+export async function setTasteAction(opportunityId: number, verdict: TasteVerdict | null, source: TasteSource): Promise<ActionResult> {
+  try {
+    const database = getDb();
+    setTaste(database, opportunityId, verdict, source);
+    const { total, strength } = tasteProfile(database);
+    revalidatePath("/", "layout");
+    if (verdict === null) return { ok: true, message: "Cleared" };
+    const steer =
+      strength === "early"
+        ? `Scout leans on it a little until you've rated ${TASTE_THRESHOLDS.clear} (${total} so far).`
+        : strength === "clear"
+          ? `Scout aims at the kind you like (${total} rated; it aims hard from ${TASTE_THRESHOLDS.strong}).`
+          : `Scout aims hard at the kind you like (${total} rated).`;
+    return { ok: true, message: `${verdict === "like" ? "Liked" : "Disliked"}. ${steer}` };
   } catch (err) {
     return { ok: false, error: (err as Error).message };
   }
