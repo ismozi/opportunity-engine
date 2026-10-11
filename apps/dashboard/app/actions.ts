@@ -30,6 +30,8 @@ import {
   type State,
   type TasteSource,
   type TasteVerdict,
+  likeVideo,
+  systemEvent,
 } from "@oe/core";
 import {
   applyScoreBar,
@@ -515,6 +517,23 @@ export async function makeVideoAction(pitchId: number): Promise<ActionResult> {
     const { created } = requestVideo(getDb(), pitchId);
     revalidatePath("/", "layout");
     return { ok: true, message: created ? "Making its video. It appears here when it's rendered." : "Its video is already being made." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/**
+ * Likes (or unlikes) one version of a pitch's video: one liked version per brief, shown first on the pitch and in
+ * Reels. Revalidates the pitch pages only, so the Reels feed you are swiping isn't re-laid out under you.
+ */
+export async function likeVideoAction(videoId: number, liked: boolean): Promise<ActionResult> {
+  try {
+    const db = getDb();
+    const video = db.transaction((tx) => likeVideo(tx, videoId, liked));
+    if (!video) return { ok: false, error: `video #${videoId} not found` };
+    if (video.jobId) systemEvent(db, video.jobId, liked ? `Video #${video.id} liked: the version of its brief shown first (dashboard).` : `Video #${video.id} unliked (dashboard).`);
+    revalidatePath("/pitches", "layout");
+    return { ok: true, message: liked ? "Liked: this version is shown first." : "Like removed." };
   } catch (err) {
     return { ok: false, error: (err as Error).message };
   }

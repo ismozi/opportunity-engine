@@ -1,0 +1,1 @@
+ALTER TABLE `videos` ADD `liked_at` text;

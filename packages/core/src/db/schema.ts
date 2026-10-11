@@ -330,6 +330,8 @@ export const videos = sqliteTable(
     durationSec: real("duration_sec").notNull(),
     /** current | superseded */
     status: text("status").notNull(),
+    /** When you liked this version: at most one per brief (likeVideo), and it is the one shown first. */
+    likedAt: text("liked_at"),
     createdAt: text("created_at").notNull(),
   },
   (t) => [index("videos_pitch").on(t.pitchId), index("videos_opportunity").on(t.opportunityId)],

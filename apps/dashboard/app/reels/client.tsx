@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronUp, Download, Info, MessageCircle, Play, Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Info, MessageCircle, Play, Volume2, VolumeX } from "lucide-react";
 import type { TasteSource, TasteVerdict } from "@oe/core";
 import type { ActionResult } from "../actions";
-import type { Reel } from "../../lib/reels";
-import { Dialog, TasteButtons } from "../components/client";
+import type { Reel, ReelVersion } from "../../lib/reels";
+import { Dialog, TasteButtons, VersionLike } from "../components/client";
 import { haptic } from "../components/feel";
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
@@ -14,17 +14,32 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isConte
 /**
  * Pitch videos as reels: one per screen, snapped, swiped or scrolled. The reel on screen plays and loops; the others
  * stop and rewind. Sound follows one switch for the whole feed (browsers may start it muted until you interact).
- * Keys: ↓/J next, ↑/K previous, Space pause, M sound, O open the pitch.
+ * A reel with several versions of its film (remakes, edits, A/B builds) swipes left and right between them, starting
+ * on the one you liked (else the latest); the heart likes the version on screen (one per brief).
+ * Keys: ↓/J next, ↑/K previous, ←/→ other versions, Space pause, M sound, O open the pitch.
  */
 type Rate = (opportunityId: number, verdict: TasteVerdict | null, source: TasteSource) => Promise<ActionResult>;
+type Like = (videoId: number, liked: boolean) => Promise<ActionResult>;
 
-export function ReelFeed({ reels, start, rate }: { reels: Reel[]; start: number; rate: Rate }) {
+export function ReelFeed({ reels, start, rate, like }: { reels: Reel[]; start: number; rate: Rate; like: Like }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(start);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [sheet, setSheet] = useState<Reel | null>(null);
   const mutedByBrowser = useCallback(() => setMuted(true), []);
+  /** The version on screen per reel (pitch id → video id), by id: a like reorders the versions under it. */
+  const [picked, setPicked] = useState<Record<number, number>>({});
+  const turn = useCallback((reel: Reel | undefined, delta: number) => {
+    if (!reel || reel.versions.length < 2) return;
+    setPicked((p) => {
+      const at = Math.max(0, reel.versions.findIndex((v) => v.id === p[reel.pitchId]));
+      const next = Math.max(0, Math.min(reel.versions.length - 1, at + delta));
+      if (next === at) return p;
+      haptic("tick");
+      return { ...p, [reel.pitchId]: reel.versions[next]!.id };
+    });
+  }, []);
 
   const go = useCallback(
     (i: number) => {
@@ -67,6 +82,8 @@ export function ReelFeed({ reels, start, rate }: { reels: Reel[]; start: number;
       const k = e.key.toLowerCase();
       if (k === "j" || e.key === "ArrowDown" || e.key === "PageDown") go(active + 1);
       else if (k === "k" || e.key === "ArrowUp" || e.key === "PageUp") go(active - 1);
+      else if (k === "l" || e.key === "ArrowRight") turn(reels[active], 1);
+      else if (k === "h" || e.key === "ArrowLeft") turn(reels[active], -1);
       else if (e.key === " ") setPaused((p) => !p);
       else if (k === "m") setMuted((m) => !m);
       else if (k === "o" && reels[active]) window.location.assign(`/pitches/${reels[active]!.oppId}`);
@@ -75,7 +92,7 @@ export function ReelFeed({ reels, start, rate }: { reels: Reel[]; start: number;
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, go, reels, sheet]);
+  }, [active, go, reels, sheet, turn]);
 
   return (
     <div className="reels-page">
@@ -93,6 +110,9 @@ export function ReelFeed({ reels, start, rate }: { reels: Reel[]; start: number;
               onMutedByBrowser={mutedByBrowser}
               onQuotes={() => setSheet(r)}
               rate={rate}
+              like={like}
+              versionId={picked[r.pitchId]}
+              onTurn={(d) => turn(r, d)}
             />
           </section>
         ))}
@@ -159,6 +179,9 @@ function ReelPlayer({
   onMutedByBrowser,
   onQuotes,
   rate,
+  like,
+  versionId,
+  onTurn,
 }: {
   reel: Reel;
   active: boolean;
@@ -170,11 +193,30 @@ function ReelPlayer({
   onMutedByBrowser: () => void;
   onQuotes: () => void;
   rate: Rate;
+  like: Like;
+  /** The version on screen; the first (liked, else latest) when unset or gone. */
+  versionId: number | undefined;
+  onTurn: (delta: number) => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
   const [more, setMore] = useState(false);
   const playing = active && !paused;
+  const versions = reel.versions.length ? reel.versions : [{ id: 0, video: reel.video, poster: reel.poster, durationSec: reel.durationSec, liked: false, briefKey: "none", kind: "Film", caption: null } satisfies ReelVersion];
+  const versionIndex = Math.max(0, versions.findIndex((v) => v.id === versionId));
+  const shown = versions[versionIndex]!;
+  // Likes move within a brief at once (the server keeps one per brief too).
+  const [liked, setLiked] = useState<Record<number, boolean>>(() => Object.fromEntries(versions.map((v) => [v.id, v.liked])));
+  useEffect(() => setLiked(Object.fromEntries(reel.versions.map((v) => [v.id, v.liked]))), [reel.versions]);
+  const onLike = (v: ReelVersion, on: boolean) =>
+    setLiked((l) => {
+      const next = { ...l, [v.id]: on };
+      if (on) for (const o of versions) if (o.id !== v.id && o.briefKey === v.briefKey) next[o.id] = false;
+      return next;
+    });
+  // A horizontal swipe on the film turns to another version (and isn't a tap); vertical moves stay the feed's.
+  const swipe = useRef<{ x: number; y: number; swiped: boolean } | null>(null);
+  const caption = shown.caption ?? reel.caption;
 
   useEffect(() => {
     const v = video.current;
@@ -196,7 +238,7 @@ function ReelPlayer({
         v.play().catch(() => {});
       }
     });
-  }, [playing, active, muted, load, onMutedByBrowser]);
+  }, [playing, active, muted, load, onMutedByBrowser, shown.id]);
 
   // The progress line under the video, smooth while it plays.
   useEffect(() => {
@@ -215,13 +257,54 @@ function ReelPlayer({
 
   return (
     <div className="reel-frame">
-      <div className="reel-stage">
+      <div
+        className="reel-stage"
+        onPointerDown={(e) => {
+          swipe.current = { x: e.clientX, y: e.clientY, swiped: false };
+        }}
+        onPointerUp={(e) => {
+          const s = swipe.current;
+          if (!s || versions.length < 2) return;
+          const dx = e.clientX - s.x;
+          const dy = e.clientY - s.y;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            s.swiped = true;
+            onTurn(dx < 0 ? 1 : -1);
+          }
+        }}
+      >
         {load ? (
-          <video ref={video} className="reel-video" src={reel.video} poster={reel.poster ?? undefined} loop playsInline preload={active ? "auto" : "metadata"} aria-label={`Video for ${reel.product}`} />
+          <video key={shown.id} ref={video} className="reel-video reel-version-in" src={shown.video} poster={shown.poster ?? undefined} loop playsInline preload={active ? "auto" : "metadata"} aria-label={`Video for ${reel.product}${versions.length > 1 ? `, version ${versionIndex + 1} of ${versions.length}` : ""}`} />
         ) : (
-          reel.poster && <img className="reel-video" src={reel.poster} alt="" />
+          shown.poster && <img className="reel-video" src={shown.poster} alt="" />
         )}
-        <button type="button" className="reel-tap" onClick={onTogglePause} aria-label={paused && active ? "Play" : "Pause"} aria-pressed={paused && active}>
+        {versions.length > 1 && (
+          <div className="reel-versions" aria-label="Versions of this film">
+            <button type="button" className="reel-versions-btn" onClick={() => onTurn(-1)} disabled={versionIndex === 0} aria-label="Previous version (←)" title="Previous version (←)">
+              <ChevronLeft aria-hidden />
+            </button>
+            <span className="reel-versions-label xs" aria-live="polite">
+              {liked[shown.id] ? "♥ " : ""}
+              {versionIndex + 1} / {versions.length} · {shown.kind}
+            </span>
+            <button type="button" className="reel-versions-btn" onClick={() => onTurn(1)} disabled={versionIndex >= versions.length - 1} aria-label="Next version (→)" title="Next version (→)">
+              <ChevronRight aria-hidden />
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          className="reel-tap"
+          onClick={() => {
+            if (swipe.current?.swiped) {
+              swipe.current = null;
+              return;
+            }
+            onTogglePause();
+          }}
+          aria-label={paused && active ? "Play" : "Pause"}
+          aria-pressed={paused && active}
+        >
           {paused && active && (
             <span className="reel-paused" aria-hidden>
               <Play />
@@ -242,8 +325,8 @@ function ReelPlayer({
               {reel.decided ?? reel.chip.label}
             </span>
           </div>
-          <p className={`reel-caption ${more ? "open" : ""}`}>{reel.caption}</p>
-          {!more && reel.caption.length > 90 && (
+          <p className={`reel-caption ${more ? "open" : ""}`}>{caption}</p>
+          {!more && caption.length > 90 && (
             <button type="button" className="reel-more" onClick={() => setMore(true)}>
               more
             </button>
@@ -261,6 +344,7 @@ function ReelPlayer({
 
       <div className="reel-rail">
         <TasteButtons initial={reel.taste} action={(v, src) => rate(reel.oppId, v, src)} source="reel" variant="reel" />
+        {shown.id > 0 && versions.length > 1 && <VersionLike key={shown.id} initial={!!liked[shown.id]} action={(on) => like(shown.id, on)} onChange={(on) => onLike(shown, on)} variant="reel" />}
         <Link href={`/pitches/${reel.oppId}`} className="reel-act" title="See details (O)">
           <span className="reel-act-icon">
             <Info aria-hidden />
@@ -277,7 +361,7 @@ function ReelPlayer({
           <span className="reel-act-icon">{muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}</span>
           <span className="reel-act-label">{muted ? "Muted" : "Sound"}</span>
         </button>
-        <a href={`${reel.video}?download`} download className="reel-act" title="Download the MP4">
+        <a href={`${shown.video}?download`} download className="reel-act" title="Download the MP4">
           <span className="reel-act-icon">
             <Download aria-hidden />
           </span>

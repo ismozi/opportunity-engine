@@ -3,6 +3,21 @@ import { currentPitches, currentVideos, getOpportunity, tasteByOpportunity, type
 import { firstLookQueue } from "@oe/stages";
 import { briefFor } from "./first-look";
 import type { Tone } from "./meta";
+import { pitchVideoVersions } from "./video-versions";
+
+/** One version of a reel's video: swiped left and right. */
+export interface ReelVersion {
+  id: number;
+  video: string;
+  poster: string | null;
+  durationSec: number;
+  liked: boolean;
+  /** Versions of the same brief share it: one liked version per brief. */
+  briefKey: string;
+  /** "Film", "Edit of #12", "A/B: opus-low". */
+  kind: string;
+  caption: string | null;
+}
 
 /** One pitch video in the Reels feed: serializable, for the client player. */
 export interface Reel {
@@ -23,6 +38,8 @@ export interface Reel {
   caption: string;
   quotes: Array<{ text: string; host: string; url: string; date: string | null; verified: boolean }>;
   signals: Array<{ text: string; host: string; url: string; date: string | null }>;
+  /** Every version of the pitch's video: the one shown first (liked, else latest; the current one), then newest first. */
+  versions: ReelVersion[];
 }
 
 const handleOf = (name: string) =>
@@ -51,6 +68,17 @@ export function reelFeed(database: DB): Reel[] {
     const brief = briefFor(database, opp, pitch);
     const product = (brief.landing as LandingInput | null)?.product_name ?? opp.title;
     const meta = (video.meta ?? {}) as { caption?: string };
+    const all = pitchVideoVersions(database, pitch.id);
+    const versions: ReelVersion[] = [...all.filter((v) => v.id === video.id), ...all.filter((v) => v.id !== video.id)].map((v) => ({
+      id: v.id,
+      video: `/videos/${v.file}`,
+      poster: v.poster ? `/videos/${v.poster}` : null,
+      durationSec: v.durationSec,
+      liked: v.liked,
+      briefKey: v.briefKey,
+      kind: v.kind,
+      caption: v.caption,
+    }));
     reels.push({
       oppId: opp.id,
       pitchId: pitch.id,
@@ -66,6 +94,7 @@ export function reelFeed(database: DB): Reel[] {
       caption: meta.caption ?? brief.digest?.tldr ?? opp.oneLiner ?? "",
       quotes: brief.quotes,
       signals: brief.signals,
+      versions,
     });
   }
   return reels;

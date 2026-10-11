@@ -1,5 +1,42 @@
 # PROGRESS.md — handoff log
 
+## Film versions: all versions on the pitch, swiped in Reels, one liked per brief (2026-10-11, requested)
+
+- [x] Pitch page: "All versions (N)" under the film, grouped by brief (A/B builds, edits), each with model, effort,
+  advisor, agent and media cost, date, inline playback, and a heart; "Shown first" marks the current one.
+- [x] Reels: swipe left/right (or ←/→, H/L, the ‹ › bar) between a reel's versions; the bar says "n / N · kind" and ♥
+  for the liked one; the heart on the rail likes the version on screen. The version on screen is tracked by id, so a
+  like (which reorders the versions) doesn't jump.
+- [x] Data: `videos.liked_at` (migration 0009); `likeVideo()` keeps one per brief and makes it current; `createVideo()`
+  keeps a liked version current when another of its brief lands. Decision: liked = current, so every view agrees;
+  the heart is about the film, the thumbs stay about the idea.
+- [x] Verified: typecheck; core video-likes (2), stages video/video-edit (15), dashboard (16) tests. Browser on a scratch
+  copy of demo.sqlite with four versions (sample films): 375 px dark and desktop light, swipe/keys/tap, like moving
+  within a brief, reload starting on the liked one, no overflow, no console errors on a fresh load.
+- Next: restart `pnpm start` (migration 0009 applies on start).
+
+## Cheaper films: studio fixes + a build-model A/B (2026-10-11, requested)
+
+- Why: an Opus 5.5 brief + Opus 5.5 (medium) build is the user's quality bar, but one film used ~20% of a 5-hour
+  window; Reels-first would need a film per idea. Trace of real runs (jobs 313–327): the brief is ~$0.4–0.7, the build
+  ~$3–5.6 over 83–131 turns (4–8M input tokens, ~97% cached: the session re-read each turn, 36k → 160k). Output
+  (~80k incl. thinking) is the other half. Sonnet/Haiku builds weren't cheaper per film: they take more turns.
+- [x] Fixed what wasted turns in real runs: false "studio is not running" (9 runs; sync ffmpeg stalled the
+  heartbeat → `ffmpegAsync()`, client tolerates 120 s); output.json over the schema's lengths (repair run on most
+  Opus films → `./film render`/`status` list it); "board" blocked as a brand from competitor "Board Bots"
+  (`trademarkTermsFor(…, { leadingWords: false })` for generation prompts); a refused music brief turned music off
+  for the film (now `MusicBriefRefusedError`: rewrite, music stays on; a failed service hands over to the other paid
+  one, ElevenLabs ↔ fal; the user: "i always want there to be music").
+- [x] Cheaper review: `./film stills` and `render` put their frames on one sheet (`writeSheet()`), singles for details.
+- [x] `payload.modelOverride` (per job, per harness) + `pnpm film:ab` (scripts/film-ab.ts): builds films from existing
+  briefs with chosen models, claimed by the script so the running worker never takes them, keeps the current film.
+- [ ] A/B running: briefs 326 and 324 (baselines: Opus medium, jobs 327/325, $3.81/$3.27 incl. repair) × Opus low and
+  Sonnet 5.5 medium + Opus 5.5 advisor. Results below when done. Note the A/B runs on the new studio, the baselines
+  on the old one.
+- Verified: typecheck; film-studio, music, video-stage, lint, model-override tests (57 passed).
+- Next: the user restarts `pnpm start` (the running worker still has the old studio); compare the A/B films; then the
+  Reels-first milestone (films only for Verify "pass", landing pages only after a reel is validated).
+
 ## Your taste: like / dislike steers Scout (2026-10-11, requested)
 
 - [x] Table `idea_feedback` (migration 0008): one verdict per opportunity (`like` | `dislike`), where it was given

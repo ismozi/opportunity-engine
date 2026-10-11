@@ -341,6 +341,13 @@ Runtime data:
 - **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`): the current videos as an Instagram-Reels-style vertical feed,
   one per screen, newest video first regardless of first-look or decision status. It only plays and links: decisions stay on the pitch's page ("Details").
   It reads stored data only; viewing never runs an agent.
+- **Versions of a film** (2026-10-11, the user's call): every video of a pitch is kept (`pitchVideos()`); versions of
+  one brief share `videoBriefKey()` (a Film brief job, A/B builds of it, edits of either). You like at most one version
+  per brief (`videos.liked_at`, `likeVideo()`: liking another moves it), and the liked version is the pitch's current
+  video, so the pitch page, Video Editing and Reels agree on which is shown first; a new film of a liked brief arrives
+  superseded (`createVideo()`), a new brief starts on its own film. Reels swipes left/right (←/→) between a reel's
+  versions, first the shown one, then newest first; the heart (`VersionLike`) is about the film, the thumbs stay
+  about the idea (taste). The pitch page lists them under "All versions" (`lib/video-versions.ts`).
 
 ### Landing pages, publishing and the edge (M2)
 - **Agents write the page; the server sets the CSP; code checks and the audit run before the human approval.** The

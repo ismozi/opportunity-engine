@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Clapperboard } from "lucide-react";
 import { videoBacklog } from "@oe/stages";
-import { makeBacklogVideosAction, setTasteAction } from "../actions";
+import { likeVideoAction, makeBacklogVideosAction, setTasteAction } from "../actions";
 import { ActionButton } from "../components/client";
 import { EmptyState, PageHeader } from "../components/ui";
 import { db } from "../../lib/db";
@@ -55,5 +55,5 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
     );
   }
   const start = Math.max(0, reels.findIndex((r) => String(r.oppId) === at));
-  return <ReelFeed reels={reels} start={start} rate={setTasteAction} />;
+  return <ReelFeed reels={reels} start={start} rate={setTasteAction} like={likeVideoAction} />;
 }

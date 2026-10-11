@@ -4,6 +4,8 @@ import { currentVideo, type DB, type Pitch } from "@oe/core";
 import { activeVideoJob } from "@oe/stages";
 import { makeVideoAction } from "../../actions";
 import { ActionButton, CopyButton, Elapsed } from "../../components/client";
+import { videoVersions } from "../../../lib/video-versions";
+import { FilmVersions } from "./film-versions";
 import { VideoEditor } from "./video-editor";
 
 /**
@@ -12,6 +14,8 @@ import { VideoEditor } from "./video-editor";
  */
 export function PitchFilm({ database, pitch, taste }: { database: DB; pitch: Pitch; taste?: React.ReactNode }) {
   const video = currentVideo(database, pitch.id);
+  const versions = videoVersions(database, pitch.id);
+  const versionCount = versions.reduce((n, g) => n + g.versions.length, 0);
   const job = activeVideoJob(database, pitch.id);
   const meta = (video?.meta ?? {}) as { title?: string; caption?: string; hook?: string };
   // What the studio generated for it: the track, images and sounds, and what they cost.
@@ -95,6 +99,7 @@ export function PitchFilm({ database, pitch, taste }: { database: DB; pitch: Pit
           {making}
         </div>
       </div>
+      {versionCount > 1 && <FilmVersions groups={versions} />}
     </section>
   );
 }

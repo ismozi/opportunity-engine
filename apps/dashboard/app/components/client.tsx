@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import { Check, CircleCheck, CircleX, Copy, Ellipsis, Info, LoaderCircle, ThumbsDown, ThumbsUp, X, type LucideIcon } from "lucide-react";
+import { Check, CircleCheck, CircleX, Copy, Ellipsis, Heart, Info, LoaderCircle, ThumbsDown, ThumbsUp, X, type LucideIcon } from "lucide-react";
 import type { TasteSource, TasteVerdict } from "@oe/core";
 import type { ActionResult } from "../actions";
 import { haptic } from "./feel";
@@ -570,5 +570,59 @@ export function TasteButtons({
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * Like one version of a pitch's video (a heart; the thumbs are about the idea). One liked version per brief: it is the
+ * one shown first on the pitch and in Reels. Optimistic, with a haptic; reverts on error.
+ */
+export function VersionLike({
+  initial,
+  action,
+  variant = "button",
+  onChange,
+}: {
+  initial: boolean;
+  action: (liked: boolean) => Promise<ActionResult>;
+  variant?: "button" | "reel";
+  /** Told the new state at once (Reels moves the like within the brief). */
+  onChange?: (liked: boolean) => void;
+}) {
+  const [liked, setLiked] = useState(initial);
+  const [, start] = useTransition();
+  useEffect(() => setLiked(initial), [initial]);
+  const toggle = () => {
+    const next = !liked;
+    setLiked(next);
+    onChange?.(next);
+    haptic(next ? "success" : "tick");
+    start(async () => {
+      try {
+        const res = await action(next);
+        if (!res.ok) throw new Error(res.error);
+        if (next) toast({ tone: "info", title: res.message ?? "Liked" });
+      } catch (err) {
+        setLiked(!next);
+        onChange?.(!next);
+        toast({ tone: "crit", title: "That didn't work", description: (err as Error).message });
+      }
+    });
+  };
+  const title = liked ? "Your favourite version of this brief: shown first" : "Like this version: it is shown first (one per brief)";
+  if (variant === "reel") {
+    return (
+      <button type="button" className="reel-act version-like" onClick={toggle} aria-pressed={liked} title={title}>
+        <span className="reel-act-icon">
+          <Heart aria-hidden />
+        </span>
+        <span className="reel-act-label">{liked ? "Faved" : "Fave"}</span>
+      </button>
+    );
+  }
+  return (
+    <button type="button" className="btn sm version-like" onClick={toggle} aria-pressed={liked} title={title}>
+      <Heart aria-hidden /> {liked ? "Liked version" : "Like version"}
+    </button>
   );
 }
