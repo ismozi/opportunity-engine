@@ -1,5 +1,17 @@
 # PROGRESS.md — handoff log
 
+## Reels: Instagram-like, cost in ⋯, hide the UI (2026-10-11, requested)
+
+- [x] Minimal rail like Instagram's: outline icons, no circles, no words (screen-reader text kept), counts only;
+  Details, MP4 and the old Info link moved into ⋯; sound is a small corner button; version bar → dots + hover chevrons.
+- [x] ⋯ sheet: model/effort/advisor, agent runs (API-price equivalent, with a note that a subscription uses quota),
+  generated media, total, length, date; See details, MP4, Hide UI.
+- [x] Hide UI: press-and-hold hides it while held; "Hide UI" or F hides it (fixed full-screen layer + Fullscreen API
+  where available) until a tap or Esc; the active reel stays in view across the switch. The system bar (paused / no
+  harness) no longer pushes the feed under the tab bar on Reels.
+- [x] Verified on the scratch demo copy: 375 px dark and desktop light, sheet contents, hide/tap/hold/F/Esc, swipe
+  versions, no overflow; typecheck.
+
 ## Film versions: all versions on the pitch, swiped in Reels, one liked per brief (2026-10-11, requested)
 
 - [x] Pitch page: "All versions (N)" under the film, grouped by brief (A/B builds, edits), each with model, effort,

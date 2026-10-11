@@ -348,6 +348,12 @@ Runtime data:
   superseded (`createVideo()`), a new brief starts on its own film. Reels swipes left/right (←/→) between a reel's
   versions, first the shown one, then newest first; the heart (`VersionLike`) is about the film, the thumbs stay
   about the idea (taste). The pitch page lists them under "All versions" (`lib/video-versions.ts`).
+- **Reels looks like Instagram's** (2026-10-11, the user: "copy instagram reel ui, its very minimal"): the film fills
+  the frame; outline icons without circles or words on the right (idea thumbs, version heart, the people asking with
+  their count, ⋯); the handle, a small tag and one line of caption at the bottom left; version dots at the top, sound
+  in the corner. ⋯ opens the version's cost (model, agent runs at API prices, generated media, total), details, MP4
+  and Hide UI. Press and hold the film to see it alone; Hide UI (or F) keeps it so, full screen where the browser
+  allows, until a tap or Esc. The system bar is hidden on Reels. Keep it this sparse: new actions go in ⋯.
 
 ### Landing pages, publishing and the edge (M2)
 - **Agents write the page; the server sets the CSP; code checks and the audit run before the human approval.** The

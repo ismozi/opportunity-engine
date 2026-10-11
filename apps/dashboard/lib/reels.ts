@@ -17,6 +17,13 @@ export interface ReelVersion {
   /** "Film", "Edit of #12", "A/B: opus-low". */
   kind: string;
   caption: string | null;
+  /** What it cost (the Info sheet): the agent runs (plan-equivalent dollars) and its generated media. */
+  model: string | null;
+  effort: string | null;
+  advisor: string | null;
+  agentUsd: number;
+  mediaUsd: number;
+  createdAt: string;
 }
 
 /** One pitch video in the Reels feed: serializable, for the client player. */
@@ -78,6 +85,12 @@ export function reelFeed(database: DB): Reel[] {
       briefKey: v.briefKey,
       kind: v.kind,
       caption: v.caption,
+      model: v.model,
+      effort: v.effort,
+      advisor: v.advisor,
+      agentUsd: v.agentUsd,
+      mediaUsd: v.mediaUsd,
+      createdAt: v.createdAt,
     }));
     reels.push({
       oppId: opp.id,

@@ -4170,6 +4170,10 @@ dialog.palette {
   position: relative;
   height: 100dvh;
 }
+/* Reels is a full-screen viewer: the system bar (paused, no harness) says so on every other screen. */
+:root:has(.reels-page) .sysbar {
+  display: none;
+}
 .reels {
   height: 100%;
   overflow-y: auto;
@@ -4229,51 +4233,109 @@ dialog.palette {
   transform: scaleX(0);
   transform-origin: left;
 }
-/* A reel's versions (remakes, edits, A/B builds): swiped left and right; the bar says which one is on screen. */
-.reel-stage { touch-action: pan-y; }
-.reel-versions {
+/* Instagram-like: the film fills the frame; what sits on it (.reel-ui) is few, small and white, with a shadow. */
+.reel-stage { touch-action: pan-y; user-select: none; -webkit-touch-callout: none; }
+.reel-ui {
   position: absolute;
-  top: 12px;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 160ms var(--ease);
+}
+.reel-ui a,
+.reel-ui button {
+  pointer-events: auto;
+}
+/* A reel's versions (remakes, edits, A/B builds): carousel dots; swipe, ←/→, or the chevrons on hover. */
+.reel-dots {
+  position: absolute;
+  top: 14px;
   left: 50%;
-  z-index: 3;
   display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: calc(100% - 24px);
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--reel-scrim);
-  color: var(--reel-ink);
+  gap: 5px;
   transform: translateX(-50%);
 }
-.reel-versions-label {
-  padding: 0 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 600;
+.reel-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--reel-chrome-2);
+  box-shadow: 0 0 2px var(--reel-scrim);
 }
-.reel-versions-btn {
+.reel-dot.on { background: var(--reel-ink); }
+.reel-dot.fave { outline: 1.5px solid var(--reel-ink); outline-offset: 1.5px; }
+.reel-turn {
+  position: absolute;
+  top: 50%;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: transparent;
-  color: inherit;
+  background: var(--reel-chrome-2);
+  color: var(--reel-ink);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 160ms var(--ease);
+}
+.reel-turn.prev { left: 10px; }
+.reel-turn.next { right: 10px; }
+.reel-turn svg { width: 18px; height: 18px; }
+.reel-stage:hover .reel-turn:not(:disabled) { opacity: 1; }
+.reel-turn:disabled { visibility: hidden; }
+@media (hover: none) {
+  .reel-turn { display: none; }
+}
+.reel-sound {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--reel-chrome);
+  color: var(--reel-ink);
   cursor: pointer;
 }
-.reel-versions-btn:disabled { opacity: 0.35; cursor: default; }
-.reel-versions-btn svg { width: 16px; height: 16px; }
+.reel-sound svg { width: 16px; height: 16px; }
 @media (prefers-reduced-motion: no-preference) {
   .reel-version-in { animation: reel-version-in 220ms var(--ease); }
 }
 @keyframes reel-version-in {
   from { opacity: 0.2; }
 }
+/* Press and hold: the film alone while held. Hide UI: alone, full screen, until a tap. */
+.reel-frame.held .reel-ui,
+.reel-frame.held .reel-rail,
+.reels-page.bare .reel-ui,
+.reels-page.bare .reel-rail,
+.reels-page.bare .reels-nav {
+  opacity: 0;
+  pointer-events: none;
+}
+.reels-page.bare .reel-ui *,
+.reels-page.bare .reel-rail *,
+.reel-frame.held .reel-ui *,
+.reel-frame.held .reel-rail * {
+  pointer-events: none;
+}
+.reels-page.bare {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  height: 100dvh;
+  background: var(--reel-bg);
+}
+.reels-page.bare .reel { padding: 0; }
+.reels-page.bare .reel-rail { position: absolute; width: 0; overflow: hidden; }
+.reels-page.bare .reel-stage { border-radius: 0; box-shadow: none; }
 .reel-tap {
   position: absolute;
   inset: 0;
@@ -4307,20 +4369,18 @@ dialog.palette {
 .reel-scrim {
   position: absolute;
   inset: auto 0 0 0;
-  height: 42%;
-  z-index: 1;
+  height: 28%;
   background: linear-gradient(to top, var(--reel-scrim), transparent);
   pointer-events: none;
 }
 .reel-info {
   position: absolute;
   inset: auto 0 0 0;
-  z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px 16px 20px;
-  pointer-events: none;
+  gap: 6px;
+  padding: 12px 14px 16px;
+  text-shadow: 0 1px 2px var(--reel-scrim);
 }
 .reel-info a,
 .reel-info button {
@@ -4333,18 +4393,6 @@ dialog.palette {
   gap: 6px 8px;
   min-width: 0;
 }
-.reel-avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  border: 1.5px solid var(--reel-ink);
-  background: var(--reel-chrome);
-  font-weight: 700;
-  font-size: 14px;
-}
 .reel-handle {
   font-weight: 600;
   font-size: 14px;
@@ -4354,8 +4402,14 @@ dialog.palette {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.reel-author .pill {
+.reel-tag {
   flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--reel-chrome-2);
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--reel-ink-2);
 }
 .reel-caption {
   margin: 0;
@@ -4363,23 +4417,13 @@ dialog.palette {
   line-height: 1.45;
   color: var(--reel-ink-2);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  cursor: pointer;
 }
 .reel-caption.open {
   display: block;
-}
-.reel-more {
-  align-self: flex-start;
-  margin-top: -8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--reel-ink-2);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
 }
 .reel-waiting {
   align-self: flex-start;
@@ -4392,38 +4436,50 @@ dialog.palette {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding-bottom: 16px;
+  gap: 18px;
+  padding-bottom: 18px;
+  transition: opacity 160ms var(--ease);
 }
 .reel-act {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--text);
   font: inherit;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 .reel-act-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  transition: background 120ms var(--ease);
+  width: 32px;
+  height: 32px;
+  transition: transform 120ms var(--ease);
 }
-.reel-act:hover .reel-act-icon {
-  background: var(--line-2);
+.reel-act:active .reel-act-icon {
+  transform: scale(0.88);
 }
 .reel-act-icon svg {
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.75;
+}
+/* Words stay for screen readers; the icons and counts are what shows. */
+.reel-act-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.reel-act-count {
+  font-variant-numeric: tabular-nums;
 }
 /* Your taste: like / dislike on an idea (pitch, video, reels). Pressed = filled icon + its word. */
 .taste {
@@ -4494,17 +4550,15 @@ dialog.palette {
   }
 }
 .reel-act.taste-like[aria-pressed="true"] .reel-act-icon {
-  background: var(--accent);
-  color: var(--reel-ink);
+  color: var(--accent);
 }
 .reel-act.taste-dislike[aria-pressed="true"] .reel-act-icon {
-  background: var(--crit);
-  color: var(--reel-ink);
+  color: var(--crit);
 }
 /* Your favourite version of a film (one per brief): a heart, filled when it's the one. */
 .version-like[aria-pressed="true"] svg { fill: currentColor; }
 .btn.version-like[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
-.reel-act.version-like[aria-pressed="true"] .reel-act-icon { background: var(--accent); color: var(--reel-ink); }
+.reel-act.version-like[aria-pressed="true"] .reel-act-icon { color: var(--crit); }
 .taste-mark {
   margin-right: auto;
 }
@@ -4540,15 +4594,21 @@ dialog.palette {
   opacity: 0.4;
   cursor: default;
 }
-.reels-count {
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-}
 .reel-sheet {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
+.reel-cost {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.reel-cost dt { color: var(--text-2); }
+.reel-cost dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.reel-sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 900px) {
   .reels-page {
     height: calc(100dvh - var(--mobile-bar-h, 57px));
@@ -4570,12 +4630,12 @@ dialog.palette {
     box-shadow: none;
   }
   .reel-info {
-    padding-right: 72px;
+    padding-right: 64px;
   }
   .reel-rail {
     position: absolute;
-    right: 8px;
-    bottom: 20px;
+    right: 10px;
+    bottom: 24px;
     z-index: 3;
     padding: 0;
   }
@@ -4583,9 +4643,8 @@ dialog.palette {
     color: var(--reel-ink);
     text-shadow: 0 1px 2px var(--reel-scrim);
   }
-  .reel-act-icon,
-  .reel-act:hover .reel-act-icon {
-    background: var(--reel-chrome);
+  .reel-act-icon svg {
+    filter: drop-shadow(0 1px 2px var(--reel-scrim));
   }
   .reels-nav {
     display: none;
