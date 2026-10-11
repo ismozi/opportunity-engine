@@ -227,6 +227,13 @@ Runtime data:
   sound or checks), `image`, `sound`, `music` (generated media, below), `status`, `wait`. It finishes when it is
   satisfied; the stage's validation then renders the film once more, or reuses the studio's last clean render when
   `renderKey()` (files, fonts, length, media) is unchanged. The repair run has the studio too.
+- **The studio keeps the session cheap** (2026-10-11: an Opus film used ~20% of a 5-hour window, mostly context
+  re-read over 80–130 turns). Every image the agent opens stays in its context for every later turn, so `stills` and
+  `render` put their frames on one sheet (`writeSheet()`, `review/*/sheet.jpg`) and the singles are for details.
+  `render` and `status` list what in output.json would fail the schema (`outputProblems()`), so lengths are fixed in
+  the session, not in a repair run. Studio-side ffmpeg runs async (`ffmpegAsync()`): a blocking call stalls the
+  heartbeat (`./film` then said "not running" mid-render) and every other job. `./film` counts the studio stopped only
+  when `alive` is gone or 120 s stale.
 - **How the studio works**: `./film` (`static/film.cjs`, installed read-only) holds no logic and no secrets: it writes
   the request into `.studio/requests/`, waits for `.studio/answers/` (100 s per call, then "run `./film wait <id>`":
   shells stop long commands) and prints it. The engine serves a stage's tools for exactly as long as each agent run
@@ -291,9 +298,11 @@ Runtime data:
   Files land read-only in `assets/` (and `review/music.json`, `review/music.png`); the agent looks at them and can
   order again. **Every film has a music track** (since 2026-10-10, the user's call after a run scored only with the
   kit): while the music model can make one within the film's budget and the daily cap, `./film music off` is refused
-  and validation fails a film without one (`trackRequired()` in `studio.ts`). A music service that fails for the film
-  (`StudioState.down.music`) lifts it. Without either service the prompt says why and the film is made in code with
-  the kit.
+  and validation fails a film without one (`trackRequired()` in `studio.ts`). A refused brief (HTTP 400/422,
+  `MusicBriefRefusedError`) never turns music off: the agent rewrites it. A service that fails for the film (key, plan,
+  outage) hands over to the other paid one in the same call (`musicProviderFor(…, { failed })`, ElevenLabs ↔ fal,
+  priced at its own rate); only when both have failed (`StudioState.down.music`) is the requirement lifted. Without
+  either service the prompt says why and the film is made in code with the kit.
 - **The budget is a hard cap: at most $0.20 per film, music included** (`videoMedia.budgetUsd`, schema max 0.2;
   `maxUsdPerDay` for all films). Prices live in the catalog in `media.ts` (`IMAGE_MODELS`, `CUTOUT`, `DEPTH`, `SFX`;
   music at `videoMusic.usdPerMinute`, the plan's rate); the studio checks every order against what the film has spent

@@ -8,15 +8,16 @@ import type { Settings } from "./settings";
 import { slugify } from "./opportunities";
 
 /** Third-party names that must not appear in product names / subdomains: settings + this opportunity's competitors. */
-export function trademarkTermsFor(s: Settings, opp: Opportunity | undefined): string[] {
+export function trademarkTermsFor(s: Settings, opp: Opportunity | undefined, opts: { leadingWords?: boolean } = {}): string[] {
   const competitors = Array.isArray(opp?.candidate?.competition)
     ? (opp!.candidate!.competition as Array<{ name?: unknown }>).map((c) => (typeof c.name === "string" ? c.name : "")).filter(Boolean)
     : [];
   // "Garmin Explore" also blocks its leading brand word "Garmin" — but not "Explore", a generic word that would
-  // reject innocent names like "TrailExplorer".
+  // reject innocent names like "TrailExplorer". `leadingWords: false` skips that (generation prompts: "Board Bots"
+  // must not block "a wooden board").
   const parts = competitors.flatMap((n) => {
     const first = n.trim().split(/\s+/)[0] ?? "";
-    return n.includes(" ") && first.length >= 5 ? [n, first] : [n];
+    return opts.leadingWords !== false && n.includes(" ") && first.length >= 5 ? [n, first] : [n];
   });
   return [...new Set([...s.trademarks, ...parts].map((t) => t.trim()).filter((t) => t.length >= 3))];
 }

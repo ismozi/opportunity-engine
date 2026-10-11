@@ -20,10 +20,14 @@ function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
+/**
+ * The studio removes `alive` when it stops; while it runs it touches the file every second or so. A long render or
+ * another job can hold the worker for a while between touches, so only a long silence counts as stopped.
+ */
 function studioAlive() {
   try {
     const at = Number(fs.readFileSync(ALIVE, "utf8"));
-    return Date.now() - at < 15000;
+    return Date.now() - at < 120000;
   } catch {
     return false;
   }

@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -6,6 +5,7 @@ import {
   FilmSoundSchema,
   MusicBriefSchema,
   VIDEO_DURATION,
+  VideoOutputSchema,
   formatZodError,
   getOpportunity,
   redact,
@@ -46,9 +46,9 @@ import {
   usd,
   writeSpectrogram,
 } from "./media";
-import { MusicServiceError, ensureMusic, musicBriefErrors, musicPriceText, musicProviderFor, musicTrackUsd } from "./music";
-import { ffmpegPath, videoStills, videosDir } from "./render";
-import { REVIEW_INDEX, writeReviewMaterial, type ReviewIndex } from "./review";
+import { MusicBriefRefusedError, MusicServiceError, ensureMusic, musicBriefErrors, musicPriceText, musicProviderFor, musicTrackUsd } from "./music";
+import { ffmpegAsync, videoStills, videosDir } from "./render";
+import { REVIEW_INDEX, writeReviewMaterial, writeSheet, type ReviewIndex } from "./review";
 
 /**
  * The film studio: the tools a video agent calls while it makes its film, so it works like a director with a crew
@@ -267,7 +267,7 @@ export function serveStudio(ctx: StageContext, run: { workdir: string; runId: nu
 /** What this job can generate right now, and why not. */
 function availability(ctx: StageContext, state: StudioState) {
   const media = state.down.media ? { backend: null, why: state.down.media } : mediaBackendFor(ctx.settings);
-  const music = state.down.music ? { provider: null, why: state.down.music } : musicProviderFor(ctx.settings);
+  const music = state.down.music ? { provider: null, why: state.down.music } : musicProviderFor(ctx.settings, process.env, { failed: state.down.musicFailed });
   return { media, music, paidMusic: ctx.settings.videoMusic.provider === "elevenlabs" || ctx.settings.videoMusic.provider === "fal" };
 }
 
@@ -279,7 +279,7 @@ export function trackRequired(ctx: StageContext, state: StudioState, durationSec
   if (state.music) return null;
   const { music: m, paidMusic } = availability(ctx, state);
   if (!m.provider) return null;
-  const cost = paidMusic ? musicTrackUsd(ctx.settings, durationSec) : 0;
+  const cost = paidMusic ? musicTrackUsd(ctx.settings, durationSec, m.service) : 0;
   if (spentForJob(ctx.job.id) + cost > ctx.settings.videoMedia.budgetUsd + 1e-9) return null;
   if (paidMusic && spentToday() + cost > ctx.settings.videoMedia.maxUsdPerDay) return null;
   return `the film has no music track: every film is cut to one. Write a brief and run ./film music ${PLAN_DIR}/music.json, then cut the picture on its cues (OE.music)`;
@@ -305,8 +305,11 @@ export async function runCommand(ctx: StageContext, workdir: string, argv: reado
       return ok(studioHelp({ images: !!a.media.backend, music: !!a.music.provider }));
     }
     case "status":
-    case "budget":
-      return ok(statusText(ctx));
+    case "budget": {
+      const lines = [statusText(ctx)];
+      withOutputProblems(lines, workdir);
+      return ok(lines.join("\n"));
+    }
     case "render":
       return render(ctx, workdir, args, note);
     case "stills":
@@ -402,8 +405,29 @@ function readFilmFiles(workdir: string): { files: Record<string, string> } | { e
   return { files: site.files };
 }
 
+/**
+ * What in output.json would fail the stage's schema when the agent finishes (too long, wrong values), leaving out
+ * fields it hasn't written yet. Said on every render and status, so it's fixed in the session instead of a repair run.
+ */
+function outputProblems(workdir: string): string[] {
+  const spec = readJsonSpec(workdir, "output.json");
+  if ("error" in spec) return [];
+  const r = VideoOutputSchema.safeParse(spec.value);
+  if (r.success) return [];
+  return formatZodError(r.error)
+    .split("\n")
+    .filter((l) => l.trim() && !/received undefined/.test(l));
+}
+
+function withOutputProblems(lines: string[], workdir: string): void {
+  const problems = outputProblems(workdir);
+  if (problems.length) lines.push("output.json won't pass as it is (fix it before you finish: shorten, don't drop what matters):", ...problems);
+}
+
 function reviewText(index: ReviewIndex): string {
-  const lines = [`- ${CONTACT_SHEET}: the whole film at a glance, one still per second.`, "- Frames of the MP4 (what a viewer gets):"];
+  const lines = [`- ${CONTACT_SHEET}: the whole film at a glance, one still per second.`];
+  if (index.sheet) lines.push(`- ${index.sheet}: these frames of the MP4 (what a viewer gets) on one image, left to right, top to bottom; open a single one only to check a detail:`);
+  else lines.push("- Frames of the MP4 (what a viewer gets):");
   for (const f of index.frames) lines.push(`  - ${f.file}: ${f.t.toFixed(2)} s, ${f.why}`);
   if (index.cuts.length) {
     lines.push("- Every cut as a strip of 9 frames, 0.1 s apart, left to right:");
@@ -450,13 +474,14 @@ async function render(ctx: StageContext, workdir: string, args: ReturnType<typeo
   lines.push(`Render ${state.renders} of ${max}: clean. ${report.durationSec ?? draft.duration_sec} s, rendered in ${Math.round(report.renderMs / 1000)} s.`);
   if (report.file) {
     try {
-      const index = writeReviewMaterial(workdir, path.join(videosDir(), report.file), { durationSec: report.durationSec ?? draft.duration_sec, scenes: draft.scenes, closer: at, loudness: report.audio?.perSec });
+      const index = await writeReviewMaterial(workdir, path.join(videosDir(), report.file), { durationSec: report.durationSec ?? draft.duration_sec, scenes: draft.scenes, closer: at, loudness: report.audio?.perSec });
       lines.push("Look at it:", reviewText(index));
     } catch (err) {
       lines.push(`(No frames could be taken from the MP4: ${(err as Error).message.slice(0, 200)}. Judge from ${CONTACT_SHEET}.)`);
     }
   }
   if (report.warnings.length) lines.push("Warnings:", ...report.warnings.map((w) => `- ${w}`));
+  withOutputProblems(lines, workdir);
   return ok(lines.join("\n"));
 }
 
@@ -481,21 +506,25 @@ async function stills(ctx: StageContext, workdir: string, args: ReturnType<typeo
   const written: string[] = [];
   for (const [i, png] of pngs.entries()) {
     const file = `${STILLS_DIR}/t${at[i]!.toFixed(2).padStart(5, "0")}s.jpg`;
-    const r = spawnSync(ffmpegPath(), ["-hide_banner", "-loglevel", "error", "-y", "-f", "png_pipe", "-i", "-", "-vf", "scale=540:-2", "-q:v", "3", path.join(workdir, file)], { input: png });
-    if (r.status === 0) written.push(file);
+    const r = await ffmpegAsync(["-hide_banner", "-loglevel", "error", "-y", "-f", "png_pipe", "-i", "-", "-vf", "scale=540:-2", "-q:v", "3", path.join(workdir, file)], png);
+    if (r.ok) written.push(file);
     else {
       const png540 = file.replace(/\.jpg$/, ".png");
       writeFileSync(path.join(workdir, png540), png);
       written.push(png540);
     }
   }
-  return ok(`Stills (no sound, no checks):\n${written.map((f, i) => `- ${f}: ${at[i]} s`).join("\n")}`);
+  const list = written.map((f, i) => `- ${f}: ${at[i]} s`).join("\n");
+  const sheet = `${STILLS_DIR}/sheet.jpg`;
+  if (written.length > 1 && (await writeSheet(written.map((f) => path.join(workdir, f)), path.join(workdir, sheet))))
+    return ok(`Stills (no sound, no checks) on one image, ${sheet}: left to right, top to bottom, at ${at.join(", ")} s. Open a single one only to check a detail:\n${list}`);
+  return ok(`Stills (no sound, no checks):\n${list}`);
 }
 
 /** A third-party name in a generation prompt (no brands, logos or products of others in generated media). */
 function trademarkIn(ctx: StageContext, text: string): string | undefined {
   const pitch = pitchFor(ctx);
-  const marks = trademarkTermsFor(ctx.settings, getOpportunity(ctx.db, pitch.opportunityId)).map((t) => t.toLowerCase());
+  const marks = trademarkTermsFor(ctx.settings, getOpportunity(ctx.db, pitch.opportunityId), { leadingWords: false }).map((t) => t.toLowerCase());
   return marks.find((m) => m && new RegExp(`\\b${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text));
 }
 
@@ -611,8 +640,8 @@ async function music(ctx: StageContext, workdir: string, args: ReturnType<typeof
     rmSync(path.join(workdir, MUSIC_CUES_FILE), { force: true });
     return ok("The film has no music track now: score it with the kit (OE.score). A track already paid for stays in the budget.");
   }
-  const { music: m, paidMusic } = availability(ctx, state);
-  if (!m.provider) return no(`No music track can be made for this film (${m.why}). Score it with the kit (OE.score).`);
+  const { music: first, paidMusic } = availability(ctx, state);
+  if (!first.provider) return no(`No music track can be made for this film (${first.why}). Score it with the kit (OE.score).`);
   if (!args.positional[0] && typeof args.flags.json !== "string" && typeof args.flags.spec !== "string")
     return no(`Write the brief to a JSON file (e.g. ${PLAN_DIR}/music.json) and run ./film music ${PLAN_DIR}/music.json. Run ./film help for its fields.`);
   const spec = jsonArg(workdir, args, args.positional[0]);
@@ -622,22 +651,37 @@ async function music(ctx: StageContext, workdir: string, args: ReturnType<typeof
   const { duration_sec, tempo_bpm, ...brief } = parsed.data;
   const errors = musicBriefErrors(brief, duration_sec);
   if (errors.length) return no(errors.join("\n"));
-  const cost = paidMusic ? musicTrackUsd(ctx.settings, duration_sec) : 0;
   const spent = spentForJob(ctx.job.id);
   const budget = ctx.settings.videoMedia.budgetUsd;
-  if (spent + cost > budget + 1e-9) return no(`Not made: the track costs ${usd(cost)} and ${usd(spent)} of the film's ${usd(budget)} is spent. Score the film with the kit instead.`);
-  if (paidMusic && spentToday() + cost > ctx.settings.videoMedia.maxUsdPerDay) return no(`Not made: today's ${usd(ctx.settings.videoMedia.maxUsdPerDay)} for generated media would be passed. Score the film with the kit.`);
-  note(`composing (${m.provider.id}, ${duration_sec} s)`);
+  let { provider, service } = first;
   let track;
-  try {
-    track = await ensureMusic(m.provider, { brief, bpm: tempo_bpm, durationSec: duration_sec }, { jobId: ctx.job.id, usd: cost });
-  } catch (err) {
-    if (!(err instanceof MusicServiceError)) throw err;
-    const next = currentStudio(ctx.db, ctx.job.id);
-    next.down.music = err.message;
-    saveStudio(ctx.db, ctx.job.id, next);
-    systemEvent(ctx.db, ctx.job.id, `Studio: the music service failed (${redact(err.message).slice(0, 300)}). The film is scored with the kit.`, "warn");
-    return no(`The music service is not available for this film: ${redact(err.message).slice(0, 300)}. Score it with the kit (OE.score).`);
+  let cost = 0;
+  for (;;) {
+    cost = paidMusic ? musicTrackUsd(ctx.settings, duration_sec, service) : 0;
+    if (spent + cost > budget + 1e-9) return no(`Not made: the track costs ${usd(cost)} and ${usd(spent)} of the film's ${usd(budget)} is spent. Score the film with the kit instead.`);
+    if (paidMusic && spentToday() + cost > ctx.settings.videoMedia.maxUsdPerDay) return no(`Not made: today's ${usd(ctx.settings.videoMedia.maxUsdPerDay)} for generated media would be passed. Score the film with the kit.`);
+    note(`composing (${provider.id}, ${duration_sec} s)`);
+    try {
+      track = await ensureMusic(provider, { brief, bpm: tempo_bpm, durationSec: duration_sec }, { jobId: ctx.job.id, usd: cost });
+      break;
+    } catch (err) {
+      if (!(err instanceof MusicServiceError)) throw err;
+      const next = currentStudio(ctx.db, ctx.job.id);
+      if (err instanceof MusicBriefRefusedError) {
+        // A refused brief is the brief's problem, not the service's: music stays on (every film has a track).
+        next.down.musicRefusals = (next.down.musicRefusals ?? 0) + 1;
+        saveStudio(ctx.db, ctx.job.id, next);
+        return no(`The music service refused this brief: ${redact(err.message).slice(0, 300)}. Nothing was spent. Write it again in plain musical terms (instruments, tempo, mood, dynamics; no artists, songs, brands or people) and run ./film music again.`);
+      }
+      // The service itself failed (key, plan, outage): the other one stands in when it can.
+      if (service) next.down.musicFailed = [...new Set([...(next.down.musicFailed ?? []), service])];
+      const other = service ? musicProviderFor(ctx.settings, process.env, { failed: next.down.musicFailed }) : { provider: null, why: "" };
+      systemEvent(ctx.db, ctx.job.id, `Studio: the music service failed (${redact(err.message).slice(0, 300)}).${other.provider ? ` Trying ${other.service} instead.` : " The film is scored with the kit."}`, "warn");
+      if (!other.provider) next.down.music = err.message;
+      saveStudio(ctx.db, ctx.job.id, next);
+      if (!other.provider) return no(`The music service is not available for this film: ${redact(err.message).slice(0, 300)}. Score it with the kit (OE.score).`);
+      ({ provider, service } = other);
+    }
   }
   const spectrogram = track.file.replace(/\.[a-z0-9]+$/i, ".spectrogram.png");
   let picture: string | null = spectrogram;

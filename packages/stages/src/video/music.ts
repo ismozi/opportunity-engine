@@ -25,6 +25,8 @@ const RETRIES = 2;
 
 /** The music model failed or refused (key, credits, outage): the machine's problem, not the agent's (no repair run). */
 export class MusicServiceError extends Error {}
+/** The service refused this brief (HTTP 400/422: its content or shape), not the key or the plan: another brief may work. */
+export class MusicBriefRefusedError extends MusicServiceError {}
 
 export interface MusicRequest {
   brief: MusicBrief;
@@ -119,7 +121,7 @@ export function elevenLabsProvider(opts: { apiKey: string; model: string; fetch?
         last = `ElevenLabs music: HTTP ${res.status} ${detail}`.trim();
         if (res.status === 401 || res.status === 403) throw new MusicServiceError(`ElevenLabs refused the key in ${MUSIC_KEY_ENV} (HTTP ${res.status}): ${detail}`);
         if (res.status === 402) throw new MusicServiceError(`ElevenLabs: out of credits or the plan has no music (HTTP 402): ${detail}`);
-        if (res.status === 400 || res.status === 422) throw new MusicServiceError(`ElevenLabs refused the request (HTTP ${res.status}): ${detail}`);
+        if (res.status === 400 || res.status === 422) throw new MusicBriefRefusedError(`ElevenLabs refused the request (HTTP ${res.status}): ${detail}`);
         // 429 and 5xx: wait and try again.
       }
       throw new MusicServiceError(last || "ElevenLabs music failed");
@@ -196,7 +198,8 @@ export function falMusicProvider(opts: { apiKey: string; fetch?: typeof fetch; b
         last = `fal music: HTTP ${res.status} ${detail}`.trim();
         if (res.status === 401 || res.status === 403) throw new MusicServiceError(`fal refused the key in ${FAL_MUSIC.keyEnv} (HTTP ${res.status}): ${detail}`);
         if (res.status === 402) throw new MusicServiceError(`fal: out of balance (HTTP 402): ${detail}`);
-        if (res.status === 400 || res.status === 404 || res.status === 422) throw new MusicServiceError(`fal music refused the request (HTTP ${res.status}): ${detail}`);
+        if (res.status === 404) throw new MusicServiceError(`fal music refused the request (HTTP 404): ${detail}`);
+        if (res.status === 400 || res.status === 422) throw new MusicBriefRefusedError(`fal music refused the request (HTTP ${res.status}): ${detail}`);
         // 429 and 5xx: wait and try again.
       }
       throw new MusicServiceError(last || "fal music failed");
@@ -294,20 +297,47 @@ export function fileMusicProvider(file: string): MusicProvider {
 }
 
 /** The provider settings and the environment choose, or why there is none (films then use the synth kit). */
-export function musicProviderFor(settings: Settings, env: NodeJS.ProcessEnv = process.env): { provider: MusicProvider | null; why: string } {
+/** The paid music services, by their Settings name: when the chosen one fails for a film, the other stands in. */
+export type PaidMusicService = "elevenlabs" | "fal";
+const PAID_MUSIC: readonly PaidMusicService[] = ["elevenlabs", "fal"];
+const isPaidMusic = (p: string): p is PaidMusicService => (PAID_MUSIC as readonly string[]).includes(p);
+
+/**
+ * The music model for a film: the one chosen in Settings, or, when it failed for this film (`failed`), the other paid
+ * service if its key is in .env (every film has music: a key, plan or outage problem on one service isn't the film's).
+ * `service` is the Settings name of the one returned (for its price).
+ */
+export function musicProviderFor(
+  settings: Settings,
+  env: NodeJS.ProcessEnv = process.env,
+  opts: { failed?: readonly string[] } = {},
+): { provider: MusicProvider | null; why: string; service?: PaidMusicService } {
   const m = settings.videoMusic;
   if (m.provider === "off") return { provider: null, why: "music is off in Settings" };
   if (m.provider === "fake") return { provider: fakeMusicProvider(), why: "" };
-  const keyEnv = m.provider === "fal" ? FAL_MUSIC.keyEnv : MUSIC_KEY_ENV;
-  const key = env[keyEnv]?.trim();
-  if (!key) return { provider: null, why: `no ${keyEnv} in .env` };
   if (m.maxPerDay <= 0 || paidTracksToday() >= m.maxPerDay) return { provider: null, why: `today's ${m.maxPerDay} music tracks are used (Settings → Pipeline)` };
-  return { provider: m.provider === "fal" ? falMusicProvider({ apiKey: key }) : elevenLabsProvider({ apiKey: key, model: m.model }), why: "" };
+  const failed = new Set(opts.failed ?? []);
+  const order = isPaidMusic(m.provider) ? [m.provider, ...PAID_MUSIC.filter((p) => p !== m.provider)] : [];
+  let why = "";
+  for (const service of order) {
+    const keyEnv = service === "fal" ? FAL_MUSIC.keyEnv : MUSIC_KEY_ENV;
+    if (failed.has(service)) {
+      why ||= `${service} failed for this film`;
+      continue;
+    }
+    const key = env[keyEnv]?.trim();
+    if (!key) {
+      why ||= `no ${keyEnv} in .env`;
+      continue;
+    }
+    return { provider: service === "fal" ? falMusicProvider({ apiKey: key }) : elevenLabsProvider({ apiKey: key, model: m.model }), why: "", service };
+  }
+  return { provider: null, why: why || "no music service" };
 }
 
-/** What one film's track costs with the chosen provider: fal's list price per track, or the ElevenLabs plan's rate. */
-export function musicTrackUsd(settings: Settings, durationSec: number): number {
-  if (settings.videoMusic.provider === "fal") return FAL_MUSIC.usdPerTrack;
+/** What one film's track costs: fal's list price per track, or the ElevenLabs plan's rate. `service` defaults to Settings'. */
+export function musicTrackUsd(settings: Settings, durationSec: number, service: string = settings.videoMusic.provider): number {
+  if (service === "fal") return FAL_MUSIC.usdPerTrack;
   return Math.round((durationSec / 60) * settings.videoMusic.usdPerMinute * 10000) / 10000;
 }
 

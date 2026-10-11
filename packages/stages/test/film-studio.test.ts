@@ -2,12 +2,12 @@ import { execFile, spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FilmPlanSchema, getJob, recordingsDir, type FilmPlan } from "@oe/core";
 import { Scheduler, currentStudio, ffmpegPath, mediaDir, readStudioCommand, renderPrompt, requestScout, requestVideo, runStudioCommand, serveStudio, videoStage, videosDir, type RenderVideoInput, type StudioState } from "../src";
 import { trackRequired } from "../src/video/studio";
 import type { StageContext } from "../src/types";
-import { readReviewIndex, writeReviewMaterial } from "../src/video/review";
+import { FRAMES_SHEET, readReviewIndex, writeReviewMaterial, writeSheet } from "../src/video/review";
 import { currentPitches, eq, getSettings, repoRoot, schema, setSetting, type DB } from "./helpers";
 import { pipeline, quickRenderVideo } from "./helpers";
 
@@ -237,6 +237,53 @@ describe("the studio's commands", () => {
     }
   }, 60_000);
 
+  it("keeps music on: a refused brief is rewritten, a failed service hands over to the other one", async () => {
+    const keys = { e: process.env.ELEVENLABS_API_KEY, f: process.env.FAL_KEY };
+    process.env.ELEVENLABS_API_KEY = "test-key-not-used";
+    process.env.FAL_KEY = "test-key-not-used";
+    const replies: Array<[string, number, string]> = [
+      ["elevenlabs", 400, '{"detail":{"message":"Your composition plan appears to have violated our Terms of Service."}}'],
+      ["elevenlabs", 402, '{"detail":"payment required"}'],
+      ["fal", 401, '{"detail":"bad key"}'],
+    ];
+    const hosts: string[] = [];
+    vi.stubGlobal("fetch", async (url: string | URL) => {
+      const host = String(url).includes("elevenlabs") ? "elevenlabs" : "fal";
+      hosts.push(host);
+      const [want, status, body] = replies.shift()!;
+      expect(host).toBe(want);
+      return new Response(body, { status });
+    });
+    try {
+      const { run, ctx, db, jobId } = await setup({ music: "elevenlabs" });
+      const brief = { ...plan().music, duration_sec: 20, tempo_bpm: 96 };
+      const refused = await run("music", "--json", JSON.stringify(brief));
+      expect(refused.text).toMatch(/refused this brief[\s\S]*Nothing was spent\. Write it again/);
+      expect(currentStudio(db, jobId).down).toEqual({ musicRefusals: 1 });
+      expect(trackRequired(ctx, currentStudio(db, jobId), 20)).toMatch(/no music track/);
+      // ElevenLabs is out of credits: fal is tried at once, in the same call; it refuses its key too, so music is off.
+      const failed = await run("music", "--json", JSON.stringify(brief));
+      expect(hosts).toEqual(["elevenlabs", "elevenlabs", "fal"]);
+      expect(failed.text).toMatch(/not available for this film: fal refused the key/);
+      expect(currentStudio(db, jobId).down.musicFailed).toEqual(["elevenlabs", "fal"]);
+      expect(trackRequired(ctx, currentStudio(db, jobId), 20)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      for (const [name, v] of [["ELEVENLABS_API_KEY", keys.e], ["FAL_KEY", keys.f]] as const) {
+        if (v === undefined) delete process.env[name];
+        else process.env[name] = v;
+      }
+    }
+  }, 60_000);
+
+  it("says what in output.json won't pass before the agent finishes, not the fields it hasn't written yet", async () => {
+    const { run, workdir } = await setup();
+    writeFileSync(path.join(workdir, "output.json"), JSON.stringify({ duration_sec: 18, fonts: [], hook: "x".repeat(400) }));
+    const status = await run("status");
+    expect(status.text).toMatch(/output\.json won't pass as it is[\s\S]*- hook: Too big/);
+    expect(status.text).not.toMatch(/received undefined/);
+  }, 60_000);
+
   it("checks what it is asked for and explains what's wrong", async () => {
     const { run } = await setup();
     expect((await run("image", "hero", "--prompt", "short")).text).toMatch(/The image isn't right yet:[\s\S]*prompt/);
@@ -349,12 +396,12 @@ describe("the studio on a real render", () => {
 });
 
 describe("review material", () => {
-  it("takes stills and cut strips from the rendered MP4", () => {
+  it("takes stills and cut strips from the rendered MP4", async () => {
     const workdir = mkdtempSync(path.join(os.tmpdir(), "oe-review-wd-"));
     const mp4 = path.join(videos, "job-7.mp4");
     const made = spawnSync(ffmpegPath(), ["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=1080x1920:rate=30", "-t", "8", "-pix_fmt", "yuv420p", mp4]);
     expect(made.status).toBe(0);
-    const index = writeReviewMaterial(workdir, mp4, { durationSec: 8, scenes: [0, 3, 6], closer: [4.25], loudness: [-20, -18] });
+    const index = await writeReviewMaterial(workdir, mp4, { durationSec: 8, scenes: [0, 3, 6], closer: [4.25], loudness: [-20, -18] });
     expect(index.frames.map((f) => f.t)).toEqual([0, 1, 4, 4.25, 7, 7.95]);
     expect(index.cuts.map((c) => [c.t, c.from, c.to])).toEqual([
       [3, 2.7, 3.6],
@@ -362,6 +409,11 @@ describe("review material", () => {
     ]);
     for (const f of [...index.frames, ...index.cuts]) expect(existsSync(path.join(workdir, f.file)), f.file).toBe(true);
     expect(readReviewIndex(workdir)?.loudness_per_sec).toEqual([-20, -18]);
+    // All the frames on one sheet: rows of five 360 px cells (in a 4 px frame), the last row filled out.
+    expect(readReviewIndex(workdir)?.sheet).toBe(FRAMES_SHEET);
+    const probe = spawnSync(ffmpegPath(), ["-hide_banner", "-i", path.join(workdir, FRAMES_SHEET)], { encoding: "utf8" });
+    expect(probe.stderr).toMatch(/1840x1296/);
+    expect(await writeSheet([path.join(workdir, index.frames[0]!.file)], path.join(workdir, "one.jpg"))).toBe(true);
     rmSync(workdir, { recursive: true, force: true });
   }, 60_000);
 });

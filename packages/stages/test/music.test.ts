@@ -179,6 +179,17 @@ describe("which provider", () => {
     expect(musicTrackUsd({ ...s, videoMusic: { ...s.videoMusic, provider: "elevenlabs", usdPerMinute: 0.15 } }, 30)).toBe(0.075);
   });
 
+  it("hands over to the other paid service when the chosen one failed for the film, priced at its own rate", () => {
+    const s = { ...DEFAULT_SETTINGS, videoMusic: { ...DEFAULT_SETTINGS.videoMusic, provider: "elevenlabs" as const, usdPerMinute: 0.15 } };
+    const both = { ELEVENLABS_API_KEY: "k", FAL_KEY: "k" };
+    expect(musicProviderFor(s, both)).toMatchObject({ service: "elevenlabs" });
+    expect(musicProviderFor(s, both, { failed: ["elevenlabs"] })).toMatchObject({ service: "fal", provider: { id: "fal-lyria-3-pro" } });
+    expect(musicProviderFor(s, { ELEVENLABS_API_KEY: "k" }, { failed: ["elevenlabs"] }).provider).toBeNull();
+    expect(musicProviderFor(s, both, { failed: ["elevenlabs", "fal"] }).why).toMatch(/elevenlabs failed for this film/);
+    expect(musicTrackUsd(s, 20, "fal")).toBe(0.08);
+    expect(musicTrackUsd(s, 20)).toBe(0.05);
+  });
+
   it("is off without a key, when switched off or over today's cap, and the fake one needs nothing", async () => {
     const s = { ...DEFAULT_SETTINGS, videoMusic: { ...DEFAULT_SETTINGS.videoMusic, provider: "elevenlabs" as const } };
     expect(musicProviderFor(s, {}).why).toMatch(/no ELEVENLABS_API_KEY/);

@@ -215,6 +215,23 @@ export function ffmpegPath(): string {
   return process.env.OE_FFMPEG_PATH || "ffmpeg";
 }
 
+/**
+ * ffmpeg without blocking the worker's event loop (spawnSync would stall every other job's heartbeat and the film
+ * studio's, which the agent's ./film reads as "not running"). Resolves with the exit status and output.
+ */
+export function ffmpegAsync(args: readonly string[], input?: Buffer): Promise<{ ok: boolean; stdout: Buffer; stderr: string }> {
+  return new Promise((resolve) => {
+    const child = spawn(ffmpegPath(), args, { stdio: [input ? "pipe" : "ignore", "pipe", "pipe"] });
+    const out: Buffer[] = [];
+    let err = "";
+    child.stdout!.on("data", (d: Buffer) => out.push(d));
+    child.stderr!.on("data", (d: Buffer) => (err += d.toString()));
+    child.on("error", (e) => resolve({ ok: false, stdout: Buffer.alloc(0), stderr: String(e) }));
+    child.on("close", (code) => resolve({ ok: code === 0, stdout: Buffer.concat(out), stderr: err }));
+    if (input) child.stdin!.end(input);
+  });
+}
+
 export class FfmpegMissingError extends Error {}
 export const FFMPEG_HINT = "ffmpeg is not installed: install it once (macOS: `brew install ffmpeg`), or set OE_FFMPEG_PATH to an ffmpeg binary.";
 
@@ -390,11 +407,12 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
     const blur = Math.max(1, Math.min(4, Math.floor(info.motionBlur ?? 1)));
     report.motionBlur = blur;
     const blurFilter = blur > 1 ? ["-vf", `tmix=frames=${blur},select='eq(mod(n\\,${blur})\\,${blur - 1})',setpts=N/(${fps}*TB)`] : [];
+    const audioFilter = await loudnormFilter(wav);
     const ff = spawn(
       ffmpegPath(),
       ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(fps * blur), "-c:v", "mjpeg", "-i", "-", "-i", wav,
         "-map", "0:v", "-map", "1:a", ...blurFilter, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p", "-r", String(VIDEO_FPS),
-        "-af", loudnormFilter(wav), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-shortest", mp4],
+        "-af", audioFilter, "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-shortest", mp4],
       { stdio: ["pipe", "ignore", "pipe"] },
     );
     let ffErr = "";
@@ -439,9 +457,9 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
  * limiter keeps peaks under -1.5 dBFS, so the film keeps its dynamics (a quiet opening stays quiet). loudnorm alone
  * falls back to dynamic compression whenever a linear gain would break its peak ceiling.
  */
-function loudnormFilter(wav: string): string {
-  const r = spawnSync(ffmpegPath(), ["-hide_banner", "-i", wav, "-af", "loudnorm=I=-14:TP=-1.5:print_format=json", "-f", "null", "-"], { encoding: "utf8" });
-  const json = /\{[^{}]*"input_i"[^{}]*\}/.exec(r.stderr ?? "")?.[0];
+async function loudnormFilter(wav: string): Promise<string> {
+  const r = await ffmpegAsync(["-hide_banner", "-i", wav, "-af", "loudnorm=I=-14:TP=-1.5:print_format=json", "-f", "null", "-"]);
+  const json = /\{[^{}]*"input_i"[^{}]*\}/.exec(r.stderr)?.[0];
   const measured = json ? Number((JSON.parse(json) as Record<string, string>).input_i) : NaN;
   if (!Number.isFinite(measured)) return "loudnorm=I=-14:TP=-1.5";
   const gain = Math.max(-20, Math.min(20, -14 - measured));

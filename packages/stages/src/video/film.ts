@@ -75,7 +75,11 @@ export interface StudioState {
   /** The last clean render: the final validation reuses it when nothing changed since. */
   lastRender: { key: string; report: VideoReport } | null;
   /** A service that failed during this job (a key or balance problem): later calls answer at once. */
-  down: { music?: string; media?: string };
+  /**
+   * What closed for this film. `musicFailed`: paid music services that failed for it (the other one stands in);
+   * `music` is set only when none is left. `musicRefusals` counts refused briefs (they never close music).
+   */
+  down: { music?: string; media?: string; musicFailed?: string[]; musicRefusals?: number };
 }
 
 const emptyState = (): StudioState => ({ music: null, images: [], sounds: [], renders: 0, lastRender: null, down: {} });

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { AssetsOutputSchema, ConceptOutputSchema, lintAssets, lintConcepts, testPlanWarnings, timelinePromise, type AssetsOutput } from "../src";
+import { AssetsOutputSchema, ConceptOutputSchema, DEFAULT_SETTINGS, lintAssets, lintConcepts, testPlanWarnings, timelinePromise, trademarkTermsFor, type AssetsOutput } from "../src";
 
 // Real outputs from the one approved M2 run (claude-code 2.1.282, claude-haiku-4-5, seeded BaseCamp opportunity,
 // 2026-09-30). Both passed schema validation and the M2 linter as it was then; reading them showed what it missed.
@@ -111,5 +111,14 @@ describe("test-plan channel warnings", () => {
 
   it("does not block the real concepts (names are original)", () => {
     expect(lintConcepts(realConcepts, TRADEMARKS).errors).toEqual([]);
+  });
+});
+
+describe("trademark terms", () => {
+  const opp = { candidate: { competition: [{ name: "Board Bots" }, { name: "Garmin Explore" }, { name: "KDC Solo" }] } } as unknown as Parameters<typeof trademarkTermsFor>[1];
+  it("block a competitor's leading brand word in names, but not in generation prompts", () => {
+    const s = { ...DEFAULT_SETTINGS, trademarks: [] };
+    expect(trademarkTermsFor(s, opp)).toEqual(["Board Bots", "Board", "Garmin Explore", "Garmin", "KDC Solo"]);
+    expect(trademarkTermsFor(s, opp, { leadingWords: false })).toEqual(["Board Bots", "Garmin Explore", "KDC Solo"]);
   });
 });
