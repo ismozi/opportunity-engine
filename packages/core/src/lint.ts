@@ -150,7 +150,7 @@ export function lintLanding(landing: LandingCopy, trademarks: readonly string[])
  * An agent-written page: the same honesty and trademark rules, run on what the page shows (its visible text, pulled
  * from the page in a real browser by the code checks, plus the texts that appear on interaction) and its metadata.
  */
-export function lintPageText(text: string, landing: PageLanding, trademarks: readonly string[]): LintResult {
+export function lintPageText(text: string, landing: Pick<PageLanding, "product_name" | "headline" | "headline_b" | "meta_description" | "fake_door">, trademarks: readonly string[]): LintResult {
   const errors: string[] = [];
   const warnings: string[] = [];
   const nameHits = trademarkHits(landing.product_name, trademarks);

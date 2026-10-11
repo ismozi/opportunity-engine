@@ -128,7 +128,7 @@ describe("duplicates Scout's word match missed", () => {
     expect(d.killReason).toBe('Duplicate of #1 "Lingua — layout-keeping rulebook translation for tabletop publishers": Both translate board-game rulebooks and keep the layout, for the same publishers.');
     expect(transitionsFor(db, d.id).at(-1)).toMatchObject({ actorType: "agent" });
     expect(listJobs(db).some((j) => j.stage === "pitch" && j.opportunityId === d.id)).toBe(false);
-    expect(listJobs(db).some((j) => j.stage === "pitch" && j.opportunityId === opp(A).id)).toBe(true);
+    expect(listJobs(db).some((j) => j.stage === "pitch" && j.opportunityId === opp(A).id)).toBe(false);
     // A duplicate doesn't count toward the verifier's kill rate: only A (passed) and C (killed) were judged.
     expect(verifyCalibration(db, { verifyCalibration: { window: 20, minSample: 1, maxKillRate: 0.9 } }).reduce((n, r) => n + r.judged, 0)).toBe(2);
     expect(reviveOpportunity(db, d.id, "Different job: Lingua is for publishers, this one for designers")).toEqual({ to: "DISCOVERED" });
@@ -207,7 +207,7 @@ describe("your calls", () => {
     const res = markVerified(db, a.id, "Churches find it on the forum; no outreach needed");
     expect(opp(A).state).toBe("VERIFIED");
     expect(transitionsFor(db, a.id).at(-1)).toMatchObject({ toState: "VERIFIED", actorType: "human", reason: "Your call: Churches find it on the forum; no outreach needed" });
-    expect(res.conceptJob).toBeTypeOf("number");
+    expect(res.conceptJob).toBeUndefined();
   });
 
   it("refuses to mark verified when the evidence rule fails today", async () => {

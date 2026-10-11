@@ -2,9 +2,9 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FilmBriefSchema, VideoOutputSchema, recordingsDir, updateHarnessSettings } from "@oe/core";
-import { activeVideoJob, briefOf, filmBriefStage, requestVideo, videoStage } from "../src";
+import { activeFilmJob, briefOf, filmBriefStage, requestFilm, videoStage } from "../src";
 import type { StageContext } from "../src/types";
-import { currentPitches, currentVideo, eq, getSettings, pipeline, quickRenderVideo, schema, setSetting, type DB } from "./helpers";
+import { listOpportunities, currentOpportunityVideo, eq, getSettings, pipeline, quickRenderVideo, schema, setSetting, type DB } from "./helpers";
 import { requestScout } from "../src";
 
 /** The Film brief: a director finds the film in its own run (its own model), then the Video job builds that film. */
@@ -18,18 +18,18 @@ describe("film brief", () => {
     const { db, scheduler } = await pipeline({ filmBrief: true });
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    const pitches = [...currentPitches(db).values()];
-    expect(pitches.length).toBeGreaterThanOrEqual(3);
+    const pitches = listOpportunities(db).filter((o) => o.state === "VERIFIED");
+    expect(pitches).toHaveLength(1);
     const briefs = jobsOf(db, "film_brief");
     const builds = jobsOf(db, "video");
     expect(briefs).toHaveLength(pitches.length);
     expect(builds).toHaveLength(pitches.length);
-    for (const p of pitches) expect(currentVideo(db, p.id), `pitch #${p.id}`).toBeDefined();
+    for (const p of pitches) expect(currentOpportunityVideo(db, p.id), `pitch #${p.id}`).toBeDefined();
 
     const brief = briefs[0]!;
     expect(brief.status).toBe("done");
     const build = builds.find((j) => j.payload?.briefJobId === brief.id)!;
-    expect(build.payload).toMatchObject({ pitchId: brief.payload?.pitchId, brief: { form: "ink-doodle" } });
+    expect(build.payload).toMatchObject({ brief: { form: "ink-doodle" } });
     expect(brief.result).toMatchObject({ videoJobId: build.id, form: "ink-doodle" });
 
     // The brief's run: its own prompt, no studio, no shell, no web; the product card to read, not to change (never the page's files).
@@ -55,18 +55,18 @@ describe("film brief", () => {
     }
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    const pitch = [...currentPitches(db).values()][0]!;
-    const { job } = requestVideo(db, pitch.id);
+    const pitch = listOpportunities(db).filter((o) => o.state === "VERIFIED")[0]!;
+    const { job } = requestFilm(db, pitch.id);
     expect(job.stage).toBe("film_brief");
     // One job on a pitch's film at a time: asking again while the brief is written returns it.
-    expect(activeVideoJob(db, pitch.id)?.id).toBe(job.id);
-    expect(requestVideo(db, pitch.id)).toMatchObject({ created: false, job: { id: job.id } });
+    expect(activeFilmJob(db, pitch.id)?.id).toBe(job.id);
+    expect(requestFilm(db, pitch.id)).toMatchObject({ created: false, job: { id: job.id } });
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
     const build = jobsOf(db, "video").find((j) => j.payload?.briefJobId === job.id)!;
     expect(build.status).toBe("done");
     expect(runsOf(db, job.id).map((r) => r.model)).toEqual(["strong-model"]);
     expect(runsOf(db, build.id).map((r) => r.model)).toEqual(["cheap-model"]);
-    expect(activeVideoJob(db, pitch.id)).toBeUndefined();
+    expect(activeFilmJob(db, pitch.id)).toBeUndefined();
   }, 60_000);
 
   it("queues the build directly when the brief is switched off", async () => {
@@ -74,8 +74,8 @@ describe("film brief", () => {
     setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    const pitch = [...currentPitches(db).values()][0]!;
-    expect(requestVideo(db, pitch.id).job.stage).toBe("video");
+    const pitch = listOpportunities(db).filter((o) => o.state === "VERIFIED")[0]!;
+    expect(requestFilm(db, pitch.id).job.stage).toBe("video");
   }, 60_000);
 
   it("gives the build the brief instead of the forms to choose from, and warns when it changes the form unsaid", async () => {
@@ -83,9 +83,9 @@ describe("film brief", () => {
     setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    const pitch = [...currentPitches(db).values()][0]!;
+    const pitch = listOpportunities(db).filter((o) => o.state === "VERIFIED")[0]!;
     const brief = { ...demoBrief(), form: "paper-theatre" };
-    const ctx = { db, job: { id: 998, stage: "video", payload: { pitchId: pitch.id, brief } }, settings: getSettings(db), now: new Date(), today: "2026-10-10", renderVideo: quickRenderVideo } as unknown as StageContext;
+    const ctx = { db, job: { id: 998, stage: "video", opportunityId: pitch.id, payload: { brief } }, settings: getSettings(db), now: new Date(), today: "2026-10-10", renderVideo: quickRenderVideo } as unknown as StageContext;
     expect(briefOf(ctx.job)?.form).toBe("paper-theatre");
     const vars = videoStage.promptVars(ctx);
     expect(vars.direction).toContain("The film has been found");
@@ -101,7 +101,7 @@ describe("film brief", () => {
     expect(said.warnings.join("\n")).not.toMatch(/isn't the brief's/);
 
     // Without a brief, the build finds the film itself from the dealt hand.
-    const own = videoStage.promptVars({ ...ctx, job: { ...ctx.job, payload: { pitchId: pitch.id } } } as unknown as StageContext);
+    const own = videoStage.promptVars({ ...ctx, job: { ...ctx.job, opportunityId: pitch.id, payload: {} } } as unknown as StageContext);
     expect(own.direction).toContain("Dealt for this film: **");
   }, 60_000);
 

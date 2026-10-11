@@ -36,6 +36,7 @@ export * from "./lint";
 export * from "./concepts";
 export * from "./pitches";
 export * from "./videos";
+export * from "./idea-reviews";
 export * from "./experiments";
 export * from "./settings";
 export * from "./state-machine";

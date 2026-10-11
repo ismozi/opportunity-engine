@@ -5,6 +5,12 @@ import {
   createPitch,
   eq,
   getOpportunity,
+  getJob,
+  getVideo,
+  getSettings,
+  ideaReview,
+  latestPitch,
+  setPitchDecision,
   notify,
   schema,
   sourcesFor,
@@ -14,13 +20,13 @@ import {
   type Tx,
 } from "@oe/core";
 import type { StageContext, StageModule } from "../types";
-import { requestVideo } from "../videos";
+import { cannotPitch } from "../first-look";
+import { requestConcept } from "../actions";
 import { opportunityBrief } from "./concept";
 import { checksOf, pagePolicy, pagePromptVars, validatePage } from "./page-common";
 
 /**
- * Pitch: the landing page an idea would have, designed and written by the agent right after Verify judges it, so your
- * first look at every idea is the page its customers would see; plus a digest of the research for you. Same page
+ * Pitch: the landing page an idea would have, designed and written by the agent after human reel validation; plus a digest of the research for you. Same page
  * format, code checks and lint as test pages, no audit: a pitch is a preview and is never published. No web access:
  * it works from the research and the review.
  */
@@ -28,6 +34,9 @@ import { checksOf, pagePolicy, pagePromptVars, validatePage } from "./page-commo
 function oppFor(ctx: StageContext): Opportunity {
   const opp = ctx.job.opportunityId ? getOpportunity(ctx.db, ctx.job.opportunityId) : undefined;
   if (!opp) throw new Error(`pitch job #${ctx.job.id} has no opportunity`);
+  const why = cannotPitch(ctx.db, opp);
+  if (why) throw new Error(`No pitch: ${why}`);
+  if (ideaReview(ctx.db, opp.id)?.decision !== "validated") throw new Error("Validate its reel before making a page.");
   return opp;
 }
 
@@ -68,6 +77,11 @@ export const pitchStage: StageModule<PagePitchOutput> = {
       today: ctx.today,
       mvp_days: String(MVP_MAX_DEV_DAYS),
       opportunity_json: JSON.stringify(pitchBrief(opp), null, 2),
+      validated_product: JSON.stringify((() => {
+        const review = ideaReview(ctx.db, opp.id);
+        const video = review?.videoId ? getVideo(ctx.db, review.videoId) : undefined;
+        return video?.jobId ? getJob(ctx.db, video.jobId)?.payload?.productCard ?? {} : {};
+      })(), null, 2),
       sources: sources.length
         ? sources
             .map((s) => {
@@ -92,6 +106,7 @@ export const pitchStage: StageModule<PagePitchOutput> = {
     if (existing) return { skipped: "already applied", pitchId: existing.id };
     const opp = getOpportunity(tx, ctx.job.opportunityId!);
     if (!opp) throw new Error("opportunity disappeared");
+    if (opp.state !== "VERIFIED" || ideaReview(tx, opp.id)?.decision !== "validated") return { skipped: "the idea is no longer validated and awaiting its page" };
     const checks = checksOf(run.extra);
     const digest = checkDigest(output.digest, citableSources(tx, opp.id).map((s) => s.url));
     const pitch = createPitch(tx, {
@@ -104,15 +119,16 @@ export const pitchStage: StageModule<PagePitchOutput> = {
       runId: run.runId,
     });
     // A motion film for the new pitch (its own job: an agent writes it, the renderer turns it into an MP4).
-    if (ctx.settings.autoChain.video) requestVideo(tx, pitch.id, `job:${ctx.job.id}`);
+    setPitchDecision(tx, pitch.id, "interested", ideaReview(tx, opp.id)?.note ?? "Validated from its reel");
+    const conceptJob = requestConcept(tx, opp.id).job.id;
     // One unread notification at a time: a scout's ideas arrive as a batch of pitches.
     notify(tx, {
       kind: "info",
-      title: "New pitches to look at",
+      title: "Your validated idea has its page",
       body: `“${output.landing.product_name}”: ${output.digest.tldr}`,
-      link: "/pitches",
+      link: `/pitches/${opp.id}`,
       dedupeKey: "pitches:new",
     });
-    return { pitchId: pitch.id, version: pitch.version, product: output.landing.product_name, warnings: [...(checks?.warnings ?? []), ...digest.warnings] };
+    return { pitchId: pitch.id, conceptJob, version: pitch.version, product: output.landing.product_name, warnings: [...(checks?.warnings ?? []), ...digest.warnings] };
   },
 };

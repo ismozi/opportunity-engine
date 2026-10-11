@@ -148,6 +148,7 @@ export type FilmPlan = z.infer<typeof FilmPlanSchema>;
  * list: what to commission, the exact timings and the craft stay with the builder, who reports any departure.
  */
 export const FilmBriefSchema = z.object({
+  product_name: text(40, "A short working product name for the end card, based on the product card. Never a third-party name. Keep an established name when the card supplies one.").optional(),
   concepts: z
     .array(
       z.object({
@@ -186,6 +187,9 @@ export const FilmBriefSchema = z.object({
     .meta({ description: "The obvious, template versions of this film for this product, that a builder could slide into: name each concretely so it can be checked against the frames." }),
 });
 export type FilmBrief = z.infer<typeof FilmBriefSchema>;
+
+export const ReelDecisionSchema = z.object({ videoId: z.number().int().positive(), reason: z.string().trim().max(2000) });
+export const FilmRerunSchema = z.object({ videoId: z.number().int().positive(), mode: z.enum(["build", "film"]) });
 
 /**
  * Video stage output (with the composition in video/): a short vertical motion film that sells the idea's page and

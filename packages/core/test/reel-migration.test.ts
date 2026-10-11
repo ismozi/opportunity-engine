@@ -1,0 +1,31 @@
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { expect, it } from 'vitest';
+import { createOpportunity, createPitch, createVideo, getVideo, ideaReview, migrationsDir, openDb, setPitchDecision, type PitchOutput, type VideoOutput } from '../src';
+
+it('preserves existing films, favourite timestamps and human page decisions when upgrading to reel-first', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'oe-reel-migration-'));
+  const old = path.join(dir, 'old'); mkdirSync(path.join(old, 'meta'), { recursive: true });
+  const journal = JSON.parse(readFileSync(path.join(migrationsDir(), 'meta/_journal.json'), 'utf8'));
+  journal.entries = journal.entries.filter((e: { idx: number }) => e.idx < 10);
+  writeFileSync(path.join(old, 'meta/_journal.json'), JSON.stringify(journal));
+  for (const e of journal.entries) cpSync(path.join(migrationsDir(), `${e.tag}.sql`), path.join(old, `${e.tag}.sql`));
+  const file = path.join(dir, 'db.sqlite');
+  const db = openDb(file, { migrate: false }); migrate(db, { migrationsFolder: old });
+  const opportunity = (title: string) => createOpportunity(db, { title, oneLiner: 'Original research', mechanismFamily: 'abandoned_tool', state: 'VERIFIED' }, { actor: { type: 'human', name: 'me' }, reason: 'Fixture' });
+  const a = opportunity('Validated already'), b = opportunity('Passed already');
+  const page = (id: number) => createPitch(db, { opportunityId: id, output: { landing: { product_name: 'Original' }, digest: {} } as PitchOutput, site: { 'index.html': 'Original page' }, lint: { errors: [], warnings: [] } });
+  const pa = page(a.id), pb = page(b.id);
+  setPitchDecision(db, pa.id, 'interested', 'Keep this decision'); setPitchDecision(db, pb.id, 'passed', 'Keep this pass');
+  const v = createVideo(db, { opportunityId: a.id, pitchId: pa.id, output: {} as VideoOutput, files: { 'film.js': 'Original composition' }, report: {}, file: 'job-12.mp4', durationSec: 35 });
+  db.$client.prepare('UPDATE videos SET liked_at = ? WHERE id = ?').run('2026-10-10T12:00:00Z', v.id);
+  db.$client.close();
+  const upgraded = openDb(file);
+  expect(getVideo(upgraded, v.id)).toMatchObject({ file: 'job-12.mp4', durationSec: 35, likedAt: '2026-10-10T12:00:00Z', pitchId: pa.id, files: { 'film.js': 'Original composition' } });
+  expect(ideaReview(upgraded, a.id)).toMatchObject({ decision: 'validated', note: 'Keep this decision', videoId: v.id });
+  expect(ideaReview(upgraded, b.id)).toMatchObject({ decision: 'passed', note: 'Keep this pass' });
+  expect(createVideo(upgraded, { opportunityId: b.id, output: {} as VideoOutput, files: {}, report: {}, file: 'job-13.mp4', durationSec: 18 }).pitchId).toBeNull();
+  upgraded.$client.close();
+});

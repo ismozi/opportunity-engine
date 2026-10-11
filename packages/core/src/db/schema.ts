@@ -273,8 +273,7 @@ export const concepts = sqliteTable(
 );
 
 /**
- * A pitch: the landing page an idea would have, written right after Verify judges it, so you meet every idea as the
- * page its customers would see. Never published (it's a preview for your first look); going deeper turns it into
+ * A pitch: the landing page an idea would have, written after human reel validation. Never published (it's a preview for your first look); going deeper turns it into
  * concept 1, whose test page starts from it.
  */
 export const pitches = sqliteTable(
@@ -315,7 +314,8 @@ export const videos = sqliteTable(
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
     opportunityId: integer("opportunity_id").notNull().references(() => opportunities.id, { onDelete: "cascade" }),
-    pitchId: integer("pitch_id").notNull(),
+    /** Legacy page link; reel-first films are made before any pitch exists. */
+    pitchId: integer("pitch_id"),
     jobId: integer("job_id"),
     runId: integer("run_id"),
     /** The agent's output.json (zod VideoOutputSchema): title, storyboard, caption, brief. */
@@ -517,6 +517,16 @@ export const ideaFeedback = sqliteTable("idea_feedback", {
   source: text("source").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
+});
+
+/** The human pipeline decision, separate from Scout taste and favourite film versions. */
+export const ideaReviews = sqliteTable("idea_reviews", {
+  opportunityId: integer("opportunity_id").primaryKey().references(() => opportunities.id, { onDelete: "cascade" }),
+  /** validated | passed */
+  decision: text("decision").notNull(),
+  videoId: integer("video_id"),
+  note: text("note").notNull(),
+  decidedAt: text("decided_at").notNull(),
 });
 
 export type Concept = typeof concepts.$inferSelect;

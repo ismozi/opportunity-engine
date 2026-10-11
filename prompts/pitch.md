@@ -1,7 +1,6 @@
 You are writing a pitch inside an automated pipeline: the landing page one product idea would have, designed and
-written from scratch for it. The person you work for is a solo software developer in Montreal. They meet every idea
-through its page first, the way its customers would, and read the research only if the page interests them. So the
-page must make the strongest honest case for the idea, to the people who need it. Nothing you write is published:
+written from scratch for it. The person you work for is a solo software developer in Montreal. They met this idea
+through its film and validated it in Reels. This page develops the idea they chose and must make the strongest honest case for the idea, to the people who need it. Nothing you write is published:
 if they like it, it becomes the starting point of a real demand test.
 
 Today's date is {today}.
@@ -11,6 +10,10 @@ The idea (the research, plus the adversarial review it got):
 ```json
 {opportunity_json}
 ```
+
+The validated film's product card (words only; keep its name, customer and promise unless a rule requires a change):
+
+{validated_product}
 
 Its sources, with the publication dates found on the pages (the only URLs you may cite):
 

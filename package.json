@@ -32,7 +32,8 @@
     "film:ab": "tsx scripts/film-ab.ts",
     "android:build": "bash apps/android/build.sh",
     "android:check": "tsx scripts/android-check.ts",
-    "browser:install": "pnpm --filter @oe/stages exec playwright-core install --only-shell chromium"
+    "browser:install": "pnpm --filter @oe/stages exec playwright-core install --only-shell chromium",
+    "demo:reels": "tsx scripts/demo-reels.ts"
   },
   "devDependencies": {
     "@oe/core": "workspace:*",

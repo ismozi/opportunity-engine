@@ -4,6 +4,7 @@ import {
   enqueueJob,
   eq,
   getOpportunity,
+  ideaReview,
   insertConcepts,
   latestPitch,
   lintConcepts,
@@ -83,6 +84,7 @@ function pitchSection(p: Pitch | undefined): string {
 function oppFor(ctx: StageContext): Opportunity {
   const opp = ctx.job.opportunityId ? getOpportunity(ctx.db, ctx.job.opportunityId) : undefined;
   if (!opp) throw new Error(`job #${ctx.job.id} has no opportunity`);
+  if (opp.state === "VERIFIED" && !opp.seeded && (ideaReview(ctx.db, opp.id)?.decision !== "validated" || !pitchForConcept(ctx.db, opp.id))) throw new Error("Validate its reel and wait for its Pitch page before Concept.");
   return opp;
 }
 
@@ -126,6 +128,7 @@ export const conceptStage: StageModule<ConceptOutput> = {
     const already = tx.select({ id: schema.concepts.id }).from(schema.concepts).where(eq(schema.concepts.jobId, ctx.job.id)).all();
     if (already.length) return { skipped: "already applied", conceptIds: already.map((c) => c.id) };
     if (!["VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"].includes(opp.state)) return { skipped: `opportunity is ${opp.state}` };
+    if (opp.state === "VERIFIED" && !opp.seeded && (ideaReview(tx, opp.id)?.decision !== "validated" || !pitchForConcept(tx, opp.id))) return { skipped: "the reel is no longer validated with a ready Pitch page" };
 
     // A re-run replaces earlier concepts that never reached a published test.
     const published = new Set(tx.select({ c: schema.tests.conceptId }).from(schema.tests).all().map((r) => r.c));

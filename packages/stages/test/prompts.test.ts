@@ -74,7 +74,7 @@ describe("film prompt", () => {
     expect(video).toContain("**Words carry the story.**");
     expect(video).toContain("**It sounds how it looks.**");
     expect(video).toContain("The name and the call to action must be the most legible things");
-    expect(video).toContain("you are deliberately not shown its design");
+    expect(video).toContain("No page files or design are provided.");
     expect(video).toContain("{product_card}");
     expect(video).not.toMatch(/\{(landing_json|page_dir)\}/);
     expect(video).toContain("**How to work is yours to decide**");

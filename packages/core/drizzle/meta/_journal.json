@@ -71,6 +71,13 @@
       "when": 1791700090592,
       "tag": "0009_video_likes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1791752995155,
+      "tag": "0010_reels_first",
+      "breakpoints": true
     }
   ]
 }

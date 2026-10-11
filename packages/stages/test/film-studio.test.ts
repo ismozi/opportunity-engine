@@ -4,11 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FilmPlanSchema, getJob, recordingsDir, type FilmPlan } from "@oe/core";
-import { Scheduler, currentStudio, ffmpegPath, mediaDir, readStudioCommand, renderPrompt, requestScout, requestVideo, runStudioCommand, serveStudio, videoStage, videosDir, type RenderVideoInput, type StudioState } from "../src";
+import { Scheduler, currentStudio, ffmpegPath, mediaDir, readStudioCommand, renderPrompt, requestScout, requestFilm, runStudioCommand, serveStudio, videoStage, videosDir, type RenderVideoInput, type StudioState } from "../src";
 import { trackRequired } from "../src/video/studio";
 import type { StageContext } from "../src/types";
 import { FRAMES_SHEET, readReviewIndex, writeReviewMaterial, writeSheet } from "../src/video/review";
-import { currentPitches, eq, getSettings, repoRoot, schema, setSetting, type DB } from "./helpers";
+import { listOpportunities, eq, getSettings, repoRoot, schema, setSetting, type DB } from "./helpers";
 import { pipeline, quickRenderVideo } from "./helpers";
 
 /**
@@ -74,7 +74,7 @@ async function filmPipeline(recordings: { fake: string | string[]; "fake-b": str
   const seen: RenderVideoInput[] = [];
   const scheduler = new Scheduler({ db: p.db, runners: p.runners, runsDir: p.runsDir, workerId: "t", heartbeatMs: 50, renderVideo: async (input) => (seen.push(input), (render ?? quickRenderVideo)(input)) });
   await scheduler.detectAll();
-  const pitch = [...currentPitches(p.db).values()][0]!;
+  const pitch = listOpportunities(p.db).find((o) => o.state === "VERIFIED")!;
   return { ...p, scheduler, seen, pitch };
 }
 
@@ -89,7 +89,7 @@ describe("a film made in one session with the studio", () => {
   it("finds, commissions, renders and finishes the film itself, with every file in front of it", async () => {
     recording("film", {});
     const { db, scheduler, seen, pitch } = await filmPipeline({ fake: "film", "fake-b": "film" });
-    const { job } = requestVideo(db, pitch.id);
+    const { job } = requestFilm(db, pitch.id);
     await scheduler.runUntilIdle({ timeoutMs: 60_000 });
     const done = getJob(db, job.id)!;
     expect(done.status).toBe("done");
@@ -142,7 +142,7 @@ describe("a film made in one session with the studio", () => {
     const { db, scheduler, seen, pitch } = await filmPipeline({ fake: "film", "fake-b": "film" }, renderWithFile);
     // The ink film is scored with the kit: no music model, so no track is required of it.
     setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "off" });
-    const { job } = requestVideo(db, pitch.id);
+    const { job } = requestFilm(db, pitch.id);
     await scheduler.runUntilIdle({ timeoutMs: 60_000 });
     expect(getJob(db, job.id)!.status).toBe("done");
     expect(seen).toHaveLength(1);
@@ -154,7 +154,7 @@ describe("a film made in one session with the studio", () => {
     recording("film-broken", { output: { title: "no" } });
     recording("film-after", { commands: ["./film status"] });
     const { db, scheduler, pitch } = await filmPipeline({ fake: "film-broken", "fake-b": "film-after" });
-    const { job } = requestVideo(db, pitch.id);
+    const { job } = requestFilm(db, pitch.id);
     const ledgers = () => (existsSync(mediaDir()) ? readdirSync(mediaDir()).filter((f) => f.endsWith(".json")).length : 0);
     await scheduler.runUntilIdle({ timeoutMs: 90_000 });
     const done = getJob(db, job.id)!;
@@ -180,8 +180,8 @@ describe("the studio's commands", () => {
     setSetting(p.db, "autoChain", { ...getSettings(p.db).autoChain, video: false });
     requestScout(p.db);
     await p.scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    const pitch = [...currentPitches(p.db).values()][0]!;
-    const { job } = requestVideo(p.db, pitch.id);
+    const pitch = listOpportunities(p.db).find((o) => o.state === "VERIFIED")!;
+    const { job } = requestFilm(p.db, pitch.id);
     const workdir = mkdtempSync(path.join(os.tmpdir(), "oe-studio-wd-"));
     const ctx = { db: p.db, job: getJob(p.db, job.id)!, settings: getSettings(p.db), now: new Date(), today: "2026-10-10", renderVideo: quickRenderVideo } as StageContext;
     const run = (...argv: string[]) => runStudioCommand(ctx, workdir, argv, () => undefined);
@@ -422,8 +422,8 @@ describe("the studio on a real render", () => {
     setSetting(db, "videoMedia", { ...getSettings(db).videoMedia, provider: "off" });
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    const pitch = [...currentPitches(db).values()][0]!;
-    const { job } = requestVideo(db, pitch.id);
+    const pitch = listOpportunities(db).find((o) => o.state === "VERIFIED")!;
+    const { job } = requestFilm(db, pitch.id);
     await scheduler.runUntilIdle({ timeoutMs: 400_000 });
     expect(getJob(db, job.id)!.status).toBe("done");
     const wd = runsOf(db, job.id)[0]!.workdir;

@@ -2,11 +2,11 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeF
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderPrompt, requestBacklogVideos, requestScout, requestVideo, videoBacklog, videoStage } from "../src";
+import { renderPrompt, requestBacklogVideos, requestScout, requestFilm, videoBacklog, videoStage } from "../src";
 import type { StageContext } from "../src/types";
-import { currentPitches, currentVideo, eq, getSettings, repoRoot, schema, setSetting, type DB } from "./helpers";
+import { listOpportunities, currentOpportunityVideo, eq, getSettings, repoRoot, schema, setSetting, type DB } from "./helpers";
 import { pipeline, quickRenderVideo } from "./helpers";
-import { recordingsDir } from "@oe/core";
+import { seedOpportunity, recordingsDir } from "@oe/core";
 import type { RenderVideoInput } from "../src";
 import { VideoOutputSchema } from "@oe/core";
 import { Scheduler } from "../src";
@@ -22,10 +22,10 @@ describe("video stage", () => {
     const { db, scheduler } = await pipeline();
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    const pitches = [...currentPitches(db).values()];
-    expect(pitches.length).toBeGreaterThanOrEqual(3);
+    const pitches = listOpportunities(db).filter((o) => o.state === "VERIFIED");
+    expect(pitches).toHaveLength(1);
     for (const p of pitches) {
-      const v = currentVideo(db, p.id)!;
+      const v = currentOpportunityVideo(db, p.id)!;
       expect(v, `pitch #${p.id}`).toBeDefined();
       expect(v.file).toBe(`job-${v.jobId}.mp4`);
       expect(v.durationSec).toBe(24);
@@ -40,9 +40,9 @@ describe("video stage", () => {
     // The product in words is there to read, not to change; the page's files (its design) are not there at all.
     const card = path.join(run.workdir, "product.json");
     expect(statSync(card).mode & 0o222).toBe(0);
-    expect(JSON.parse(readFileSync(card, "utf8"))).toMatchObject({ product_name: expect.any(String), promise: expect.any(String), what_the_page_says: expect.any(String) });
+    expect(JSON.parse(readFileSync(card, "utf8"))).toMatchObject({ product_name: expect.any(String), promise: expect.any(String), wedge: expect.any(String), review: expect.any(Object) });
     expect(existsSync(path.join(run.workdir, "page"))).toBe(false);
-    expect(db.select().from(schema.notifications).all().some((n) => n.title === "New pitch videos to watch")).toBe(true);
+    expect(db.select().from(schema.notifications).all().some((n) => n.title === "New ideas to judge in Reels")).toBe(true);
   }, 60_000);
 
   it("can be switched off, then made on request: one job per pitch at a time, and a backlog for the rest", async () => {
@@ -51,22 +51,22 @@ describe("video stage", () => {
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
     expect(videoJobs(db)).toHaveLength(0);
-    const pitches = [...currentPitches(db).values()];
+    const pitches = listOpportunities(db).filter((o) => o.state === "VERIFIED");
     expect(videoBacklog(db).sort()).toEqual(pitches.map((p) => p.id).sort());
 
-    const first = requestVideo(db, pitches[0]!.id);
+    const first = requestFilm(db, pitches[0]!.id);
     expect(first.created).toBe(true);
-    expect(requestVideo(db, pitches[0]!.id)).toMatchObject({ created: false, job: { id: first.job.id } });
+    expect(requestFilm(db, pitches[0]!.id)).toMatchObject({ created: false, job: { id: first.job.id } });
     expect(requestBacklogVideos(db)).toHaveLength(pitches.length - 1);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    expect(pitches.every((p) => currentVideo(db, p.id))).toBe(true);
+    expect(pitches.every((p) => currentOpportunityVideo(db, p.id))).toBe(true);
     expect(videoBacklog(db)).toEqual([]);
 
     // Making another supersedes the old one.
-    const old = currentVideo(db, pitches[0]!.id)!;
-    requestVideo(db, pitches[0]!.id);
+    const old = currentOpportunityVideo(db, pitches[0]!.id)!;
+    requestFilm(db, pitches[0]!.id);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    expect(currentVideo(db, pitches[0]!.id)!.id).not.toBe(old.id);
+    expect(currentOpportunityVideo(db, pitches[0]!.id)!.id).not.toBe(old.id);
     expect(db.select().from(schema.videos).where(eq(schema.videos.id, old.id)).get()!.status).toBe("superseded");
   }, 60_000);
 
@@ -89,8 +89,8 @@ describe("video stage", () => {
       },
     });
     await scheduler.detectAll();
-    const pitch = [...currentPitches(db).values()][0]!;
-    const { job } = requestVideo(db, pitch.id);
+    const pitch = listOpportunities(db).filter((o) => o.state === "VERIFIED")[0]!;
+    const { job } = requestFilm(db, pitch.id);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
     const runs = runsOf(db, job.id);
     expect(runs.map((r) => r.isRepair)).toEqual([false, true]);
@@ -102,11 +102,14 @@ describe("video stage", () => {
     const { db, scheduler } = await pipeline();
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-    const [first, second] = [...currentPitches(db).values()];
+    const seed = seedOpportunity(db).opportunity;
+    requestFilm(db, seed.id);
+    await scheduler.runUntilIdle({ timeoutMs: 30_000 });
+    const [first, second] = listOpportunities(db).filter((o) => o.state === "VERIFIED");
     // Make the latest film a pixel-sprite one, as a real run would have recorded it.
-    const latest = currentVideo(db, first!.id)!;
+    const latest = currentOpportunityVideo(db, first!.id)!;
     db.update(schema.videos).set({ meta: { ...(latest.meta as object), form: "pixel-sprite", look: "Green LCD pixels", visual_anchor: "a stylus" } }).where(eq(schema.videos.id, latest.id)).run();
-    const ctx = { db, job: { id: 999, payload: { pitchId: second!.id } }, settings: getSettings(db), now: new Date(), today: "2026-10-08", renderVideo: quickRenderVideo } as unknown as StageContext;
+    const ctx = { db, job: { id: 999, opportunityId: second!.id, payload: {} }, settings: getSettings(db), now: new Date(), today: "2026-10-08", renderVideo: quickRenderVideo } as unknown as StageContext;
     const vars: Record<string, string> = { ...videoStage.promptVars(ctx), ...filmFormsVars(ctx) };
     expect(vars.direction).toContain(`Dealt for this film: ${vars.dealt_forms}, and two wild cards from outside product films: ${vars.wild_cards}.`);
     expect(vars.wild_cards!.split("; ")).toHaveLength(2);
@@ -136,11 +139,11 @@ describe("video stage", () => {
     try {
       const { db, scheduler } = await pipeline();
       setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
-      setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "elevenlabs" });
+      setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "elevenlabs", maxPerDay: 10000 });
       requestScout(db);
       await scheduler.runUntilIdle({ timeoutMs: 30_000 });
-      const pitch = [...currentPitches(db).values()][0]!;
-      const { job } = requestVideo(db, pitch.id);
+      const pitch = listOpportunities(db).filter((o) => o.state === "VERIFIED")[0]!;
+      const { job } = requestFilm(db, pitch.id);
       await scheduler.runUntilIdle({ timeoutMs: 30_000 });
       const done = db.select().from(schema.jobs).where(eq(schema.jobs.id, job.id)).get()!;
       expect(done.status).toBe("done");

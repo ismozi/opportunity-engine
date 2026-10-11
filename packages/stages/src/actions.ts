@@ -15,6 +15,8 @@ import {
   getBundle,
   getConcept,
   getOpportunity,
+  ideaReview,
+  latestPitch,
   latestBundle,
   trademarkTermsFor,
   enqueueJob,
@@ -32,6 +34,7 @@ import {
   inArray,
 } from "@oe/core";
 import { auditGate } from "./stages/audit";
+import { requestFilm } from "./videos";
 
 /** Things the dashboard (and the schedule) can ask for. Kept here so they are testable without Next.js. */
 
@@ -126,6 +129,7 @@ export function requestConcept(db: Tx, opportunityId: number): { job: Job; creat
   const opp = getOpportunity(db, opportunityId);
   if (!opp) throw new Error(`opportunity ${opportunityId} not found`);
   if (!["VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"].includes(opp.state)) throw new Error(`Concept runs on verified opportunities (this one is ${opp.state})`);
+  if (opp.state === "VERIFIED" && !opp.seeded && (ideaReview(db, opportunityId)?.decision !== "validated" || !latestPitch(db, opportunityId))) throw new Error("Validate its reel first; its pitch page must finish before Concept starts.");
   const existing = db
     .select()
     .from(schema.jobs)
@@ -250,9 +254,7 @@ export function markVerified(db: Tx, opportunityId: number, reason: string, now:
   return db.transaction((tx) => {
     transition(tx, { opportunityId, to: "VERIFIED", actor: HUMAN, reason: reason.trim() ? `Your call: ${reason.trim()}` : "" });
     let conceptJob: number | undefined;
-    if (s.autoChain.verifyToConcept) {
-      conceptJob = enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${opportunityId}:auto`, opportunityId, priority: 1, maxFailures: s.worker.maxFailures }).job.id;
-    }
+    if (s.autoChain.video) requestFilm(tx, opportunityId);
     return { conceptJob };
   });
 }
@@ -291,9 +293,7 @@ export function applyScoreBar(db: Tx, opportunityId: number, now: Date = new Dat
     }
     transition(tx, { opportunityId, to: "VERIFIED", actor: HUMAN, reason: `Score bar applied to an earlier Verify: ${bar.score.toFixed(1)} (bar ${bar.bar.toFixed(1)})` });
     let conceptJob: number | undefined;
-    if (s.autoChain.verifyToConcept) {
-      conceptJob = enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${opportunityId}:auto`, opportunityId, priority: 1, maxFailures: s.worker.maxFailures }).job.id;
-    }
+    if (s.autoChain.video) requestFilm(tx, opportunityId);
     return { to: "VERIFIED" as const, score: bar.score, conceptJob };
   });
 }
@@ -323,4 +323,3 @@ export function reviveOpportunity(db: Tx, opportunityId: number, reason: string)
   transition(db, { opportunityId, to: target.to, actor: HUMAN, reason: reason.trim() ? `Revived: ${reason.trim()}` : "" });
   return { to: target.to };
 }
-

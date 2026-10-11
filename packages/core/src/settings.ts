@@ -143,10 +143,9 @@ export const SettingsSchema = z.object({
    */
   trademarks: z.array(z.string()),
   /**
-   * Stage chaining. After Verify judges an idea, a Pitch (its landing page, for your first look) is written for:
-   * every idea it judged ("judged": passed, your call, or killed by judgment; rule kills never get one), only the
-   * ones it didn't kill ("survivors"), or none ("off"). Concept starts when you choose "Go deeper" on a pitch (or
-   * by hand); Assets follows Concept automatically. `video`: a motion film is made for every new pitch.
+   * Reels-first: video makes a film after Verify passes; Concept follows the page made after human validation.
+   * pitch and verifyToConcept are retained only to read older settings; neither can bypass reel validation.
+   * conceptToAssets controls the existing Concept → Assets chain.
    */
   autoChain: z.object({ pitch: z.enum(["judged", "survivors", "off"]), verifyToConcept: z.boolean(), conceptToAssets: z.boolean(), video: z.boolean() }),
   edgeSyncIntervalSec: z.number().int().min(10),
@@ -250,7 +249,7 @@ export const DEFAULT_SETTINGS: Settings = {
   operator: { name: "", email: "", mailingAddress: "", brand: "" },
   publish: { target: "cloudflare" },
   trademarks: ["Garmin", "BaseCamp", "Apple", "macOS", "Weebly", "Google", "Microsoft", "Amazon", "Reddit"],
-  autoChain: { pitch: "judged", verifyToConcept: false, conceptToAssets: true, video: true },
+  autoChain: { pitch: "off", verifyToConcept: false, conceptToAssets: true, video: true },
   edgeSyncIntervalSec: 60,
   videoMusic: { provider: "elevenlabs", model: "music_v2_5", maxPerDay: 10, usdPerMinute: 0.15 },
   videoMedia: { provider: "fal", budgetUsd: 0.2, maxUsdPerDay: 3 },

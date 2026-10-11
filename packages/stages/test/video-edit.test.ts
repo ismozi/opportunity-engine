@@ -54,7 +54,7 @@ describe("Video Editing", () => {
     // Re-applying is idempotent, and edits bound to a replaced source can't be requested again.
     const ctx = { db, job: getJob(db, job.id)!, settings: getSettings(db) } as StageContext;
     expect(videoEditStage.apply(db, ctx, VideoOutputSchema.parse(edited.meta), { runId: run.id, harnessId: "fake-b", model: run.model })).toMatchObject({ skipped: "already applied", videoId: edited.id });
-    expect(() => requestVideoEdit(db, { videoId: video.id, notes })).toThrow(/replaced/);
+    expect(requestVideoEdit(db, { videoId: video.id, notes }).job.payload).toMatchObject({ sourceVideoId: video.id, expectedVideoId: edited.id });
   }, 60_000);
 
   it("validates feedback bounds, keeps exact playback time and redacts secrets before persistence", async () => {

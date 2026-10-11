@@ -3,6 +3,12 @@ import {
   and,
   applyEvidenceRule,
   currentPitches,
+  currentOpportunityVideos,
+  cancelJob,
+  getVideo,
+  ideaReview,
+  recordIdeaReview,
+  redact,
   enqueueJob,
   eq,
   getOpportunity,
@@ -25,11 +31,10 @@ import {
   type State,
   type Tx,
 } from "@oe/core";
-import { awaitsVerifyDecision } from "./actions";
+import { awaitsVerifyDecision, requestConcept } from "./actions";
 
 /**
- * Your first look at an idea: its pitch (the landing page it would have), then a choice. "Go deeper" designs concepts
- * from it (their landing pages and kits follow); "Not for me" kills it with your reason. Both stay revivable. Rule
+ * Your first look at an idea is its film. Validate queues its checked Pitch, then Concept; Pass skips its page. Both stay revivable. Rule
  * kills (the evidence rule, the kill list, duplicates) never get this far: guardrail 7 is not a judgment.
  */
 
@@ -37,9 +42,9 @@ const ACTIVE = ["queued", "running", "blocked_no_harness", "paused"];
 
 /**
  * Where an idea stands for a first look:
- * - verified: Verify passed it (or you did); Go deeper starts Concept.
- * - your_call: Verify couldn't settle it; Go deeper marks it verified.
- * - killed: Verify (or you) killed it by judgment; Go deeper revives it, re-checks the evidence rule and verifies it.
+ * - verified: Verify passed it (or you did); Validate queues Pitch, then Concept.
+ * - your_call: Verify couldn't settle it; Validate marks it verified.
+ * - killed: Verify (or you) killed it by judgment; Validate revives it, re-checks the evidence rule and verifies it.
  * - final: a rule killed it; it can't go further.
  * - beyond: it already has concepts, or it's parked: its own page shows what's next.
  * - unjudged: Verify hasn't judged it yet.
@@ -74,8 +79,9 @@ function activePitchJob(db: Tx, opportunityId: number): Job | undefined {
 export function cannotPitch(db: Tx, opp: Opportunity): string | undefined {
   const st = firstLookStatus(db, opp);
   if (st === "final") return "a rule killed it, so it can't go further";
-  if (st === "unjudged") return "Verify hasn't judged it yet; its pitch is written right after";
+  if (st === "unjudged") return "Verify hasn't judged it yet";
   if (st === "beyond") return opp.state === "PARKED" ? "it's parked: unpark it first" : "it already has concepts and landing pages";
+  if (ideaReview(db, opp.id)?.decision !== "validated") return "validate its reel first";
   return undefined;
 }
 
@@ -109,67 +115,63 @@ export function requestBacklogPitches(db: Tx): number[] {
   return db.transaction((tx) => pitchBacklog(tx).map((o) => requestPitch(tx, o.id).job.id));
 }
 
-export interface FirstLookItem {
-  opp: Opportunity;
-  pitch: Pitch;
-  status: Exclude<FirstLookStatus, "final" | "beyond" | "unjudged">;
-}
-
-const ORDER = { verified: 0, your_call: 1, killed: 2 } as const;
-
-/** Pitches waiting for your first look: Verify's survivors first, then your calls, then its kills; best score first. */
-export function firstLookQueue(db: Tx): FirstLookItem[] {
-  const items: FirstLookItem[] = [];
-  for (const [oppId, pitch] of currentPitches(db)) {
-    if (pitch.decision) continue;
-    const opp = getOpportunity(db, oppId);
-    if (!opp) continue;
-    const status = firstLookStatus(db, opp);
-    if (status === "verified" || status === "your_call" || status === "killed") items.push({ opp, pitch, status });
-  }
-  return items.sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.opp.overallScore ?? 0) - (a.opp.overallScore ?? 0) || b.pitch.id - a.pitch.id);
-}
-
 function checkEvidence(db: Tx, opportunityId: number, now: Date): void {
   const rule = applyEvidenceRule(sourcesFor(db, opportunityId), localYmd(now), getSettings(db).evidence);
   if (!rule.pass) throw new Error(`the evidence rule fails today (${rule.killReason}), so it can't go further. Re-run Verify, or let it go`);
 }
 
-/**
- * "Go deeper": you liked what you saw. Gets the idea to VERIFIED (marking your call, or reviving Verify's kill, with
- * the evidence rule re-checked today), records your decision on the pitch, and starts Concept, whose first concept
- * grows from the pitch. Overriding a kill needs a reason, like any revive.
- */
-export function goDeeper(db: Tx, opportunityId: number, note: string, now: Date = new Date()): { conceptJob: number; from: FirstLookStatus } {
+/** Validate a film: recheck evidence, record the human choice and make its page before starting Concept. */
+export function validateIdea(db: Tx, videoId: number, note: string, now: Date = new Date()): { pitchJob?: number; conceptJob?: number; from: FirstLookStatus } {
+  const video = getVideo(db, videoId);
+  if (!video) throw new Error("That film no longer exists.");
+  const opportunityId = video.opportunityId;
   const opp = getOpportunity(db, opportunityId);
   if (!opp) throw new Error(`opportunity ${opportunityId} not found`);
   const status = firstLookStatus(db, opp);
-  const why = note.trim();
+  const why = redact(note.trim());
   if (status === "final") throw new Error("A rule killed it, so it can't go further.");
   if (status === "beyond" || status === "unjudged") throw new Error(`It is ${opp.state.toLowerCase()}: open its page for what comes next.`);
-  if (status === "killed" && !why) throw new Error("Going deeper on an idea Verify killed overrides its judgment: say what it missed.");
+  if (status === "killed" && !why) throw new Error("Validating an idea Verify killed overrides its judgment: say what it missed.");
+  if (ideaReview(db, opportunityId)?.decision === "validated") {
+    const active = activePitchJob(db, opportunityId);
+    return { from: status, ...(active ? { pitchJob: active.id } : {}) };
+  }
   const revive = status === "killed" ? reviveTarget(db, opp.id) : undefined;
-  if (status === "your_call" || (revive?.ok && revive.to === "DISCOVERED")) checkEvidence(db, opp.id, now);
+  checkEvidence(db, opp.id, now);
 
   return db.transaction((tx) => {
-    if (revive?.ok) transition(tx, { opportunityId, to: revive.to as State, actor: HUMAN, reason: `Revived from its pitch: ${why}` });
+    if (revive?.ok) transition(tx, { opportunityId, to: revive.to as State, actor: HUMAN, reason: `Revived from its reel: ${why}` });
     const cur = getOpportunity(tx, opportunityId)!;
     if (cur.state === "DISCOVERED") {
-      transition(tx, { opportunityId, to: "VERIFIED", actor: HUMAN, reason: `Your call, from its pitch: ${why || "worth a closer look"}` });
+      transition(tx, { opportunityId, to: "VERIFIED", actor: HUMAN, reason: `Your call, from its reel: ${why || "worth a closer look"}` });
     }
     const pitch = latestPitch(tx, opportunityId);
-    if (pitch) setPitchDecision(tx, pitch.id, "interested", why);
-    const active = tx
-      .select()
-      .from(schema.jobs)
-      .where(and(eq(schema.jobs.stage, "concept"), eq(schema.jobs.opportunityId, opportunityId), inArray(schema.jobs.status, ACTIVE)))
-      .get();
-    const job =
-      active ??
-      enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${opportunityId}:deeper:${nowIso()}`, opportunityId, priority: 1, maxFailures: getSettings(tx).worker.maxFailures }).job;
-    if (!active) systemEvent(tx, job.id, `You chose to go deeper on #${opportunityId} “${opp.title}”${pitch ? ` from its pitch (v${pitch.version})` : ""}.`);
-    return { conceptJob: job.id, from: status };
+    recordIdeaReview(tx, opportunityId, "validated", why || "Validated from its reel", videoId);
+    if (pitch?.status === "current") {
+      setPitchDecision(tx, pitch.id, "interested", why);
+      return { conceptJob: requestConcept(tx, opportunityId).job.id, from: status };
+    }
+    const job = requestPitch(tx, opportunityId).job;
+    systemEvent(tx, job.id, `You validated reel video #${videoId}. Its pitch page comes next, then Concept.`);
+    return { pitchJob: job.id, from: status };
   });
+}
+
+/** Continue a validated idea whose page is already ready (including legacy pages). */
+export function goDeeper(db: Tx, opportunityId: number, _note: string): { conceptJob: number; from: FirstLookStatus } {
+  const opp = getOpportunity(db, opportunityId);
+  if (!opp || ideaReview(db, opportunityId)?.decision !== "validated" || !latestPitch(db, opportunityId)) throw new Error("Validate its reel and wait for its pitch page first.");
+  return { conceptJob: requestConcept(db, opportunityId).job.id, from: firstLookStatus(db, opp) };
+}
+
+/** Newest films awaiting a pipeline decision; legacy judgment-kill films remain revivable with a reason. */
+export function reelReviewQueue(db: Tx) {
+  return [...currentOpportunityVideos(db).values()].flatMap((video) => {
+    const opp = getOpportunity(db, video.opportunityId);
+    if (!opp || ideaReview(db, opp.id)) return [];
+    const status = firstLookStatus(db, opp);
+    return status === "verified" || status === "your_call" || status === "killed" ? [{ opp, video, status }] : [];
+  }).sort((a, b) => b.video.createdAt.localeCompare(a.video.createdAt) || b.video.id - a.video.id);
 }
 
 /** "Not for me": kills it with your reason (revivable), or, when Verify already killed it, records that you agree. */
@@ -178,20 +180,15 @@ export function passOnIdea(db: Tx, opportunityId: number, note: string): { kille
   if (!opp) throw new Error(`opportunity ${opportunityId} not found`);
   const status = firstLookStatus(db, opp);
   if (status === "beyond" || status === "unjudged") throw new Error(`It is ${opp.state.toLowerCase()}: use Kill on its page.`);
-  const why = note.trim() || "not interesting enough to dig into";
+  if (status === "final") throw new Error("A rule killed it, so it can't go further.");
+  const why = redact(note.trim()) || "not interesting enough to dig into";
   return db.transaction((tx) => {
     const killed = opp.state !== "KILLED";
-    if (killed) transition(tx, { opportunityId, to: "KILLED", actor: HUMAN, reason: `Not for me, from its pitch: ${why}` });
+    if (killed) transition(tx, { opportunityId, to: "KILLED", actor: HUMAN, reason: `Passed from its reel: ${why}` });
+    recordIdeaReview(tx, opportunityId, "passed", why);
+    for (const job of tx.select().from(schema.jobs).where(and(eq(schema.jobs.opportunityId, opportunityId), inArray(schema.jobs.stage, ["pitch", "concept"]), inArray(schema.jobs.status, ACTIVE))).all()) cancelJob(tx, job.id);
     const pitch = latestPitch(tx, opportunityId);
     if (pitch) setPitchDecision(tx, pitch.id, "passed", why);
     return { killed };
   });
-}
-
-/** Your latest first-look decision on an idea, with when you made it (for the history and the review screen). */
-export function lastFirstLook(db: Tx, opportunityId: number): { pitch: Pitch; at: string; byKill: boolean } | undefined {
-  const pitch = latestPitch(db, opportunityId);
-  if (!pitch?.decision || !pitch.decidedAt) return undefined;
-  const t = transitionsFor(db, opportunityId).at(-1);
-  return { pitch, at: pitch.decidedAt, byKill: t?.toState === "KILLED" && t.actorType === "human" };
 }

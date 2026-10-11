@@ -31,6 +31,7 @@ import { defaultPolicy } from "../prompt";
 import { checkSources } from "../source-check";
 import type { StageModule } from "../types";
 import { CONSTRAINT_LABELS } from "./scout";
+import { requestFilm } from "../videos";
 
 function cutoffDate(today: string, days: number): string {
   const d = new Date(`${today}T00:00:00Z`);
@@ -46,15 +47,6 @@ export function similarLines(db: Parameters<typeof similarEarlierOpportunities>[
   const similar = similarEarlierOpportunities(db, opportunityId, SIMILAR_SHOWN);
   if (!similar.length) return "  (none: this is the first)";
   return similar.map((o) => `  - id ${o.id}: ${o.title} — ${o.oneLiner}${o.community ? ` [community: ${o.community}]` : ""}`).join("\n");
-}
-
-/**
- * Whether a Verify outcome gets a pitch: "judged" = all but rule kills; "survivors" = passed or your call. Never for
- * a duplicate: its first look is the idea it repeats.
- */
-export function pitchAfterVerify(outcome: VerifyOutcome, mode: Settings["autoChain"]["pitch"]): boolean {
-  if (mode === "off" || outcome === "evidence_killed" || outcome === "duplicate") return false;
-  return mode === "judged" || outcome === "passed" || outcome === "borderline";
 }
 
 export const verifyStage: StageModule<VerifyOutput> = {
@@ -214,15 +206,8 @@ export const verifyStage: StageModule<VerifyOutput> = {
         dedupeKey: `calibration:${run.harnessId}:${cal.model}`,
       });
     }
-    let conceptJob: number | undefined;
-    if (decision.to === "VERIFIED" && ctx.settings.autoChain.verifyToConcept) {
-      conceptJob = enqueueJob(tx, { stage: "concept", idempotencyKey: `concept:opp:${oppId}:auto`, opportunityId: oppId, priority: 1, maxFailures: ctx.settings.worker.maxFailures }).job.id;
-    }
-    // Your first look at an idea is its landing page: write one for what Verify judged (never for a rule kill), once.
-    let pitchJob: number | undefined;
-    if (pitchAfterVerify(outcome, ctx.settings.autoChain.pitch) && !latestPitch(tx, oppId)) {
-      pitchJob = enqueueJob(tx, { stage: "pitch", idempotencyKey: `pitch:opp:${oppId}:verify:${ctx.job.id}`, opportunityId: oppId, priority: 1, maxFailures: ctx.settings.worker.maxFailures }).job.id;
-    }
+    // Films introduce survivors; page and Concept runs wait for the human reel decision.
+    const filmJob = outcome === "passed" && ctx.settings.autoChain.video ? requestFilm(tx, oppId, `verify:${ctx.job.id}`).job.id : undefined;
     return {
       decision: decision.to ?? "YOUR_CALL",
       outcome,
@@ -231,8 +216,7 @@ export const verifyStage: StageModule<VerifyOutput> = {
       score: { value: bar.score, bar: bar.bar, ignoredChanges: bar.changes.filter((c) => !c.counted).map((c) => c.key) },
       evidence: { count: rule.count, verdicts: rule.verdicts },
       crossCheck,
-      conceptJob,
-      pitchJob,
+      filmJob,
     };
   },
 };

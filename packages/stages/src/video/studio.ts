@@ -18,6 +18,7 @@ import {
 } from "@oe/core";
 import { z } from "zod";
 import { readSiteDir } from "../landing/site-dir";
+import { filmOpportunity } from "./product-card";
 import type { StageContext } from "../types";
 import {
   ASSETS_DIR,
@@ -27,7 +28,6 @@ import {
   currentStudio,
   placeStudioFiles,
   mediaInput,
-  pitchFor,
   renderFilm,
   saveStudio,
   trackCues,
@@ -532,8 +532,7 @@ async function stills(ctx: StageContext, workdir: string, args: ReturnType<typeo
 
 /** A third-party name in a generation prompt (no brands, logos or products of others in generated media). */
 function trademarkIn(ctx: StageContext, text: string): string | undefined {
-  const pitch = pitchFor(ctx);
-  const marks = trademarkTermsFor(ctx.settings, getOpportunity(ctx.db, pitch.opportunityId), { leadingWords: false }).map((t) => t.toLowerCase());
+  const marks = trademarkTermsFor(ctx.settings, filmOpportunity(ctx), { leadingWords: false }).map((t) => t.toLowerCase());
   return marks.find((m) => m && new RegExp(`\\b${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text));
 }
 

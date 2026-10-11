@@ -17,6 +17,7 @@ import {
   type Pitch,
 } from "@oe/core";
 import type { StageContext } from "../types";
+import { filmLanding, filmOpportunity } from "./product-card";
 import { filmAssetFiles, soundPcm, spentForJob, type FilmImageFile, type FilmSoundFile } from "./media";
 import { MusicServiceError, trackByHash, trackPcm, type MusicCues } from "./music";
 import { renderVideo, type FilmMediaInput, type RenderVideoInput, type VideoReport } from "./render";
@@ -32,15 +33,6 @@ export const ASSETS_DIR = "assets";
 export const CONTACT_SHEET = "review/contact-sheet.png";
 export const MUSIC_CUES_FILE = "review/music.json";
 export const MUSIC_PICTURE = "review/music.png";
-
-export function pitchFor(ctx: StageContext): Pitch {
-  const id = Number(ctx.job.payload?.pitchId);
-  const pitch = Number.isInteger(id) ? getPitch(ctx.db, id) : undefined;
-  if (!pitch) throw new Error(`video job #${ctx.job.id} has no pitch`);
-  return pitch;
-}
-
-export const landingOf = (pitch: Pitch): PageLanding => PageLandingSchema.parse(pitch.landing);
 
 /** The render's base name in the videos dir: one per job, so a retry overwrites its own file only. */
 export const videoName = (jobId: number) => `job-${jobId}`;
@@ -159,8 +151,7 @@ export async function renderFilm(
   files: PageFiles,
   opts: { workdir?: string; onProgress?: (done: number, total: number) => void } = {},
 ): Promise<{ report: VideoReport; key: string }> {
-  const pitch = pitchFor(ctx);
-  const opp = getOpportunity(ctx.db, pitch.opportunityId);
+  const opp = filmOpportunity(ctx);
   const state = currentStudio(ctx.db, ctx.job.id);
   const key = renderKey(files, draft.fonts, draft.duration_sec, state);
   const music = musicInput(state);
@@ -173,7 +164,7 @@ export async function renderFilm(
     music,
     media: mediaInput(state),
     fonts: draft.fonts,
-    landing: landingOf(pitch),
+    landing: filmLanding(ctx),
     trademarks: trademarkTermsFor(ctx.settings, opp),
     durationSec: draft.duration_sec,
     name: videoName(ctx.job.id),

@@ -11,17 +11,18 @@ import type { VideoOutput } from "./schemas/video";
 
 export function createVideo(
   tx: Tx,
-  input: { opportunityId: number; pitchId: number; output: VideoOutput; files: PageFiles; report: Record<string, unknown>; file: string; poster?: string | null; durationSec: number; jobId?: number | null; runId?: number | null },
+  input: { opportunityId: number; pitchId?: number | null; output: VideoOutput; files: PageFiles; report: Record<string, unknown>; file: string; poster?: string | null; durationSec: number; jobId?: number | null; runId?: number | null },
 ): Video {
   // A version you liked stays the one shown first when another is built from the same brief (an edit, an A/B build).
   const key = input.jobId ? briefKeyOfJob(tx, input.jobId) : null;
-  const keepLiked = key !== null && likedVideo(tx, input.pitchId, key) !== undefined;
+  const current = currentOpportunityVideo(tx, input.opportunityId);
+  const keepLiked = key !== null && !!current?.likedAt && videoBriefKey(tx, current) === key;
   const older = keepLiked
     ? []
     : tx
         .select({ id: videos.id })
         .from(videos)
-        .where(and(eq(videos.pitchId, input.pitchId), eq(videos.status, "current")))
+        .where(and(eq(videos.opportunityId, input.opportunityId), eq(videos.status, "current")))
         .all()
         .map((v) => v.id);
   if (older.length) tx.update(videos).set({ status: "superseded" }).where(inArray(videos.id, older)).run();
@@ -29,7 +30,7 @@ export function createVideo(
     .insert(videos)
     .values({
       opportunityId: input.opportunityId,
-      pitchId: input.pitchId,
+      pitchId: input.pitchId ?? null,
       jobId: input.jobId ?? null,
       runId: input.runId ?? null,
       meta: input.output as unknown as Record<string, unknown>,
@@ -54,11 +55,20 @@ export const currentVideo = (db: Tx, pitchId: number): Video | undefined =>
 /** Every video of a pitch, newest first (current and superseded): its versions. */
 export const pitchVideos = (db: Tx, pitchId: number): Video[] => db.select().from(videos).where(eq(videos.pitchId, pitchId)).orderBy(desc(videos.id)).all();
 
+export const opportunityVideos = (db: Tx, opportunityId: number): Video[] => db.select().from(videos).where(eq(videos.opportunityId, opportunityId)).orderBy(desc(videos.id)).all();
+export const currentOpportunityVideo = (db: Tx, opportunityId: number): Video | undefined =>
+  db.select().from(videos).where(and(eq(videos.opportunityId, opportunityId), eq(videos.status, "current"))).orderBy(desc(videos.id)).get();
+export function currentOpportunityVideos(db: Tx): Map<number, Video> {
+  const out = new Map<number, Video>();
+  for (const v of db.select().from(videos).where(eq(videos.status, "current")).orderBy(desc(videos.id)).all()) if (!out.has(v.opportunityId)) out.set(v.opportunityId, v);
+  return out;
+}
+
 /** Makes one of a pitch's videos its current one (the others become superseded). Returns it, or undefined. */
 export function makeVideoCurrent(tx: Tx, videoId: number): Video | undefined {
   const video = getVideo(tx, videoId);
   if (!video) return undefined;
-  tx.update(videos).set({ status: "superseded" }).where(and(eq(videos.pitchId, video.pitchId), eq(videos.status, "current"))).run();
+  tx.update(videos).set({ status: "superseded" }).where(and(eq(videos.opportunityId, video.opportunityId), eq(videos.status, "current"))).run();
   return tx.update(videos).set({ status: "current" }).where(eq(videos.id, videoId)).returning().get();
 }
 
@@ -98,7 +108,7 @@ export function likeVideo(tx: Tx, videoId: number, liked: boolean): Video | unde
   if (!video) return undefined;
   if (!liked) return tx.update(videos).set({ likedAt: null }).where(eq(videos.id, videoId)).returning().get();
   const key = videoBriefKey(tx, video);
-  for (const v of pitchVideos(tx, video.pitchId)) {
+  for (const v of opportunityVideos(tx, video.opportunityId)) {
     if (v.id !== videoId && v.likedAt && videoBriefKey(tx, v) === key) tx.update(videos).set({ likedAt: null }).where(eq(videos.id, v.id)).run();
   }
   tx.update(videos).set({ likedAt: nowIso() }).where(eq(videos.id, videoId)).run();
@@ -108,7 +118,7 @@ export function likeVideo(tx: Tx, videoId: number, liked: boolean): Video | unde
 /** Current videos by pitch id. */
 export function currentVideos(db: Tx): Map<number, Video> {
   const out = new Map<number, Video>();
-  for (const v of db.select().from(videos).where(eq(videos.status, "current")).orderBy(desc(videos.id)).all()) if (!out.has(v.pitchId)) out.set(v.pitchId, v);
+  for (const v of db.select().from(videos).where(eq(videos.status, "current")).orderBy(desc(videos.id)).all()) if (v.pitchId !== null && !out.has(v.pitchId)) out.set(v.pitchId, v);
   return out;
 }
 

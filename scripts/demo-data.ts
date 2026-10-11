@@ -23,6 +23,7 @@ import {
   resolveFromRoot,
   schema,
   seedOpportunity,
+  currentOpportunityVideo,
   setPostReplies,
   setSetting,
   testsFor,
@@ -30,7 +31,7 @@ import {
 } from "@oe/core";
 import { createLocalEdge } from "@oe/edge/local";
 import { FakeRunner, type AgentRunner, type FakeFault } from "@oe/runner";
-import { Scheduler, approvePublish, demoFetch, edgeClient, firstLookQueue, goDeeper, localDeployer, requestPitch, requestScout } from "@oe/stages";
+import { Scheduler, approvePublish, demoFetch, edgeClient, reelReviewQueue, validateIdea, localDeployer, requestFilm, requestScout } from "@oe/stages";
 
 const SPEED = 0.02; // replay 50× faster than the recorded pacing; the stored settings keep normal speed for dev:demo
 const EDGE_SECRET = "demo-edge-secret-0123456789"; // same as `pnpm dev:demo`
@@ -99,10 +100,10 @@ async function main(): Promise<void> {
   requestScout(db, "manual");
   await scheduler.runUntilIdle({ timeoutMs: 180_000, pollMs: 50 });
 
-  step("A pitch page for the seeded opportunity; you go deeper from it (Concept + Assets follow)");
-  requestPitch(db, seed.id);
+  step("A film for the seeded opportunity; validate its reel (Pitch + Concept + Assets follow)");
+  requestFilm(db, seed.id);
   await scheduler.runUntilIdle({ timeoutMs: 180_000, pollMs: 50 });
-  goDeeper(db, seed.id, "The page reads like the BaseCamp threads: people would recognise their problem");
+  validateIdea(db, currentOpportunityVideo(db, seed.id)!.id, "The film makes the product worth testing");
   await scheduler.runUntilIdle({ timeoutMs: 180_000, pollMs: 50 });
 
   step("Publish one landing page locally (the other stays waiting for your approval)");
@@ -131,7 +132,7 @@ async function main(): Promise<void> {
   const opps = listOpportunities(db);
   const by = (s: string) => opps.filter((o) => o.state === s).length;
   console.log(
-    `\nDone: ${opps.length} opportunities (${by("VERIFIED")} verified, ${opps.filter((o) => o.state === "DISCOVERED" && o.verification).length} waiting for your call, ${by("ASSETS_READY") + by("TESTING")} in test, ${by("KILLED")} killed), ${firstLookQueue(db).length} pitches waiting for your first look, one live test, one approval waiting.`,
+    `\nDone: ${opps.length} opportunities (${by("VERIFIED")} verified, ${opps.filter((o) => o.state === "DISCOVERED" && o.verification).length} waiting for your call, ${by("ASSETS_READY") + by("TESTING")} in test, ${by("KILLED")} killed), ${reelReviewQueue(db).length} reels waiting for validation, one live test, one approval waiting.`,
   );
   console.log("Now run: pnpm dev:demo   (then open http://127.0.0.1:3000)");
   process.exit(0);

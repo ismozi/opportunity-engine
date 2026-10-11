@@ -1,8 +1,9 @@
-import { FilmBriefSchema, getPitch, type FilmBrief } from "@oe/core";
+import { FilmBriefSchema, lintPageText, trademarkTermsFor, type FilmBrief } from "@oe/core";
+import { filmLanding, filmOpportunity } from "../video/product-card";
 import { defaultPolicy } from "../prompt";
 import type { StageModule } from "../types";
 import { FILM_FORMS, formOf } from "../video/forms";
-import { requestFilmBuild } from "../videos";
+import { requestFilmBuild, filmJobObsolete } from "../videos";
 import { filmFormsVars, filmMaterialVars, placeProductCard } from "./video";
 
 /**
@@ -32,20 +33,20 @@ export const filmBriefStage: StageModule<FilmBrief> = {
     return { ...filmMaterialVars(ctx), ...filmFormsVars(ctx) };
   },
 
-  validate(_ctx, output) {
+  validate(ctx, output) {
     const warnings: string[] = [];
+    const errors = output.product_name ? lintPageText("", { ...filmLanding(ctx), product_name: output.product_name }, trademarkTermsFor(ctx.settings, filmOpportunity(ctx))).errors : [];
     const form = output.form.trim().toLowerCase();
     if (!formOf(form) && !form.startsWith("own")) warnings.push(`form "${output.form}" is neither a listed form (${FILM_FORMS.map((f) => f.id).join(", ")}) nor "own: …"`);
     const kept = output.concepts[output.chosen];
     if (kept && kept.form.trim().toLowerCase() !== form) warnings.push(`form "${output.form}" isn't the chosen concept's ("${kept.form}")`);
     const last = output.beats.at(-1);
     if (last && last.at_sec >= output.duration_sec) return { errors: [`beats: the last beat starts at ${last.at_sec} s, at or after the film's end (${output.duration_sec} s)`], warnings };
-    return { errors: [], warnings };
+    return { errors, warnings };
   },
 
   apply(tx, ctx, output) {
-    const pitch = getPitch(tx, Number(ctx.job.payload?.pitchId));
-    if (!pitch || pitch.status !== "current") return { skipped: "the pitch was replaced while its brief was written: make the video from the current pitch" };
+    if (filmJobObsolete(tx, ctx.job)) return { skipped: "the idea or film changed while its brief was written" };
     const { job, created } = requestFilmBuild(tx, ctx.job, output);
     return { videoJobId: job.id, ...(created ? {} : { skipped: "already applied" }), form: output.form };
   },

@@ -27,9 +27,7 @@ import {
   MUSIC_CUES_FILE,
   MUSIC_PICTURE,
   currentStudio,
-  landingOf,
   mediaSummary,
-  pitchFor,
   placeStudioFiles,
   renderFilm,
   renderKey,
@@ -40,7 +38,9 @@ import { mediaBackendFor } from "../video/media";
 import { musicProviderFor } from "../video/music";
 import { readFxStatic, readVideoStatic, videoContract, videosDir, type VideoReport } from "../video/render";
 import { PLAN_DIR, STUDIO_COMMAND, readStudioCommand, serveStudio, studioHelp, studioPrices, trackRequired } from "../video/studio";
-import { briefOf } from "../videos";
+import { briefOf, filmJobObsolete } from "../videos";
+import { filmLanding, filmOpportunity, productCard } from "../video/product-card";
+export { productCard } from "../video/product-card";
 import { opportunityBrief } from "./concept";
 import { writeFilesInto } from "./page-common";
 
@@ -183,8 +183,8 @@ interface RecentFilm {
 function recentFilms(ctx: StageContext): RecentFilm[] {
   return recentVideos(ctx.db, RECENT_FILMS).map((v) => {
     const meta = (v.meta ?? {}) as Partial<VideoOutput>;
-    const pitch = getPitch(ctx.db, v.pitchId);
-    const product = (pitch?.landing as { product_name?: string } | undefined)?.product_name ?? `pitch #${v.pitchId}`;
+    const pitch = v.pitchId ? getPitch(ctx.db, v.pitchId) : undefined;
+    const product = (pitch?.landing as { product_name?: string } | undefined)?.product_name ?? getOpportunity(ctx.db, v.opportunityId)?.title ?? `idea #${v.opportunityId}`;
     return { product, form: meta.form ?? "", look: meta.look ?? "", anchor: meta.visual_anchor ?? "", concept: meta.brief?.concept ?? "" };
   });
 }
@@ -213,17 +213,15 @@ function meansText(ctx: StageContext, means: ReturnType<typeof filmMeans>): stri
 
 /** What every film run is given about the product and its means: the brief's run and the build's alike. */
 export function filmMaterialVars(ctx: StageContext): Record<string, string> {
-  const pitch = pitchFor(ctx);
-  const opp = getOpportunity(ctx.db, pitch.opportunityId);
-  if (!opp) throw new Error(`${ctx.job.stage} job #${ctx.job.id}: opportunity ${pitch.opportunityId} not found`);
-  const landing = landingOf(pitch);
+  const opp = filmOpportunity(ctx);
+  const card = productCard(ctx);
   const means = filmMeans(ctx);
   return {
     today: ctx.today,
-    product_name: landing.product_name,
+    product_name: String(card.product_name),
     opportunity_json: JSON.stringify(opportunityBrief(opp), null, 2),
-    product_card: JSON.stringify(productCard(pitch), null, 2),
-    digest_json: JSON.stringify(pitch.digest, null, 2),
+    product_card: JSON.stringify(card, null, 2),
+    digest_json: JSON.stringify(card.review, null, 2),
     notice: CONCEPT_NOTICE,
     min_sec: String(VIDEO_DURATION.min),
     max_sec: String(VIDEO_DURATION.max),
@@ -249,46 +247,12 @@ export function filmFormsVars(ctx: StageContext, means: ReturnType<typeof filmMe
   };
 }
 
-/** The page's words as a visitor reads them: from its code checks, or its HTML without the markup for older pitches. */
-function pageWords(pitch: ReturnType<typeof pitchFor>): string {
-  const shown = String((pitch.checks as { visibleText?: string } | null)?.visibleText ?? "").trim();
-  if (shown) return shown.slice(0, 3_000);
-  const html = pitch.site?.["index.html"];
-  if (!html) return "";
-  return html
-    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&rsquo;|&lsquo;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 3_000);
-}
-
-/**
- * What a film is about, in words only: the product, its promise, its people and what its page says. Never the page's
- * files, fonts or design notes: real films came out looking like their page (its palette, its type, its layout) even
- * when told the page was not a style guide, so the film's look starts from the product's world instead.
- */
-export function productCard(pitch: ReturnType<typeof pitchFor>): Record<string, unknown> {
-  const l = landingOf(pitch);
-  const words = pageWords(pitch);
-  return {
-    product_name: l.product_name,
-    headline: l.headline,
-    promise: l.meta_description,
-    who_it_is_for: l.brief.audience,
-    planned_price: l.price.label,
-    works_with: l.works_with,
-    ...(words ? { what_the_page_says: words } : {}),
-  };
-}
-
 /** Writes the product card into the workdir, read-only: what a film is made from. */
 export function placeProductCard(ctx: StageContext, workdir: string): void {
-  writeFilesInto(workdir, ".", { [PRODUCT_CARD]: JSON.stringify(productCard(pitchFor(ctx)), null, 2) }, true);
+  const card = productCard(ctx);
+  const job = ctx.db.select().from(schema.jobs).where(eq(schema.jobs.id, ctx.job.id)).get();
+  if (job && !job.payload?.productCard) ctx.db.update(schema.jobs).set({ payload: { ...job.payload, productCard: card } }).where(eq(schema.jobs.id, job.id)).run();
+  writeFilesInto(workdir, ".", { [PRODUCT_CARD]: JSON.stringify(card, null, 2) }, true);
 }
 
 /** "Finding the film" when the build session finds it itself (no brief: `settings.videoStudio.brief` off). */
@@ -404,9 +368,8 @@ export const videoStage: StageModule<VideoOutput> = {
 
   async validate(ctx, output, { files, workdir }) {
     if (!files) return { errors: [`${VIDEO_DIR}/ is missing: write the composition into ${VIDEO_DIR}/`], warnings: [] };
-    const pitch = pitchFor(ctx);
-    const opp = getOpportunity(ctx.db, pitch.opportunityId);
-    const landing = landingOf(pitch);
+    const opp = filmOpportunity(ctx);
+    const landing = filmLanding(ctx);
     const trademarks = trademarkTermsFor(ctx.settings, opp);
     const warnings: string[] = [];
     const state = currentStudio(ctx.db, ctx.job.id);
@@ -451,12 +414,14 @@ export const videoStage: StageModule<VideoOutput> = {
   apply(tx, ctx, output, run) {
     const existing = tx.select({ id: schema.videos.id }).from(schema.videos).where(eq(schema.videos.jobId, ctx.job.id)).get();
     if (existing) return { skipped: "already applied", videoId: existing.id };
-    const pitch = pitchFor(ctx);
+    if (filmJobObsolete(tx, ctx.job)) return { skipped: "the idea or film changed while this film was made" };
+    const opp = filmOpportunity(ctx);
+    const pitchId = ctx.job.payload?.pitchId ? Number(ctx.job.payload.pitchId) : null;
     const report = run.extra?.video as VideoReport | undefined;
     if (!report?.file) throw new Error("no rendered video to store");
     const video = createVideo(tx, {
-      opportunityId: pitch.opportunityId,
-      pitchId: pitch.id,
+      opportunityId: opp.id,
+      pitchId,
       output,
       files: run.files ?? {},
       report: report as unknown as Record<string, unknown>,
@@ -468,12 +433,12 @@ export const videoStage: StageModule<VideoOutput> = {
     });
     notify(tx, {
       kind: "info",
-      title: "New pitch videos to watch",
-      body: `“${landingOf(pitch).product_name}”: ${output.title}`,
-      link: "/pitches",
+      title: "New ideas to judge in Reels",
+      body: `“${productCard(ctx).product_name}”: ${output.title}`,
+      link: `/reels?at=${opp.id}`,
       dedupeKey: "videos:new",
     });
     const spent = (report as VideoReport & { media?: { spentUsd?: number } }).media?.spentUsd;
-    return { videoId: video.id, pitchId: pitch.id, file: report.file, seconds: report.durationSec, renderMs: report.renderMs, ...(spent !== undefined ? { mediaUsd: spent } : {}) };
+    return { videoId: video.id, pitchId, file: report.file, seconds: report.durationSec, renderMs: report.renderMs, ...(spent !== undefined ? { mediaUsd: spent } : {}) };
   },
 };

@@ -6,7 +6,7 @@ make it. Nobody will tell you what to do next; you decide.
 The film runs in social feeds for one product idea that doesn't exist yet. Its job, in order: stop someone
 scrolling, make them feel something, make them understand what {product_name} would do for them, and send them to the
 landing page to join the waitlist. The person you work for is a solo software developer in Montreal who meets every
-idea through its pitch; your film sits next to the pitch and is how strangers will first meet the product.
+idea through its film first in a private Reels feed. A page is only written after they validate the idea there.
 
 ## The bar
 
@@ -56,10 +56,11 @@ The research in five seconds (for you; never put it in the film):
 {digest_json}
 ```
 
-The product has a landing page, and you are deliberately not shown its design: the film's look comes from the
-product's world and its people, never from a page. Its words are above (`what_the_page_says`), and the film must be
-recognisably the same product (its name, its promise, its people). Work only from this material: do not browse, and
-never invent a fact, a number, a feature the card doesn't describe, a person or a quote.
+The product card comes from the opportunity and Verify's research. No landing page is needed: the developer
+meets this idea through its film and validates it before a page is written. Make its customer moment concrete from
+the audience, mechanism and wedge; sell that proposed benefit without turning hypotheses into results. Its name
+is a working name (see `naming` in the card); keep an established name. The film's look comes from the product's
+world and its people, never from a page. No page files or design are provided.
 
 ## What the film must do
 

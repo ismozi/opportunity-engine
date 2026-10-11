@@ -283,7 +283,7 @@ export interface RenderVideoInput {
   files: PageFiles;
   fonts: readonly string[];
   /** The page the video sells: the lint runs with its metadata and trademarks. */
-  landing: PageLanding;
+  landing: Parameters<typeof lintPageText>[1];
   trademarks: readonly string[];
   /** Declared length (output.json); must match OE.define. */
   durationSec?: number;

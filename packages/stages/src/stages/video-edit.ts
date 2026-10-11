@@ -1,4 +1,5 @@
-import { VIDEO_DURATION, VideoEditRequestSchema, VideoSourceOutputSchema, currentVideo, eq, getPitch, getVideo, schema, systemEvent, type VideoOutput } from "@oe/core";
+import { VIDEO_DURATION, VideoEditRequestSchema, VideoSourceOutputSchema, currentOpportunityVideo, eq, getPitch, getVideo, schema, systemEvent, type VideoOutput } from "@oe/core";
+import { filmJobObsolete } from "../videos";
 import type { StageContext, StageModule } from "../types";
 import { placeFeedbackFrames } from "../video/feedback";
 import { writeFilesInto } from "./page-common";
@@ -7,7 +8,7 @@ import { VIDEO_DIR, videoStage } from "./video";
 function sourceFor(ctx: StageContext) {
   const request = VideoEditRequestSchema.parse({ videoId: ctx.job.payload?.sourceVideoId, notes: ctx.job.payload?.notes });
   const video = getVideo(ctx.db, request.videoId);
-  if (!video || video.pitchId !== Number(ctx.job.payload?.pitchId)) throw new Error("Video Editing job has no matching source video");
+  if (!video || video.opportunityId !== ctx.job.opportunityId) throw new Error("Video Editing job has no matching source video");
   return { video, notes: request.notes, output: VideoSourceOutputSchema.parse(video.meta) };
 }
 
@@ -44,7 +45,7 @@ export const videoEditStage: StageModule<VideoOutput> = {
     const existing = tx.select({ id: schema.videos.id }).from(schema.videos).where(eq(schema.videos.jobId, ctx.job.id)).get();
     if (existing) return { skipped: "already applied", videoId: existing.id };
     const { video } = sourceFor(ctx);
-    if (getPitch(tx, video.pitchId)?.status !== "current" || currentVideo(tx, video.pitchId)?.id !== video.id) return { skipped: "a newer pitch or video exists; apply feedback to its current video" };
+    if (filmJobObsolete(tx, ctx.job)) return { skipped: "a newer pitch or video exists; apply feedback to its current video" };
     return { ...videoStage.apply(tx, ctx, output, run), sourceVideoId: video.id };
   },
 };
