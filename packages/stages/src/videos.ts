@@ -1,4 +1,5 @@
-import { and, currentPitches, currentVideos, enqueueJob, eq, getPitch, getSettings, inArray, nowIso, schema, systemEvent, type FilmBrief, type Job, type Tx } from "@oe/core";
+import { VideoEditRequestSchema, VideoSourceOutputSchema, and, currentPitches, currentVideos, enqueueJob, eq, getJob, getPitch, getSettings, getVideo, inArray, nowIso, redactValue, schema, systemEvent, type FilmBrief, type Job, type Tx } from "@oe/core";
+import { studioState } from "./video/film";
 
 /**
  * Pitch videos: a Video job per pitch, queued right after the pitch is written (`settings.autoChain.video`) or on
@@ -10,7 +11,38 @@ import { and, currentPitches, currentVideos, enqueueJob, eq, getPitch, getSettin
 
 const ACTIVE = ["queued", "running", "blocked_no_harness", "paused"];
 /** The jobs that make a pitch's film: the brief (when there is one), then the build. */
-export const FILM_STAGES = ["film_brief", "video"] as const;
+export const FILM_STAGES = ["film_brief", "video", "video_edit"] as const;
+
+/** Bind feedback to the exact source version. An active remake/edit must finish before another can be requested. */
+export function requestVideoEdit(db: Tx, input: unknown, key: string = nowIso()): { job: Job; created: boolean } {
+  const request = VideoEditRequestSchema.parse(input);
+  return db.transaction((tx) => {
+    const video = getVideo(tx, request.videoId);
+    const pitch = video && getPitch(tx, video.pitchId);
+    if (!video || !pitch) throw new Error("That video no longer exists.");
+    if (video.status !== "current" || pitch.status !== "current") throw new Error("That video was replaced. Open the current video before editing.");
+    if (!Object.keys(video.files).length) throw new Error("That video has no saved composition to edit.");
+    VideoSourceOutputSchema.parse(video.meta);
+    if (request.notes.some((n) => n.at_sec > video.durationSec)) throw new Error("A feedback timestamp is past the end of the video.");
+    const active = activeVideoJob(tx, pitch.id);
+    if (active) throw new Error("A video job is already active for this pitch. Wait for it to finish before applying edits.");
+    const sourceJob = video.jobId ? getJob(tx, video.jobId) : undefined;
+    const inherited = sourceJob ? studioState(sourceJob) : null;
+    const res = enqueueJob(tx, {
+      stage: "video_edit",
+      idempotencyKey: `video_edit:source:${video.id}:${key}`,
+      opportunityId: video.opportunityId,
+      payload: redactValue({
+        pitchId: pitch.id, sourceVideoId: video.id, notes: request.notes,
+        ...(sourceJob?.payload?.brief ? { brief: sourceJob.payload.brief } : {}),
+        ...(inherited ? { studio: { ...inherited, renders: 0, lastRender: null, down: {} } } : {}),
+      }),
+      maxFailures: getSettings(tx).worker.maxFailures,
+    });
+    if (res.created) systemEvent(tx, res.job.id, `Video Editing requested for video #${video.id}: ${request.notes.length} timestamped note(s). Original kept until the edit passes its checks.`);
+    return res;
+  });
+}
 
 export function activeVideoJob(db: Tx, pitchId: number): Job | undefined {
   return db

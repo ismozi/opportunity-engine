@@ -8,6 +8,7 @@ import {
   eq,
   getOpportunity,
   getPitch,
+  getVideo,
   lintPageText,
   notify,
   recentVideos,
@@ -394,7 +395,9 @@ export const videoStage: StageModule<VideoOutput> = {
     const state = currentStudio(ctx.db, ctx.job.id);
     // New films run 25 s at most; a film on a track made before that limit (an older job's treatment) keeps its length.
     const oldTrack = state.music && state.music.durationSec > VIDEO_DURATION.max && Math.abs(state.music.durationSec - output.duration_sec) <= 0.05;
-    if (output.duration_sec > VIDEO_DURATION.max && !oldTrack) return { errors: [`duration_sec: ${output.duration_sec} s is too long: a film runs ${VIDEO_DURATION.min}–${VIDEO_DURATION.max} s (OE.define and output.json)`], warnings: [] };
+    const source = ctx.job.stage === "video_edit" ? getVideo(ctx.db, Number(ctx.job.payload?.sourceVideoId)) : undefined;
+    const oldFilm = source && source.durationSec > VIDEO_DURATION.max && output.duration_sec <= source.durationSec;
+    if (output.duration_sec > VIDEO_DURATION.max && !oldTrack && !oldFilm) return { errors: [`duration_sec: ${output.duration_sec} s is too long: a film runs ${VIDEO_DURATION.min}–${VIDEO_DURATION.max} s (OE.define and output.json)`], warnings: [] };
     if (output.music) warnings.push("music brief in output.json ignored: a track is made with ./film music");
     const noTrack = trackRequired(ctx, state, output.duration_sec);
     if (noTrack) return { errors: [noTrack], warnings };
@@ -421,7 +424,7 @@ export const videoStage: StageModule<VideoOutput> = {
       warnings.push(`form "${output.form}" isn't the brief's ("${brief.form}") and brief.departures doesn't say why`);
     }
     const repeats = recentFilms(ctx).slice(0, RECENT_FORMS).filter((f) => f.form && f.form.trim().toLowerCase() === form);
-    if (repeats.length) warnings.push(`form "${output.form}" repeats a recent film (${repeats.map((f) => f.product).join(", ")})`);
+    if (repeats.length && ctx.job.stage !== "video_edit") warnings.push(`form "${output.form}" repeats a recent film (${repeats.map((f) => f.product).join(", ")})`);
     if (state.music || state.images.length || state.sounds.length) (report as VideoReport & { media?: unknown }).media = mediaSummary(ctx.job.id, state);
     (report as VideoReport & { studio?: unknown }).studio = { renders: state.renders };
     const result: ValidateResult = { errors, warnings, extra: { video: report } };

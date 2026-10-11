@@ -30,6 +30,7 @@ export { checkPage, staticPageErrors, CHECKS_VERSION, type PageCheckReport, type
 export { pagePolicy, pagePromptVars, validatePage, SITE_DIR } from "./stages/page-common";
 export { videoStage, videoName, VIDEO_DIR, CONTACT_SHEET, ASSETS_DIR, MUSIC_CUES_FILE, MUSIC_PICTURE, BRIEF_FILE, filmMeans, briefDirection } from "./stages/video";
 export { filmBriefStage } from "./stages/film-brief";
+export { videoEditStage } from "./stages/video-edit";
 export { serveStudio, runCommand as runStudioCommand, parseArgs as parseStudioArgs, studioHelp, STUDIO_DIR, STUDIO_COMMAND, PLAN_DIR, readStudioCommand } from "./video/studio";
 export { studioState, currentStudio, renderKey, type StudioState } from "./video/film";
 export { FILM_FORMS, WILD_CARDS, dealForms, dealWildCards, filmFormsText, formOf, formsFor, type FilmForm, type FilmMeans } from "./video/forms";

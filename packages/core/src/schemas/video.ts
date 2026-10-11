@@ -7,6 +7,25 @@ export const VIDEO_DURATION = { min: 12, max: 25 } as const;
 /** What a stored film, a treatment already made or a sample film may be: films made before the 25 s limit ran to 45 s. */
 export const VIDEO_DURATION_ACCEPTED = { min: 12, max: 45 } as const;
 
+/** Feedback coordinates are fractions of the video frame, independent of the player's size. */
+export const VideoCircleSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  width: z.number().positive().max(1),
+  height: z.number().positive().max(1),
+}).strict().refine((c) => c.x + c.width <= 1.000001 && c.y + c.height <= 1.000001, "Circle must fit inside the video frame");
+export const VideoFeedbackSchema = z.object({
+  at_sec: z.number().min(0).max(VIDEO_DURATION_ACCEPTED.max),
+  comment: text(2000, "The requested change at this time in the source video."),
+  circle: VideoCircleSchema.optional(),
+}).strict();
+export const VideoEditRequestSchema = z.object({
+  videoId: z.number().int().positive(),
+  notes: z.array(VideoFeedbackSchema).min(1).max(30),
+}).strict();
+export type VideoCircle = z.infer<typeof VideoCircleSchema>;
+export type VideoFeedback = z.infer<typeof VideoFeedbackSchema>;
+
 /** A section of a music brief: the music model holds each to its length (milliseconds, 3–120 s). */
 export const MUSIC_SECTION_SEC = { min: 3, max: 120 } as const;
 
@@ -173,6 +192,9 @@ export const VideoOutputSchema = z.object({
   }),
 });
 export type VideoOutput = z.infer<typeof VideoOutputSchema>;
+
+/** The first stored films predate form/anchor/look/tempo metadata. Edits still write the full current contract. */
+export const VideoSourceOutputSchema = VideoOutputSchema.partial({ form: true, visual_anchor: true, look: true, tempo_bpm: true });
 
 /** A review round's verdict on the film it just looked at (the round's output.json carries it next to the film's). */
 export const FilmReviewSchema = z.object({

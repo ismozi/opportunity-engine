@@ -238,6 +238,7 @@ export const DEFAULT_SETTINGS: Settings = {
     // One session makes the whole film (finding it, generating media, rendering and refining it): many turns, no time
     // limit (a run planned for over 15 minutes before writing a film on 2026-10-09).
     video: { maxTurns: 300, maxUsd: 6 },
+    video_edit: { maxTurns: 300, maxUsd: 6 },
     // The film's creative call (no studio, no render): reads the page and writes the brief.
     film_brief: { maxTurns: 40, timeoutSec: 20 * 60, maxUsd: 1.5 },
   },
@@ -265,6 +266,7 @@ export function demoHarnesses(speed = 1): Record<string, HarnessSettings> {
     verify: "demo-verify",
     pitch: "demo-pitch",
     video: "demo-video",
+    video_edit: "demo-video",
     film_brief: "demo-film-brief",
     concept: "demo-concept",
     assets: "demo-assets",
@@ -350,7 +352,7 @@ export function stageHarnessOrder(s: Settings, stage: string): string[] {
 }
 
 /** Stages whose harness can be chosen (agent stages; `publish` runs no agent, connection tests are pinned). */
-export const ROUTABLE_STAGES = ["scout", "verify", "pitch", "film_brief", "video", "concept", "assets", "design", "audit"] as const;
+export const ROUTABLE_STAGES = ["scout", "verify", "pitch", "film_brief", "video", "video_edit", "concept", "assets", "design", "audit"] as const;
 
 /** Model, reasoning level and advisor for a stage on a harness: per-stage override, else the harness default. */
 export function modelFor(h: HarnessSettings | undefined, stage: string): { model?: string; effort?: string; advisor?: string } {

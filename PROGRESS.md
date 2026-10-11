@@ -1,5 +1,30 @@
 # PROGRESS.md — handoff log
 
+## Video Editing: timestamped feedback and a revision job (2026-10-11, requested)
+
+- [x] `video_edit` stage and `video-edit.md`: edits the saved composition with the same studio, renderer,
+  honesty/craft checks, repair and failover as Video. It has its own harness routing, per-stage model/effort/advisor
+  and limits. No new adapters, credentials, migrations or environment settings.
+- [x] `requestVideoEdit()` validates 1–30 notes, each with source playback `at_sec`, a comment and an optional
+  normalized ellipse bounding box; checks duration and the current source/pitch, redacts feedback and queues the
+  job transactionally. Film brief, Video and Video Editing share the one-active-job-per-pitch guard.
+- [x] Seed `video/` + `output.json` from the source; restore its studio media/music without another purchase.
+  Read-only `feedback/notes.json` and `feedback/note-N.png` carry the exact source times and circles burned onto
+  actual MP4 frames. The last-frame clamp also handles a note at the end. Apply stores a new video only after
+  validation; a newer pitch/video wins, and failed edits leave the original current.
+- [x] Older films remain editable: the first 17 of 22 current real films lack form/anchor/look/tempo fields.
+  `VideoSourceOutputSchema` accepts those omissions on sources only; the edit writes the full current schema.
+  Existing films over 25 s can retain their length, including ones without a generated track.
+- [x] Nine editing tests: queue/model selection, exact timestamps, comment-only notes, bounds/redaction, legacy
+  metadata, media restoration, stale versions/cancellation, repair/failure, quota failover and actual frame
+  extraction/circle location. Shared film prompt sections checked against Video and Film brief.
+- [ ] Finalize the dashboard editor and full regression verification (UI already exercised on a scratch copy of
+  the real DB, no worker or real agent started); next commit records final results and the runbook.
+- A pre-existing macOS test path mismatch surfaced in Audit: the test helper returned `/var/...` while the engine
+  canonicalizes to `/private/var/...`. The helper now returns the canonical path; Audit passes.
+- Next: finish this requested feature for review; milestone scope unchanged. Then restart the everyday
+  `pnpm start` stack to load the new dashboard and worker stage.
+
 ## Reels: newest films first (2026-10-10, requested)
 
 - [x] `reelFeed()` sorts current videos by their creation timestamp descending, then video id for ties. First-look

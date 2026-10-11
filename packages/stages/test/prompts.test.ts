@@ -82,10 +82,11 @@ describe("film prompt", () => {
   });
 
   it("shares the bar, the material, the film's job and the honesty rules with the film brief's prompt, word for word", () => {
-    const [video, brief] = [read("video"), read("film-brief")];
+    const [video, brief, edit] = [read("video"), read("film-brief"), read("video-edit")];
     for (const heading of ["## The bar", "## The material", "## What the film must do", "## Honesty rules"]) {
       expect(section(video, heading), heading).not.toBe("");
       expect(section(brief, heading), `film-brief.md ${heading}`).toBe(section(video, heading));
+      expect(section(edit, heading), `video-edit.md ${heading}`).toBe(section(video, heading));
     }
     expect(brief).toContain("**The swap test**");
     expect(brief).toContain("**The repost test**");

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { FakeRunner, RecordingSchema, type AgentRunner, type FakeFault } from "@oe/runner";
@@ -132,14 +132,14 @@ export interface Pipeline {
 /** A pipeline on two fake harnesses (priority fake → fake-b), with a fresh in-memory DB. */
 export async function pipeline(opts: PipelineOptions = {}): Promise<Pipeline> {
   const db = openTestDb();
-  const runsDir = mkdtempSync(path.join(os.tmpdir(), "oe-engine-"));
+  const runsDir = realpathSync(mkdtempSync(path.join(os.tmpdir(), "oe-engine-")));
   setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   setSetting(db, "harnesses", demoHarnesses(opts.speed ?? 0));
   // Films never reach a paid service in tests, whatever keys the shell has: a test that wants media sets "fake".
   setSetting(db, "videoMusic", { ...getSettings(db).videoMusic, provider: "off" });
   setSetting(db, "videoMedia", { ...getSettings(db).videoMedia, provider: "off" });
   setSetting(db, "videoStudio", { ...getSettings(db).videoStudio, brief: opts.filmBrief ?? false });
-  const defaults = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", film_brief: "demo-film-brief", video: "demo-video", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design", audit: "demo-audit" };
+  const defaults = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", film_brief: "demo-film-brief", video: "demo-video", video_edit: "demo-video", test_connection: "demo-test-connection", concept: "demo-concept", assets: "demo-assets", design: "demo-design", audit: "demo-audit" };
   const make = (id: "fake" | "fake-b", model: string) =>
     new FakeRunner({
       id,
