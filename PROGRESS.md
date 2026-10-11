@@ -42,9 +42,12 @@
 - [x] Cheaper review: `./film stills` and `render` put their frames on one sheet (`writeSheet()`), singles for details.
 - [x] `payload.modelOverride` (per job, per harness) + `pnpm film:ab` (scripts/film-ab.ts): builds films from existing
   briefs with chosen models, claimed by the script so the running worker never takes them, keeps the current film.
-- [ ] A/B running: briefs 326 and 324 (baselines: Opus medium, jobs 327/325, $3.81/$3.27 incl. repair) × Opus low and
-  Sonnet 5.5 medium + Opus 5.5 advisor. Results below when done. Note the A/B runs on the new studio, the baselines
-  on the old one.
+- [x] A/B (same briefs, only the build changes; A/B on the new studio, baselines on the old one):
+  | Brief | Opus medium (baseline) | Opus low | Sonnet 5.5 medium + Opus 5.5 advisor |
+  | 326 (pitch 64) | $3.81, 83 turns + repair (job 327) | $1.74, 48 turns, 8 min (job 328) | $2.00, 62 turns, 16 min (job 329) |
+  | 324 (pitch 92) | $3.27 incl. repair (job 325) | $1.17, 35 turns, 7 min (job 330) | $0.96, 45 turns, 10 min (job 331) |
+  No repair runs in any A/B build. Costs are what the CLI reported (whether the advisor's share is in Sonnet's $ is
+  unverified). The quality call is the user's: the A/B films are versions of pitches 64 and 92 (Reels, swipe).
 - Verified: typecheck; film-studio, music, video-stage, lint, model-override tests (57 passed).
 - Next: the user restarts `pnpm start` (the running worker still has the old studio); compare the A/B films; then the
   Reels-first milestone (films only for Verify "pass", landing pages only after a reel is validated).
