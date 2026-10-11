@@ -67,7 +67,10 @@ const StoryboardItemSchema = z.preprocess((v) => {
 }, z.object({ at_sec: z.number().min(0), scene: text(220, "What happens on screen and how it moves."), sound: text(160, "What the viewer hears at that moment.") }));
 
 /** Generated media for a film: the image models (packages/stages/src/video/media.ts has their endpoints and prices). */
-export const FILM_IMAGE_MODELS = ["krea-2", "krea-2-large", "krea-2-turbo"] as const;
+export const FILM_IMAGE_MODELS = ["krea-2", "krea-2-large", "krea-2-turbo", "flux-3-edit"] as const;
+/** The image models that make a new image from earlier ones (`edit_of`); the first is the default for an edit. */
+export const FILM_EDIT_MODELS = ["flux-3-edit"] as const;
+export const MAX_EDIT_REFS = 4;
 export const FILM_ASPECTS = ["9:16", "2:3", "4:5", "1:1", "3:2", "16:9", "2.35:1"] as const;
 /** A generated file's name: the composition loads it as `assets/<name>.png` (and `<name>.cutout.png`, `<name>.depth.png`). */
 export const ASSET_NAME = /^[a-z][a-z0-9-]{0,31}$/;
@@ -76,15 +79,30 @@ const assetName = (description: string) => z.string().trim().regex(ASSET_NAME, "
 export const FilmImageSchema = z.object({
   name: assetName("Its file name without extension (e.g. \"hero\", \"night-street\"): the composition loads assets/<name>.png."),
   role: text(200, "What it is in the film: where it appears and what the code does with it (e.g. \"the opening world, a depth plane the camera pushes into\")."),
-  model: z.enum(FILM_IMAGE_MODELS).default("krea-2").meta({ description: "krea-2 (the default: illustration, painting, anime, graphic and artistic looks), krea-2-large (photographic, editorial, raw textured looks), krea-2-turbo (cheap: textures, backgrounds, frames of a sequence)." }),
+  model: z.enum(FILM_IMAGE_MODELS).default("krea-2").meta({ description: "krea-2 (the default: illustration, painting, anime, graphic and artistic looks), krea-2-large (photographic, editorial, raw textured looks), krea-2-turbo (cheap: textures, backgrounds, frames of a sequence), flux-3-edit (an image made from earlier ones, with edit_of; the default when edit_of is given)." }),
   prompt: z.string().trim().min(20).max(1500).meta({ description: "The image, specific: subject, composition and framing, camera and lens, light, palette, material and texture, medium or style. In English. Never words, letters or logos in the image." }),
   aspect: z.enum(FILM_ASPECTS).default("9:16"),
   creativity: z.enum(["raw", "low", "medium", "high"]).default("medium").meta({ description: "How freely the model interprets the prompt (krea-2 and krea-2-large; high drifts furthest)." }),
   style_of: assetName("The name of an image listed before this one whose style this one follows (a style reference: one world across shots).").optional(),
+  edit_of: z
+    .array(assetName("An earlier image."))
+    .min(1)
+    .max(MAX_EDIT_REFS)
+    .optional()
+    .meta({ description: `Earlier images (1–${MAX_EDIT_REFS}, by name) this one is made from, with an edit model: the prompt says what to change or how to combine them ("put the dog from image 2 on the rug in image 1, lit by its lamp"). Image 1 is the first name.` }),
   cutout: z.boolean().default(false).meta({ description: "Also make assets/<name>.cutout.png: the subject with a transparent background (layers, collage, particles from the subject only)." }),
   depth: z.boolean().default(false).meta({ description: "Also make assets/<name>.depth.png: a depth map (white = near), for parallax, displacement and 3D." }),
 });
 export type FilmImage = z.infer<typeof FilmImageSchema>;
+export const isEditModel = (model: FilmImage["model"]) => (FILM_EDIT_MODELS as readonly string[]).includes(model);
+/** What an image's fields can't be together, as a message (null when they fit): an edit needs `edit_of` and no style reference. */
+export function filmImageProblem(img: FilmImage): string | null {
+  if (isEditModel(img.model) && !img.edit_of?.length) return `${img.model} makes an image from earlier ones: give edit_of (--edit <image>[,<image>…])`;
+  if (!isEditModel(img.model) && img.edit_of?.length) return `edit_of needs an edit model (${FILM_EDIT_MODELS.join(", ")}), not ${img.model}`;
+  if (img.edit_of?.length && img.style_of) return "an edit takes no style_of: list the style image in edit_of and say in the prompt what to take from it";
+  if (img.edit_of?.includes(img.name)) return `${img.name} can't be made from itself: give the new image its own name`;
+  return null;
+}
 
 export const FilmSoundSchema = z.object({
   name: assetName("Its name in the score: S.sample(\"<name>\", t)."),

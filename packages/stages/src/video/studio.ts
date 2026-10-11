@@ -1,7 +1,9 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
+  FILM_EDIT_MODELS,
   FilmImageSchema,
+  filmImageProblem,
   FilmSoundSchema,
   MusicBriefSchema,
   VIDEO_DURATION,
@@ -38,6 +40,7 @@ import {
   MediaServiceError,
   SFX,
   cachedMedia,
+  imagePriceText,
   mediaBackendFor,
   produceImage,
   produceSound,
@@ -134,6 +137,8 @@ export function studioHelp(opts: { images: boolean; music: boolean }): string {
     lines.push(
       './film image <name> --prompt "…" [--model krea-2|krea-2-large|krea-2-turbo] [--aspect 9:16] [--creativity medium]',
       "             [--style-of <earlier image>] [--cutout] [--depth] [--role \"what it does in the film\"]",
+      '             or --edit <image>[,<image>…] --prompt "…" [--model flux-3-edit]: a new image made from earlier ones',
+      "             (image 1 is the first name; say in the prompt what to change or how to combine them).",
       "                                 Generate an image into assets/<name>.jpg (+ .cutout.png, .depth.png). Or put the",
       `                                 same fields in a JSON file and run ./film image <name> --spec ${PLAN_DIR}/<file>.json`,
       "                                 (or inline: --json '{…}').",
@@ -160,8 +165,7 @@ export function studioPrices(ctx: StageContext, avail: { images: boolean; music:
   if (avail.music) lines.push(avail.paidMusic ? `- A music track: about ${usd(musicTrackUsd(ctx.settings, 20))} for 20 s (${musicPriceText(ctx.settings)}).` : "- A music track (free in this setup).");
   if (avail.images) {
     for (const [id, m] of Object.entries(IMAGE_MODELS)) {
-      const price = id === "krea-2-turbo" ? `${usd(m.usd({ aspect: "9:16" } as FilmImage))} at 9:16` : `${usd(m.usd({} as FilmImage))} (${usd(m.usd({ style_of: "x" } as FilmImage))} with --style-of)`;
-      lines.push(`- \`--model ${id}\` (${m.label}), ${price}: ${m.good}.`);
+      lines.push(`- \`--model ${id}\` (${m.label}), ${imagePriceText(id as FilmImage["model"], "--style-of")}: ${m.good}.`);
     }
     lines.push(`- \`--cutout\`: the subject on a transparent background, ${usd(CUTOUT.usd)}. \`--depth\`: a depth map (white near), ${usd(DEPTH.usd)}.`);
     lines.push(`- A sound effect: ${usd(SFX.usdPerSec)} a second (rounded up per sound).`);
@@ -570,10 +574,17 @@ async function image(ctx: StageContext, workdir: string, args: ReturnType<typeof
   if (!media.backend) return no(`Images can't be generated for this film (${media.why}). Build the picture in code.`);
   const f = specFields(workdir, args);
   if ("error" in f) return no(f.error);
-  const fields = { role: "(not said)", ...f.fields };
+  const fields: Record<string, unknown> = { role: "(not said)", ...f.fields };
+  // --edit hall,dog → edit_of, with the default edit model unless one is named.
+  if (fields.edit !== undefined && fields.edit_of === undefined) fields.edit_of = fields.edit;
+  delete fields.edit;
+  if (typeof fields.edit_of === "string") fields.edit_of = fields.edit_of.split(",").map((n) => n.trim()).filter(Boolean);
+  if (fields.edit_of !== undefined && fields.model === undefined) fields.model = FILM_EDIT_MODELS[0];
   const parsed = FilmImageSchema.safeParse(fields);
   if (!parsed.success) return no(`The image isn't right yet:\n${formatZodError(parsed.error)}\nRun ./film help for the fields.`);
   const img: FilmImage = parsed.data;
+  const problem = filmImageProblem(img);
+  if (problem) return no(`The image isn't right yet: ${problem}.`);
   const mark = trademarkIn(ctx, img.prompt);
   if (mark) return no(`"${mark}" is a third-party name: no brands, logos or products of others in generated media.`);
   let style = null;
@@ -583,9 +594,16 @@ async function image(ctx: StageContext, workdir: string, args: ReturnType<typeof
     if (img.model === "krea-2-turbo") return no("krea-2-turbo takes no style reference: use krea-2, or drop --style-of.");
     style = cachedMedia(ref.hash);
   }
+  const edits = [];
+  for (const name of img.edit_of ?? []) {
+    const ref = state.images.find((i) => i.name === name);
+    const cached = ref ? cachedMedia(ref.hash) : null;
+    if (!cached) return no(`--edit ${name}: there is no image of that name yet (${state.images.map((i) => i.name).join(", ") || "none"}).`);
+    edits.push(cached);
+  }
   let r;
   try {
-    r = await produceImage(media.backend, img, { jobId: ctx.job.id, budgetUsd: ctx.settings.videoMedia.budgetUsd, style, onProgress: note });
+    r = await produceImage(media.backend, img, { jobId: ctx.job.id, budgetUsd: ctx.settings.videoMedia.budgetUsd, style, edits, onProgress: note });
   } catch (err) {
     if (err instanceof MediaServiceError) return mediaDown(ctx, err);
     throw err;

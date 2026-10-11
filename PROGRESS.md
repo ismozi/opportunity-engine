@@ -1,5 +1,25 @@
 # PROGRESS.md — handoff log
 
+## Image edits in the film studio: FLUX.3 Edit (2026-10-11, requested)
+
+The user saw film 43's dog cut out and pasted onto a generated hallway: it looked bad. The agent had no way to make a
+picture from earlier ones, and the prompt said figures are "usually" cutouts.
+- [x] `edit_of` on `FilmImageSchema` (1–4 earlier images, image 1 first) and the model `flux-3-edit`
+  (`FILM_EDIT_MODELS`, the default when `--edit` is given; `filmImageProblem()` refuses an edit without refs, refs on
+  another model, an edit with `style_of`, an image made from itself). Studio: `./film image <name> --edit hall,dog
+  --prompt …` (cutout/depth still apply to the result); treatments (`produceFilmMedia`) support it too.
+- [x] fal endpoint checked on 2026-10-11 (`https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=blackforestlabs/flux-3/edit-image`):
+  input `prompt`, `image_urls` (1–10, URLs or data URIs, ≥ 256 px), `aspect_ratio` (auto, 21:9 … 1:2; our 2.35:1 →
+  21:9), `resolution` (512sq, 768sq, 1k, 2k, 4k), `output_format`, `safety_tolerance` 0–4; output `images`. Price
+  from its page: $0.048 a 1K image (the launch price of $0.024 ended 2026-10-08). We always ask for 1k.
+- [x] Prompt (`IMAGE_CRAFT`, `FIGURES_COMMISSION`): a subject inside a photographed or painted place is made there
+  with `--edit` (light, shadows, contact, perspective, grain); cutouts stay for graphic worlds. Offered as a tool,
+  not a rule. Film brief: `material` can name "a subject placed into a scene by an image edit".
+- [x] Tests: film-studio (16, a new edit test on the fake backend: request refs, refusals, help), prompts, stage,
+  media; typecheck. Not tried against the real fal endpoint yet (no paid call made).
+- Next: watch the next films with a figure in a scene; if edits come back off-style, consider `resolution: "2k"`
+  (price unknown) or passing the cutout instead of the full image as the subject reference.
+
 ## Android APK refreshed (2026-10-11, requested)
 
 - [x] Rebuilt the release APK from the current checkout with `pnpm android:build`; signing verification passed.

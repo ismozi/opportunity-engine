@@ -127,9 +127,10 @@ const FIGURES_LIST =
 const FIGURES_COMMISSION = `- **Figures come from the image model, never from code.** Code draws type, geometry, interfaces, diagrams,
   charts, patterns and flat simple shapes beautifully, and anything figurative badly: ${FIGURES_LIST}. An SVG path or
   canvas drawing of these looks crude and broken, however much it boils. Every figure or detailed object the film
-  shows, even small (an icon on a card, a clip in a corner), is an image you generate, usually with \`--cutout\` so the
-  code can place, scale, animate and repeat it as a sprite. One image can serve many shots: the same cutout on three
-  cards, flipped, tinted, halftoned, revealed by a mask. Ask for the style the film needs ("a single-weight black ink
+  shows, even small (an icon on a card, a clip in a corner), is an image you generate: with \`--cutout\` when the code
+  places, scales, animates and repeats it as a sprite on a graphic ground (one image can serve many shots: the same
+  cutout on three cards, flipped, tinted, halftoned, revealed by a mask), or made inside its scene with \`--edit\`
+  when it belongs to a photographed or painted place (below). Ask for the style the film needs ("a single-weight black ink
   line drawing on plain white", "a flat cut-paper shape", "a clay figure"). If the budget can't cover a figure,
   change the shot (a word, the product's interface, an abstract shape), never a rough drawing. Pixel art on a
   low-resolution grid and simple geometric characters (a shape with eyes) are fine in code.`;
@@ -150,6 +151,14 @@ const IMAGE_CRAFT = `- **Images are raw material, not slides.** Write prompts li
   text or brand marks** in an image (every word in the film is HTML text, which the checks read). People: an
   illustrated or anonymous character from these people's world is fine; never a real person, a celebrity, a
   lookalike, or someone shown as a customer or giving a testimonial.
+- **A subject inside a scene is made there, not pasted.** A cutout laid over a photograph or a painting reads as
+  pasted: its light, shadows, contact with the floor, perspective, grain and edges don't match the place (a dog cut
+  out and set on a hallway rug looks like a sticker). When a figure or object must sit in a real-looking place, make
+  that picture with \`--edit\`: the scene and the subject as earlier images, and a prompt that says how they meet
+  ("the dog from image 2 lying on the rug in image 1, lit by the hallway's night-vision light, same lens and grain").
+  It also changes a scene for a later shot (another moment, the lights off, the same room empty) and keeps one world
+  across shots. Cutouts stay the right tool for graphic worlds: collage, cut paper, sprites, particles, a subject on a
+  flat colour. Pick by how the shot should look, and look at the result.
 - **Look at every image you make** (open the file) before you build on it: it may differ from what you asked for.
   Build on what is there, or make it again, or leave it out. Give each image at least one move code makes possible:
   depth parallax, a cutout lifted off its background, a particle break, a re-light or palette shift on the beat, a

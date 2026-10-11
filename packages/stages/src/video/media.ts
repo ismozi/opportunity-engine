@@ -63,7 +63,17 @@ export const IMAGE_MODELS: Record<ImageModel, { endpoint: string; label: string;
     },
     good: "cheap and fast: textures, backgrounds, several frames of a sequence; no style reference",
   },
+  "flux-3-edit": {
+    // fal's page (2026-10-11): 1K (1 MP) $0.048 after the launch discount ended on 2026-10-08; the film asks for 1K only.
+    endpoint: "blackforestlabs/flux-3/edit-image",
+    label: "FLUX.3 Edit",
+    usd: () => 0.048,
+    good: "a new image made from earlier ones (--edit): a subject placed into a scene with its light, shadows and perspective, a scene changed (time of day, weather, what happens in it), several images combined; the default for an edit",
+  },
 };
+
+/** FLUX.3 Edit's aspect ratios (FILM_ASPECTS mapped onto them). */
+const FLUX_ASPECT: Record<FilmImage["aspect"], string> = { "9:16": "9:16", "2:3": "2:3", "4:5": "4:5", "1:1": "1:1", "3:2": "3:2", "16:9": "16:9", "2.35:1": "21:9" };
 
 export const CUTOUT = { endpoint: "fal-ai/birefnet/v2", usd: 0.002 };
 export const DEPTH = { endpoint: "fal-ai/image-preprocessors/depth-anything/v2", usd: 0.002 };
@@ -91,14 +101,21 @@ export function estimateFilm(plan: Pick<FilmPlan, "images" | "sounds" | "duratio
 
 export const usd = (v: number) => `$${v.toFixed(v < 0.1 ? 3 : 2)}`;
 
+/** An image model's price as the prompts show it (`styleFlag`: how the style reference is spelled there). */
+export function imagePriceText(id: ImageModel, styleFlag: string): string {
+  const m = IMAGE_MODELS[id];
+  if (id === "krea-2-turbo") return `${usd(m.usd({ aspect: "9:16" } as FilmImage))} at 9:16`;
+  if (id === "flux-3-edit") return `${usd(m.usd({} as FilmImage))} an image (about 1 megapixel)`;
+  return `${usd(m.usd({} as FilmImage))} (${usd(m.usd({ style_of: "x" } as FilmImage))} with ${styleFlag})`;
+}
+
 /** The catalog as the treatment prompt shows it. */
 export function mediaCatalogText(opts: { images: boolean; music: { usd: number; price: string } | null; budgetUsd: number; durationHint: number }): string {
   const lines: string[] = [];
   if (opts.music) lines.push(`- Music track (always made for this film from your brief): about ${usd(opts.music.usd)} for ${opts.durationHint} s (${opts.music.price}).`);
   if (opts.images) {
     for (const [id, m] of Object.entries(IMAGE_MODELS)) {
-      const price = id === "krea-2-turbo" ? `${usd(m.usd({ aspect: "9:16" } as FilmImage))} at 9:16` : `${usd(m.usd({} as FilmImage))} (${usd(m.usd({ style_of: "x" } as FilmImage))} with style_of)`;
-      lines.push(`- \`${id}\` (${m.label}), ${price}: ${m.good}.`);
+      lines.push(`- \`${id}\` (${m.label}), ${imagePriceText(id as ImageModel, "style_of")}: ${m.good}.`);
     }
     lines.push(`- \`cutout: true\` on an image: its subject on a transparent background, ${usd(CUTOUT.usd)}.`);
     lines.push(`- \`depth: true\` on an image: its depth map (white near, black far), ${usd(DEPTH.usd)}.`);
@@ -528,8 +545,9 @@ export interface FilmMedia {
 const NO_TEXT = "No text, no lettering, no logos, no watermark, no signature.";
 
 /** The request for one image (the style reference's URL comes from the earlier image). */
-function imageInput(img: FilmImage, styleUrl: string | null, seed: number): Record<string, unknown> {
+function imageInput(img: FilmImage, styleUrl: string | null, seed: number, editUrls: string[] = []): Record<string, unknown> {
   const prompt = `${img.prompt.trim()}${/[.!?]$/.test(img.prompt.trim()) ? "" : "."} ${NO_TEXT}`;
+  if (img.model === "flux-3-edit") return { prompt, image_urls: editUrls, aspect_ratio: FLUX_ASPECT[img.aspect], resolution: "1k", output_format: "png", safety_tolerance: 2 };
   if (img.model === "krea-2-turbo") return { prompt, image_size: turboSize(img.aspect), num_images: 1, seed, output_format: "png", enable_safety_checker: true };
   return {
     prompt,
@@ -607,17 +625,28 @@ async function orSkip<T>(what: string, skipped: string[], fn: () => Promise<T>):
 export async function produceImage(
   backend: MediaBackend,
   img: FilmImage,
-  opts: { jobId: number; budgetUsd: number; style?: CachedMedia | null; onProgress?: (note: string) => void },
+  opts: { jobId: number; budgetUsd: number; style?: CachedMedia | null; edits?: CachedMedia[]; onProgress?: (note: string) => void },
 ): Promise<ItemResult<FilmImageFile & { hash: string }>> {
   const out: ItemResult<FilmImageFile & { hash: string }> = { made: null, spentUsd: 0, skipped: [] };
   const model = IMAGE_MODELS[img.model];
-  const style = img.style_of && img.model !== "krea-2-turbo" ? (opts.style ?? undefined) : undefined;
+  const edits = opts.edits ?? [];
+  if (img.model === "flux-3-edit" && !edits.length) {
+    out.skipped.push(`image ${img.name}: an edit needs the earlier images it is made from`);
+    return out;
+  }
+  const style = img.style_of && img.model !== "krea-2-turbo" && img.model !== "flux-3-edit" ? (opts.style ?? undefined) : undefined;
   const cost = model.usd(style ? img : { ...img, style_of: undefined });
   if (!fits(backend, opts.jobId, opts.budgetUsd, cost, `image ${img.name}`, out.skipped)) return out;
   opts.onProgress?.(`image ${img.name} (${model.label})`);
   const seed = hashInt(`${img.name}:${img.prompt}`) % 1_000_000;
   const base = await orSkip(`image ${img.name}`, out.skipped, () =>
-    ensureMedia(backend, model.endpoint, { ...imageInput(img, style ? `ref:${style.hash}` : null, seed) }, () => imageInput(img, style ? inputUrl(style) : null, seed), { usd: cost, jobId: opts.jobId }),
+    ensureMedia(
+      backend,
+      model.endpoint,
+      { ...imageInput(img, style ? `ref:${style.hash}` : null, seed, edits.map((e) => `ref:${e.hash}`)) },
+      () => imageInput(img, style ? inputUrl(style) : null, seed, edits.map((e) => inputUrl(e))),
+      { usd: cost, jobId: opts.jobId },
+    ),
   );
   if (!base) return out;
   out.spentUsd += base.usd;
@@ -672,7 +701,8 @@ export async function produceFilmMedia(
   const generated = new Map<string, CachedMedia>();
   for (const img of plan.images) {
     const style = img.style_of ? (generated.get(img.style_of) ?? null) : null;
-    const r = await produceImage(backend, img, { ...opts, style });
+    const edits = (img.edit_of ?? []).flatMap((n) => generated.get(n) ?? []);
+    const r = await produceImage(backend, img, { ...opts, style, edits });
     media.spentUsd += r.spentUsd;
     media.skipped.push(...r.skipped);
     if (!r.made) continue;

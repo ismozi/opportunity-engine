@@ -316,6 +316,11 @@ Runtime data:
   Generated images carry no words (the prompt forbids them and `NO_TEXT` is appended): every word is HTML, so the lint
   reads it. When you change prices or add a model, check fal's page for the endpoint and its input schema
   (`https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=<id>`) and record it in PROGRESS.md.
+- **Image edits** (2026-10-11, the user's call after a film pasted a dog cutout onto a photographed hallway):
+  `./film image <name> --edit a,b --prompt …` makes an image from earlier ones (`edit_of`, up to `MAX_EDIT_REFS`) with
+  an edit model (`FILM_EDIT_MODELS`; FLUX.3 Edit, `blackforestlabs/flux-3/edit-image`, 1K, $0.048, the default for an
+  edit). The prompt offers it as a tool, not a rule: a subject inside a photographed or painted scene is made there
+  with an edit; cutouts stay for graphic worlds (collage, sprites, particles). Don't make edits mandatory.
 - **Figures come from the image model, never from code** (`FIGURES_*` in `stages/video.ts`, `{figures}` in the film
   prompt): code draws type, geometry and interfaces well and hands, faces, bodies, animals or detailed objects badly
   (a real film's hand-signing icon in SVG read as a scribble). With images, every figure is generated (a cutout to

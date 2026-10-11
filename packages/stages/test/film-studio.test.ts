@@ -284,6 +284,30 @@ describe("the studio's commands", () => {
     expect(status.text).not.toMatch(/received undefined/);
   }, 60_000);
 
+  it("makes an image from earlier ones with the edit model, so a subject is placed in its scene rather than pasted", async () => {
+    const { run, ctx, workdir } = await setup();
+    expect((await run("image", "hall", "--prompt", "An empty home hallway at night with a small rug, high corner camera angle", "--model", "krea-2-large")).exit).toBe(0);
+    expect((await run("image", "dog", "--prompt", "A short-haired dog standing in profile on a plain grey background, soft light")).exit).toBe(0);
+    const r = await run("image", "dog-in-hall", "--edit", "hall,dog", "--prompt", "The dog from image 2 lying on the rug in image 1, lit by the hallway's light, same lens and grain", "--depth");
+    expect(r.exit).toBe(0);
+    expect(r.text).toMatch(/Made assets\/dog-in-hall\.jpg, assets\/dog-in-hall\.depth\.png/);
+    expect(existsSync(path.join(workdir, "assets", "dog-in-hall.jpg"))).toBe(true);
+    const made = currentStudio(ctx.db, ctx.job.id).images;
+    expect(made.find((i) => i.name === "dog-in-hall")!.model).toBe("flux-3-edit");
+    // The request names the two earlier images, in order, by their cached results (no new generation of them).
+    const ledger = readdirSync(mediaDir()).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(path.join(mediaDir(), f), "utf8")));
+    const edit = ledger.find((l) => l.endpoint === "blackforestlabs/flux-3/edit-image");
+    const hashes = ["hall", "dog"].map((n) => made.find((i) => i.name === n)!.hash);
+    expect(edit.request).toMatchObject({ image_urls: hashes.map((h) => `ref:${h}`), aspect_ratio: "9:16", resolution: "1k" });
+    expect(edit.request.prompt).toMatch(/No text, no lettering/);
+    // What doesn't fit together is explained.
+    expect((await run("image", "x", "--edit", "cat", "--prompt", "The cat from image 1 on the rug, same light and grain")).text).toMatch(/--edit cat: there is no image of that name yet \(hall, dog, dog-in-hall\)/);
+    expect((await run("image", "x", "--edit", "hall", "--model", "krea-2", "--prompt", "The same hallway with the lights off, moonlight only")).text).toMatch(/edit_of needs an edit model \(flux-3-edit\), not krea-2/);
+    expect((await run("image", "x", "--model", "flux-3-edit", "--prompt", "The same hallway with the lights off, moonlight only")).text).toMatch(/give edit_of/);
+    expect((await run("image", "x", "--edit", "hall", "--style-of", "dog", "--prompt", "The same hallway with the lights off, moonlight only")).text).toMatch(/an edit takes no style_of/);
+    expect((await run("help")).text).toContain("--edit <image>[,<image>…]");
+  }, 60_000);
+
   it("checks what it is asked for and explains what's wrong", async () => {
     const { run } = await setup();
     expect((await run("image", "hero", "--prompt", "short")).text).toMatch(/The image isn't right yet:[\s\S]*prompt/);
