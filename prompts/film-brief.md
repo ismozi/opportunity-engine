@@ -163,7 +163,9 @@ The builder takes your words literally, so write them to be built:
 - **The signature shot.** In `signature`, the one moment people will screenshot or rewind for, and the technique
   that makes it (the shader, the camera move, the transformation). It is usually the turn.
 - **Sound as concrete as the look.** In `sound`, the music's genre, instruments and shape, and the sound each kind of
-  visual event makes, heard as the same idea as the picture. The builder composes the track first and cuts to it.
+  visual event makes, heard as the same idea as the picture: real sounds of this world (materials, spaces,
+  machines), generated for the film. The track is the only music; a pitched moment belongs in it or in such a sound,
+  never synth notes laid over it. The builder composes the track first and cuts to it.
 - **Material, not prompts.** In `material`, what the film needs made (an image, a cutout, a sound) and what each is
   for; the builder writes the prompts.
 - Few words on screen: about seven at once at most, and the film must work with the sound off.

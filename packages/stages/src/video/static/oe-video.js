@@ -924,6 +924,8 @@
     glitch: "S.glitch(t, dur, opts)", scribble: "S.scribble(t, dur, opts)", muffle: "S.muffle(t, cutoff, ramp)", unmuffle: "S.unmuffle(t, ramp)",
     sample: 'S.sample(t, "name", opts)', pump: "S.pump(from, to, bpm, opts)", pattern: 'S.pattern(t0, bpm, "x...x...", (t, velocity, step) => …, { bars })',
   };
+  /** The kit's notes and chords: the score's music when there is no track, never on top of one. */
+  const PITCHED = ["pad", "strings", "choir", "organ", "arp", "stab", "keys", "pluck", "musicBox", "chip", "bass", "bass808", "chime", "glass"];
   const TIME_ONLY = ["kick", "snare", "hat", "shaker", "impact", "tick", "pop", "paper", "duck", "typewriter", "boing", "heartbeat", "thud", "zap", "coin", "snap", "shutter"];
   function guard(S) {
     const isNote = (v) => typeof v === "string" || Array.isArray(v);
@@ -984,6 +986,18 @@
         return [t, note, opts];
       });
     }
+    // Which pitched instruments the score plays (top-level calls): over a generated track they are refused.
+    const played = {};
+    let depth = 0;
+    for (const name of PITCHED) {
+      const fn = S[name];
+      S[name] = (...a) => {
+        if (!depth) played[name] = (played[name] || 0) + 1;
+        depth++;
+        try { return fn(...a); } finally { depth--; }
+      };
+    }
+    Object.defineProperty(S, "__played", { value: played });
     for (const name of ["whoosh", "riser", "swell", "crackle", "fadeOut", "glitch", "scribble"]) {
       wrap(name, (a) => {
         check(name, "t", a[0]);
@@ -1071,7 +1085,7 @@
     const bytes = new Uint8Array(pcm.buffer);
     let bin = "";
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    return { sampleRate, channels: 2, peak, rms, perSec, base64: btoa(bin) };
+    return { sampleRate, channels: 2, peak, rms, perSec, played: { ...S.__played }, base64: btoa(bin) };
   }
 
   /**

@@ -1,5 +1,26 @@
 # PROGRESS.md — handoff log
 
+## No synth notes over the music track (2026-10-11, requested)
+
+The user heard the same basic synth pads and chords in the latest films, laid over the ElevenLabs track and often not
+matching its mood. Films 40–42 all did it: `S.pad` chords (40, 42), a `S.pluck` loop (42), `S.chime` / `S.glass` (40, 41),
+`S.bass808`. The prompt already said "not for more music"; the agents ignored it, so it is now a check.
+- [x] Runtime (`oe-video.js`): the kit counts its top-level pitched calls (`PITCHED`: pad, strings, choir, organ, arp,
+  stab, keys, pluck, musicBox, chip, bass, bass808, chime, glass) and `renderAudio()` returns them as `played`.
+  Nothing in the contract changed: films without a track still use every instrument.
+- [x] Renderer: with a music track, any of them is an error (`pitchedOverTrack()`), so it shows on every `./film
+  render` and is fixed in the session (a repair run if not). The contract shown with a track lists no instruments,
+  drums or chime/glass. Video Editing of an older film that did this will meet the error and fix it.
+- [x] Prompts: the Video/Video Editing sound section (`MUSIC_SOUND`) now asks for sound design made for this film:
+  generated foley described like a foley artist, layered, varied per repeat, changing with the story; a pitched
+  moment is a generated sound or part of the music brief; kit effects only for the small things. Film brief: the
+  `sound` field names real sounds of the world, never synth notes over the track.
+- [x] Sample films with a track (capo-sheet-music, capo-sheet-depth) lost their chimes/glass (pops, ticks, the capo
+  sound). video.test.ts (15) + stage/prompt tests + typecheck pass.
+- Not done: the kit's instruments themselves are unchanged; they're only used when no music service works (rare since
+  every film needs a track). Raw `S.osc` tones aren't checked (a 6 kHz ring in film 40 was deliberate design); the
+  prompt forbids "your own oscillators" as notes. Next: watch the next films' scores for synths made with `S.osc`.
+
 ## Reels: Instagram-like, cost in ⋯, hide the UI (2026-10-11, requested)
 
 - [x] Minimal rail like Instagram's: outline icons, no circles, no words (screen-reader text kept), counts only;

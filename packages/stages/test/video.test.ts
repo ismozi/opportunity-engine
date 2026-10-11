@@ -264,9 +264,12 @@ OE.onFrame((t) => { document.getElementById("h").style.transform = "scale(" + (1
     expect(r.audio!.rms).toBeGreaterThan(0.01);
     expect(r.music).toMatchObject({ provider: "fake", bpm: expect.closeTo(120, 0), sections: [{ name: "intro", start: 0 }, { name: "drop", start: expect.closeTo(6, 1) }] });
     // Kit effects mix over it, and the mix moves shape the track: a fade-out from 3 s leaves the rest near silent.
-    const faded = await renderVideo({ files: tiny({ script: `${script}\nOE.score(async (ctx, S) => { S.fadeOut(3, 0.2); S.chime(1, "E6"); });` }), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, browser, music });
+    const faded = await renderVideo({ files: tiny({ script: `${script}\nOE.score(async (ctx, S) => { S.fadeOut(3, 0.2); S.pop(1); });` }), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, browser, music });
     expect(faded.errors).toEqual([]);
     expect(Math.max(...faded.audio!.perSec.slice(5))).toBeLessThan(Math.max(...r.audio!.perSec.slice(5)) - 30);
+    // The kit's notes and chords never play over the track (an arp counts once, not for each of its notes).
+    const synths = await renderVideo({ files: tiny({ script: `${script}\nOE.score(async (ctx, S) => { S.pad(6, 4, ["E3", "G#3", "B3"]); S.chime(9, "E6"); S.chime(10, "A5"); S.arp(2, 2, ["A3", "C4"]); });` }), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, browser, music });
+    expect(synths.errors.join("\n")).toMatch(/kit's instruments over the music track \(S\.pad ×1, S\.chime ×2, S\.arp ×1\)/);
     // A section the brief doesn't have is a script error naming the ones it has.
     const wrong = await renderVideo({ files: tiny({ script: script.replace('section("drop")', 'section("chorus")') }), fonts: ["Archivo"], landing, trademarks: [], durationSec: 12, browser, music });
     expect(wrong.errors.join("\n")).toMatch(/OE\.music\.section\("chorus"\): the music brief has "intro", "drop"/);

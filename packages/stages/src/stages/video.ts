@@ -102,9 +102,17 @@ const MUSIC_SOUND = `- **Every film is cut to a real music track**: the film isn
   \`band(t, "bass")\`…). Read times from them, never hard-code one: cuts on bar lines, the reveal on its section, the end
   card on the last one. Let the picture play the music: something in the frame answers the kick, the bass or the
   highs, the way an instrument would. The film is exactly as long as its track.
-- **Sound design on top**: \`OE.score(async (ctx, S) => { … })\` with generated sounds (\`S.sample\`) and the kit's
-  effects at the times your picture uses; the track plays on the kit's music bus (\`S.duck(t)\` under a hit,
-  \`S.pump\`, \`S.muffle\` / \`S.unmuffle\`, \`S.fadeOut\`, \`S.track.gain\`).
+- **Sound design on top, made for this film**: \`OE.score(async (ctx, S) => { … })\` with the track on the kit's music
+  bus (\`S.duck(t)\` under a hit, \`S.pump\`, \`S.muffle\` / \`S.unmuffle\`, \`S.fadeOut\`, \`S.track.gain\`) and
+  the picture's sounds on the frames they happen. The track is the only music: no notes or chords on top, neither the
+  kit's instruments (\`S.pad\`, \`S.keys\`, \`S.pluck\`, \`S.chime\`, \`S.glass\`…, a render fails with them) nor
+  your own oscillators. Generic synth tones next to a produced track sound cheap and fight its key. The signature
+  sounds are generated for this world (\`./film sound\`): describe them like a foley artist, the material, the
+  space, the distance, the tail ("a brass capo snapping shut on a guitar neck, close, dry"). Layer them (a close
+  transient over a distant tail), vary each repeat (\`rate\`, \`offset\`, \`pan\`, \`reverse\`, two takes of the
+  same sound), and let them change with the story (dry and close before the turn, open and wide after). A pitched
+  moment you want (a ring at the reveal, a resonance on the end card) is a generated sound, or a section of the music
+  brief. The kit's effects (whoosh, tick, pop, impact, thud) are for the small things in between.
 - **If the music service fails** during the film (the studio says so), score it with the kit instead:
 ${KIT_SOUND.replace(/^/gm, "  ")}`;
 

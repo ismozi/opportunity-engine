@@ -334,7 +334,8 @@ Runtime data:
   lengths adding up to the film's) and runs `./film music`; the track is generated (cached by request hash in
   `data/videos/music/`, a daily cap), analysed (beats, bars, sections, hits, quiet, loudness, a 24-band spectrum) and
   the composition syncs to the cues in `OE.music`; the track plays on the kit's music bus (mix moves apply) with kit
-  effects and generated sounds on top. Without a key, off or over the cap, the film is scored with the kit. Providers: `elevenlabs` (the default since 2026-10-09) holds each section to its length but needs a paid ElevenLabs plan with music (the free plan answers 402); `fal` (`fal-ai/lyria3/pro`, $0.08 a track, `FAL_MUSIC`)
+  effects and generated sounds on top, never the kit's notes or chords (`PITCHED` in oe-video.js; `pitchedOverTrack()` fails
+  the render: the user found them cheap and off-mood over a produced track, 2026-10-11). Without a key, off or over the cap, the film is scored with the kit. Providers: `elevenlabs` (the default since 2026-10-09) holds each section to its length but needs a paid ElevenLabs plan with music (the free plan answers 402); `fal` (`fal-ai/lyria3/pro`, $0.08 a track, `FAL_MUSIC`)
   takes one prompt, so the brief becomes an instrumental prompt with timestamped sections (`[0:05 - 0:10] hush: …`,
   Lyria's documented way to hold a structure), the MP3 is fitted to the film's length (`fitToLength()`) and loose
   sections are placed where the loudness changes near the plan (MiniMax Music 3 was dropped on 2026-10-09: the user

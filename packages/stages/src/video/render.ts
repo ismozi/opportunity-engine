@@ -33,7 +33,7 @@ const MIN_RMS = 0.004;
 const KIT_SCORE_LINE = "and `OE.score(async (ctx, S) => { … })` for the soundtrack. A video without sound fails.";
 const MUSIC_SCORE_LINE = "and, for the sound effects on top of the music track, `OE.score(async (ctx, S) => { … })`.";
 const MUSIC_SOUND_NOTE =
-  " The music track already plays on the music bus (`S.track` is its gain node): the mix moves below (duck, pump, muffle, fadeOut) move it too. Use the kit for what the picture does (a pop when something appears, a whoosh on a push, an impact on a cut), not for more music.";
+  " The music track already plays on the music bus (`S.track` is its gain node): the mix moves below (duck, pump, muffle, fadeOut) move it too. On top go the picture's sounds, not more music: the film's own generated sounds first, the kit's effects (a whoosh on a push, an impact on a cut) for the small things, and no notes or chords of your own.";
 
 const MEDIA_LINES = (music: boolean) => `- **Generated media.** The film's images are served under \`assets/\`: \`assets/<name>.jpg\`, and \`assets/<name>.cutout.png\` (the subject on transparency) and \`assets/<name>.depth.png\` (depth map, white = near) when they were made. \`OE.assets\` lists them (name → { width, height, cutout, depth }). Use them in HTML (\`<img src="assets/hero.jpg">\`, CSS backgrounds, masks, clip-paths, blend modes, SVG filters), on a 2D canvas (\`const img = OE.image("assets/hero.jpg")\`, loaded before the first frame), or in WebGL (below). They are raw material, not slides: cut them out, push the camera into their depth, break them into particles, re-light, re-colour, dither, collage. They carry no words: every word on screen is HTML text.
 - **WebGL and 3D: \`oe/fx.js\`** (an ES module on three.js; import it from a \`<script type="module" src="film.js">\`): \`import { THREE, stage, texture, imagePlane, particles, spectrumTerrain, shader, post, look, frameAt } from "./oe/fx.js";\`
@@ -46,6 +46,21 @@ const MEDIA_LINES = (music: boolean) => `- **Generated media.** The film's image
   - \`const sh = shader(glsl, { channels: ["assets/hero.jpg", st], uniforms: { uHit: (t) => OE.music.pulse(t) } })\` → a stage whose whole picture is one fragment shader, Shadertoy-style (\`void mainImage(out vec4 fragColor, in vec2 fragCoord)\`, with \`iResolution\`, \`iTime\`, \`iFrame\`, \`iMusic\` = vec4(bass, mid, high, beat pulse), \`iChannel0..3\` and helpers \`oeNoise3\`, \`oeFbm\`, \`oeRot\`, \`oeLuma\`). A channel is an image, a texture, a 2D canvas you draw, or another stage (render it first each frame): film a flat world through your own lens (perspective, depth of field, refraction, chromatic split, an LED grid), turn a material into another (fur into fire, paper into water), raymarch one object, run a fluid. \`post(sh, …)\` finishes it like any stage.
   - Plain three.js works too (geometry, lights, \`THREE.ShaderMaterial\` with your own GLSL). Every uniform comes from t; no clocks, no accumulating state. Keep it to one WebGL canvas, about 300k points or 1M triangles at most: the frames render one by one.
 - **Generated sound effects**: \`S.sample(t, "name", { gain, rate, pan, wet, dur, offset, reverse, fadeIn, fadeOut })\` in \`OE.score\` plays one of the film's sounds (\`OE.sounds\` lists them with their length; \`rate\` 0.5 is an octave down; a loop sound repeats for \`dur\`). Real foley beats a synth effect: use them on the picture's hits, and the kit's effects for the rest.`;
+
+const KIT_INSTRUMENTS = `  - Instruments: \`S.pad(t, dur, ["D3","F#3","A3"], {gain, cutoff, attack, release, wet})\`, \`S.strings(t, dur, notes, {vibrato})\`, \`S.choir(t, dur, notes, {vowel: "a"|"o"|"u"})\`, \`S.organ(t, dur, notes)\`, \`S.keys(t, "A4", {gain, dur, wet, pan, bright})\` (felt piano), \`S.pluck(t, note)\` (mallet), \`S.musicBox(t, note)\`, \`S.chip(t, note, {wave: "square"|"pulse"|"triangle", dur, slide, vibrato})\` (8-bit), \`S.stab(t, notes, {dur, cutoff})\` (brass/synth stab), \`S.bass(t, note, {dur})\`, \`S.bass808(t, note, {dur, glide})\`, \`S.arp(t, dur, notes, {bpm, rate, instrument: "pluck"|"chip"|"keys"|"musicBox", order: "up"|"down"|"updown", octaves})\`.
+  - Drums: \`S.kick(t)\`, \`S.snare(t, {clap})\`, \`S.hat(t, {open})\`, \`S.shaker(t)\`, and the sequencer \`S.pattern(t0, bpm, "x...x...x.x.x...", (t, velocity) => S.kick(t), { bars })\` (one character per 16th: X accent, x hit, o ghost, . rest).`;
+const MUSIC_NO_INSTRUMENTS =
+  "  - No instruments: the track is the music. The kit's notes, chords and drums (`S.pad`, `S.keys`, `S.pluck`, `S.arp`, `S.chime`, `S.glass`, `S.bass808`…) are for films without a track, and a render fails if the score plays its instruments over one.";
+
+/**
+ * The kit's notes and chords played over a generated track clash with its key and sound cheap next to it (the user
+ * heard the same basic pads, plucks and chimes on film after film). The track is the music; the film's own sounds go on top.
+ */
+export function pitchedOverTrack(played: Record<string, number> | undefined): string | null {
+  const used = Object.entries(played ?? {}).filter(([, n]) => n > 0);
+  if (!used.length) return null;
+  return `the score plays the kit's instruments over the music track (${used.map(([k, n]) => `S.${k} ×${n}`).join(", ")}): the track is the film's music, and synth notes and chords on top clash with it and sound cheap. Remove them. A pitched moment (a ring, a resonance, a chord at the turn) is a sound made for this film (\`./film sound\`) or part of the music brief.`;
+}
 
 /** The runtime contract the prompt shows; with `music`, the film has a generated track and \`OE.music\` cues; with `media`, generated images and sounds. */
 export function videoContract({ music = false, media = false }: { music?: boolean; media?: boolean } = {}): string {
@@ -64,9 +79,8 @@ export function videoContract({ music = false, media = false }: { music?: boolea
 - \`OE.freeze(t, moments, hold)\` → { t, frozen, p, at }: bullet time. The subject stops for \`hold\` s at each moment (beats, hits) while you keep moving the camera with the real t.
 - Every frame must depend only on its time: no timers, requestAnimationFrame, video or audio elements, or reading the clock. \`Math.random\` is seeded (the same on every render) and the clock is frozen; the renderer seeks backwards and forwards, so nothing may accumulate from one frame to the next (compute positions from t, never step a simulation).
 - Sound: \`OE.score\` gets an OfflineAudioContext \`ctx\` (48 kHz stereo, the video's length) and the sound kit \`S\`.${music ? MUSIC_SOUND_NOTE : ""} Schedule at absolute seconds (use the same grid as the picture). The time always comes first.
-  - Instruments: \`S.pad(t, dur, ["D3","F#3","A3"], {gain, cutoff, attack, release, wet})\`, \`S.strings(t, dur, notes, {vibrato})\`, \`S.choir(t, dur, notes, {vowel: "a"|"o"|"u"})\`, \`S.organ(t, dur, notes)\`, \`S.keys(t, "A4", {gain, dur, wet, pan, bright})\` (felt piano), \`S.pluck(t, note)\` (mallet), \`S.musicBox(t, note)\`, \`S.chip(t, note, {wave: "square"|"pulse"|"triangle", dur, slide, vibrato})\` (8-bit), \`S.stab(t, notes, {dur, cutoff})\` (brass/synth stab), \`S.bass(t, note, {dur})\`, \`S.bass808(t, note, {dur, glide})\`, \`S.arp(t, dur, notes, {bpm, rate, instrument: "pluck"|"chip"|"keys"|"musicBox", order: "up"|"down"|"updown", octaves})\`.
-  - Drums: \`S.kick(t)\`, \`S.snare(t, {clap})\`, \`S.hat(t, {open})\`, \`S.shaker(t)\`, and the sequencer \`S.pattern(t0, bpm, "x...x...x.x.x...", (t, velocity) => S.kick(t), { bars })\` (one character per 16th: X accent, x hit, o ghost, . rest).
-  - Design: \`S.whoosh(t, dur, {from, to})\`, \`S.riser(t, dur)\` (ends at t + dur), \`S.swell(t, dur)\`, \`S.impact(t)\`, \`S.chime(t, note)\`, \`S.glass(t, note)\`, \`S.tick(t, {pitch})\`, \`S.pop(t, {pitch})\`, \`S.paper(t)\`, \`S.scribble(t, dur)\`, \`S.typewriter(t, {bell})\`, \`S.thud(t)\`, \`S.boing(t)\`, \`S.snap(t)\`, \`S.shutter(t)\`, \`S.heartbeat(t)\`, \`S.glitch(t, dur)\`, \`S.zap(t)\`, \`S.coin(t)\`, \`S.crackle(t, dur)\`.
+${music ? MUSIC_NO_INSTRUMENTS : KIT_INSTRUMENTS}
+  - Design: \`S.whoosh(t, dur, {from, to})\`, \`S.riser(t, dur)\` (ends at t + dur), \`S.swell(t, dur)\`, \`S.impact(t)\`, ${music ? "" : "`S.chime(t, note)`, `S.glass(t, note)`, "}\`S.tick(t, {pitch})\`, \`S.pop(t, {pitch})\`, \`S.paper(t)\`, \`S.scribble(t, dur)\`, \`S.typewriter(t, {bell})\`, \`S.thud(t)\`, \`S.boing(t)\`, \`S.snap(t)\`, \`S.shutter(t)\`, \`S.heartbeat(t)\`, \`S.glitch(t, dur)\`, \`S.zap(t)\`, \`S.coin(t)\`, \`S.crackle(t, dur)\`.
   - Mix moves: \`S.duck(t)\` (dip the music under a hit), \`S.pump(from, to, bpm)\` (sidechain pulse on every beat), \`S.muffle(t, cutoff)\` / \`S.unmuffle(t)\` (the music heard through a wall until the drop; call them in time order), \`S.fadeOut(t, dur)\`.
   - Notes are names ("C#4", "Bb2") or Hz; \`S.at(bpm, bar, beat)\` gives seconds on a grid. Lower-level: \`S.osc(type, hz, t, dur)\`, \`S.filter(type, hz, q)\`, \`S.noise(t, dur)\`, \`S.env(param, t, {attack, hold, release, peak})\`, and \`S.out({gain, wet, pan})\` / \`S.fxOut(…)\` return a GainNode on the music / effects bus (with reverb send). Levels are normalised after rendering; keep the mix balanced, not loud.
 - Fonts: only the families you list in \`fonts\` (from the font list), loaded by oe/video.css. Nothing may load from anywhere else: no web fonts, images, scripts or media from other sites, no fetch, storage or workers. Inline SVG, CSS, SVG filters (feTurbulence grain, displacement), canvas and WebGL are your drawing tools${media ? ", with the generated images as material" : ""}.
@@ -384,13 +398,15 @@ export async function renderVideo(input: RenderVideoInput): Promise<VideoReport>
     const audio = (await page.evaluate("window.__oeVideo.renderAudio(48000)").catch((err: Error) => {
       report.errors.push(`the soundtrack failed: ${scriptError(err)}`);
       return null;
-    })) as { peak: number; rms: number; perSec: number[]; base64: string; sampleRate: number } | null;
+    })) as { peak: number; rms: number; perSec: number[]; played?: Record<string, number>; base64: string; sampleRate: number } | null;
     if (!audio) {
       if (!report.errors.some((e) => e.startsWith("the soundtrack failed"))) report.errors.push("no soundtrack");
     }
     else {
       report.audio = { peak: audio.peak, rms: audio.rms, perSec: audio.perSec };
       if (!(audio.rms > MIN_RMS)) report.errors.push(`the soundtrack is (nearly) silent (RMS ${audio.rms.toFixed(5)})`);
+      const pitched = input.music ? pitchedOverTrack(audio.played) : null;
+      if (pitched) report.errors.push(pitched);
     }
     if (pageErrors.length) report.errors.push(...[...new Set(pageErrors)].slice(0, 5).map((e) => `script error: ${e.slice(0, 200)}`));
     if (report.errors.length || !input.name || !audio) return done();

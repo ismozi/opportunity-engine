@@ -34,7 +34,7 @@ OE.score(async (ctx, S) => {
   S.snap(CUE.crossOut + 0.16, { gain: 0.16 });
   S.fadeOut(CUE.silence - 0.25, 0.3);
   S.whoosh(CUE.capoIn, 0.7, { from: 300, to: 2200, gain: 0.16 });
-  S.glass(CUE.capoIn + 0.55, "A6", { gain: 0.035, dur: 0.6 });
+  S.tick(CUE.capoIn + 0.55, { pitch: 3200, gain: 0.05 });
   S.heartbeat(CUE.capoIn + 0.25, { gain: 0.3 });
   S.heartbeat(CUE.capoIn + 0.85, { gain: 0.36 });
   S.swell(CUE.capoLift - 0.4, CUE.clamp - CUE.capoLift + 0.4, { gain: 0.12 });
@@ -46,19 +46,18 @@ OE.score(async (ctx, S) => {
   S.unmuffle(drop, 0.02);
   S.impact(drop, { gain: 0.55 });
   S.thud(drop, { gain: 0.45, pitch: 70 });
-  S.glass(drop + 0.01, "A5", { gain: 0.08, dur: 1.4 });
+  S.snap(drop + 0.01, { gain: 0.2 });
   S.duck(drop, { depth: 0.5, release: 0.4 });
   const flipTicks = (t0) => {
     for (let i = 0; i < 8; i++) S.tick(t0 + i * 0.045, { gain: 0.05, pitch: 2200 + i * 110, pan: -0.5 + i * 0.14 });
   };
   flipTicks(drop);
-  S.chime(CUE.change, "E6", { gain: 0.05 });
   S.pop(CUE.change, { pitch: 320, gain: 0.12 });
   S.pop(CUE.change2, { pitch: 430, gain: 0.12 });
   S.whoosh(CUE.changeOut, 0.3, { from: 800, to: 5000, gain: 0.1 });
   S.scribble(CUE.scan, 0.45, { gain: 0.12 });
   S.scribble(CUE.scan + 0.6, 0.55, { gain: 0.12 });
-  S.glass(CUE.check, "C#6", { gain: 0.08 });
+  S.pop(CUE.check, { pitch: 900, gain: 0.08 });
   S.scribble(CUE.check, 0.25, { gain: 0.14, pan: 0.4 });
   S.thud(CUE.noRetype, { gain: 0.3 });
   S.snap(CUE.noRetype + 0.3, { gain: 0.18 });
@@ -81,12 +80,11 @@ OE.score(async (ctx, S) => {
   S.duck(CUE.end, { depth: 0.35, release: 0.5 });
   S.whoosh(CUE.end + 0.05, 0.6, { from: 500, to: 3000, gain: 0.1 });
   S.scribble(CUE.end + 0.35, 0.8, { gain: 0.12 });
-  S.chime(CUE.end + 1.05, "E6", { gain: 0.08 });
+  S.paper(CUE.end + 1.05, { gain: 0.1 });
   for (let i = 0; i < 10; i++) S.tick(CUE.name + i * 0.04, { gain: 0.05, pitch: 1800 + i * 90 });
   S.scribble(CUE.promise, 0.6, { gain: 0.12 });
   S.pop(CUE.button, { pitch: 380, gain: 0.14 });
   S.scribble(CUE.ring, 0.45, { gain: 0.16 });
-  S.chime(CUE.resolve, "A5", { gain: 0.09, dur: 3 });
-  S.glass(CUE.resolve + 0.02, "E6", { gain: 0.05 });
+  S.swell(CUE.resolve - 0.2, 1.2, { gain: 0.06 });
   S.fadeOut(CUE.resolve + 0.3, CUE.duration - CUE.resolve - 0.35);
 });

@@ -33,7 +33,9 @@ OE.score(async (ctx, S) => {
   S.duck(T.clamp, { depth: 0.6, release: 0.5 });
   for (let i = 0; i < 6; i++) S.tick(T.clamp + 0.05 + i * (beat / 4), { gain: 0.3, pitch: 1800 + i * 160 });
 
-  // The end card: a whoosh up, a chime on the name.
+  // The end card: a whoosh up, the capo again on the name (higher, quieter), and the boom's tail under it.
   S.whoosh(T.end - 0.3, 0.6, { gain: 0.4 });
-  S.chime(T.end + 0.25, "A5", { gain: 0.25 });
+  if (has("clamp")) S.sample(T.end + 0.25, "clamp", { gain: 0.5, rate: 1.2, pan: 0.2, wet: 0.3 });
+  else S.pop(T.end + 0.25, { pitch: 520, gain: 0.25 });
+  if (has("boom")) S.sample(T.end + 0.25, "boom", { gain: 0.3, offset: 0.6, fadeIn: 0.2 });
 });
