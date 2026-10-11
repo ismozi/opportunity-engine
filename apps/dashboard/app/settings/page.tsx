@@ -110,21 +110,8 @@ export default async function SettingsPage() {
               "Stage chaining",
               ["autoChain"],
               [
-                {
-                  key: "autoChain",
-                  path: ["pitch"],
-                  label: "Write a pitch page after Verify for",
-                  type: "choice",
-                  options: [
-                    { value: "judged", title: "Every idea it judged", desc: "Recommended. Its kills too, so your eyes get the last word. One short run per idea, no web access." },
-                    { value: "survivors", title: "Ideas it didn't kill", desc: "Passed, or left for your call. Fewer runs; kills stay text only." },
-                    { value: "off", title: "None", desc: "Ideas wait as research only. You can still write a pitch from an idea's page." },
-                  ],
-                  help: "Rule kills (evidence rule, kill list, duplicates) never get one.",
-                },
-                { key: "autoChain", path: ["verifyToConcept"], label: "Start Concept when Verify passes", type: "switch", help: "Off by default: Concept starts when you choose Go deeper on a pitch." },
                 { key: "autoChain", path: ["conceptToAssets"], label: "Write landing pages right after Concept", type: "switch", help: "On by default. Pages still wait for your approval before anything is published." },
-                { key: "autoChain", path: ["video"], label: "Make a video for every new pitch", type: "switch", help: "On by default. One agent run per pitch (no web access), then a local render with ffmpeg; never published." },
+                { key: "autoChain", path: ["video"], label: "Make a film when Verify passes", type: "switch", help: "Reels comes first. A Film brief and Video build introduce each survivor; Validate then makes its pitch page and starts Concept." },
               ],
             )}
             {card(

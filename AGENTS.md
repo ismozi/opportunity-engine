@@ -21,7 +21,7 @@ Work one milestone at a time (SPEC section 9). Stop after each milestone for hum
 | `pnpm dev` | Worker + dashboard dev server against `data/oe.sqlite` with real harnesses (recompiles; slow on a phone) |
 | `pnpm dev:demo` | Same, but against `data/demo.sqlite` with two fake harnesses (no tokens) |
 | `pnpm worker` / `pnpm dashboard` | Run one process only |
-| `pnpm demo:m1`, `pnpm demo:m2` | Scripted, non-interactive acceptance demos on fakes; print PASS/FAIL per criterion |
+| `pnpm demo:m1`, `pnpm demo:m2`, `pnpm demo:reels` | Scripted, non-interactive acceptance demos on fakes; print PASS/FAIL per criterion |
 | `pnpm demo:data` | Replace `data/demo.sqlite` with a realistic pipeline for `pnpm dev:demo` (stop it first) |
 | `pnpm landing:gallery [--checks] [--legacy] [--serve]` | Render the sample agent pages (`fixtures/landing/`) into `data/landing-gallery/`; `--checks` runs the code checks, `--legacy` adds the old template samples, `--serve` on :3300 |
 | `pnpm video:render <dir> [--stills t1,t2] [--check] [--pitch N] [--music elevenlabs\|fake\|<file>] [--media fal\|fake]` | Render a video composition folder (`fixtures/video/<name>/`: output.json + video/) to `data/videos/`; `--stills` PNGs, `--check` checks only, `--pitch` attaches it to a pitch as a hand-made Video job, `--music` the track for a film with a music brief (elevenlabs is a paid call), `--media` the images and sounds of a folder with a treatment.json (fal is paid, within the film budget) |
@@ -120,8 +120,8 @@ Runtime data:
   under `LEGACY_CONSTRAINT_KEYS`), and the MVP limit is `MVP_MAX_DEV_DAYS` (injected as `{mvp_days}`): a test keeps
   prompts free of both old limits.
 - Your taste steers Scout (`packages/core/src/taste.ts`, table `idea_feedback`): one like/dislike per opportunity,
-  given on its pitch, beside its video or in Reels (`TasteButtons` in client.tsx, `setTasteAction`). It is about the
-  kind of opportunity, not the page or the film, and it's separate from Go deeper / Not for me. Scout's `{taste}`
+  given on its research details or in Reels (`TasteButtons` in client.tsx, `setTasteAction`). It is about the
+  kind of opportunity, not the page or the film, and it's separate from Validate / Pass. Scout's `{taste}`
   (`tasteSection()`) lists the liked and disliked ideas (the 20 most recent of each) and where they lean, and pushes
   harder as verdicts add up (`TASTE_THRESHOLDS`: early, clear from 5, strong from 15; strong keeps at most one
   exploration). Taste comes before "prefer the least-tested families"; the breadth rules (`scoutBreadthErrors()`) still
@@ -161,19 +161,25 @@ Runtime data:
   wins get a haptic and a visible answer; motion uses `--spring`/`--spring-soft` and stays off under reduced motion.
   Never make an action easier to trigger than its button: a swipe does exactly what its button does (same reason
   prompts, same confirmations).
-- Phone chrome (≤ 900 px): the tab bar (`TABS` in shell.tsx) and, on a pitch, the decision dock (it sets
-  `html[data-dock]` and portals into `<body>`). Fixed bottom UI pads with `env(safe-area-inset-bottom)` and the page
+- Phone chrome (≤ 900 px): the tab bar (`TABS` in shell.tsx) with Reels first; decisions sit inside the reel. Fixed bottom UI pads with `env(safe-area-inset-bottom)` and the page
   pads with `--tabbar-h` + `--dock-h`. Screen transitions: `app/template.tsx` (`nav-tab`, `nav-forward`, `nav-back`
   transition types on links and `router.push`).
 - The Android app (`apps/android`) loads only the paired dashboard's origin and exposes `window.OEApp` (`haptic`,
   `bars`) to every frame, agent pages included: keep the bridge to harmless calls, never data or navigation.
 
-### Pitches: the first look
-- The user meets every idea as its landing page first. After Verify judges an idea, a Pitch job designs and writes the
-  page it would have plus a digest (`prompts/pitch.md`, `packages/stages/src/stages/pitch.ts`, table `pitches`), for
-  what `settings.autoChain.pitch` selects ("judged" by default: passed, your call and judgment kills). Never for rule
-  kills (evidence rule, kill list, duplicates, Scout's filter): `cannotPitch()` / `firstLookStatus()` in
-  `packages/stages/src/first-look.ts` decide, and a pitch is written once per Verify (re-runs only on request).
+### Reels first; Pitch pages after validation
+- The main workflow is Scout → Verify → Film brief + Video → human Validate/Pass in Reels → Pitch → Concept →
+  Assets → test. Only Verify passes automatically get films (`autoChain.video`); rule kills and judgment kills get
+  no new automatic film or page. Legacy judgment-kill reels remain revivable with a reason.
+- Films and decisions belong to opportunities, without requiring a pitch (`videos.pitch_id` is nullable for new
+  films; the old links remain). `idea_reviews` records the human pipeline decision separately from `idea_feedback`
+  (Scout taste) and `videos.liked_at` (one favourite version per brief). Migration 0010 preserves old decisions.
+- `validateIdea()` in `packages/stages/src/first-look.ts` rechecks the evidence rule, revives a judgment kill only
+  with a reason, and queues one Pitch. Pitch uses the same agent, prompt, offline sandbox, checks and digest as
+  before, then queues Concept only after a clean page. Concept 1 and its Assets start from that page. Legacy pages
+  can be reused on validation. `cannotPitch()` and `requestConcept()` prevent bypasses; old `autoChain.pitch` and
+  `verifyToConcept` settings are read for compatibility but ignored. `passOnIdea()` logs a human kill/reason and
+  cancels pending page/concept work. Passed or stale page results never apply.
 - A pitch is a preview: never published, no approval, no deployer path, no audit. It is an agent-written page like a
   test page (`site/` + `PageLandingSchema`, stored in `pitches.site_json`), held to the same code checks and lint, and
   shown sandboxed. Its policy has no web access. Don't add a way to publish a pitch: a test page is always a concept's
@@ -186,22 +192,20 @@ Runtime data:
 - The digest (`PitchDigestSchema`) is for the user, never on the page. Its signals must cite one of the idea's
   source URLs; `checkDigest()` drops any other with a warning (no repair run). The brief beside a pitch
   (`apps/dashboard/lib/first-look.ts`) is derived from stored data: viewing never runs an agent.
-- Decisions go through `goDeeper()` / `passOnIdea()` (human actor, logged on the pitch and as transitions). Going
-  deeper on a judgment kill is a revive and needs a reason; the evidence rule is re-checked whenever it leaves
-  DISCOVERED. Concept 1 of the next Concept run gets `pitchId`; its Assets run starts with the pitch's files in
-  `site/` (`{pitch_page}` explains); Concept's prompt gets `{pitch_section}`.
+- Pitch detail pages show research and progress only, with a link to Reels; no film player or landing-page iframe.
+  The checked page is stored for Concept/Assets and remains behind the existing preview/publish protections.
 
-### Pitch videos
-- **Video Editing** (`video_edit`, `prompts/video-edit.md`): the pitch's Edit video mode pauses playback for notes,
+### Idea films
+- **Video Editing** (`video_edit`, `prompts/video-edit.md`): Reels' ⋯ → Edit this version mode pauses playback for notes,
   with optional circles. Every note has `at_sec` in the source video's time; its circle is a normalized ellipse
   bounding box, independent of player size. Apply binds the notes to that exact source version and queues one job
-  per pitch (shared with Film brief/Video). The job starts with its saved composition, metadata, generated media
+  per opportunity (shared with Film brief/Video). The job starts with its saved composition, metadata, generated media
   and track; `feedback/notes.json` and extracted source PNGs with circles are read-only. It uses the same studio
   and validation as Video, with its own harness/model on Harnesses, and replaces the current film only after a
-  clean render; a newer pitch/video wins. Feedback is redacted before persistence. The four shared film prompt
+  clean render; a newer current video or changed research wins. Feedback is redacted before persistence. The four shared film prompt
   sections below also stay word for word in `video-edit.md`.
-- Every new pitch gets a short vertical motion film (`settings.autoChain.video`, on by default): Pitch's `apply` queues a
-  `video` job (`requestVideo()`, `packages/stages/src/videos.ts`; one active job per pitch). The agent
+- Every Verify pass gets a short vertical motion film (`settings.autoChain.video`, on by default): Verify queues a
+  film (`requestFilm()`, `packages/stages/src/videos.ts`; one active film job per opportunity). The agent
   (`prompts/video.md`, `stages/video.ts`) reads the product card (`product.json`, read-only) and writes a composition
   into `video/` (HTML/CSS/JS/SVG, same bundle limits as pages) plus `VideoOutputSchema` metadata (form, visual anchor,
   look, tempo, storyboard, caption, brief). No web access.
@@ -248,9 +252,10 @@ Runtime data:
 - **New films run 12–25 s** (`VIDEO_DURATION`, since 2026-10-09; the studio's music brief and the validation hold
   them to it). Stored films, tracks made for older jobs and sample films may run to 45 s (`VIDEO_DURATION_ACCEPTED`,
   what the schemas and the renderer accept): never cut or reject an existing film for its length.
-- **Films never see the page's design** (since 2026-10-10): both film runs get the product card (`productCard()` in
-  `stages/video.ts`: name, headline, promise, audience, price, works-with and the page's visible words), never the page's
-  files, fonts or design notes. Real films copied their page's palette, type and layout even when told the page was
+- **Films never see the page's design** (since 2026-10-10): both film runs get the product card (`video/product-card.ts`): a working name, promise, audience, price hypothesis,
+  mechanism, wedge, why now, dated source claims and quotes, Verify's case for and concerns, alternatives and risks.
+  The brief may choose a short product name. The card is saved on the job and follows builds and edits; no page's
+  files, fonts, visible text or design notes reach new films. Real films copied their page's palette, type and layout even when told the page was
   not a style guide. Don't put the page back in the film's workdir.
 - **The bar is the best code-made motion work, the structure stays a story** (the user's call, 2026-10-10, after
   sharing generative pieces from X as the level they want: one material pushed to its limit, a camera with real
@@ -345,22 +350,22 @@ Runtime data:
   Lyria's documented way to hold a structure), the MP3 is fitted to the film's length (`fitToLength()`) and loose
   sections are placed where the loudness changes near the plan (MiniMax Music 3 was dropped on 2026-10-09: the user
   found it poor). `OE.music` is part of the runtime contract: add to it, don't change it.
-- **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`): the current videos as an Instagram-Reels-style vertical feed,
-  one per screen, newest video first regardless of first-look or decision status. It only plays and links: decisions stay on the pitch's page ("Details").
-  It reads stored data only; viewing never runs an agent.
-- **Versions of a film** (2026-10-11, the user's call): every video of a pitch is kept (`pitchVideos()`); versions of
-  one brief share `videoBriefKey()` (a Film brief job, A/B builds of it, edits of either). You like at most one version
-  per brief (`videos.liked_at`, `likeVideo()`: liking another moves it), and the liked version is the pitch's current
-  video, so the pitch page, Video Editing and Reels agree on which is shown first; a new film of a liked brief arrives
-  superseded (`createVideo()`), a new brief starts on its own film. Reels swipes left/right (←/→) between a reel's
-  versions, first the shown one, then newest first; the heart (`VersionLike`) is about the film, the thumbs stay
-  about the idea (taste). The pitch page lists them under "All versions" (`lib/video-versions.ts`).
-- **Reels looks like Instagram's** (2026-10-11, the user: "copy instagram reel ui, its very minimal"): the film fills
-  the frame; outline icons without circles or words on the right (idea thumbs, version heart, the people asking with
-  their count, ⋯); the handle, a small tag and one line of caption at the bottom left; version dots at the top, sound
-  in the corner. ⋯ opens the version's cost (model, agent runs at API prices, generated media, total), details, MP4
-  and Hide UI. Press and hold the film to see it alone; Hide UI (or F) keeps it so, full screen where the browser
-  allows, until a tap or Esc. The system bar is hidden on Reels. Keep it this sparse: new actions go in ⋯.
+- **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`) is the landing screen (`/` redirects there) and first phone
+  tab. Pipeline is `/pipeline`; Ideas (`/pitches`) holds research/progress. Stored films are shown newest first,
+  one per screen, with versions swiped horizontally. Viewing never runs an agent.
+- Validate/Pass sit below the caption. Pass uses the reason/confirmation dialog; validating a judgment kill asks
+  what Verify missed. Decisions give a haptic and a visible answer. Thumbs remain Scout taste; the heart remains
+  the favourite film per brief. Never merge these decisions without asking the user.
+- All versions belong to an opportunity (`opportunityVideos()`), including older pitch-linked films. A brief's
+  versions share `videoBriefKey()`; `likeVideo()` keeps one heart per brief and makes it current. New versions of
+  that current liked brief stay superseded. Reels starts with the current version and tracks the selected id.
+- ⋯ acts on the selected film: edit with timestamped notes/circles (drafts kept per source until leaving Reels,
+  playback starts at its paused moment; Apply/Close stay visible), rebuild from its saved brief, or find a new film
+  (Film brief + Video). They share the opportunity lock, retain old versions and use the existing models/caps.
+  Reruns confirm their quota/budget use. Active work is shown in Reels and links to the job log.
+- Keep the Instagram-like rail minimal: outline thumbs, heart, source count and ⋯; one caption, sound in the corner,
+  version dots at the top. Cost, research, MP4 and Hide UI stay in ⋯. Hold to hide the UI; F/tap/Esc retain their
+  existing meaning. Horizontal swipes change versions, never decisions. The system bar stays hidden on Reels.
 
 ### Landing pages, publishing and the edge (M2)
 - **Agents write the page; the server sets the CSP; code checks and the audit run before the human approval.** The

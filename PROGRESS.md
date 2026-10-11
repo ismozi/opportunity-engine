@@ -1,5 +1,45 @@
 # PROGRESS.md — handoff log
 
+## Reels-first workflow (2026-10-11, requested; review milestone)
+
+- [x] Verify passes queue Film brief + Video before any page; Pitch's old film chaining and Verify's direct Concept
+  chain are removed. Old `autoChain.pitch` / `verifyToConcept` values remain readable and cannot bypass validation.
+- [x] `videos.pitch_id` is nullable; films/locks/versions belong to opportunities. Migration 0010 keeps compositions,
+  MP4 names, favourite timestamps, old decisions (backfilled into `idea_reviews`) and continued concepts. No live
+  database was migrated during development. The M2 seed retains its direct Concept acceptance path.
+- [x] Factual product card from opportunity + Verify: proposed benefit, audience, mechanism, wedge, why now, price
+  hypothesis, dated claims/quotes, alternatives, case for and concerns, risks. No page files, fonts, visible words or
+  design. The brief may choose a short working name; it is checked for trademarks. Card saved once on the job and
+  retained through builds, edits and repairs; Pitch gets the validated film's card to retain its product identity.
+- [x] Human Validate queues one Pitch, only its clean checked page queues Concept; Concept 1/Assets reuse the page.
+  Pass logs a human kill/reason, cancels queued Pitch/Concept and blocks stale page application. Validation rechecks
+  evidence, judgment revives require a reason, rule kills stay final. Taste and version favourites stay separate.
+- [x] Reels is home/first phone tab; Pipeline moves to `/pipeline`. Ideas/pitch details hold research and progress,
+  without film/page embeds. Validate/Pass below the caption; ⋯ edits the selected version, rebuilds its saved brief,
+  or finds a new film (brief + build). Old versions stay; one active film job per idea, exact source notes/circles,
+  drafts per source and a fixed editor footer. Active jobs link from Reels. Existing media caps, models and gates.
+- [x] Migration, page-gate, selected-version edit/rerun and end-to-end fake tests; `pnpm demo:reels` prints PASS for
+  the order, selected-brief rebuild, validation chaining and pass-without-page. Updated SPEC, AGENTS, README and
+  `demo:data` / Android-check expectations. No new environment variables or paid runs.
+- [x] Full suite: 39 files, 510 tests passed (including real rendering, code checks and preview sandboxing). Final
+  targeted migration, page/Concept guards, selected-version edits/reruns and prompt checks passed after cleanup.
+  Typecheck, production build and `pnpm demo:reels` pass. No palette tokens changed.
+- Verified so far: typecheck and production build; migration test; fake pipeline/rerun suite; existing film studio
+  tests including a real render (16 passed). Initial baseline inside the sandbox failed Chromium launch/local HTTP
+  binds, and its no-key music test read the real daily cache; rerun with local-process access, and that test now uses
+  a larger test cap. The first changed full run found old pitch-dependent film-studio setup; updated it, all 16 pass.
+- Browser checks use a scratch fake DB on :3107, with existing local MP4s only for playback. Editing a selected version
+  preserved a comment and circle across close/reopen and queued exact source feedback; no browser errors. A phone
+  layout issue (Apply scrolled away) led to the fixed editor footer. Light/dark at 1440 and 375 px checked in the
+  browser: Reels, editor, research details and idea library fit with no horizontal overflow. Pass and revive/validate
+  confirmations, selected older version, exact queued feedback, both rerun confirmations and payloads, immediate
+  disabling during active work, version selection retained on server refresh, and zero script errors verified.
+  Screenshot artifacts: `data/reels-review/` (gitignored). The Android shell was unchanged; native-device
+  `android:check` was not run. The next real film is the quality test of the richer card; no paid agent/media calls
+  were made for this milestone.
+- Next: your review of this completed requested milestone. Restart `pnpm start` to apply migration 0010 and serve the new
+  worker/dashboard; then choose/validate an idea in Reels. This requested milestone leaves M3 unscheduled.
+
 ## Image edits in the film studio: FLUX.3 Edit (2026-10-11, requested)
 
 The user saw film 43's dog cut out and pasted onto a generated hallway: it looked bad. The agent had no way to make a

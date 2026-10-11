@@ -7,11 +7,11 @@ the handoff log is [`PROGRESS.md`](PROGRESS.md).
 
 **Status: Milestone 2** — M1 (runner with Claude Code / Codex / fake, Scout, Verify, board) plus Concept, landing
 pages, distribution kit, the publish gate, Cloudflare deploy, cookieless event tracking and the waitlist. You meet
-every idea as its landing page first (**Pitches**), and dig into the research only when the page grabs you.
+ideas through their films in **Reels**. Validate one to make its page and continue the pipeline; Pass skips its page.
 
-## Edit a pitch video
+## Edit or rerun a reel
 
-On a pitch's page, choose **Edit video** below its video. Play or seek, pause at a problem, then write a comment.
+In **Reels**, swipe to the version you want, open **⋯**, and choose **Edit this version**. Play or seek, pause at a problem, then write a comment.
 For a visual problem, choose **Circle something**, drag around the area, and attach your comment. **Add note**
 keeps that moment so you can continue reviewing; click a saved timestamp to return to it and see its circle.
 Comments about sound, timing or a whole shot work without circles. **Apply** includes all saved notes and the
@@ -21,7 +21,9 @@ Choose its harness and per-stage model under **Harnesses → Video Editing**. Th
 composition, exact playback timestamps, annotated frames and existing generated media/music. The original stays
 available until the edited film passes its render checks. The job log shows progress, repair attempts and failures.
 Demo mode uses a fake recording; `pnpm test packages/stages/test/video-edit.test.ts` exercises the edit pipeline
-without model calls. Restart `pnpm start` after upgrading to load the new dashboard and worker stage.
+without model calls. **Rebuild this brief** makes another version from that selected film's saved brief;
+**Find a new film** reruns Film brief and then Video. Both use the models on Harnesses and the existing caps, and
+keep old versions. Restart `pnpm start` after upgrading to load the new dashboard and worker stage.
 
 ## Requirements
 
@@ -87,8 +89,8 @@ removes it. Fake harnesses, an in-process edge, no network.
 In the dashboard: `pnpm dev:demo`, open the seeded opportunity, **Run Concept**, then the **Landing pages** tab:
 read the preview, **Approve and publish**, open the page, join the waitlist, and watch it appear on the **Test** tab.
 
-For a dashboard with something in every state (a scout run with failover, verified and killed ideas, three pitches
-waiting for your first look, a live test with a week of visitors, signups and survey answers, one landing page waiting
+For a dashboard with something in every state (a scout run with failover, verified and killed ideas, reels
+waiting for validation, a live test with a week of visitors, signups and survey answers, one landing page waiting
 for approval):
 
 ```bash
@@ -107,9 +109,10 @@ shows. Unpaired devices get a 401, and nothing outside your private network gets
 `data/dashboard-token`. macOS may ask once whether `node` may accept incoming connections: allow it. The traffic is
 plain HTTP, so only turn this on for networks you trust (home, not a café).
 
-- **Pitches**: every idea Verify judged, as the landing page it would have (see below). The sidebar counts the ones
-  waiting for your first look.
-- **Pipeline**: what needs you (pitches to look at, approvals, missing setup, blocked or failed jobs, broken
+- **Reels** (home, first phone tab): films for Verify survivors. Validate/Pass below the caption; editing and reruns
+  in ⋯. The badge counts ideas waiting for a decision.
+- **Ideas**: research and progress; validated ideas get a Pitch page, then Concept and Assets.
+- **Pipeline**: what needs you (reels to decide, approvals, missing setup, blocked or failed jobs, broken
   harnesses), what's running, and the board from Discovered to Testing. Killed and parked ideas are in the archive below it. There's a table view too.
 - **Opportunity page**: a stepper showing where it is, and a next-step card that always says what to do. Tabs:
   Overview, Evidence, Concepts (with the test plan as a contract), Landing pages (preview and publish decision side by
@@ -121,38 +124,29 @@ plain HTTP, so only turn this on for networks you trust (home, not a café).
   **Prompts**, **Settings** (plain forms).
 
 Keyboard: <kbd>⌘K</kbd> or <kbd>/</kbd> opens the command palette (pages, opportunities, actions such as Run scout or
-Pause all); <kbd>⌘↵</kbd> submits a reason dialog; <kbd>⌘S</kbd> saves a prompt. On a pitch: <kbd>D</kbd> go deeper,
-<kbd>X</kbd> not for me, <kbd>J</kbd>/<kbd>K</kbd> next and previous.
+Pause all); <kbd>⌘↵</kbd> submits a reason dialog; <kbd>⌘S</kbd> saves a prompt. In Reels, J/K or ↑/↓ move between
+ideas; ←/→ switch versions; Space pauses; M toggles sound; I opens ⋯; F hides the UI.
 
-## Pitches: your first look
+## Reels-first acceptance runbook
 
-Research tells you whether an idea holds up; a landing page tells you whether you'd want it, and whether its
-customers would. So right after Verify judges an idea, a short **Pitch** run designs and writes the page it would
-have, from scratch, the same way a test page is made (see below), from the research and the review only (no web
-access). It passes the same code checks and honesty lint, but no audit: it is never published.
+Run `pnpm demo:reels` for the no-cost scripted acceptance. It proves the order with fake agents and local check/render
+stand-ins; the full suite also checks real rendering and sandboxed pages.
 
-**Pitches** shows them as live thumbnails, Verify's survivors first, then its kills. Open one and the page fills the
-screen, with the brief beside it:
+1. Restart `pnpm start` (applies migration 0010 and rebuilds both processes). `/` opens Reels; Pipeline is still a tab.
+2. Run Scout. Only Verify passes get Film brief + Video. No Pitch or Concept runs before your decision.
+3. **Validate** a reel: one Pitch page runs, then Concept and Assets. **Pass** another: give a reason; it gets no page.
+4. Thumbs steer Scout; the heart selects your favourite film per brief. Neither validates or passes the idea.
+5. Swipe to a film version, open ⋯, and edit it. Seek/pause, leave comments with optional circles, close/reopen to
+   retain drafts, then Apply. The current film stays while Video Editing runs; Reels links to the job log.
+6. ⋯ → **Rebuild this brief** keeps that version's saved direction. **Find a new film** runs both stages anew. They
+   confirm quota/budget use, share one active film job per idea, and keep every version.
+7. **See details** opens research/progress, with no video or landing-page embeds. The actual test page lives under
+   the opportunity's test assets and still needs your approval to publish.
 
-- what Verify made of it in one chip (passed 3.4, your call, below the bar 2.7, killed: already served);
-- six numbers: the score against the bar, verified evidence and how fresh it is, sources of people asking,
-  competitors found, your constraints, and the planned price (a guess the test would check);
-- **Why people need it**: the strongest signals, each citing one of the idea's sources (a signal citing anything
-  else is dropped); **In their words**: quotes from those sources; **Why now** and **The catch**.
-
-Then decide. **Go deeper** verifies it if needed and starts Concept: concept 1 is the product you just saw, and its
-test page starts from that page's files (same design and voice, adjusted to the concept); its landing pages and kits
-follow, get their checks and audit, and wait for your approval as before. On an idea Verify killed it says **Go deeper anyway**, asks what Verify
-missed, revives it and checks the evidence rule again. **Not for me** kills it with your reason (one click on a
-common one); you can revive it later. Rule kills (evidence rule, kill list, duplicates) never get a pitch.
-
-Below the page, **The full picture** answers one question per row (the idea, evidence, what already exists, Verify's
-review, scores and constraints, customers and money, risks, about this pitch), each with its answer in one line;
-open the ones you want to check.
-
-Ideas judged before pitches existed are offered in one click on the Pitches page. **Settings → Stage chaining**
-chooses which ideas get one: every idea Verify judged (default), only the ones it didn't kill, or none. Each
-harness's **Model and reasoning** panel can put Pitch on a cheaper model.
+The product card is factual research, richer than a tagline: audience, proposed benefit, mechanism, wedge, why now,
+price hypothesis, verified dated claims and quotes, alternatives, Verify's case for and concerns. It has no page
+design. Pitch uses the selected film's name and promise, and Concept 1/Assets start from its checked page. Existing
+films, favourites and old decisions survive migration; an already-made legacy page is reused on validation.
 
 ## Landing pages: designed by the agent, checked before you see them
 
@@ -257,7 +251,7 @@ It creates the D1 database, deploys the edge Worker, sets its secret, and writes
    consent request; publishing is blocked until they are set. (Optionally pick per-stage models in each harness's
    **Model and reasoning** panel on the **Harnesses** page, e.g. a cheaper model for Concept and Assets.)
 2. Open the seeded opportunity (*Native Apple Silicon replacement for Garmin BaseCamp*, Verified) → **Run Concept**
-   in the next-step card (or **Write its pitch first**, then **Go deeper** from the pitch). One to three concepts appear on the **Concepts** tab with a pre-registered test plan; their
+   in the next-step card (or **Validate** from its reel, which makes Pitch then Concept). One to three concepts appear on the **Concepts** tab with a pre-registered test plan; their
    landing pages and distribution kits are generated automatically.
 3. **Landing pages** tab: read the preview (exactly what will be published; switch to the phone view too), the
    reply drafts and the SEO draft. In the **Publish decision** panel check the list, edit the project name (it becomes
@@ -363,8 +357,8 @@ hedges. So Verify researches, and simple rules decide:
   Verify again, or kill it.
 - **Revive.** A kill by Verify (quoted or below the bar) or by you can be revived from the opportunity page, back to
   where it was killed, with a reason. Kills by a rule (the evidence rule, duplicates, the kill list) and candidates
-  Scout filtered out itself are final. Verify's judgment kills still get a pitch, so you see the page before you
-  agree: **Go deeper anyway** on the pitch is a revive with your reason.
+  Scout filtered out itself are final. New judgment kills get no automatic film or page. Existing judgment-kill reels can be
+  validated with a revive reason, and every validation rechecks dated evidence.
 - **Calibration.** Coverage → How Verify judges shows, per harness and model, how many it passed, killed with proof,
   and put below the bar, and how many of its kills you revived. Above a 90% kill rate over 10 or more judgments you
   get a notification and a Needs you item (Settings → Verify calibration). Evidence-rule kills don't count: they are

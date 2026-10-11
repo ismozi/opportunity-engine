@@ -35,6 +35,6 @@ export function momentumFrom(decidedAt: readonly string[], now: Date = new Date(
 }
 
 export function momentum(db: DB): Momentum {
-  const rows = db.select({ at: schema.pitches.decidedAt }).from(schema.pitches).where(isNotNull(schema.pitches.decidedAt)).all();
+  const rows = db.select({ at: schema.ideaReviews.decidedAt }).from(schema.ideaReviews).where(isNotNull(schema.ideaReviews.decidedAt)).all();
   return momentumFrom(rows.map((r) => r.at!));
 }

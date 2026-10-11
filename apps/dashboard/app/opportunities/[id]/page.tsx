@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CircleCheck, CirclePause, CircleX, Clock, Coins, FlaskConical, Gauge, Hourglass, Layers, Lightbulb, LoaderCircle, Megaphone, Radar, Scale, ShieldCheck, Sparkles, Sprout, Undo2 } from "lucide-react";
+import { ArrowRight, CircleCheck, Clapperboard, CirclePause, CircleX, Clock, Coins, FlaskConical, Gauge, Hourglass, Layers, Lightbulb, LoaderCircle, Megaphone, Radar, Scale, ShieldCheck, Sparkles, Sprout, Undo2 } from "lucide-react";
 import { cannotPitch, scoreBarPreview } from "@oe/stages";
 import {
   and,
@@ -10,6 +10,7 @@ import {
   desc,
   eq,
   getOpportunity,
+  ideaReview,
   getSettings,
   inArray,
   latestPitch,
@@ -55,6 +56,7 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
   const approvals = pendingApprovals(database).filter((a) => a.opportunityId === opp.id);
   const job = active[0];
   const pitch = latestPitch(database, opp.id);
+  const validated = ideaReview(database, opp.id)?.decision === "validated";
   const openPitch = pitch && (
     <Link href={`/pitches/${opp.id}`} className="btn">
       <Megaphone aria-hidden />
@@ -164,18 +166,16 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
         <ArrowRight aria-hidden />
       </Link>
     );
-  } else if (opp.state === "VERIFIED" && pitch && !pitch.decision) {
+  } else if (opp.state === "VERIFIED" && !validated && !opp.seeded) {
+    icon = <Clapperboard aria-hidden />;
+    tone = "warn"; label = "Your decision"; title = "Watch its film and choose";
+    body = "Validate it in Reels to make its pitch page, then continue to Concept and test assets. Pass to skip its page.";
+    actions = <Link href={`/reels?at=${opp.id}`} className="btn primary">Open its reel <ArrowRight aria-hidden /></Link>;
+  } else if (opp.state === "VERIFIED" && validated && !pitch) {
     icon = <Megaphone aria-hidden />;
-    tone = "warn";
-    label = "Your first look";
-    title = "Look at its pitch";
-    body = "The landing page this idea would have, with the brief beside it. Go deeper from there: Concept designs products from the page you liked.";
-    actions = (
-      <Link href={`/pitches/${opp.id}`} className="btn primary">
-        Open its pitch
-        <ArrowRight aria-hidden />
-      </Link>
-    );
+    title = "Make its validated page";
+    body = "Its reel is validated. The Pitch page comes next; when its checks pass, Concept and test assets follow.";
+    actions = <ActionButton action={writePitchAction.bind(null, opp.id)} className="btn primary">Make its page</ActionButton>;
   } else if (opp.state === "VERIFIED") {
     icon = <Layers aria-hidden />;
     title = "Design product concepts";
@@ -346,7 +346,7 @@ export default async function OpportunityPage({ params, searchParams }: Params) 
     <div className="page">
       {(watchFast || tab === "test" || live) && <AutoRefresh ms={watchFast ? 3000 : 6000} />}
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link href="/">Pipeline</Link>
+        <Link href="/pipeline">Pipeline</Link>
         <span aria-hidden>›</span>
         <span>#{opp.id}</span>
       </nav>

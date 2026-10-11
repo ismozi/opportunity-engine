@@ -125,6 +125,7 @@ export function Dialog({
   children,
   footer,
   wide,
+  className,
 }: {
   open: boolean;
   onClose: () => void;
@@ -133,6 +134,7 @@ export function Dialog({
   children?: React.ReactNode;
   footer?: React.ReactNode;
   wide?: boolean;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -145,7 +147,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={`dialog ${wide ? "wide" : ""}`}
+      className={`dialog ${wide ? "wide" : ""} ${className ?? ""}`}
       aria-labelledby={title ? titleId : undefined}
       onCancel={(e) => {
         e.preventDefault();

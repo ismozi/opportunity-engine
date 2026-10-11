@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Clapperboard } from "lucide-react";
 import { videoBacklog } from "@oe/stages";
+import { listJobs } from "@oe/core";
 import { likeVideoAction, makeBacklogVideosAction, setTasteAction } from "../actions";
-import { ActionButton } from "../components/client";
+import { ActionButton, AutoRefresh } from "../components/client";
 import { EmptyState, PageHeader } from "../components/ui";
 import { db } from "../../lib/db";
 import { reelFeed } from "../../lib/reels";
@@ -15,12 +16,14 @@ export const metadata: Metadata = { title: "Reels" };
 export default async function ReelsPage({ searchParams }: { searchParams: Promise<{ at?: string }> }) {
   const database = await db();
   const reels = reelFeed(database);
+  const making = listJobs(database, { statuses: ["queued", "running", "blocked_no_harness", "paused"] }).filter((j) => ["scout", "verify", "film_brief", "video", "video_edit", "pitch"].includes(j.stage));
   const { at } = await searchParams;
   if (reels.length === 0) {
     const unfilmed = videoBacklog(database).length;
     return (
       <div className="page">
-        <PageHeader title="Reels" description="Every pitch's video as a vertical feed. Swipe through them; open one to decide." />
+        {making.length > 0 && <AutoRefresh ms={5000} />}
+        <PageHeader title="Reels" description="Meet ideas through their films. Validate one to make its page and continue, or pass." />
         <div className="card">
           <EmptyState
             icon={Clapperboard}
@@ -40,20 +43,20 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
                   Make {unfilmed === 1 ? "its video" : `${unfilmed} videos`}
                 </ActionButton>
               ) : (
-                <Link href="/pitches" className="btn">
-                  Open Pitches
+                <Link href="/pipeline" className="btn">
+                  {making.length ? "Watch the pipeline" : "Run Scout in the pipeline"}
                 </Link>
               )
             }
           >
             {unfilmed > 0
-              ? `${unfilmed} pitch${unfilmed === 1 ? " has" : "es have"} no video yet. Each video plays here once it's rendered.`
-              : "Each idea Verify judges gets a pitch page and a short video; the videos play here."}
+              ? `${unfilmed} verified idea${unfilmed === 1 ? " has" : "s have"} no film yet. Each film plays here once it's rendered.`
+              : making.length ? `${making.length} pipeline job${making.length === 1 ? " is" : "s are"} in progress. Films arrive here as they finish.` : "Run Scout. Verify's survivors get films here; their pages wait for your validation."}
           </EmptyState>
         </div>
       </div>
     );
   }
   const start = Math.max(0, reels.findIndex((r) => String(r.oppId) === at));
-  return <ReelFeed reels={reels} start={start} rate={setTasteAction} like={likeVideoAction} />;
+  return <>{making.length > 0 && <AutoRefresh ms={5000} />}<ReelFeed reels={reels} start={start} rate={setTasteAction} like={likeVideoAction} /></>;
 }

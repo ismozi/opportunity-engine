@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   HUMAN,
+  ReelDecisionSchema,
+  FilmRerunSchema,
   SettingsSchema,
   TestPlanSchema,
   addPost,
@@ -37,6 +39,8 @@ import {
   applyScoreBar,
   approvePublish,
   goDeeper,
+  validateIdea,
+  rerunFilm,
   passOnIdea,
   requestBacklogPitches,
   requestBacklogVideos,
@@ -446,6 +450,24 @@ export async function reviveAction(opportunityId: number, _prev: ActionResult | 
 
 
 // ─────────────────────────── first look (pitches) ───────────────────────────
+
+export async function validateReelAction(videoId: number, reason: string): Promise<ActionResult> {
+  try {
+    const input = ReelDecisionSchema.parse({ videoId, reason });
+    const result = validateIdea(getDb(), input.videoId, input.reason);
+    revalidatePath("/", "layout");
+    return { ok: true, message: result.pitchJob ? "Validated. Making its page; Concept and test assets follow." : "Validated. Continuing from its existing page." };
+  } catch (err) { return { ok: false, error: (err as Error).message }; }
+}
+
+export async function rerunFilmAction(videoId: number, mode: "build" | "film"): Promise<ActionResult & { jobId?: number }> {
+  try {
+    const input = FilmRerunSchema.parse({ videoId, mode });
+    const { job, created } = rerunFilm(getDb(), input.videoId, input.mode);
+    revalidatePath("/", "layout");
+    return { ok: true, jobId: job.id, message: created ? mode === "build" ? "Rebuilding this Film brief. The current film stays until it is ready." : "Finding a new Film brief, then building it. The current film stays until it is ready." : "A film job is already in progress." };
+  } catch (err) { return { ok: false, error: (err as Error).message }; }
+}
 
 /** "Go deeper" on a pitch: verifies it (your call or a revive, with your reason) and starts Concept from the pitch. */
 export async function goDeeperAction(opportunityId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {

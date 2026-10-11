@@ -52,7 +52,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Screens: one route each (ids from the demo data; a missing one just shows the dashboard's not-found).
 const SCREENS: [string, string][] = [
-  ["pipeline", "/"],
+  ["pipeline", "/pipeline"],
   ["pitches", "/pitches"],
   ["pitch", "/pitches/1"],
   ["opportunity", "/opportunities/1"],
@@ -183,7 +183,7 @@ for (const theme of themes) {
   await page.goto(url + "/pitches");
   await settle();
   const visited: string[] = [];
-  for (const href of ["/", "/reels", "/jobs"]) {
+  for (const href of ["/pipeline", "/reels", "/jobs"]) {
     const t0 = Date.now();
     await tap(`.tabbar a[href="${href}"]`);
     const ok = await page.waitForURL((u) => u.pathname === href, { timeout: 10_000 }).then(() => true, () => false);
@@ -191,7 +191,7 @@ for (const theme of themes) {
     visited.push(ok ? href : `(${new URL(page.url()).pathname})`);
     await settle(700);
   }
-  check("tab bar moves between screens", visited.join(" ") === "/ /reels /jobs", visited.join(" "));
+  check("tab bar moves between screens", visited.join(" ") === "/pipeline /reels /jobs", visited.join(" "));
   const active = await page.evaluate(() => document.querySelector(".tab.active")?.getAttribute("href"));
   check("the active tab follows the screen", active === "/jobs", `active: ${active}`);
   const back: string[] = [];
@@ -200,24 +200,13 @@ for (const theme of themes) {
     await settle(900);
     back.push(new URL(page.url()).pathname);
   }
-  check("back key walks the history", back.join(" ") === "/reels / /pitches", back.join(" "));
+  check("back key walks the history", back.join(" ") === "/reels /pipeline /pitches", back.join(" "));
 
-  // First look: the page preview fills the width; a short swipe tilts and springs back without deciding.
+  // Idea details hold research only; films and pipeline decisions live in Reels.
   await page.goto(url + "/pitches/1");
-  await settle(1500);
-  const preview = await page.evaluate(() => {
-    const f = document.querySelector(".first-look .frame");
-    const g = document.querySelector(".first-look .fl-grid");
-    return f && g ? [Math.round(f.getBoundingClientRect().width), Math.round(g.getBoundingClientRect().width)] : null;
-  });
-  if (preview) {
-    check("first look: the page preview fills the width", Math.abs(preview[0]! - preview[1]!) <= 2, `${preview[0]} of ${preview[1]}px`);
-    const before = page.url();
-    swipe(0.2, 0.18, 0.4, 0.18, 300); // under the threshold, on the header (swipes on the preview scroll the page)
-    await settle(800);
-    const after = await page.evaluate(() => [location.href, document.querySelector<HTMLElement>(".first-look")?.style.transform ?? "", !!document.querySelector("dialog[open]")]);
-    check("first look: a short swipe springs back", after[0] === before && !after[1] && !after[2], `transform "${after[1]}"${after[2] ? ", a dialog opened" : ""}`);
-  } else check("first look: the page preview fills the width", true, "no pitch page in this data, skipped");
+  await settle(900);
+  const embeds = await page.locator(".first-look iframe, .first-look video").count();
+  check("idea details: no film or landing-page embeds", embeds === 0, `${embeds} embeds`);
 
   // Reels: the one on screen plays (time moves), a swipe up lands on the next one.
   await page.goto(url + "/reels");
@@ -243,7 +232,7 @@ for (const theme of themes) {
   }
 
   // Scrolling the longest lists: frame times (informational).
-  for (const route of ["/pitches", "/"]) {
+  for (const route of ["/pitches", "/pipeline"]) {
     await page.goto(url + route);
     await settle(1500);
     sh("dumpsys", "gfxinfo", PKG, "reset");

@@ -1,21 +1,19 @@
 "use client";
 
-import { useRef, useState, useTransition, type PointerEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type PointerEvent } from "react";
 import Link from "next/link";
 import { Circle, LoaderCircle, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
 import type { VideoCircle, VideoFeedback } from "@oe/core";
-import { editVideoAction } from "../../actions";
-import { Dialog, toast } from "../../components/client";
-import { haptic } from "../../components/feel";
+import { editVideoAction } from "../actions";
+import { Dialog, toast } from "../components/client";
+import { haptic } from "../components/feel";
 
 const stamp = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0")}`;
 
-export function VideoEditor({ videoId, src, poster, title, duration, busy }: { videoId: number; src: string; poster?: string; title: string; duration: number; busy: boolean }) {
-  const main = useRef<HTMLVideoElement>(null);
+export function VideoEditor({ videoId, src, poster, title, duration, busy, open, onClose, initialTime = 0, onQueued }: { videoId: number; src: string; poster?: string; title: string; duration: number; busy: boolean; open: boolean; onClose: () => void; initialTime?: number; onQueued?: () => void }) {
   const player = useRef<HTMLVideoElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const openingTime = useRef(0);
-  const [open, setOpen] = useState(false);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
@@ -31,6 +29,12 @@ export function VideoEditor({ videoId, src, poster, title, duration, busy }: { v
   const [pending, apply] = useTransition();
   const hasDraft = !!comment.trim() || !!circle;
   const total = notes.length + (comment.trim() ? 1 : 0);
+
+  useEffect(() => {
+    if (!open) return;
+    openingTime.current = initialTime;
+    setTime(draftTime ?? initialTime); setReady(false); setSeeking(false); setPlaying(false); setError("");
+  }, [open, initialTime]);
 
   function pauseHere() {
     const p = player.current;
@@ -73,24 +77,11 @@ export function VideoEditor({ videoId, src, poster, title, duration, busy }: { v
     setCircle({ x: Math.min(a.x, p.x), y: Math.min(a.y, p.y), width: Math.abs(p.x - a.x), height: Math.abs(p.y - a.y) });
   }
   const shown = circle ?? (selected !== null && Math.abs(time - (notes[selected]?.at_sec ?? -1)) < 0.06 ? notes[selected]?.circle : undefined);
-  const close = () => { if (!pending) { player.current?.pause(); setOpen(false); } };
+  const close = () => { if (!pending) { player.current?.pause(); onClose(); } };
 
   return (
-    <div className="fl-film-watch">
-      <video ref={main} className="fl-film-player" src={src} poster={poster} controls playsInline preload="metadata" aria-label={title} />
-      <button type="button" className="btn sm" disabled={busy} onClick={() => {
-        main.current?.pause();
-        openingTime.current = main.current?.currentTime ?? 0;
-        setTime(openingTime.current);
-        setReady(false);
-        setSeeking(false);
-        setPlaying(false);
-        setError("");
-        setSelected(null);
-        setOpen(true);
-      }}><Pencil aria-hidden /> Edit video</button>
-      {jobId && <Link className="link small" href={`/jobs/${jobId}`}>Watch Video Editing job</Link>}
-      <Dialog open={open} onClose={close} wide title="Edit video" description="Play, pause, and leave a note. To point at something, drag a circle over the paused frame. Every note is tied to this video's time." footer={
+    <>
+      <Dialog open={open} onClose={close} wide className="video-editor-dialog" title={`Edit ${title}`} description="Play, pause, and leave a note. To point at something, drag a circle over the paused frame. Every note is tied to this video's time." footer={
         <>
           <button className="btn" type="button" disabled={pending} onClick={close}>Close</button>
           <button className="btn primary" type="button" disabled={pending || busy || !total || total > 30 || (!!circle && (!comment.trim() || !circle.width || !circle.height))} onClick={() => apply(async () => {
@@ -103,7 +94,7 @@ export function VideoEditor({ videoId, src, poster, title, duration, busy }: { v
               haptic("success");
               toast({ title: res.message ?? "Video Editing queued", tone: "good" });
               setJobId(res.jobId);
-              setNotes([]); setComment(""); setCircle(undefined); setDraftTime(null); setCircleMode(false); setOpen(false);
+              setNotes([]); setComment(""); setCircle(undefined); setDraftTime(null); setCircleMode(false); onClose(); onQueued?.();
             } catch {
               const message = "Couldn't submit edits. Your notes are still here; try Apply again.";
               setError(message); toast({ title: message, tone: "crit" });
@@ -162,6 +153,6 @@ export function VideoEditor({ videoId, src, poster, title, duration, busy }: { v
           </div>
         </div>
       </Dialog>
-    </div>
+    </>
   );
 }

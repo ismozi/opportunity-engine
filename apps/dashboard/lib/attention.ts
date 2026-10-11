@@ -1,6 +1,6 @@
 import "server-only";
 import { allHarnessStatuses, getSettings, listJobs, listOpportunities, pendingApprovals, verifyCalibration, type DB, type Settings } from "@oe/core";
-import { awaitsVerifyDecision, edgeFromEnv, firstLookQueue, operatorMissing, scoreBarPreview } from "@oe/stages";
+import { awaitsVerifyDecision, edgeFromEnv, reelReviewQueue, operatorMissing, scoreBarPreview } from "@oe/stages";
 import { until } from "./format";
 import { stageLabel } from "./meta";
 
@@ -38,16 +38,16 @@ export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date
     });
   }
   // Pitches waiting for your first look: one item for the whole queue (the Pitches page walks through them).
-  const queue = firstLookQueue(db);
+  const queue = reelReviewQueue(db);
   if (queue.length) {
-    const names = queue.slice(0, 3).map((i) => `“${(i.pitch.landing as { product_name?: string }).product_name ?? i.opp.title}”`);
+    const names = queue.slice(0, 3).map((i) => `“${i.opp.title}”`);
     items.push({
       id: "pitches",
       kind: "pitches",
       tone: "info",
-      title: queue.length === 1 ? `A pitch waits for your first look: ${names[0]}` : `${queue.length} pitches wait for your first look`,
-      desc: queue.length === 1 ? "Read the page the way its customers would, then go deeper or pass." : `${names.join(", ")}${queue.length > 3 ? ` and ${queue.length - 3} more` : ""}. Read each page first; the research is one click away.`,
-      href: `/pitches/${queue[0]!.opp.id}`,
+      title: queue.length === 1 ? `An idea waits in Reels: ${names[0]}` : `${queue.length} ideas wait in Reels`,
+      desc: queue.length === 1 ? "Watch its film, then validate or pass." : `${names.join(", ")}${queue.length > 3 ? ` and ${queue.length - 3} more` : ""}. Watch each film, then validate or pass.`,
+      href: `/reels?at=${queue[0]!.opp.id}`,
       action: "Look",
     });
   }

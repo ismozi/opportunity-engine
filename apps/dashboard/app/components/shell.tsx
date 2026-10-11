@@ -51,7 +51,7 @@ export interface ShellHarness {
 export interface ShellProps {
   children: React.ReactNode;
   banner?: React.ReactNode;
-  counts: { attention: number; running: number; pitches: number };
+  counts: { attention: number; running: number; reels: number };
   harnessIssue: boolean;
   harnesses: ShellHarness[];
   notifications: NotificationView[];
@@ -76,9 +76,9 @@ export function LogoMark({ size = 16 }: { size?: number }) {
 }
 
 const NAV: Array<{ href: string; label: string; icon: LucideIcon; key: "pipeline" | "pitches" | "reels" | "jobs" | "budget" | "coverage" }> = [
-  { href: "/", label: "Pipeline", icon: SquareKanban, key: "pipeline" },
-  { href: "/pitches", label: "Pitches", icon: Megaphone, key: "pitches" },
   { href: "/reels", label: "Reels", icon: Clapperboard, key: "reels" },
+  { href: "/pipeline", label: "Pipeline", icon: SquareKanban, key: "pipeline" },
+  { href: "/pitches", label: "Ideas", icon: Megaphone, key: "pitches" },
   { href: "/jobs", label: "Jobs", icon: Activity, key: "jobs" },
   { href: "/budget", label: "Budget", icon: Wallet, key: "budget" },
   { href: "/coverage", label: "Coverage", icon: Radar, key: "coverage" },
@@ -96,11 +96,11 @@ const TABS = NAV.filter((n) => ["pipeline", "pitches", "reels", "jobs"].includes
 function parentOf(path: string): { href: string; label: string } | null {
   const m = /^\/(pitches|opportunities|jobs|prompts)\/[^/]+/.exec(path);
   if (!m) return null;
-  return { pitches: { href: "/pitches", label: "Pitches" }, opportunities: { href: "/", label: "Pipeline" }, jobs: { href: "/jobs", label: "Jobs" }, prompts: { href: "/prompts", label: "Prompts" } }[m[1] as "pitches"];
+  return { pitches: { href: "/pitches", label: "Ideas" }, opportunities: { href: "/pipeline", label: "Pipeline" }, jobs: { href: "/jobs", label: "Jobs" }, prompts: { href: "/prompts", label: "Prompts" } }[m[1] as "pitches"];
 }
 
 function isActive(path: string, href: string): boolean {
-  if (href === "/") return path === "/" || path.startsWith("/opportunities");
+  if (href === "/pipeline") return path === "/pipeline" || path.startsWith("/opportunities");
   return path === href || path.startsWith(`${href}/`);
 }
 
@@ -230,9 +230,9 @@ export function Shell(props: ShellProps) {
                     {counts.attention}
                   </span>
                 )}
-                {n.key === "pitches" && counts.pitches > 0 && (
-                  <span className="nav-count attention" title={`${counts.pitches} pitch${counts.pitches === 1 ? "" : "es"} waiting for your first look`}>
-                    {counts.pitches}
+                {n.key === "reels" && counts.reels > 0 && (
+                  <span className="nav-count attention" title={`${counts.reels} idea${counts.reels === 1 ? "" : "s"} waiting in Reels`}>
+                    {counts.reels}
                   </span>
                 )}
                 {n.key === "jobs" && counts.running > 0 && (
@@ -343,7 +343,7 @@ function MobileBar({ path, attention, onSearch }: { path: string; attention: num
         <Search aria-hidden />
       </button>
       {attention > 0 && (
-        <Link href="/" className="nav-count attention pop" key={attention} title="Needs you">
+        <Link href="/pipeline" className="nav-count attention pop" key={attention} title="Needs you">
           {attention}
         </Link>
       )}
@@ -359,7 +359,7 @@ function TabBar({ path, counts, onMore, moreOpen }: { path: string; counts: Shel
       <span className="tab-glow" aria-hidden />
       {TABS.map((t, i) => {
         const active = i === index;
-        const badge = t.key === "pitches" ? counts.pitches : t.key === "pipeline" ? counts.attention : 0;
+        const badge = t.key === "reels" ? counts.reels : t.key === "pipeline" ? counts.attention : 0;
         return (
           <Link
             key={t.href}

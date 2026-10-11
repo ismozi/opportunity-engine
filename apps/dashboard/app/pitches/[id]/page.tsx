@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
-import { previewSrc } from "../../../lib/preview";
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, LoaderCircle, Lock, Megaphone, Quote, Sparkles, TriangleAlert } from "lucide-react";
-import { and, desc, eq, getOpportunity, inArray, latestPitch, schema, sourcesFor, tasteFor, transitionsFor, type DB, type LandingInput } from "@oe/core";
-import { cannotPitch, firstLookQueue } from "@oe/stages";
-import { goDeeperAction, passAction, setTasteAction, writePitchAction } from "../../actions";
+import { and, desc, eq, getOpportunity, inArray, latestPitch, schema, sourcesFor, ideaReview, tasteFor, transitionsFor, type DB, type LandingInput } from "@oe/core";
+import { cannotPitch } from "@oe/stages";
+import { setTasteAction, writePitchAction } from "../../actions";
 import { ActionButton, AutoRefresh, Elapsed, RelTime, TasteButtons } from "../../components/client";
 import { EmptyState } from "../../components/ui";
 import { db } from "../../../lib/db";
 import { dateShort } from "../../../lib/format";
 import { briefFor, type Brief } from "../../../lib/first-look";
-import { momentum } from "../../../lib/momentum";
-import { PreviewFrame } from "../../opportunities/[id]/m2-client";
-import { Decide } from "../client";
-import { PitchFilm } from "./film";
+
+
+
+
 import { FullPicture } from "./full-picture";
 
 type Params = { params: Promise<{ id: string }> };
@@ -64,31 +64,26 @@ export default async function FirstLookPage({ params }: Params) {
   const brief = briefFor(database, opp, pitch);
   const sources = sourcesFor(database, opp.id);
   const transitions = transitionsFor(database, opp.id);
-  const queue = firstLookQueue(database);
-  const at = queue.findIndex((i) => i.opp.id === opp.id);
-  const href = (i: number | undefined) => (i != null && queue[i] ? `/pitches/${queue[i]!.opp.id}` : null);
-  const prevHref = at > 0 ? href(at - 1) : null;
-  const nextHref = at >= 0 ? href(at + 1) : href(0);
   const pitchJob = activeJob(database, opp.id, ["pitch"]);
   const videoJob = activeJob(database, opp.id, ["film_brief", "video", "video_edit"]);
   const laterJob = activeJob(database, opp.id, ["concept", "assets", "design"]);
   const landing = brief.landing as LandingInput | null;
   const product = landing?.product_name ?? opp.title;
   const status = brief.status;
-  const decidable = (status === "verified" || status === "your_call" || status === "killed") && !pitch?.decision;
+  const review = ideaReview(database, opp.id);
   const noPitchWhy = cannotPitch(database, opp);
   const lastT = transitions.at(-1);
   const taste = tasteFor(database, opp.id);
   const tasteAction = setTasteAction.bind(null, opp.id);
 
   let note: React.ReactNode = null;
-  if (pitch?.decision === "interested") {
+  if (review?.decision === "validated") {
     note = (
       <div className="fl-note good">
         <CircleCheck aria-hidden />
         <div>
-          <strong>You chose to go deeper</strong> <RelTime iso={pitch.decidedAt} />
-          {pitch.decisionNote && <span className="muted">: {pitch.decisionNote}</span>}
+          <strong>You validated this idea in Reels</strong> <RelTime iso={review?.decidedAt ?? null} />
+          {review?.note && <span className="muted">: {review?.note}</span>}
           <div className="small muted" style={{ marginTop: 4 }}>
             {laterJob ? (
               <>
@@ -110,13 +105,13 @@ export default async function FirstLookPage({ params }: Params) {
         </div>
       </div>
     );
-  } else if (pitch?.decision === "passed") {
+  } else if (review?.decision === "passed") {
     note = (
       <div className="fl-note">
         <CircleX aria-hidden />
         <div>
-          <strong>You passed</strong> <RelTime iso={pitch.decidedAt} />
-          {pitch.decisionNote && <span className="muted">: {pitch.decisionNote}</span>}
+          <strong>You passed</strong> <RelTime iso={review?.decidedAt ?? null} />
+          {review?.note && <span className="muted">: {review?.note}</span>}
           <div className="small muted" style={{ marginTop: 4 }}>
             Changed your mind? Revive it from{" "}
             <Link href={`/opportunities/${opp.id}`} className="link">
@@ -156,7 +151,7 @@ export default async function FirstLookPage({ params }: Params) {
     note = (
       <div className="fl-note">
         <LoaderCircle className="spin" aria-hidden />
-        <div>Verify is still judging it; its pitch is written right after.</div>
+        <div>Verify is still judging it; a passing idea gets its film next.</div>
       </div>
     );
   }
@@ -165,38 +160,12 @@ export default async function FirstLookPage({ params }: Params) {
     <div className="page wide first-look">
       {(pitchJob || videoJob || laterJob?.status === "running") && <AutoRefresh ms={3000} />}
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link href="/pitches" transitionTypes={["nav-back"]}>Pitches</Link>
+        <Link href="/pitches" transitionTypes={["nav-back"]}>Ideas</Link>
         <span aria-hidden>›</span>
-        <span>{at >= 0 ? `${at + 1} of ${queue.length} waiting` : product}</span>
+        <span>{product}</span>
       </nav>
 
-      <div className="fl-grid">
-        <div className="fl-stage">
-          {pitch ? (
-            <PreviewFrame tall src={previewSrc("pitch-preview", pitch.id)} displayUrl="pitch preview · never published · forms are off" title={`Pitch page for ${product}`} />
-          ) : (
-            <div className="card fl-empty">
-              {pitchJob ? (
-                <EmptyState icon={LoaderCircle} title="Writing its pitch page">
-                  {pitchJob.status === "running" ? <>On {pitchJob.currentHarness} · <Elapsed since={pitchJob.startedAt ?? pitchJob.updatedAt} />. </> : "Queued. "}
-                  It appears here when it&apos;s done.{" "}
-                  <Link href={`/jobs/${pitchJob.id}`} className="link">
-                    Watch
-                  </Link>
-                </EmptyState>
-              ) : (
-                <EmptyState
-                  icon={Megaphone}
-                  title="No pitch page yet"
-                  action={noPitchWhy ? undefined : <ActionButton action={writePitchAction.bind(null, opp.id)} className="btn primary" icon={<Sparkles aria-hidden />}>Write its pitch</ActionButton>}
-                >
-                  {noPitchWhy ? `It can't get one: ${noPitchWhy}.` : "A short run writes the landing page this idea would have, from its research. No web access."}
-                </EmptyState>
-              )}
-            </div>
-          )}
-        </div>
-
+      <div className="idea-details-grid">
         <aside className="fl-rail" aria-label="The brief">
           <header className="fl-head">
             <span className={`pill ${brief.chip.tone === "muted" ? "plain" : brief.chip.tone}`} title={brief.chip.title}>
@@ -207,28 +176,11 @@ export default async function FirstLookPage({ params }: Params) {
             <TasteButtons initial={taste} action={tasteAction} source="pitch" label="Your kind of idea?" />
           </header>
 
-          {decidable && (
-            <Decide
-              status={status as "verified" | "your_call" | "killed"}
-              product={product}
-              goDeeper={goDeeperAction.bind(null, opp.id)}
-              pass={passAction.bind(null, opp.id)}
-              prevHref={prevHref}
-              nextHref={nextHref}
-              doneHref="/pitches"
-              left={Math.max(1, queue.length - Math.max(0, at))}
-              momentum={momentum(database)}
-            />
-          )}
+          <Link href={`/reels?at=${opp.id}`} className="btn primary" transitionTypes={["nav-back"]}>Watch and decide in Reels <ArrowRight aria-hidden /></Link>
           {note}
-          {!decidable && nextHref && (
-            <Link href={nextHref} className="btn block" transitionTypes={["nav-forward"]}>
-              Next pitch waiting
-              <ArrowRight aria-hidden />
-            </Link>
-          )}
-
-          {pitch && <PitchFilm database={database} pitch={pitch} taste={<TasteButtons initial={taste} action={tasteAction} source="video" variant="compact" label="Rate the idea" />} />}
+          {pitchJob && <p className="small muted">Making its page · <Link href={`/jobs/${pitchJob.id}`} className="link">Watch</Link></p>}
+          {review?.decision === "validated" && !pitch && !pitchJob && !noPitchWhy && <ActionButton action={writePitchAction.bind(null, opp.id)} className="btn">Retry its page</ActionButton>}
+          {pitch && review?.decision === "validated" && <Link href={`/opportunities/${opp.id}?tab=assets`} className="btn">Open concepts and test assets</Link>}
 
           <section className="fl-sec" aria-label="At a glance">
             <Tiles brief={brief} />

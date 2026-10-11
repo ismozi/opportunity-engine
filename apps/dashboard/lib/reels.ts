@@ -1,9 +1,9 @@
 import "server-only";
-import { currentPitches, currentVideos, getOpportunity, tasteByOpportunity, type DB, type LandingInput, type TasteVerdict } from "@oe/core";
-import { firstLookQueue } from "@oe/stages";
+import { currentPitches, currentOpportunityVideos, getOpportunity, getJob, getVideo, ideaReview, tasteByOpportunity, type DB, type LandingInput, type TasteVerdict } from "@oe/core";
+import { activeFilmJob, firstLookStatus, reelReviewQueue, savedBrief } from "@oe/stages";
 import { briefFor } from "./first-look";
 import type { Tone } from "./meta";
-import { pitchVideoVersions } from "./video-versions";
+import { opportunityVideoVersions } from "./video-versions";
 
 /** One version of a reel's video: swiped left and right. */
 export interface ReelVersion {
@@ -24,12 +24,16 @@ export interface ReelVersion {
   agentUsd: number;
   mediaUsd: number;
   createdAt: string;
+  hasBrief: boolean;
+  editable: boolean;
 }
 
 /** One pitch video in the Reels feed: serializable, for the client player. */
 export interface Reel {
   oppId: number;
-  pitchId: number;
+  pitchId: number | null;
+  status: ReturnType<typeof firstLookStatus>;
+  job: { id: number; stage: string; status: string } | null;
   product: string;
   handle: string;
   video: string;
@@ -61,21 +65,23 @@ const handleOf = (name: string) =>
  * Built from stored data only (no agent runs).
  */
 export function reelFeed(database: DB): Reel[] {
-  const videos = [...currentVideos(database).values()]
+  const videos = [...currentOpportunityVideos(database).values()]
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
   const pitches = currentPitches(database);
-  const waiting = new Set(firstLookQueue(database).map((i) => i.opp.id));
+  const waiting = new Set(reelReviewQueue(database).map((i) => i.opp.id));
   const taste = tasteByOpportunity(database);
   const reels: Reel[] = [];
   for (const video of videos) {
     const pitch = pitches.get(video.opportunityId);
-    if (!pitch || pitch.id !== video.pitchId) continue;
-    const opp = getOpportunity(database, pitch.opportunityId);
+    const opp = getOpportunity(database, video.opportunityId);
     if (!opp) continue;
     const brief = briefFor(database, opp, pitch);
-    const product = (brief.landing as LandingInput | null)?.product_name ?? opp.title;
+    const card = video.jobId ? getJob(database, video.jobId)?.payload?.productCard as { product_name?: string } | undefined : undefined;
+    const product = card?.product_name ?? (brief.landing as LandingInput | null)?.product_name ?? opp.title;
     const meta = (video.meta ?? {}) as { caption?: string };
-    const all = pitchVideoVersions(database, pitch.id);
+    const all = opportunityVideoVersions(database, opp.id);
+    const job = activeFilmJob(database, opp.id);
+    const review = ideaReview(database, opp.id);
     const versions: ReelVersion[] = [...all.filter((v) => v.id === video.id), ...all.filter((v) => v.id !== video.id)].map((v) => ({
       id: v.id,
       video: `/videos/${v.file}`,
@@ -91,10 +97,14 @@ export function reelFeed(database: DB): Reel[] {
       agentUsd: v.agentUsd,
       mediaUsd: v.mediaUsd,
       createdAt: v.createdAt,
+      hasBrief: !!savedBrief(database, v.jobId),
+      editable: Object.keys(getVideo(database, v.id)?.files ?? {}).length > 0,
     }));
     reels.push({
       oppId: opp.id,
-      pitchId: pitch.id,
+      pitchId: pitch?.id ?? null,
+      status: firstLookStatus(database, opp),
+      job: job ? { id: job.id, stage: job.stage, status: job.status } : null,
       product,
       handle: handleOf(product),
       video: `/videos/${video.file}`,
@@ -102,7 +112,7 @@ export function reelFeed(database: DB): Reel[] {
       durationSec: video.durationSec,
       chip: brief.chip,
       waiting: waiting.has(opp.id),
-      decided: pitch.decision === "interested" ? "You went deeper" : pitch.decision === "passed" ? "You passed" : null,
+      decided: review?.decision === "validated" ? "Validated" : review?.decision === "passed" ? "Passed" : null,
       taste: taste.get(opp.id) ?? null,
       caption: meta.caption ?? brief.digest?.tldr ?? opp.oneLiner ?? "",
       quotes: brief.quotes,

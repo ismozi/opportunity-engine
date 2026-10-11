@@ -228,6 +228,24 @@ These are defaults. Change them only with a stated reason, logged in PROGRESS.md
 - Output: a verdict plus corrected scores. Apply the evidence rule automatically. The gap gate (2026-10-07): an
   opportunity whose wedge doesn't hold, or whose competition gap is under 3, is dropped whatever its average.
 
+### Private film review and Pitch (revised 2026-10-11)
+After Verify passes, Film brief finds a film and Video builds it, before any landing page is made. Their product
+card comes from the opportunity and Verify's research: audience, concrete proposed benefit, mechanism, wedge,
+pricing hypothesis, dated evidence, alternatives and concerns. They never see page design. Reels is the main
+screen and first phone tab. The human chooses **Validate** or **Pass** there, with the existing reason prompts,
+confirmations, haptics and visible feedback; Scout taste and favourite-film hearts are separate choices.
+
+Validation rechecks dated evidence and queues the private Pitch page with the existing agent, prompt, sandbox,
+honesty lint and browser checks. Only a successful page starts Concept; Concept 1 and its Assets grow from that
+page. Pass never requests a page. Existing films, page decisions and favourite versions are preserved. Legacy
+judgment-kill reels require a revive reason; rule kills remain final. Old automatic page/Concept settings cannot
+bypass the reel decision. The seeded M2 example can still exercise Concept directly.
+
+Reels' ⋯ menu edits the selected source film with timestamped notes and optional circles, rebuilds from its saved
+Film brief, or reruns Film brief + Video. One film job per opportunity, existing stage models/caps, old versions
+kept until a clean result; all previews remain private. Pitch details contain research and progress, without
+film or landing-page embeds. Public test pages still require the original publish gate.
+
 ### Stage 3: Concept
 For each verified opportunity, produce 1–3 product concepts. Each concept includes:
 - name, one-line promise, and target customer
@@ -317,6 +335,8 @@ For each verified opportunity, produce 1–3 product concepts. Each concept incl
 
 ## 8. Dashboard
 
+- **Reels (main screen):** private films introduce ideas; Validate/Pass decide the pipeline. Film editing and both rerun modes live in the selected reel's ⋯ menu.
+
 - **Pipeline board:** columns are states. Each card shows title, mechanism family, overall score, days in stage, and cost to date.
 - **Opportunity page:** tabs for Evidence (sources with verified dates), Concept, Assets (live previews), Test (funnel chart, visitors by source, daily signups, survey answers), Decision memo, and Runs (live normalized logs with harness and model, tools called, cost/tokens).
 - **Harnesses panel:**
@@ -350,23 +370,8 @@ Build these in order. Stop after each one for my review. Each must include tests
 
 Documented for later; not part of any milestone yet. Don't build these until I schedule them.
 
-- **Game mode: a feed instead of a board.** Make reviewing ideas something I *want* to do (gamified, dopamine-driven
-  UX). A toggle in the dashboard turns game mode on or off whenever I feel like it. In game mode, opportunities come
-  as an endless vertical feed, one item per screen, swiped or scrolled:
-  - a TikTok-style vertical video pitching the product;
-  - an X/Twitter-style post about the product, sometimes with a link card to its landing page;
-  - sometimes just an X-style ad for the product.
-  
-  Every item always has a "See details" action. It leaves game mode and opens the opportunity in normal mode, where I
-  read the details and judge whether it goes (further) into the pipeline.
-  - Guardrails still apply: the feed is a private mock inside the localhost dashboard; nothing is ever posted
-    (guardrail 2). Pipeline decisions stay in normal mode through `transition()`; game-mode reactions (like, skip, …)
-    are at most lightweight signals.
-  - Content would reuse what stages already produce (landing copy, distribution kit, M4 creatives such as Remotion
-    videos), so it fits after M4, though a text-only feed (posts and ads) could come earlier. Generating feed items
-    costs agent runs, so it goes through the usual caps.
-  - Open questions: which reactions and rewards (streaks, progress, sounds?), whether reactions influence scoring, and
-    whether ads may also be for *other* products (e.g. a competitor's ad as context).
+- Optional gamification beyond the implemented Reels-first review: streaks, progress and rewards, or additional
+  private text/ad formats. Nothing is posted automatically; these are not scheduled.
 
 ---
 

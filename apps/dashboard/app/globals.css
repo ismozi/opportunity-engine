@@ -5488,3 +5488,23 @@ label,
     flex: 1 0 100%;
   }
 }
+
+/* Reel decisions remain legible and distinct from taste and film favourites. */
+.reel-decisions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.reel-decisions button { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 7px 12px; border: 1px solid var(--reel-chrome-2); border-radius: var(--r-sm); background: var(--reel-scrim); color: var(--reel-ink); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.reel-decisions button:first-child { background: var(--reel-ink); color: var(--reel-bg); border-color: var(--reel-ink); }
+.reel-decisions button:disabled { opacity: .55; cursor: default; }
+.reel-decisions svg, .reel-decision-result svg { width: 16px; height: 16px; }
+.reel-decision-result { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; }
+.idea-details-grid { max-width: 850px; margin: 24px auto; }
+.idea-details-grid .fl-rail { position: static; }
+.idea-library { list-style: none; padding: 0; display: grid; gap: 12px; }
+.idea-library-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px; }
+.idea-library-item > div { min-width: 0; }
+.idea-library-item > svg { flex-shrink: 0; }
+.idea-library-item h2 { margin: 10px 0 6px; font-size: 18px; overflow-wrap: anywhere; }
+.idea-library-item p + p { margin-top: 10px; }
+dialog.video-editor-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.video-editor-dialog .dialog-body { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.video-editor-dialog .dialog-foot { flex-shrink: 0; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+.video-editor-dialog::before { flex-shrink: 0; }

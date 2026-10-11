@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, getJob, pitchVideos, schema, videoBriefKey, type DB } from "@oe/core";
+import { eq, getJob, pitchVideos, opportunityVideos, schema, videoBriefKey, type DB } from "@oe/core";
 
 type Video = typeof schema.videos.$inferSelect;
 
@@ -38,6 +38,10 @@ export interface VideoBriefGroup {
 /** Every version of a pitch's video, newest first. Derived from stored data only. */
 export function pitchVideoVersions(database: DB, pitchId: number): VideoVersion[] {
   return pitchVideos(database, pitchId).map((v) => version(database, v));
+}
+
+export function opportunityVideoVersions(database: DB, opportunityId: number): VideoVersion[] {
+  return opportunityVideos(database, opportunityId).map((v) => version(database, v));
 }
 
 /**
