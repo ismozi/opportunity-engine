@@ -305,6 +305,25 @@ describe("the studio's commands", () => {
     expect((await run("help")).text).not.toContain("./film image");
   }, 60_000);
 
+  it("never shows ./film a half-written heartbeat (an empty read looked like a stopped studio)", async () => {
+    const { ctx, workdir } = await setup();
+    const studio = serveStudio(ctx, { workdir, runId: 0 });
+    // Another process, like ./film: reads the heartbeat as fast as it can while the studio keeps beating.
+    const reader = `const fs = require("fs"); let bad = 0, n = 0; const end = Date.now() + 3000;
+      while (Date.now() < end) { n++; try { const at = Number(fs.readFileSync(process.argv[1], "utf8")); if (!(at > 0)) bad++; } catch { bad++; } }
+      console.log(JSON.stringify({ n, bad }));`;
+    try {
+      const out = await new Promise<string>((resolve, reject) =>
+        execFile(process.execPath, ["-e", reader, path.join(workdir, ".studio", "alive")], (err, stdout) => (err ? reject(err) : resolve(stdout))),
+      );
+      const { n, bad } = JSON.parse(out) as { n: number; bad: number };
+      expect(n).toBeGreaterThan(1000);
+      expect(bad).toBe(0);
+    } finally {
+      await studio.close();
+    }
+  }, 60_000);
+
   it("talks to ./film through files: answers, a request still working, and a studio that isn't running", async () => {
     const { ctx, workdir, db } = await setup();
     cpSync(path.join(INK, "video"), path.join(workdir, "video"), { recursive: true });

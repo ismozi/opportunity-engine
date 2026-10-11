@@ -190,7 +190,11 @@ export function serveStudio(ctx: StageContext, run: { workdir: string; runId: nu
   const dir = path.join(run.workdir, STUDIO_DIR);
   for (const d of ["requests", "answers", "progress"]) mkdirSync(path.join(dir, d), { recursive: true });
   const alive = path.join(dir, "alive");
-  const beat = () => writeFileSync(alive, String(Date.now()));
+  // Atomic: a plain write empties the file first, and ./film reading it in that moment saw a dead studio.
+  const beat = () => {
+    writeFileSync(`${alive}.tmp`, String(Date.now()));
+    renameSync(`${alive}.tmp`, alive);
+  };
   beat();
   const seen = new Set<string>();
   let chain: Promise<void> = Promise.resolve();
@@ -256,6 +260,7 @@ export function serveStudio(ctx: StageContext, run: { workdir: string; runId: nu
       clearInterval(timer);
       await chain;
       rmSync(alive, { force: true });
+      rmSync(`${alive}.tmp`, { force: true });
     },
   };
 }

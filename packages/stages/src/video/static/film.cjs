@@ -24,13 +24,23 @@ function sleep(ms) {
  * The studio removes `alive` when it stops; while it runs it touches the file every second or so. A long render or
  * another job can hold the worker for a while between touches, so only a long silence counts as stopped.
  */
-function studioAlive() {
+function aliveNow() {
   try {
     const at = Number(fs.readFileSync(ALIVE, "utf8"));
-    return Date.now() - at < 120000;
+    return Number.isFinite(at) && at > 0 && Date.now() - at < 120000;
   } catch {
     return false;
   }
+}
+
+/** Stopped only when the studio has looked stopped for 5 s in a row: one odd read is never the answer. */
+function studioAlive() {
+  const until = Date.now() + 5000;
+  while (Date.now() < until) {
+    if (aliveNow()) return true;
+    sleep(250);
+  }
+  return aliveNow();
 }
 
 function readJson(file) {

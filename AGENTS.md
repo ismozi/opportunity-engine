@@ -232,8 +232,9 @@ Runtime data:
   `render` put their frames on one sheet (`writeSheet()`, `review/*/sheet.jpg`) and the singles are for details.
   `render` and `status` list what in output.json would fail the schema (`outputProblems()`), so lengths are fixed in
   the session, not in a repair run. Studio-side ffmpeg runs async (`ffmpegAsync()`): a blocking call stalls the
-  heartbeat (`./film` then said "not running" mid-render) and every other job. `./film` counts the studio stopped only
-  when `alive` is gone or 120 s stale.
+  heartbeat and every other job. The heartbeat is written atomically (temp + rename): a plain write empties the file
+  first, and `./film`, another process, read it empty and said "not running" (12 bad reads in 3 s, tested). `./film`
+  calls the studio stopped only after 5 s in a row of `alive` gone or 120 s stale.
 - **How the studio works**: `./film` (`static/film.cjs`, installed read-only) holds no logic and no secrets: it writes
   the request into `.studio/requests/`, waits for `.studio/answers/` (100 s per call, then "run `./film wait <id>`":
   shells stop long commands) and prints it. The engine serves a stage's tools for exactly as long as each agent run

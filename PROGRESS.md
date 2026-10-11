@@ -46,6 +46,10 @@
   | Brief | Opus medium (baseline) | Opus low | Sonnet 5.5 medium + Opus 5.5 advisor |
   | 326 (pitch 64) | $3.81, 83 turns + repair (job 327) | $1.74, 48 turns, 8 min (job 328) | $2.00, 62 turns, 16 min (job 329) |
   | 324 (pitch 92) | $3.27 incl. repair (job 325) | $1.17, 35 turns, 7 min (job 330) | $0.96, 45 turns, 10 min (job 331) |
+  Later, Haiku 5.5 high + Opus 5.5 advisor on brief 324: $2.00, 119 turns, 20 min (job 334, video #41); its run
+  still hit "studio is not running" 10 times. Cause: the heartbeat file was rewritten in place and ./film read it
+  empty (not the 15 s window fixed first). Fixed with an atomic write + a 5 s grace in ./film; tested from a separate
+  process. The earlier A/B runs may have lost turns to it too.
   No repair runs in any A/B build. Costs are what the CLI reported (whether the advisor's share is in Sonnet's $ is
   unverified). The quality call is the user's: the A/B films are versions of pitches 64 and 92 (Reels, swipe).
 - Verified: typecheck; film-studio, music, video-stage, lint, model-override tests (57 passed).
