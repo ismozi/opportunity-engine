@@ -1,5 +1,12 @@
 # PROGRESS.md — handoff log
 
+## Android APK refreshed (2026-10-11, requested)
+
+- [x] Rebuilt the release APK from the current checkout with `pnpm android:build`; signing verification passed.
+  Download: `data/android/opportunity-engine.apk` (gitignored). One existing Android API deprecation warning.
+- The APK is the WebView shell; dashboard changes come from the paired server. Restart `pnpm start` to serve the
+  latest dashboard and worker changes if the everyday stack is still running an older build.
+
 ## No synth notes over the music track (2026-10-11, requested)
 
 The user heard the same basic synth pads and chords in the latest films, laid over the ElevenLabs track and often not
