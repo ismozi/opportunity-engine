@@ -29,6 +29,7 @@
     "demo:data": "tsx scripts/demo-data.ts",
     "landing:gallery": "tsx scripts/landing-gallery.ts",
     "video:render": "tsx scripts/video.ts",
+    "film:ab": "tsx scripts/film-ab.ts",
     "android:build": "bash apps/android/build.sh",
     "android:check": "tsx scripts/android-check.ts",
     "browser:install": "pnpm --filter @oe/stages exec playwright-core install --only-shell chromium"

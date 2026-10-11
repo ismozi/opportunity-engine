@@ -79,6 +79,19 @@ const firstLine = (s: string) => s.split("\n").find((l) => l.trim())?.slice(0, 2
 
 class PolicyRefusal extends Error {}
 
+/**
+ * A model choice pinned on one job (`payload.modelOverride`: harness + model/effort/advisor), for comparing models on
+ * the same input without touching Settings (`scripts/film-ab.ts`). Applies only on that harness: a failover elsewhere
+ * runs with that harness's own choice.
+ */
+export function jobModelOverride(job: { payload?: Record<string, unknown> | null }, harnessId: string): { model?: string; effort?: string; advisor?: string } {
+  const o = job.payload?.modelOverride as { harness?: unknown; model?: unknown; effort?: unknown; advisor?: unknown } | undefined;
+  if (!o || typeof o !== "object" || o.harness !== harnessId) return {};
+  const out: { model?: string; effort?: string; advisor?: string } = {};
+  for (const k of ["model", "effort", "advisor"] as const) if (typeof o[k] === "string" && o[k]) out[k] = o[k] as string;
+  return out;
+}
+
 /** Finds a JSON value in a final agent message (```json fences, or the outermost {...}). */
 export function extractJson(text: string | undefined): unknown {
   if (!text) return undefined;
@@ -336,7 +349,7 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   }
 
   const hs = ctx.settings.harnesses[harnessId];
-  const choice = modelFor(hs, job.stage);
+  const choice = { ...modelFor(hs, job.stage), ...jobModelOverride(job, harnessId) };
   const state = getHarnessState(db, harnessId);
   const billing = effectiveBilling(hs, state);
   const limitsCfg = ctx.settings.stageLimits[job.stage] ?? { maxTurns: 40, timeoutSec: 900 };
