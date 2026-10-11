@@ -35,6 +35,7 @@ import {
   requestBacklogVideos,
   requestPitch,
   requestVideo,
+  requestVideoEdit,
   closeStoppedTests,
   edgeFromEnv,
   loadPrompt,
@@ -489,6 +490,16 @@ export async function makeVideoAction(pitchId: number): Promise<ActionResult> {
     const { created } = requestVideo(getDb(), pitchId);
     revalidatePath("/", "layout");
     return { ok: true, message: created ? "Making its video. It appears here when it's rendered." : "Its video is already being made." };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+export async function editVideoAction(input: unknown): Promise<ActionResult & { jobId?: number }> {
+  try {
+    const { job } = requestVideoEdit(getDb(), input);
+    revalidatePath("/", "layout");
+    return { ok: true, jobId: job.id, message: "Video Editing queued. The edited version appears here after its checks pass." };
   } catch (err) {
     return { ok: false, error: (err as Error).message };
   }

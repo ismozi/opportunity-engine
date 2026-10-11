@@ -42,6 +42,7 @@ export const STAGE_LABEL: Record<string, string> = {
   pitch: "Pitch",
   film_brief: "Film brief",
   video: "Video",
+  video_edit: "Video Editing",
   concept: "Concept",
   assets: "Assets",
   design: "Design",
@@ -89,4 +90,3 @@ export const APPROVAL_STATUS: Record<string, { label: string; tone: Tone }> = {
   rejected: { label: "Rejected", tone: "muted" },
   withdrawn: { label: "Replaced by a newer version", tone: "muted" },
 };
-

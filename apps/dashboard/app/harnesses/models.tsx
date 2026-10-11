@@ -34,6 +34,7 @@ export const MODEL_STAGES = [
   ["pitch", "Pitch"],
   ["film_brief", "Film brief"],
   ["video", "Video (film build)"],
+  ["video_edit", "Video Editing"],
   ["concept", "Concept"],
   ["assets", "Assets"],
   ["design", "Design"],

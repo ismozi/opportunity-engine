@@ -3704,6 +3704,29 @@ dialog.palette {
   border: 1px solid var(--line);
   object-fit: cover;
 }
+.fl-film-watch { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.video-edit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 16px; }
+.video-edit-playback { min-width: 0; }
+.video-edit-frame { position: relative; width: min(100%, 31vh); aspect-ratio: 9 / 16; margin: 0 auto; overflow: hidden; border-radius: var(--r-md); background: var(--surface-3); }
+.video-edit-frame video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.video-edit-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.video-edit-marks.drawing { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.video-edit-marks ellipse { fill: none; stroke: var(--info); stroke-width: 3px; filter: drop-shadow(0 1px 1px var(--text)); }
+.video-edit-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.video-edit-controls input { width: 100%; accent-color: var(--info); }
+.video-edit-feedback { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.video-edit-feedback textarea { width: 100%; resize: vertical; }
+.video-edit-notes { width: 100%; display: grid; gap: 8px; max-height: 210px; overflow-y: auto; }
+.video-edit-note { position: relative; padding: 10px 36px 10px 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.video-edit-note p { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.video-edit-note > .icon { position: absolute; top: 6px; right: 4px; }
+.video-edit-time { border: 0; padding: 0; background: none; color: var(--info); cursor: pointer; text-align: left; }
+.video-edit-time:hover { text-decoration: underline; }
+.video-edit-time:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 600px) {
+  .video-edit-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .video-edit-frame { width: min(100%, 24vh); }
+}
 .fl-film-side {
   display: flex;
   flex-direction: column;

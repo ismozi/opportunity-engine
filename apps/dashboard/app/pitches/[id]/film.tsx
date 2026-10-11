@@ -4,6 +4,7 @@ import { currentVideo, type DB, type Pitch } from "@oe/core";
 import { activeVideoJob } from "@oe/stages";
 import { makeVideoAction } from "../../actions";
 import { ActionButton, CopyButton, Elapsed } from "../../components/client";
+import { VideoEditor } from "./video-editor";
 
 /**
  * The pitch's motion film, beside its page: what someone scrolling a feed would see first. Rendered by the Video stage
@@ -24,7 +25,7 @@ export function PitchFilm({ database, pitch }: { database: DB; pitch: Pitch }) {
     : [];
   const making = job && (
     <p className="small muted fl-film-status">
-      <LoaderCircle className="spin" aria-hidden /> {video ? "Making another" : "Making its video"}
+      <LoaderCircle className="spin" aria-hidden /> {job.stage === "video_edit" ? "Editing its video" : video ? "Making another" : "Making its video"}
       {job.stage === "film_brief" ? ": writing its brief" : ""}
       {job.status === "running" ? (
         <>
@@ -65,7 +66,7 @@ export function PitchFilm({ database, pitch }: { database: DB; pitch: Pitch }) {
         <span className="faint xs">{Math.round(video.durationSec)} s · sound on</span>
       </h2>
       <div className="fl-film">
-        <video className="fl-film-player" src={`/videos/${video.file}`} poster={video.poster ? `/videos/${video.poster}` : undefined} controls playsInline preload="metadata" aria-label={meta.title ?? "Pitch video"} />
+        <VideoEditor key={video.id} videoId={video.id} src={`/videos/${video.file}`} poster={video.poster ? `/videos/${video.poster}` : undefined} title={meta.title ?? "Pitch video"} duration={video.durationSec} busy={!!job || pitch.status !== "current"} />
         <div className="fl-film-side">
           {meta.title && <p className="fl-film-title">{meta.title}</p>}
           {report.media && (

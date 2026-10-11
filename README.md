@@ -9,6 +9,20 @@ the handoff log is [`PROGRESS.md`](PROGRESS.md).
 pages, distribution kit, the publish gate, Cloudflare deploy, cookieless event tracking and the waitlist. You meet
 every idea as its landing page first (**Pitches**), and dig into the research only when the page grabs you.
 
+## Edit a pitch video
+
+On a pitch's page, choose **Edit video** below its video. Play or seek, pause at a problem, then write a comment.
+For a visual problem, choose **Circle something**, drag around the area, and attach your comment. **Add note**
+keeps that moment so you can continue reviewing; click a saved timestamp to return to it and see its circle.
+Comments about sound, timing or a whole shot work without circles. **Apply** includes all saved notes and the
+comment currently being written, then queues a **Video Editing** job.
+
+Choose its harness and per-stage model under **Harnesses → Video Editing**. The editor gets the source
+composition, exact playback timestamps, annotated frames and existing generated media/music. The original stays
+available until the edited film passes its render checks. The job log shows progress, repair attempts and failures.
+Demo mode uses a fake recording; `pnpm test packages/stages/test/video-edit.test.ts` exercises the edit pipeline
+without model calls. Restart `pnpm start` after upgrading to load the new dashboard and worker stage.
+
 ## Requirements
 
 - macOS or Linux, Node.js ≥ 22.12, pnpm 12 (`brew install pnpm`)

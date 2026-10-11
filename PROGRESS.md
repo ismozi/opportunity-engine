@@ -18,12 +18,26 @@
 - [x] Nine editing tests: queue/model selection, exact timestamps, comment-only notes, bounds/redaction, legacy
   metadata, media restoration, stale versions/cancellation, repair/failure, quota failover and actual frame
   extraction/circle location. Shared film prompt sections checked against Video and Film brief.
-- [ ] Finalize the dashboard editor and full regression verification (UI already exercised on a scratch copy of
-  the real DB, no worker or real agent started); next commit records final results and the runbook.
+- [x] Dashboard editor on each pitch: play/pause/seek; drag a circle with mouse or touch; comments with or without
+  circles; saved timestamp links restore the source moment and mark; delete unsent notes; Apply includes the
+  comment still being written. Annotations wait for the sought frame to load. Notes survive closing/reopening
+  the dialog, and submission errors keep them available. Editing progress links to its job and refreshes the pitch.
+- [x] Harnesses lists Video Editing in both the routing controls and the per-harness model/effort/advisor controls.
+  README runbook and AGENTS conventions updated. No palette token changes.
+- [x] Verified: `pnpm typecheck`; production `pnpm build` (existing filesystem-tracing warnings); full `pnpm test`
+  (34 files, 492 tests passed), plus the later legacy-source case and all editing/shared-prompt tests (14 passed).
+  Video/Film brief/Film studio and dashboard regression subset: 39 passed, including real studio render/review.
+  Chrome with H.264 playback on a scratch copy of the real DB: light/dark at 1440 and 375 px; playback, seeking,
+  mouse/touch drawing, comment-only notes, source timestamp and circle restoration, submitting an unsaved comment,
+  exact queued payloads, no horizontal overflow or browser errors. Screenshots inspected in all four layouts;
+  annotated agent source frames inspected too. All 22 current real films pass source compatibility validation.
+- No real agent editing run was started, and the everyday DB was untouched. Demo mode replays a film recording;
+  it demonstrates the job lifecycle, not semantic editing of the comments. If a source MP4 has been removed, the
+  job warns and provides the saved composition and notes without stills.
 - A pre-existing macOS test path mismatch surfaced in Audit: the test helper returned `/var/...` while the engine
   canonicalizes to `/private/var/...`. The helper now returns the canonical path; Audit passes.
-- Next: finish this requested feature for review; milestone scope unchanged. Then restart the everyday
-  `pnpm start` stack to load the new dashboard and worker stage.
+- Next: your review of this requested feature; milestone scope unchanged. Restart the everyday `pnpm start`
+  stack to load the new dashboard and worker stage, choose the Video Editing model on Harnesses, then try an edit.
 
 ## Reels: newest films first (2026-10-10, requested)
 

@@ -185,6 +185,14 @@ Runtime data:
   `site/` (`{pitch_page}` explains); Concept's prompt gets `{pitch_section}`.
 
 ### Pitch videos
+- **Video Editing** (`video_edit`, `prompts/video-edit.md`): the pitch's Edit video mode pauses playback for notes,
+  with optional circles. Every note has `at_sec` in the source video's time; its circle is a normalized ellipse
+  bounding box, independent of player size. Apply binds the notes to that exact source version and queues one job
+  per pitch (shared with Film brief/Video). The job starts with its saved composition, metadata, generated media
+  and track; `feedback/notes.json` and extracted source PNGs with circles are read-only. It uses the same studio
+  and validation as Video, with its own harness/model on Harnesses, and replaces the current film only after a
+  clean render; a newer pitch/video wins. Feedback is redacted before persistence. The four shared film prompt
+  sections below also stay word for word in `video-edit.md`.
 - Every new pitch gets a short vertical motion film (`settings.autoChain.video`, on by default): Pitch's `apply` queues a
   `video` job (`requestVideo()`, `packages/stages/src/videos.ts`; one active job per pitch). The agent
   (`prompts/video.md`, `stages/video.ts`) reads the product card (`product.json`, read-only) and writes a composition
