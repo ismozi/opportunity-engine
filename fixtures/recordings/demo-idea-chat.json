@@ -1,0 +1,5 @@
+{
+  "version": 1, "source": "Hand-authored idea chat demo (no tokens)", "stage": "idea_chat",
+  "events": [{ "delayMs": 1200, "event": { "type": "message", "text": "Reading the saved idea research…" } }, { "delayMs": 1800, "event": { "type": "usage", "inputTokens": 1200, "outputTokens": 250, "usd": 0.002, "turns": 1 } }],
+  "output": { "answer": "The strongest part of this idea is the **specific unmet need** in its saved research. The next question is whether people will switch from what they already use.\n\n### What I would test first\n\n1. Describe the promised outcome in one sentence.\n2. Compare that outcome with the closest alternative.\n3. Put an honest landing page in front of the people already asking for it.\n\nDemand is evidence for the problem; willingness to pay is still a hypothesis. I would keep the first test small and measure signups before building.\n\n*This is a demo reply from a fake agent. Real chats use your selected local agent and model.*" }
+}

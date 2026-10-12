@@ -1,5 +1,40 @@
 # PROGRESS.md — handoff log
 
+## Private idea chat (2026-10-12, requested; review milestone)
+
+- [x] Local `idea_chats` / `idea_chat_messages` persistence (migration 0011), validated send/model/reply contracts,
+  redacted research snapshots and full bounded history, client-UUID send dedupe, one pending reply per conversation.
+- [x] `idea_chat` uses the existing engine and worker, prompt versions, isolated offline sandbox, caps, usage logs,
+  pause switch and concurrency. The selected agent/model is explicit; cooldowns wait for it rather than switching.
+  Explicit models use their own reasoning/advisor defaults; defaults still inherit Harnesses' Idea chat override.
+  Demo accepts fake agents only. Questions do not change the pipeline or receive visitor data/credentials/page code.
+- [x] Stop cancels the job and the scheduler aborts the run. Engine checks cancellation before failure handling and
+  application. Retry creates a new job and rebinds the question; stale replies cannot win. Jobs Retry refuses chats.
+  Fake acceptance: `pnpm demo:chat` (six cases); final chat/engine/model/prompt/LAN checks: 72 passed; typecheck passes.
+- [x] ChatGPT-style full-screen conversation UI, on-page agent/model picker (including custom IDs), saved-history
+  sidebar/phone drawer, safe Markdown with tables/code, copy, starter questions, stop/retry, pinned auto-growing
+  composer, desktop Enter/Shift+Enter and mobile multiline Enter, draft recovery, offline/reconnect feedback.
+  Both idea detail routes offer Ask about this idea; reopening resumes the latest chat; New chat is separate.
+  The chat owns scroll/chrome and uses VisualViewport and safe areas. Cached hidden chats close menus and stop polls.
+- [x] Browser checks on separate fake DB at :3116, 1440×1000 and 375×812, light/dark: entry links, model switching,
+  saved conversations/reload, stop/retry, draft retention, history drawer, no page errors/overflow. Screenshots and
+  QA scripts in `data/chat-review/`. Additional checks passed for safe table/code rendering, scroll retention,
+  offline drafts, hidden-chat polling cleanup, latest-chat reopening and a 375×440 simulated keyboard viewport.
+- [ ] Final production browser smoke after the navigation/announcement polish; UI/docs commit and human review.
+
+Validation: inherited sandbox run hit localhost/Chromium permission errors plus a pre-existing mismatch between
+SPEC Appendix A and the already-updated Scout prompt. Synced the two missing constraint/Think-big paragraphs in
+SPEC (no Scout behavior change). The full fake-only suite with browser access passed **531 tests / 42 files**;
+the later demo-agent/default-reasoning regressions passed in the final **72-test** focused run. Production build
+passes with the existing dynamic-filesystem tracing warnings. Palette tokens unchanged; no adapter flags changed.
+
+Limits: replies appear after the runner finishes and validates its answer (not streamed token by token). Research
+is saved context with no live web access. No real model or paid media calls, live DB migration or Android build.
+The viewport checks simulate keyboard height; a physical phone's keyboard has not been exercised.
+
+Next: finish the final smoke, then your review. Restart `pnpm start` to apply migration 0011 and run both worker
+and dashboard. No new environment variables, credentials or Android APK. This request does not start M3.
+
 ## Scout: ideas the user can use or judge themselves (2026-10-12, requested; review milestone)
 
 The user found Scout's ideas too niche: products for situations they don't share and could never check before

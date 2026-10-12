@@ -33,6 +33,7 @@
     "android:build": "bash apps/android/build.sh",
     "android:check": "tsx scripts/android-check.ts",
     "browser:install": "pnpm --filter @oe/stages exec playwright-core install --only-shell chromium",
+    "demo:chat": "vitest run packages/stages/test/idea-chat.test.ts --reporter=verbose",
     "demo:reels": "tsx scripts/demo-reels.ts"
   },
   "devDependencies": {

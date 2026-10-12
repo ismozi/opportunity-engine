@@ -541,3 +541,25 @@ export type Signup = typeof signups.$inferSelect;
 export type SurveyAnswer = typeof surveyAnswers.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type IdeaFeedback = typeof ideaFeedback.$inferSelect;
+
+// Private idea discussions. No pipeline decision is made by a chat.
+export const ideaChats = sqliteTable("idea_chats", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  opportunityId: integer("opportunity_id").notNull().references(() => opportunities.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  harness: text("harness").notNull(),
+  model: text("model"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+}, (t) => [index("idea_chats_opportunity").on(t.opportunityId)]);
+
+export const ideaChatMessages = sqliteTable("idea_chat_messages", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  chatId: integer("chat_id").notNull().references(() => ideaChats.id, { onDelete: "cascade" }),
+  role: text("role").notNull(),
+  content: text("content").notNull(),
+  jobId: integer("job_id"),
+  harness: text("harness"),
+  model: text("model"),
+  createdAt: text("created_at").notNull(),
+}, (t) => [index("idea_chat_messages_chat").on(t.chatId), uniqueIndex("idea_chat_messages_job_role").on(t.jobId, t.role)]);

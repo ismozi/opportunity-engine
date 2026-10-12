@@ -101,6 +101,7 @@ export function requestTestConnection(db: Tx, harnessId: string): { job: Job; cr
 export function retryJob(db: Tx, jobId: number): Job | undefined {
   const job = getJob(db, jobId);
   if (!job || !["failed", "cancelled"].includes(job.status)) return undefined;
+  if (job.stage === "idea_chat") throw new Error("Retry this reply from its idea chat.");
   if (job.stage === "verify") throw new Error("Verify is retired; run Scout for new research instead.");
   db.update(schema.jobs)
     .set({ status: "queued", failures: 0, lastError: null, finishedAt: null, payload: { ...(job.payload ?? {}), failedOn: [] }, updatedAt: nowIso() })

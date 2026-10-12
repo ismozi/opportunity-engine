@@ -29,6 +29,13 @@ export function selectHarness(db: Tx, s: Settings, job: Job, opts: SelectOptions
   const now = opts.now ?? new Date();
   const limit = (id: string) => harnessConcurrency(s, id);
 
+  // Chat keeps the explicitly selected model/agent. Unlike a connection test, it honors every cap and cooldown.
+  if (job.stage === "idea_chat") {
+    const id = String(job.payload?.chatHarness ?? "");
+    const st = harnessStatus(db, s, id, now);
+    if (st.status !== "available" || !opts.runners.has(id)) return { kind: "blocked", reason: describe(st), until: st.until ?? null, statuses: [st] };
+    return st.busy < limit(id) ? { kind: "run", harnessId: id } : { kind: "wait", reason: `${id} is busy` };
+  }
   if (job.pinnedHarness) {
     const id = job.pinnedHarness;
     const st = harnessStatus(db, s, id, now);

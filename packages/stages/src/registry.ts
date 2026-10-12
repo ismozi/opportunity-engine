@@ -1,3 +1,4 @@
+import { ideaChatStage } from "./stages/idea-chat";
 import { assetsStage } from "./stages/assets";
 import { auditStage } from "./stages/audit";
 import { conceptStage } from "./stages/concept";
@@ -12,6 +13,7 @@ import type { StageModule } from "./types";
 
 /** All agent stage modules by job stage name. */
 export const STAGES: Record<string, StageModule<any>> = {
+  idea_chat: ideaChatStage,
   scout: scoutStage,
   pitch: pitchStage,
   film_brief: filmBriefStage,

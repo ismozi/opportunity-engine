@@ -40,7 +40,7 @@ import { MusicServiceError } from "./video/music";
 import { STAGES } from "./registry";
 import type { StageContext, StageModule, StageToolServer, ValidateResult } from "./types";
 
-export type AbortReason = "harness_disabled" | "kill_switch" | "shutdown";
+export type AbortReason = "harness_disabled" | "kill_switch" | "shutdown" | "chat_stopped";
 
 export interface EngineDeps {
   db: DB;
@@ -57,6 +57,7 @@ export interface EngineDeps {
 }
 
 export type JobOutcome =
+  | { status: "cancelled" }
   | { status: "done"; result: Record<string, unknown> }
   | { status: "requeued"; reason: string }
   | { status: "paused"; reason: string }
@@ -176,6 +177,7 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
   const beat = setInterval(() => heartbeat(db, jobId), deps.heartbeatMs ?? 5_000);
 
   const onAbort = (): JobOutcome => {
+    if (getJob(db, jobId)?.status === "cancelled") return { status: "cancelled" };
     const reason = (signal.reason as AbortReason | undefined) ?? "shutdown";
     if (reason === "kill_switch") {
       pauseJob(db, jobId);
@@ -189,6 +191,7 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
   };
 
   const countFailure = (message: string): JobOutcome => {
+    if (getJob(db, jobId)?.status === "cancelled") return { status: "cancelled" };
     setFailedOn(db, job, harnessId);
     const updated = requeueJob(db, jobId, { error: message, countFailure: true });
     if (updated.failures >= updated.maxFailures) {
@@ -218,6 +221,7 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
       // A run that finished before the abort landed still counts; only an interrupted run is abandoned.
       if (result.error && (result.error.code === "aborted" || signal.aborted)) return { ok: false, outcome: onAbort() };
 
+      if (getJob(db, jobId)?.status === "cancelled") return { ok: false, outcome: { status: "cancelled" } };
       if (result.error) {
         const { kind, retryAt, raw, code } = result.error;
         if (kind === "quota" || kind === "rate_limit" || kind === "auth") {
@@ -290,6 +294,7 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
     const main = await attempt(stage);
     if (!main.ok) return main.outcome;
     const { value, files, extra, result } = main;
+    if (getJob(db, jobId)?.status === "cancelled") return { status: "cancelled" };
     const applied = db.transaction((tx) => {
       tx.update(schema.runs).set({ outputValid: true }).where(eq(schema.runs.id, result.runId)).run();
       const res = stage.apply(tx, ctx, value, { runId: result.runId, harnessId, model: result.model, files, extra });
@@ -354,7 +359,9 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   }
 
   const hs = ctx.settings.harnesses[harnessId];
-  const choice = { ...modelFor(hs, job.stage), ...jobModelOverride(job, harnessId) };
+  const override = jobModelOverride(job, harnessId);
+  // An explicit chat model uses its own default reasoning/advisor, avoiding an incompatible stage pairing.
+  const choice = job.stage === "idea_chat" && override.model ? override : { ...modelFor(hs, job.stage), ...override };
   const state = getHarnessState(db, harnessId);
   const billing = effectiveBilling(hs, state);
   const limitsCfg = ctx.settings.stageLimits[job.stage] ?? { maxTurns: 40, timeoutSec: 900 };

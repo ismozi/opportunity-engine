@@ -4,6 +4,7 @@ import {
   cancelJob,
   claimJob,
   getSettings,
+  getJob,
   listJobs,
   notify,
   pauseAll,
@@ -112,6 +113,7 @@ export class Scheduler {
     }
 
     for (const [jobId, a] of this.active) {
+      if (getJob(db, jobId)?.status === "cancelled" && !a.controller.signal.aborted) a.controller.abort("chat_stopped" satisfies AbortReason);
       if (s.harnesses[a.harnessId] && !s.harnesses[a.harnessId]!.enabled && !a.controller.signal.aborted) {
         this.log(`job ${jobId}: ${a.harnessId} disabled mid-run, aborting`);
         a.controller.abort("harness_disabled" satisfies AbortReason);

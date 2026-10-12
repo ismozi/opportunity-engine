@@ -227,6 +227,7 @@ export const DEFAULT_SETTINGS: Settings = {
   killList: ["Weebly migration"],
   stageLimits: {
     scout: { maxTurns: 150, timeoutSec: 40 * 60, maxUsd: 2 },
+    idea_chat: { maxTurns: 12, timeoutSec: 300, maxUsd: 0.5 },
     test_connection: { maxTurns: 4, timeoutSec: 180, maxUsd: 0.1 },
     concept: { maxTurns: 60, timeoutSec: 20 * 60, maxUsd: 1 },
     assets: { maxTurns: 60, timeoutSec: 20 * 60, maxUsd: 1 },
@@ -260,6 +261,7 @@ export const DEFAULT_SETTINGS: Settings = {
 /** Two fake harnesses replaying demo recordings (`pnpm dev:demo`, `pnpm demo:m1`). */
 export function demoHarnesses(speed = 1): Record<string, HarnessSettings> {
   const recordings = {
+    idea_chat: "demo-idea-chat",
     scout: "demo-scout",
     verify: "demo-verify",
     pitch: "demo-pitch",
