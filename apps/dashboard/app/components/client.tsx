@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useActionState, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { Check, CircleCheck, CircleX, Copy, Ellipsis, Heart, Info, LoaderCircle, ThumbsDown, ThumbsUp, X, type LucideIcon } from "lucide-react";
 import type { TasteSource, TasteVerdict } from "@oe/core";
@@ -138,6 +138,15 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  // A cached route is hidden, so its native modal must leave the top layer too.
+  useLayoutEffect(() => {
+    const d = ref.current;
+    return () => {
+      if (d?.open) { d.close(); closeRef.current(); }
+    };
+  }, []);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;

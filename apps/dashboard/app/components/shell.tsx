@@ -29,6 +29,7 @@ import { HARNESS_STATUS, STATE_META } from "../../lib/meta";
 import { ago, until } from "../../lib/format";
 import { Dialog, Toaster, toast } from "./client";
 import { AppMarker, CountUp, FreshOnReturn, haptic, PullToRefresh, SystemBars } from "./feel";
+import { TabLink } from "./tab-link";
 
 export interface NotificationView {
   id: number;
@@ -222,7 +223,7 @@ export function Shell(props: ShellProps) {
           {NAV.map((n) => {
             const active = isActive(path, n.href);
             return (
-              <Link key={n.href} href={n.href} className={`nav-item ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
+              <TabLink key={n.href} href={n.href} className={`nav-item ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
                 <n.icon size={16} aria-hidden />
                 {n.label}
                 {n.key === "pipeline" && counts.attention > 0 && (
@@ -241,18 +242,18 @@ export function Shell(props: ShellProps) {
                     {counts.running}
                   </span>
                 )}
-              </Link>
+              </TabLink>
             );
           })}
           <div className="nav-label">Configure</div>
           {CONFIGURE.map((n) => {
             const active = isActive(path, n.href);
             return (
-              <Link key={n.href} href={n.href} className={`nav-item ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
+              <TabLink key={n.href} href={n.href} className={`nav-item ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
                 <n.icon size={16} aria-hidden />
                 {n.label}
                 {n.key === "harnesses" && harnessIssue && <span className="nav-count" title="A harness needs attention"><span className="dot warn" aria-hidden /></span>}
-              </Link>
+              </TabLink>
             );
           })}
         </nav>
@@ -361,7 +362,7 @@ function TabBar({ path, counts, onMore, moreOpen }: { path: string; counts: Shel
         const active = i === index;
         const badge = t.key === "reels" ? counts.reels : t.key === "pipeline" ? counts.attention : 0;
         return (
-          <Link
+          <TabLink
             key={t.href}
             href={t.href}
             className={`tab ${active ? "active" : ""}`}
@@ -379,7 +380,7 @@ function TabBar({ path, counts, onMore, moreOpen }: { path: string; counts: Shel
               {t.key === "jobs" && counts.running > 0 && <span className="tab-live" aria-label={`${counts.running} running`} />}
             </span>
             <span className="tab-label">{t.label}</span>
-          </Link>
+          </TabLink>
         );
       })}
       <button type="button" className={`tab ${index === TABS.length ? "active" : ""}`} onClick={onMore} aria-label="More: everything else">

@@ -1,5 +1,36 @@
 # PROGRESS.md — handoff log
 
+## Smooth tab switching (2026-10-12, requested; review milestone)
+
+- [x] Enabled Next 16's Cache Components / React Activity to retain recent screen DOM and state, plus a 60-second
+  client route cache and full navigation-link prefetching. Root HTML is prerendered; SQLite reads remain behind
+  `connection()` and root Suspense, with no server data caching. Read the installed Next navigation, staleTimes,
+  Cache Components, migration and preserving-UI-state guides before changing this.
+- [x] Phone tabs and desktop navigation return to their last query (Reels idea, Pipeline view, Jobs filter); small
+  session-only tab memory restores window scroll and never saves detail routes over their parent tabs. Two regression
+  tests cover filter/idea retention, detail isolation, changed-filter resets and independent scroll positions.
+- [x] Cached Reels retains selected versions, pause/sound, active idea and editor drafts. Hidden films pause, including
+  outstanding autoplay promises; hidden modals leave the native top layer, and hidden Reels releases its chrome via
+  `data-reels` rather than global `:has` selectors. Live polling, action invalidation, pull-to-refresh and app-return
+  refresh remain in place. Next bounds retained DOM to its three most recent routes; older screens may remount, with
+  their remembered tab query/scroll restored. First visits/expired data can still need a server response.
+- [x] Browser QA on the scratch fake DB at :3107: light/dark, 375×812 and 1440×1000; selected paused version retained
+  through tabs/details; inactive video silent; menu closes on navigation; Pipeline table and Jobs Active filter retained;
+  Ideas scroll restored exactly (685.5 px); a new scratch queued job appeared via existing polling without navigation.
+  No script errors/overflow. Screenshots: `data/tab-cache-review/`. No Android shell change or APK needed, no paid runs,
+  live DB changes or worker launched. A phone scroll bug found in QA was fixed: shared links must not overwrite a
+  returning tab's saved position before its screen restores it.
+- Scratch-server teardown after closing an active tab printed Next's `ERR_INVALID_STATE: Controller is already
+  closed` for an aborted stream. Navigation and polling remained functional with no browser errors; server was stopped
+  deliberately. Recheck this framework log if the production server reports aborted navigation streams.
+- Validation: typecheck and production build pass; dashboard tests: 18 passed. Baseline: 509 passed, one inherited
+  iframe-count assertion failed because Pitch details no longer embed pages; corrected the minimum to one, keeping
+  all sandbox checks. Full changed suite: 511 passed, sample-film render timed out while builds ran concurrently;
+  the isolated render retry passed (107 seconds), covering all 512 tests across the full run and retry. Palette tokens
+  unchanged.
+- Next: your review. Restart `pnpm start` to serve the dashboard change;
+  no migration or APK rebuild is required. This requested milestone leaves M3 unscheduled.
+
 ## Reels-first workflow (2026-10-11, requested; review milestone)
 
 - [x] Verify passes queue Film brief + Video before any page; Pitch's old film chaining and Verify's direct Concept

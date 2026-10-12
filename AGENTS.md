@@ -164,6 +164,10 @@ Runtime data:
 - Phone chrome (≤ 900 px): the tab bar (`TABS` in shell.tsx) with Reels first; decisions sit inside the reel. Fixed bottom UI pads with `env(safe-area-inset-bottom)` and the page
   pads with `--tabbar-h` + `--dock-h`. Screen transitions: `app/template.tsx` (`nav-tab`, `nav-forward`, `nav-back`
   transition types on links and `router.push`).
+- Tab caching: Next's `cacheComponents` preserves recent screens with Activity; SQLite remains request-bound inside
+  the root Suspense, never a server `use cache`. `TabLink` remembers each tab's last query and `TabScroll` restores
+  its window position (session memory only). Hidden screens keep state but clean up effects: pause media, close native
+  dialogs, stop polling and release global styling (`data-reels`), so cached Reels cannot affect another screen.
 - The Android app (`apps/android`) loads only the paired dashboard's origin and exposes `window.OEApp` (`haptic`,
   `bars`) to every frame, agent pages included: keep the bridge to harmless calls, never data or navigation.
 

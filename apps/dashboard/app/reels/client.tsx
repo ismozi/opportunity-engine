@@ -82,14 +82,25 @@ export function ReelFeed({ reels, start, rate, like }: { reels: Reel[]; start: n
     [reels.length],
   );
 
-  useEffect(() => {
-    (scroller.current?.children[start] as HTMLElement | undefined)?.scrollIntoView({ block: "start" });
-  }, [start]);
-
   // Hiding or showing the UI changes every reel's height: stay on the same reel.
   const activeIdea = useRef(reels[start]?.oppId);
   const activeRef = useRef(active);
+  const lastStart = useRef(start);
   activeRef.current = active;
+  useLayoutEffect(() => {
+    // An explicit ?at= link still selects its idea; simply showing a cached tab must not reset the feed.
+    if (lastStart.current !== start) activeIdea.current = reels[start]?.oppId;
+    lastStart.current = start;
+  }, [start, reels]);
+  // Activity hides cached tabs rather than removing them. Stop global chrome and transient sheets while hidden;
+  // keep version selection, editor drafts, sound and the active idea for when the tab returns.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.reels = "true";
+    return () => {
+      delete document.documentElement.dataset.reels;
+      setQuotes(null); setInfo(null); setEditId(null); setDecisionOpen(false); setBare(false);
+    };
+  }, []);
   useLayoutEffect(() => {
     const at = reels.findIndex((r) => r.oppId === activeIdea.current);
     const index = at >= 0 ? at : activeRef.current;
@@ -114,11 +125,13 @@ export function ReelFeed({ reels, start, rate, like }: { reels: Reel[]; start: n
   }, [reels]);
 
   // A new reel starts playing, and the address follows it (a refresh or coming back from its details lands on it).
-  const firstActive = useRef(true);
+  const lastActive = useRef<number | undefined>(undefined);
   useEffect(() => {
-    setPaused(false);
-    if (firstActive.current) firstActive.current = false;
-    else haptic("tick"); // each reel lands with a tick
+    if (lastActive.current !== active) {
+      setPaused(false);
+      if (lastActive.current !== undefined) haptic("tick");
+      lastActive.current = active;
+    }
     const r = reels[active];
     if (r) window.history.replaceState(null, "", `?at=${r.oppId}`);
   }, [active]);
@@ -365,14 +378,17 @@ function ReelPlayer({
       }
       return;
     }
-    v.play().catch(() => {
+    let hidden = false;
+    v.play().then(() => { if (hidden) v.pause(); }).catch(() => {
       // Autoplay with sound was refused (no interaction yet): play muted and let the sound button turn it on.
-      if (!v.muted) {
+      if (!hidden && !v.muted) {
         onMutedByBrowser();
         v.muted = true;
-        v.play().catch(() => {});
+        v.play().then(() => { if (hidden) v.pause(); }).catch(() => {});
       }
     });
+    // Hidden cached videos must be silent; preserve their playback position for returning to Reels.
+    return () => { hidden = true; v.pause(); };
   }, [playing, active, muted, load, onMutedByBrowser, shown.id]);
 
   // The progress line under the video, smooth while it plays.

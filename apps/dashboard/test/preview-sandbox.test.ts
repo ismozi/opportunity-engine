@@ -183,7 +183,8 @@ describe("every iframe that shows an agent page is sandboxed", () => {
     };
     walk(app);
     const iframes = files.flatMap((f) => (readFileSync(f, "utf8").match(/<iframe\b[^>]*>/g) ?? []).map((tag) => ({ f, tag })));
-    expect(iframes.length).toBeGreaterThanOrEqual(2);
+    // Pitch details no longer embed a page; Concept/Assets still use the shared preview.
+    expect(iframes.length).toBeGreaterThanOrEqual(1);
     for (const { f, tag } of iframes) expect(tag, path.relative(app, f)).toContain("sandbox={PREVIEW_SANDBOX}");
   });
 });

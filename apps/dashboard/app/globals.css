@@ -4171,7 +4171,7 @@ dialog.palette {
   height: 100dvh;
 }
 /* Reels is a full-screen viewer: the system bar (paused, no harness) says so on every other screen. */
-:root:has(.reels-page) .sysbar {
+:root[data-reels="true"] .sysbar {
   display: none;
 }
 .reels {
@@ -5191,24 +5191,24 @@ label,
   }
 
   /* reels: the chrome goes dark with the video */
-  :root:has(.reels-page) .mobile-bar {
+  :root[data-reels="true"] .mobile-bar {
     display: none;
   }
-  :root:has(.reels-page) .tabbar {
+  :root[data-reels="true"] .tabbar {
     background: var(--reel-bg);
     border-top-color: var(--reel-chrome);
   }
-  :root:has(.reels-page) .tab {
+  :root[data-reels="true"] .tab {
     color: var(--reel-ink-2);
   }
-  :root:has(.reels-page) .tab.active {
+  :root[data-reels="true"] .tab.active {
     color: var(--reel-ink);
   }
-  :root:has(.reels-page) .tab-glow {
+  :root[data-reels="true"] .tab-glow {
     background: var(--reel-chrome);
   }
-  :root:has(.reels-page) .tab-badge,
-  :root:has(.reels-page) .tab-live {
+  :root[data-reels="true"] .tab-badge,
+  :root[data-reels="true"] .tab-live {
     box-shadow: 0 0 0 2px var(--reel-bg);
   }
   .reels-page {

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { GeistMono } from "geist/font/mono";
@@ -12,6 +13,7 @@ import { attentionItems } from "../lib/attention";
 import { db, isDemo } from "../lib/db";
 import { until } from "../lib/format";
 import "./globals.css";
+import Loading from "./loading";
 
 export const metadata: Metadata = {
   title: { default: "Opportunity Engine", template: "%s · Opportunity Engine" },
@@ -34,7 +36,21 @@ export const viewport: Viewport = {
 /** Applies a stored light/dark choice before the first paint (no flash). "System" leaves it to the media query. */
 const THEME_SCRIPT = `try{var t=localStorage.getItem('oe-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+      <body>
+        <Script id="oe-theme" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <Suspense fallback={<Loading />}>
+          <DashboardShell>{children}</DashboardShell>
+        </Suspense>
+      </body>
+    </html>
+  );
+}
+
+/** SQLite stays request-bound; only the document shell is prerendered. */
+async function DashboardShell({ children }: { children: React.ReactNode }) {
   const database = await db();
   const s = getSettings(database);
   const statuses = allHarnessStatuses(database, s);
@@ -67,33 +83,28 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   ) : null;
 
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
-      <body>
-        <Script id="oe-theme" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        <Shell
-          banner={banner}
-          counts={{ attention: attention.length, running: running.length, reels: reelReviewQueue(database).length }}
-          harnessIssue={harnessIssue}
-          harnesses={ranked.map((h) => ({ id: h.id, label: h.label, status: h.status, busy: h.busy, until: h.until ?? null }))}
-          notifications={listNotifications(database, { limit: 25 }).map((n) => ({
-            id: n.id,
-            kind: n.kind,
-            title: n.title,
-            body: n.body ?? "",
-            link: n.link,
-            createdAt: n.createdAt,
-            readAt: n.readAt,
-          }))}
-          killSwitch={s.killSwitch.engaged}
-          demo={isDemo()}
-          opportunities={listOpportunities(database).map((o) => ({ id: o.id, title: o.title, state: o.state }))}
-          runScout={runScout}
-          toggleKillSwitch={toggleKillSwitch}
-          markAllRead={markAllNotificationsRead}
-        >
-          {children}
-        </Shell>
-      </body>
-    </html>
+    <Shell
+      banner={banner}
+      counts={{ attention: attention.length, running: running.length, reels: reelReviewQueue(database).length }}
+      harnessIssue={harnessIssue}
+      harnesses={ranked.map((h) => ({ id: h.id, label: h.label, status: h.status, busy: h.busy, until: h.until ?? null }))}
+      notifications={listNotifications(database, { limit: 25 }).map((n) => ({
+        id: n.id,
+        kind: n.kind,
+        title: n.title,
+        body: n.body ?? "",
+        link: n.link,
+        createdAt: n.createdAt,
+        readAt: n.readAt,
+      }))}
+      killSwitch={s.killSwitch.engaged}
+      demo={isDemo()}
+      opportunities={listOpportunities(database).map((o) => ({ id: o.id, title: o.title, state: o.state }))}
+      runScout={runScout}
+      toggleKillSwitch={toggleKillSwitch}
+      markAllRead={markAllNotificationsRead}
+    >
+      {children}
+    </Shell>
   );
 }

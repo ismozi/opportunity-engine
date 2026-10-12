@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["better-sqlite3", "playwright-core"],
   poweredByHeader: false,
   devIndicators: false,
+  // Keep recently visited screens (DOM, drafts and video state) alive between tab switches.
+  cacheComponents: true,
+  experimental: { staleTimes: { dynamic: 60, static: 60 } },
   // AGENTS.md at the repo root is the single source of agent instructions; don't generate a nested one.
   agentRules: false,
   // Landing pages are served under /preview/<bundle>/ and /sites/<test>/ with relative asset paths.
