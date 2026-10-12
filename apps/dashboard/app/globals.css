@@ -4425,6 +4425,7 @@ dialog.palette {
 .reel-info button {
   pointer-events: auto;
 }
+.reel-info.expanded { background: var(--reel-scrim); }
 .reel-author {
   display: flex;
   flex-wrap: wrap;
@@ -4452,6 +4453,12 @@ dialog.palette {
 }
 .reel-caption {
   margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  text-shadow: inherit;
   font-size: 13.5px;
   line-height: 1.45;
   color: var(--reel-ink-2);
@@ -4459,10 +4466,15 @@ dialog.palette {
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .reel-caption.open {
   display: block;
+  max-height: 42dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  white-space: pre-wrap;
 }
 .reel-waiting {
   align-self: flex-start;

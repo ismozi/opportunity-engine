@@ -1,5 +1,21 @@
 # PROGRESS.md — handoff log
 
+## Tap to expand reel descriptions (2026-10-12, requested; review milestone)
+
+- [x] The existing caption toggle was unreachable: `.reel-ui` disables pointer events and only its buttons/links
+  opt back in, while the caption was a clickable paragraph. Converted it to a native button with `aria-expanded`:
+  tap to expand inline, tap again to collapse, Enter/Space work. Caption gestures don't pause the film, turn a
+  version or trigger hold-to-hide. The expanded text has a readable scrim, preserves line breaks and scrolls within
+  42dvh for long legacy descriptions; idea/decision controls stay visible. Changing versions resets it; returning
+  to a cached tab preserves the expanded state (verified by going to Ideas and back on the final build).
+- [x] Scratch fake DB browser check: 375×812 and 1440×1000, light/dark; normal caption grew from 20 to 117 px with
+  all text visible and playback continuing. Tap/keyboard collapse/expand and version-change reset verified. A long
+  temporary caption scrolled to the end (341 px viewport, 861 px content, scrollTop 520) without pausing/hiding the film;
+  restored the original scratch metadata afterwards. No overflow or script errors. Screenshots: `data/caption-review/`.
+- Validation: inherited full suite 512 passed; final build, typecheck and dashboard tests (18) pass.
+  No live DB, agent/media calls, palette or Android changes.
+- Next: your review. Restart `pnpm start`; no APK rebuild or migration required.
+
 ## Simple Jobs and icon-only phone navigation (2026-10-12, requested; review milestone)
 
 - [x] Jobs table replaced by a compact list: stage, idea, status with its icon, and elapsed/relative time. Whole rows

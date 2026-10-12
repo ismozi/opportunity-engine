@@ -365,6 +365,11 @@ function ReelPlayer({
   // A horizontal swipe on the film turns to another version (and isn't a tap); vertical moves stay the feed's.
   const gesture = useRef<{ x: number; y: number; consumed: boolean } | null>(null);
   const caption = shown.caption ?? reel.caption;
+  const captionVersion = useRef(shown.id);
+  useEffect(() => {
+    if (captionVersion.current !== shown.id) setMore(false);
+    captionVersion.current = shown.id;
+  }, [shown.id]);
 
   useEffect(() => {
     const v = video.current;
@@ -487,7 +492,7 @@ function ReelPlayer({
             {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
           </button>
           <div className="reel-scrim" aria-hidden />
-          <div className="reel-info">
+          <div className={`reel-info${more ? " expanded" : ""}`}>
             <div className="reel-author">
               <Link href={`/pitches/${reel.oppId}`} className="reel-handle">
                 {reel.handle}
@@ -496,9 +501,14 @@ function ReelPlayer({
                 {reel.decided ?? reel.chip.label}
               </span>
             </div>
-            <p className={`reel-caption ${more ? "open" : ""}`} onClick={() => setMore((m) => !m)}>
+            <button type="button" className={`reel-caption ${more ? "open" : ""}`} aria-expanded={more}
+              onClick={() => { setMore((m) => !m); haptic("tick"); }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+              onPointerMove={(e) => e.stopPropagation()}
+              onKeyDown={(e) => { if ([" ", "Enter", "ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) e.stopPropagation(); }}>
               {caption}
-            </p>
+            </button>
             <ReelDecision reel={reel} videoId={shown.id} onModal={onDecisionModal} />
             {reel.job && <Link href={`/jobs/${reel.job.id}`} className="reel-waiting xs">{reel.job.stage === "video_edit" ? "Editing" : reel.job.stage === "film_brief" ? "Finding a new film" : "Building"} · {reel.job.status.replace(/_/g, " ")} →</Link>}
           </div>
