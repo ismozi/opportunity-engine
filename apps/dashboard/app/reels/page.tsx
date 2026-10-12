@@ -51,7 +51,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
           >
             {unfilmed > 0
               ? `${unfilmed} verified idea${unfilmed === 1 ? " has" : "s have"} no film yet. Each film plays here once it's rendered.`
-              : making.length ? `${making.length} pipeline job${making.length === 1 ? " is" : "s are"} in progress. Films arrive here as they finish.` : "Run Scout. Verify's survivors get films here; their pages wait for your validation."}
+              : making.length ? `${making.length} pipeline job${making.length === 1 ? " is" : "s are"} in progress. Films arrive here as they finish.` : "Run Scout. Researched ideas get films here for your review; their pages wait for your validation."}
           </EmptyState>
         </div>
       </div>

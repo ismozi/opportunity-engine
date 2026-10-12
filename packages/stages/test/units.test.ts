@@ -69,6 +69,8 @@ describe("demo recordings are valid stage outputs", () => {
 describe("harness selection (SPEC 4.5)", () => {
   function setup(runners: AgentRunner[]) {
     const db = openTestDb();
+    // Legacy routing remains parseable for historical settings; no current job invokes Verify.
+    setSetting(db, "stageOverrides", { verify: { preferDifferentFromStage: "scout" } });
     setSetting(db, "harnessPriority", runners.map((r) => r.id));
     setSetting(db, "harnesses", { ...demoHarnesses(0), ...Object.fromEntries(runners.filter((r) => !["fake", "fake-b"].includes(r.id)).map((r) => [r.id, { ...demoHarnesses(0).fake!, definition: { id: r.id, adapter: "fake" as const } }])) });
     for (const r of runners) recordDetect(db, r.id, { installed: true, authenticated: true, billing: "api" });

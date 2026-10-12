@@ -98,14 +98,14 @@ export function Verdict({ v, opp, transitions }: { v: Json; opp: Opportunity; tr
   const review = arr<string>(v.review).filter((r) => !r.startsWith("The verifier called it borderline"));
   const unsupported = arr<{ reason?: KillReasonView; why?: string[] }>(v.unsupportedKills);
   const revived = yours?.fromState === "KILLED";
-  const at = (b: ScoreBarAssessment) => `${b.score.toFixed(1)} after Verify (${b.pass ? "bar" : "needs"} ${b.bar.toFixed(1)})`;
+  const at = (b: ScoreBarAssessment) => `${b.score.toFixed(1)} after ${v.researcher === "scout" ? "Scout" : "Verify"} (${b.pass ? "bar" : "needs"} ${b.bar.toFixed(1)})`;
   const wedge = (v.wedge_check ?? null) as { holds?: boolean; note?: string } | null;
   const duplicateKill = opp.state === "KILLED" && opp.duplicateOf != null && (opp.killReason ?? "").startsWith("Duplicate of");
   const gapFail = bar?.gap && !bar.gap.pass ? bar.gap : undefined;
   const head = duplicateKill
     ? { tone: "crit" as const, icon: CircleX, title: `A repeat of #${opp.duplicateOf}` }
     : evidenceKill
-    ? { tone: "crit" as const, icon: CircleX, title: verdict === "kill" ? "Killed: the evidence rule and the reviewer both said no" : "The reviewer let it through, but the evidence rule killed it" }
+    ? { tone: "crit" as const, icon: CircleX, title: v.researcher === "scout" ? "The evidence rule killed it" : verdict === "kill" ? "Killed: the evidence rule and the reviewer both said no" : "The reviewer let it through, but the evidence rule killed it" }
     : gapFail && !bar!.pass && !revived
       ? { tone: "crit" as const, icon: Gauge, title: `${gapFail.wedge.holds ? "Crowded" : "No wedge"}: competition gap ${gapFail.value} (needs ${gapFail.floor})` }
     : bar && !bar.pass
@@ -224,7 +224,7 @@ function List({ items, empty = "None listed." }: { items: string[]; empty?: stri
 export function competitionOf(opp: Opportunity): Array<Json & { by: string }> {
   const c = (opp.candidate ?? {}) as Json;
   const v = (opp.verification ?? null) as Json | null;
-  return [...arr<Json>(c.competition).map((x) => ({ ...x, by: "Scout" })), ...arr<Json>(v?.competition).map((x) => ({ ...x, by: "Verifier" }))];
+  return [...arr<Json>(c.competition).map((x) => ({ ...x, by: "Scout" })), ...(v?.researcher === "scout" ? [] : arr<Json>(v?.competition).map((x) => ({ ...x, by: "Verifier" })))];
 }
 
 export function CompetitionTable({ competition }: { competition: Array<Json & { by: string }> }) {
@@ -270,7 +270,7 @@ export function ScoresCard({ opp }: { opp: Opportunity }) {
   const legacy = shown?.revenue_ceiling == null && shown?.obviousness_penalty != null;
   const rows = legacy ? SCORE_ROWS.map((r) => (r[0] === "revenue_ceiling" ? LEGACY_ROW : r)) : SCORE_ROWS;
   return (
-    <Card title="Scores" hint="1–5 · verified, with Scout's in brackets">
+    <Card title="Scores" hint={(opp.verification as Json | null)?.researcher === "scout" ? "1–5 · final Scout research scores" : "1–5 · verified, with Scout's in brackets"}>
       {!scout && !verified ? (
         <p className="faint small">{opp.seeded ? "Not scored: it was entered by hand, not scouted." : "No scores yet."}</p>
       ) : (
@@ -308,7 +308,7 @@ export function ConstraintsCard({ opp }: { opp: Opportunity }) {
   const verifyChecks = (v?.constraint_check ?? {}) as Record<string, { pass: boolean; note: string }>;
   const anyChecks = Object.keys(verifyChecks).length + Object.keys(scoutChecks).length > 0;
   return (
-    <Card title="Constraints" hint={anyChecks ? (v ? "as checked by the verifier" : "as checked by Scout") : undefined}>
+    <Card title="Constraints" hint={anyChecks ? (v && v.researcher !== "scout" ? "as checked by the verifier" : "as checked by Scout") : undefined}>
       {!anyChecks ? (
         <p className="faint small">Not checked{opp.seeded ? ": entered by hand" : " yet"}.</p>
       ) : (
@@ -452,7 +452,7 @@ export function EvidenceTab({ sources, opp, minSources, maxAgeDays }: { sources:
           This is the spec's seeded opportunity (section 10): its sources were added by hand and are not re-verified.
         </Callout>
       ) : opp.state === "DISCOVERED" ? (
-        <Callout title="Not verified yet">Verify re-fetches every source, reads its real publication date and checks that it supports the claim.</Callout>
+        <Callout title="Not verified yet">Scout fetches each source, reads its publication date and quotes what supports the claim. The worker also checks every source URL.</Callout>
       ) : (
         <Callout tone={ok ? "good" : "crit"} title={ok ? `Evidence rule met: ${counted} of ${sources.length} sources counted` : `Evidence rule not met: ${counted} of ${sources.length} counted`}>
           The rule: at least {minSources} sources that exist, support their claim, and were published within {maxAgeDays} days.

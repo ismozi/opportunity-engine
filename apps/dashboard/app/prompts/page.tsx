@@ -12,8 +12,8 @@ import { PromptEditor } from "./editor";
 export const metadata = { title: "Prompts" };
 
 const PURPOSE: Record<string, string> = {
-  scout: "Finds candidate opportunities on the web",
-  verify: "Tries to kill each candidate with dated evidence",
+  scout: "Finds opportunities and checks their evidence and competition",
+  verify: "Earlier independent review (retired)",
   concept: "Designs 1–3 products with a test plan",
   assets: "Writes the landing page and distribution kit",
   repair: "Fixes an output that failed validation",
@@ -24,7 +24,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
   const { name: selected = "scout", version } = await searchParams;
   const database = await db();
   const names = readdirSync(promptsDir())
-    .filter((f) => f.endsWith(".md"))
+    .filter((f) => f.endsWith(".md") && (f !== "verify.md" || selected === "verify"))
     .map((f) => f.replace(/\.md$/, ""))
     .sort((a, b) => Object.keys(PURPOSE).indexOf(a) - Object.keys(PURPOSE).indexOf(b));
   const current = names.includes(selected) ? loadPrompt(selected) : undefined;

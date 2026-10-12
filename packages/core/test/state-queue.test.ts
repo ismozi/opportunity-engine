@@ -181,7 +181,8 @@ describe("job queue", () => {
 describe("default settings match SPEC section 7", () => {
   it("has the documented defaults", () => {
     expect(DEFAULT_SETTINGS.harnessPriority).toEqual(["claude-code", "codex", "opencode-go", "gemini-cli"]);
-    expect(DEFAULT_SETTINGS.stageOverrides.verify?.preferDifferentFromStage).toBe("scout");
+    expect(DEFAULT_SETTINGS.stageOverrides.verify).toBeUndefined();
+    expect(DEFAULT_SETTINGS.stageLimits.verify).toBeUndefined();
     expect(DEFAULT_SETTINGS.spendCaps).toEqual({ perRunUsd: 2, perDayUsd: 10, perMonthUsd: 60 });
     expect(DEFAULT_SETTINGS.adBudgetMonthlyUsd).toBe(0);
     expect(DEFAULT_SETTINGS.maxConcurrentTests).toBe(3);

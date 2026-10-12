@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   blockJob,
+  cancelJob,
   claimJob,
   getSettings,
   listJobs,
@@ -14,7 +15,9 @@ import {
   unblockAll,
   unblockDueJobs,
   type Job,
+  and,
   eq,
+  inArray,
 } from "@oe/core";
 import { maybeScheduleScout } from "./actions";
 import { executeJob, type AbortReason, type EngineDeps, type JobOutcome } from "./engine";
@@ -85,6 +88,15 @@ export class Scheduler {
     const { db } = this.deps;
     const now = this.deps.now?.() ?? new Date();
     const s = getSettings(db);
+
+    // Verify is retired: historical results stay, but queued/paused retries must never spend another agent run.
+    const retired = db.select().from(schema.jobs).where(and(eq(schema.jobs.stage, "verify"), inArray(schema.jobs.status, ["queued", "blocked_no_harness", "paused"]))).all();
+    for (const job of retired) {
+      db.transaction((tx) => {
+        cancelJob(tx, job.id);
+        systemEvent(tx, job.id, "Verify retired: Scout now checks its own research and you review the idea. No agent run started.", "info");
+      });
+    }
 
     if (s.killSwitch.engaged) {
       if (!this.killWasEngaged) this.log("kill switch engaged: pausing all jobs");

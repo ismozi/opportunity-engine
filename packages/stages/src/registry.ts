@@ -6,7 +6,6 @@ import { filmBriefStage } from "./stages/film-brief";
 import { pitchStage } from "./stages/pitch";
 import { scoutStage } from "./stages/scout";
 import { testConnectionStage } from "./stages/test-connection";
-import { verifyStage } from "./stages/verify";
 import { videoStage } from "./stages/video";
 import { videoEditStage } from "./stages/video-edit";
 import type { StageModule } from "./types";
@@ -14,7 +13,6 @@ import type { StageModule } from "./types";
 /** All agent stage modules by job stage name. */
 export const STAGES: Record<string, StageModule<any>> = {
   scout: scoutStage,
-  verify: verifyStage,
   pitch: pitchStage,
   film_brief: filmBriefStage,
   video: videoStage,

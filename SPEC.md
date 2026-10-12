@@ -43,7 +43,7 @@ You are building a local-first system that (1) finds market opportunities, (2) t
    - Email collected only with an unticked consent checkbox (CASL).
    - An auto-generated privacy page per test, plus unsubscribe and delete-my-data endpoints.
    - Never send visitor PII to any agent or model; agents only see aggregated metrics and anonymized free text.
-7. **Evidence rule.** Every opportunity claim needs a URL plus a publication date. The Verify stage re-fetches every source. Any opportunity without at least 2 verified sources dated within the last 90 days is auto-killed with a logged reason.
+7. **Evidence rule.** Every opportunity claim needs a URL plus a publication date. Scout fetches every source, records its actual publication date and supporting quote, and the worker independently re-fetches every source without a second agent. Any opportunity without at least 2 verified sources dated within the last 90 days is auto-killed with a logged reason.
 8. **Cost control.**
    - Caps per stage, per harness, and per day (turns, wall-clock time, and USD or tokens where the harness reports them).
    - A global kill switch in the dashboard.
@@ -151,7 +151,9 @@ Each adapter maps the policy to its own flags, sandbox modes, or allowed-tool li
 ### 4.5 Selection, fallback, and cooldown
 
 - **Global priority order,** editable in the dashboard. Default: `claude-code → codex → gemini-cli`.
-- **Per-stage overrides.** Default: Verify prefers a *different* harness or model than the one that ran Scout on the same opportunity, as a cross-model check. Fall back to the same harness only if no other is available, and flag it.
+- **Per-stage overrides.** Scout performs discovery and verification in one agent session. The human is the second
+  opinion in Reels. Verify is retired as an agent stage (2026-10-12); stored results remain readable and pending
+  Verify jobs are cancelled without another agent call. Per-stage model choices still apply to active stages.
 - **Failover.** On a `quota`, `rate_limit`, or `auth` error:
   - mark the harness `cooling_down` until `retryAt`, parsed from the error if present, else a configurable default
   - requeue the job on the next available harness
@@ -203,7 +205,7 @@ These are defaults. Change them only with a stated reason, logged in PROGRESS.md
 - Every transition is logged with actor (harness + model, or me), timestamp, and reason.
 - At most 3 opportunities can be in `TESTING` at once (configurable).
 
-### Stage 1: Scout
+### Stage 1: Scout — discovery and checked research (revised 2026-10-12)
 - Runs on demand from the dashboard, and optionally on a schedule (default weekly, off by default).
 - Uses `prompts/scout.md` (Appendix A) and returns 3–5 candidates matching Appendix B.
 - It receives as context:
@@ -211,26 +213,29 @@ These are defaults. Change them only with a stated reason, logged in PROGRESS.md
   - titles and one-liners of every prior opportunity
   - the mechanism families already tested
   - today's date
-- Dedupe new candidates by title/mechanism similarity (brand names stripped). Rephrased duplicates that slip through
-  are caught in Verify, which is shown the closest earlier opportunities.
+- Dedupe new candidates by title/mechanism similarity (brand names stripped). Scout also checks for rephrased products for the same people against the prior opportunities it receives.
 
-### Stage 2: Verify
-- An adversarial prompt ("try to kill this"), preferably on a different harness or model than Scout (4.5).
-- For each source:
-  - fetch it
-  - confirm it exists
-  - extract the real publication date
-  - check that it actually supports the claim
-- Run an independent competition search: product searches, relevant marketplaces, and "[problem] app/tool/alternative" queries.
-- Re-check each constraint.
-- Test the candidate's wedge (the one thing it does that nothing else does) against what it found.
-- Say whether it repeats one of the closest earlier opportunities it is shown (a revivable kill, with no pitch).
-- Output: a verdict plus corrected scores. Apply the evidence rule automatically. The gap gate (2026-10-07): an
-  opportunity whose wedge doesn't hold, or whose competition gap is under 3, is dropped whatever its average.
+### Source and score checks — inside Scout (revised 2026-10-12)
+The same researcher checks its work in the same session. There is no separate reviewer agent: the human is the
+second opinion. Scout fetches every citation and reports `research.sources`: existence, actual publication date,
+where the date appears, claim support and an exact quote (null only when the page could not be read). It searches
+competitors and the wedge, supplies `research.wedge_check`, `competition_verdict`, the strongest honest `case_for`,
+and `concerns`, and returns final evidence-based scores. Unknown willingness to pay and conversion remain test
+questions, and competition alone is not failure. Scout drops failed candidates and returns 3–5 researched survivors.
+
+The worker independently re-fetches each source URL without tokens. The application applies the evidence rule,
+constraint/kill-list/dedupe checks, the existing score-bar setting (`verifyBar`, retained for compatibility) and
+wedge/gap gate in code. Evidence-rule kills are final; score/wedge judgment kills remain revivable by the human.
+`VERIFIED` means research passed these checks, not human validation. Survivors go directly to Film brief + Video
+when automatic films are enabled. Pages and Concepts still wait for the human's Reels Validate decision.
+
+Older Verify outputs, jobs and scores stay readable. Verify cannot be requested or retried; pending Verify jobs
+are cancelled on the worker's next tick, without starting an agent or changing their opportunity's decision.
+Legacy incomplete research stays Discovered and directs the user to new Scout research.
 
 ### Private film review and Pitch (revised 2026-10-11)
-After Verify passes, Film brief finds a film and Video builds it, before any landing page is made. Their product
-card comes from the opportunity and Verify's research: audience, concrete proposed benefit, mechanism, wedge,
+After Scout research passes the code checks, Film brief finds a film and Video builds it, before any landing page is made. Their product
+card comes from the opportunity and checked research: audience, concrete proposed benefit, mechanism, wedge,
 pricing hypothesis, dated evidence, alternatives and concerns. They never see page design. Reels is the main
 screen and first phone tab. The human chooses **Validate** or **Pass** there, with the existing reason prompts,
 confirmations, haptics and visible feedback; Scout taste and favourite-film hearts are separate choices.
@@ -317,7 +322,7 @@ For each verified opportunity, produce 1–3 product concepts. Each concept incl
 
 ## 7. Settings (editable in the dashboard, stored in DB)
 
-- **Harness priority order and per-stage overrides:** default `claude-code → codex → gemini-cli`, with Verify preferring a different harness than Scout.
+- **Harness priority order and per-stage overrides:** default `claude-code → codex → gemini-cli`; Scout owns discovery and checked research in one session.
 - **Per-harness caps:**
   - runs per day
   - wall-clock minutes per day
@@ -504,6 +509,14 @@ Candidate = {
     demand_visibility: number; structural_reason: number; why_now_strength: number;
     competition_gap: number; solo_feasibility: number;
     revenue_ceiling: number           // replaced obviousness_penalty on 2026-10-04; scale raised 2026-10-05 (REVENUE_CEILING_SCALE)
+  }
+  research: {                        // required on new Scout runs; legacy stored candidates keep their old shape
+    case_for: string
+    sources: Array<{ url: string; exists: boolean; actual_published_at: string | null;
+      date_evidence: string; supports_claim: boolean; note: string; quote: string | null }>
+    competition_verdict: string
+    wedge_check: { holds: boolean; note: string }
+    concerns: string[]
   }
   honest_verdict: "strong" | "good" | "mediocre"
 }

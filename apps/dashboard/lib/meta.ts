@@ -5,7 +5,7 @@ export type Tone = "good" | "warn" | "crit" | "info" | "muted";
 /** Pipeline states. Colors come from the validated ordinal ramp (later stage = darker in light mode); KILLED and
  * PARKED step out of the sequence. Labels always accompany the color. */
 export const STATE_META: Record<string, { label: string; desc: string; color: string }> = {
-  DISCOVERED: { label: "Discovered", desc: "Found by Scout, waiting for Verify. Ones Verify couldn't settle, and ones you revive, wait here for your call.", color: "var(--ord-1)" },
+  DISCOVERED: { label: "Discovered", desc: "Ideas waiting for your call, including ones you revive and older research that needs a decision.", color: "var(--ord-1)" },
   VERIFIED: { label: "Verified", desc: "Survived the evidence rule and an adversarial review. Look at its pitch, then Go deeper to design concepts.", color: "var(--ord-2)" },
   CONCEPTED: { label: "Concepted", desc: "Has product concepts; landing pages and kits are being written.", color: "var(--ord-3)" },
   ASSETS_READY: { label: "Assets ready", desc: "A landing page and distribution kit are waiting for your approval.", color: "var(--ord-3)" },

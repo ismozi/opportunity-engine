@@ -109,7 +109,7 @@ shows. Unpaired devices get a 401, and nothing outside your private network gets
 `data/dashboard-token`. macOS may ask once whether `node` may accept incoming connections: allow it. The traffic is
 plain HTTP, so only turn this on for networks you trust (home, not a café).
 
-- **Reels** (home, first phone tab): films for Verify survivors. Validate/Pass below the caption; editing and reruns
+- **Reels** (home, first phone tab): films for research survivors. Validate/Pass below the caption; editing and reruns
   in ⋯. The badge counts ideas waiting for a decision.
 - **Ideas**: research and progress; validated ideas get a Pitch page, then Concept and Assets.
 - **Pipeline**: what needs you (reels to decide, approvals, missing setup, blocked or failed jobs, broken
@@ -117,10 +117,9 @@ plain HTTP, so only turn this on for networks you trust (home, not a café).
 - **Opportunity page**: a stepper showing where it is, and a next-step card that always says what to do. Tabs:
   Overview, Evidence, Concepts (with the test plan as a contract), Landing pages (preview and publish decision side by
   side), Test (results against the plan), Runs, History. Kill and Park live in the ⋯ menu and ask for a reason;
-  so does Revive, for a kill you disagree with. When Verify raises a problem it can't prove, the page asks for **your
-  call**.
+  so does Revive, for a kill you disagree with. Older research awaiting a decision asks for **your call**; new research is reviewed in Reels.
 - **Jobs**: every agent run with a live log. **Harnesses**: priority, health, usage, model and reasoning level.
-  **Budget**, **Coverage** (which mechanism families and product shapes have been explored, and how Verify judges per harness and model),
+  **Budget**, **Coverage** (which mechanism families and product shapes have been explored, and historical Verify judgments per harness and model),
   **Prompts**, **Settings** (plain forms).
 
 Keyboard: <kbd>⌘K</kbd> or <kbd>/</kbd> opens the command palette (pages, opportunities, actions such as Run scout or
@@ -133,7 +132,7 @@ Run `pnpm demo:reels` for the no-cost scripted acceptance. It proves the order w
 stand-ins; the full suite also checks real rendering and sandboxed pages.
 
 1. Restart `pnpm start` (applies migration 0010 and rebuilds both processes). `/` opens Reels; Pipeline is still a tab.
-2. Run Scout. Only Verify passes get Film brief + Video. No Pitch or Concept runs before your decision.
+2. Run Scout. Scout checks the sources, competition and wedge in the same job. Research survivors get Film brief + Video. No Pitch or Concept runs before your decision.
 3. **Validate** a reel: one Pitch page runs, then Concept and Assets. **Pass** another: give a reason; it gets no page.
 4. Thumbs steer Scout; the heart selects your favourite film per brief. Neither validates or passes the idea.
 5. Swipe to a film version, open ⋯, and edit it. Seek/pause, leave comments with optional circles, close/reopen to
@@ -144,7 +143,7 @@ stand-ins; the full suite also checks real rendering and sandboxed pages.
    the opportunity's test assets and still needs your approval to publish.
 
 The product card is factual research, richer than a tagline: audience, proposed benefit, mechanism, wedge, why now,
-price hypothesis, verified dated claims and quotes, alternatives, Verify's case for and concerns. It has no page
+price hypothesis, verified dated claims and quotes, alternatives, the research case for and concerns. It has no page
 design. Pitch uses the selected film's name and promise, and Concept 1/Assets start from its checked page. Existing
 films, favourites and old decisions survive migration; an already-made legacy page is reused on validation.
 
@@ -214,20 +213,16 @@ a pause the first time each screen opens).
    version, messages, web searches/fetches, and token/cost updates.
 3. While it runs, click **Disable claude-code**. The agent is stopped, the job is requeued, and it restarts on
    `codex` from the beginning. The log shows each step.
-4. When Scout finishes, one **Verify** job per candidate runs automatically, and a **Pitch** after each one Verify
-   judged (see Pitches above). Verify prefers a harness other than the
-   one that ran Scout (cross-model check). With `claude-code` still disabled it falls back to `codex` and flags
-   "no cross-check" — re-enable `claude-code` on the Harnesses page first if you want the cross-check. (A different
-   model on the same harness also counts, when both runs name their model.)
-5. The **Board** shows ≥3 opportunities, each VERIFIED (the **Evidence** tab shows ≥2 sources that exist, support
-   their claim and are dated within 90 days), KILLED with a logged reason (evidence rule, a verifier reason with its
-   quote, below the score bar, duplicate, kill list, failed constraint), or, rarely, waiting in Discovered for **your
-   call** (see below). **Pitches** shows each judged idea as its landing page.
+4. Scout discovers ideas and checks the sources, dates, competition and wedge in the same agent session. The
+   worker independently re-fetches citations and applies the evidence, score and gap rules. There is no second
+   agent review: you are the second opinion. Research survivors receive Film brief + Video automatically.
+5. The **Board** shows researched opportunities as VERIFIED or KILLED with logged reasons. The **Evidence** tab
+   includes the source checks. In **Reels**, Validate/Pass is your decision; Pitch and Concept wait for Validate.
 6. **Budget** and **Harnesses** show cost, tokens and time per harness, stage and day.
 
-Expect a real Scout to take 10–40 minutes (it researches on the web) and Verify 5–15 minutes per candidate. On a
-subscription (Claude Pro, ChatGPT) these runs use your plan's quota; the Harnesses page shows the provider's own
-5-hour/7-day utilization when the CLI reports it.
+Scout uses your subscription quota or API budget; actual usage is recorded on its job. There are no per-candidate
+Verify runs. Historical Verify results remain readable; pending Verify jobs are cancelled by the restarted worker
+without an agent call. Older ideas lacking completed source checks stay Discovered; run Scout for new research.
 
 ### Cloudflare setup (once, for M2)
 
@@ -296,7 +291,7 @@ pnpm scripts ────────────────────┘   j
 
 - **Runner** (`packages/runner`): one `AgentRunner` interface; adapters translate a neutral permission policy to each
   CLI's flags, stream normalized events, classify quota / rate-limit / auth errors and parse the reset time.
-- **Engine** (`packages/stages`): picks a harness (priority order, cooldowns, caps, Verify's cross-check
+- **Engine** (`packages/stages`): picks a harness (priority order, cooldowns, caps, research checks
   preference), runs the stage in an isolated workdir outside the repo, validates the JSON output with zod (one repair
   run, then failover), and applies the result in one transaction.
 - **Worker** (`apps/worker`): the queue loop. **Dashboard** (`apps/dashboard`): everything you see and click.
@@ -336,35 +331,20 @@ add-on, tool, recurring service, data, content site…) and the community its cu
 half of a run must be consumer apps; a run can't have two candidates for the same community or more than two of any
 other shape, and Scout favors the families explored least (Coverage shows families and shapes).
 
-## How Verify decides
+## Research checks and your decision
 
-Ask a model to find what's wrong with an idea and it always finds something; ask it whether an idea is good and it
-hedges. So Verify researches, and simple rules decide:
+Scout discovers and verifies in one session. You are the second opinion in Reels.
 
-- **The case for comes first.** Verify writes the strongest honest case for the idea before it looks for problems.
-- **Only what can be checked now.** Willingness to pay, conversion, traffic and how fast the first sales come are
-  unknown for every idea before its test, and the landing-page test measures them. Verify lists them as questions
-  for the test; they don't lower a score.
-- **A hard kill quotes its proof**: a sentence from a page it cited, or from the opportunity itself, plus which rule
-  it breaks (already served, no live demand, or a named constraint). The engine checks each quote and ignores
-  reasons it can't check ("Kill reasons that didn't hold"). Competition alone is not a kill.
-- **Weak ideas fall below the score bar.** There is no "borderline" verdict. Verify corrects Scout's 1–5 scores, with
-  a reason for each change (a change without one is ignored and Scout's score stands). If the overall, the score on
-  each card, is below the bar (3.0, Settings → Verify score bar), the opportunity is killed with its weakest scores
-  as the reason: "Below the bar: 2.7 after Verify (needs 3.0). Competition gap 4→1: …".
-- **Your call** is the rare case where Verify wanted a kill it couldn't prove and the scores clear the bar: it stays
-  in Discovered with an item in Needs you. Mark it verified (with a reason; the evidence rule is checked again), run
-  Verify again, or kill it.
-- **Revive.** A kill by Verify (quoted or below the bar) or by you can be revived from the opportunity page, back to
-  where it was killed, with a reason. Kills by a rule (the evidence rule, duplicates, the kill list) and candidates
-  Scout filtered out itself are final. New judgment kills get no automatic film or page. Existing judgment-kill reels can be
-  validated with a revive reason, and every validation rechecks dated evidence.
-- **Calibration.** Coverage → How Verify judges shows, per harness and model, how many it passed, killed with proof,
-  and put below the bar, and how many of its kills you revived. Above a 90% kill rate over 10 or more judgments you
-  get a notification and a Needs you item (Settings → Verify calibration). Evidence-rule kills don't count: they are
-  facts about the sources, not judgments.
-- Opportunities Verify called "borderline" before the bar existed show up as one Needs you item: **Apply the bar**
-  decides them from the scores Verify already gave, without another agent run.
+- Scout fetches each cited page, reads its actual date and quotes what supports the claim. It checks competitors
+  and the wedge, explains the case for the idea and records questions for the demand test.
+- The worker independently re-fetches every citation; missing pages cannot count. The evidence rule requires at
+  least two supporting sources within 90 days by default. Failing this rule is a final system kill.
+- Scout returns final scores. **Settings → Research score bar** applies to their overall; the competition gap must
+  also be at least 3 and the wedge must hold. Score/wedge judgments can be revived by you with a reason.
+- Surviving research gets a private film. Your Validate/Pass decision in Reels controls whether the private Pitch
+  and Concept work begins. Validation rechecks dated evidence. Publishing, spend and build gates remain unchanged.
+- Earlier Verify results and calibration history remain readable. Verify is retired: it has no routing/model
+  controls, cannot be requested or retried, and pending jobs are cancelled without spending another agent run.
 
 ## Model and reasoning level
 
@@ -392,7 +372,7 @@ others.
 
 - Human gates are state-machine edges only a human can pass (publish/build/deploy); no gate is reached in M1.
 - Agents get an allow-listed environment (no secrets, no `CLAUDECODE`), secrets are redacted from everything stored.
-- Least privilege, verified against the installed CLIs: Scout/Verify can search and fetch the web and write only
+- Least privilege, verified against the installed CLIs: Scout can search and fetch the web and write only
   their output file — no shell. Claude Code: `--restricted --safe-mode --tools … --permission-mode dontAsk` with an
   `Edit(./output.json)` rule. Codex: shell tools disabled, sandbox confined to the workdir (writes to /tmp blocked),
   user config/plugins ignored. OpenCode: deny-all permission rules plus `edit` on the output file only; reads outside

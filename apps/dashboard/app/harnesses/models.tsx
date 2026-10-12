@@ -30,7 +30,6 @@ export interface ModelSelection {
 
 export const MODEL_STAGES = [
   ["scout", "Scout"],
-  ["verify", "Verify"],
   ["pitch", "Pitch"],
   ["film_brief", "Film brief"],
   ["video", "Video (film build)"],

@@ -2,7 +2,7 @@
  * pnpm demo:m1 — scripted M1 acceptance demo. No tokens, no network: two fake harnesses replay recorded runs.
  *
  * Scenario A: Run scout → the first harness hits a quota error mid-run → it cools down and the job completes on the
- *             second harness → Verify jobs run → ≥3 opportunities, each verified with dated sources or killed.
+ *             second harness → Scout research is checked → ≥3 opportunities, each verified with dated sources or killed.
  * Scenario B: Run scout → the first harness is disabled mid-run (as from the dashboard) → the job completes on the
  *             second harness.
  * Prints the live log, the board, per-harness usage, and PASS/FAIL per criterion. Exit code 1 on any failure.
@@ -51,7 +51,7 @@ async function setup(label: string, faults: Partial<Record<"fake" | "fake-b", Fa
   const db = openDb(path.join(dir, "demo.sqlite"));
   setSetting(db, "harnessPriority", ["fake", "fake-b"]);
   setSetting(db, "harnesses", demoHarnesses(SPEED));
-  // M1 is about Scout and Verify: no pitch films (they chain from pitches, and this demo has no film recording).
+  // M1 exercises checked Scout research; films are covered by demo:reels.
   setSetting(db, "autoChain", { ...getSettings(db).autoChain, video: false });
   seedOpportunity(db);
   const recordings = { scout: "demo-scout", verify: "demo-verify", pitch: "demo-pitch", test_connection: "demo-test-connection" };
@@ -154,6 +154,7 @@ async function scenarioA(): Promise<void> {
     runs.length > 0 && runs.every((r) => r.durationMs != null && r.promptVersion && (r.usd != null || r.inputTokens != null)),
     `${runs.length} runs, each with harness, model, prompt version, duration and USD/tokens`,
   );
+  check("No independent Verify agent runs", runs.every((r) => r.stage !== "verify"), "Scout checks its own research; the human is the second opinion");
   printBoard(db);
   printUsage(db);
 }

@@ -222,7 +222,7 @@ export function ReelFeed({ reels, start, rate, like }: { reels: Reel[]; start: n
 
       {Object.values(editors).map((e) => <VideoEditor key={e.version.id} videoId={e.version.id} src={e.version.video} poster={e.version.poster ?? undefined} title={`${e.reel.product} · ${e.version.kind}`} duration={e.version.durationSec} busy={!!reels.find((r) => r.oppId === e.reel.oppId)?.job} open={editId === e.version.id} onClose={() => setEditId(null)} initialTime={e.at} />)}
 
-      <Dialog open={quotes !== null} onClose={() => setQuotes(null)} title={quotes ? `${quotes.product}: the people asking` : undefined} description="From the sources Scout and Verify found. Open one to read it in context.">
+      <Dialog open={quotes !== null} onClose={() => setQuotes(null)} title={quotes ? `${quotes.product}: the people asking` : undefined} description="From the research sources. Open one to read it in context.">
         {quotes && (
           <div className="reel-sheet">
             {quotes.quotes.map((q) => (

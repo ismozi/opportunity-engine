@@ -25,7 +25,7 @@ import {
   type DB,
   type Opportunity,
 } from "@oe/core";
-import { applyScoreBarAction, humanTransition, markVerifiedAction, reviveAction, rerunVerify, runConcept, writePitchAction } from "../../actions";
+import { applyScoreBarAction, humanTransition, markVerifiedAction, reviveAction, runConcept, writePitchAction } from "../../actions";
 import { ActionButton, AutoRefresh, Elapsed, ReasonButton, RelTime } from "../../components/client";
 import { Pill, ScoreBars, StatePill, Stepper, Tabs, type TabItem } from "../../components/ui";
 import { db } from "../../../lib/db";
@@ -202,9 +202,9 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
     icon = bar ? <Gauge aria-hidden /> : <Scale aria-hidden />;
     tone = "warn";
     label = "Your call";
-    title = revived ? "You revived this: verify it or run Verify again" : bar ? "Judged before the score bar" : "Verify wanted to kill it but couldn't prove why";
+    title = revived ? "You revived this: review the research and decide" : bar ? "Judged before the score bar" : "Verify wanted to kill it but couldn't prove why";
     body = revived
-      ? "Read the verifier's case for and against on the Overview tab, then decide."
+      ? "Read the research case for and against on the Overview tab, then decide."
       : bar
         ? `Verify called it borderline. Its corrected scores come to ${bar.score.toFixed(1)}, ${bar.pass ? "at or above" : "below"} the bar (${bar.bar.toFixed(1)}): applying the bar ${bar.pass ? "verifies it" : "kills it, and you can revive it"}.`
         : (v.review?.[0] ?? v.summary ?? "Read the verifier's case for and against below, then decide.");
@@ -231,13 +231,10 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
           icon={<CircleCheck aria-hidden />}
           className={bar ? "btn" : "btn primary"}
           title={`Mark “${opp.title}” as verified?`}
-          description="It moves on to Concept. The evidence rule is checked again first: its sources must still be recent and verified."
+          description="It becomes eligible for a film and your Reels decision. The evidence rule is checked again first: its sources must still be recent and verified."
           placeholder="e.g. The competitor it found breaks layouts with cards; I checked"
           confirmLabel="Mark as verified"
         />
-        <RunJobButton className="btn" action={rerunVerify.bind(null, opp.id)} title="A fresh review, on whichever harness is up next">
-          Run Verify again
-        </RunJobButton>
         <ReasonButton
           action={humanTransition.bind(null, opp.id, "KILLED")}
           label="Kill"
@@ -253,9 +250,9 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
   } else if (opp.state === "DISCOVERED") {
     const last = database.select().from(schema.jobs).where(and(eq(schema.jobs.opportunityId, opp.id), eq(schema.jobs.stage, "verify"))).orderBy(desc(schema.jobs.id)).get();
     icon = <Radar aria-hidden />;
-    title = last?.status === "failed" ? "Verify failed" : "Waiting for Verify";
+    title = last?.status === "failed" ? "Earlier research failed" : "Research needs checked sources";
     tone = last?.status === "failed" ? "crit" : "";
-    body = last?.status === "failed" ? last.lastError : "Verify re-fetches every source and tries to kill this with dated evidence. It starts automatically after Scout.";
+    body = last?.status === "failed" ? last.lastError : "This older idea has no completed source checks. Run Scout for new research; its survivors get films for your review.";
     actions = last ? (
       <Link href={`/jobs/${last.id}`} className="btn">
         Open the job

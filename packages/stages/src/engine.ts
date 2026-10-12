@@ -156,6 +156,11 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
   const { db } = deps;
   const job = getJob(db, jobId);
   if (!job) return { status: "failed", error: `job ${jobId} not found` };
+  if (job.stage === "verify") {
+    const error = "Verify is retired. Scout checks its research; the human reviews the idea.";
+    failJob(db, jobId, error);
+    return { status: "failed", error };
+  }
   const stage = STAGES[job.stage] as StageModule<unknown> | undefined;
   const runner = deps.runners.get(harnessId);
   if (!stage) {
@@ -167,7 +172,7 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
     return { status: "requeued", reason: `no runner for ${harnessId}` };
   }
   const now = deps.now?.() ?? new Date();
-  const ctx: StageContext = { db, job, settings: getSettings(db), now, today: localYmd(now), checkPage: deps.checkPage, renderVideo: deps.renderVideo };
+  const ctx: StageContext = { db, job, settings: getSettings(db), now, today: localYmd(now), checkPage: deps.checkPage, renderVideo: deps.renderVideo, fetch: deps.fetch };
   const beat = setInterval(() => heartbeat(db, jobId), deps.heartbeatMs ?? 5_000);
 
   const onAbort = (): JobOutcome => {

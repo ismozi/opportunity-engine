@@ -11,7 +11,7 @@ export const metadata = { title: "Coverage" };
 
 const COLUMNS = [
   ["scouted", "Scouted"],
-  ["verified", "Survived Verify"],
+  ["verified", "Research passed"],
   ["tested", "Tested"],
   ["killed", "Killed"],
   ["parked", "Parked"],
@@ -43,7 +43,7 @@ export default async function CoveragePage() {
 
   return (
     <div className="page">
-      <PageHeader title="Coverage" description="Which kinds of opportunity Scout has explored, and how Verify judged them. Families and product shapes nobody has looked at yet are where the next scout run is most likely to find something new." />
+      <PageHeader title="Coverage" description="Which kinds of opportunity Scout has explored and how they progressed. Families and product shapes nobody has looked at yet are where the next scout run is most likely to find something new." />
       {opps.length === 0 ? (
         <div className="card">
           <EmptyState icon={Radar} title="Nothing scouted yet">
@@ -55,8 +55,8 @@ export default async function CoveragePage() {
           <div className="kpis">
             <Kpi label="Families explored" value={explored} unit={`of ${FAMILY_KEYS.length}`} />
             <Kpi label="Opportunities scouted" value={sum("scouted")} />
-            <Kpi label="Survived Verify" value={sum("verified")} />
-            <Kpi label="Killed" value={sum("killed")} sub="by Verify, the evidence rule, or you" />
+            <Kpi label="Research passed" value={sum("verified")} />
+            <Kpi label="Killed" value={sum("killed")} sub="by research checks, the evidence rule, or you" />
           </div>
           {untouched.length > 0 && (
             <Callout icon={Compass} tone="info" title={`${untouched.length} famil${untouched.length === 1 ? "y" : "ies"} not explored yet`}>
@@ -161,12 +161,12 @@ export default async function CoveragePage() {
 
           <section id="verify" style={{ scrollMarginTop: 24 }}>
             <SectionHead
-              title="How Verify judges"
+              title="Earlier Verify judgments"
               hint={`last ${window} judgments per harness and model · flagged above ${pct(maxKillRate, 0)} kills once ${minSample} are in`}
             />
             <div className="card">
               {calibration.length === 0 ? (
-                <EmptyState compact icon={Gauge} title="No Verify judgments yet" />
+                <EmptyState compact icon={Gauge} title="No earlier Verify judgments" />
               ) : (
                 <div className="table-wrap">
                   <table className="table">

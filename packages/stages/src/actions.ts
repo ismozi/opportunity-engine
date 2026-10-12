@@ -101,6 +101,7 @@ export function requestTestConnection(db: Tx, harnessId: string): { job: Job; cr
 export function retryJob(db: Tx, jobId: number): Job | undefined {
   const job = getJob(db, jobId);
   if (!job || !["failed", "cancelled"].includes(job.status)) return undefined;
+  if (job.stage === "verify") throw new Error("Verify is retired; run Scout for new research instead.");
   db.update(schema.jobs)
     .set({ status: "queued", failures: 0, lastError: null, finishedAt: null, payload: { ...(job.payload ?? {}), failedOn: [] }, updatedAt: nowIso() })
     .where(eq(schema.jobs.id, jobId))
@@ -247,10 +248,10 @@ export function markVerified(db: Tx, opportunityId: number, reason: string, now:
   const opp = getOpportunity(db, opportunityId);
   if (!opp) throw new Error(`opportunity ${opportunityId} not found`);
   if (opp.state !== "DISCOVERED") throw new Error(`only a discovered opportunity can be marked verified (this one is ${opp.state})`);
-  if (!opp.verification && !opp.seeded) throw new Error("Verify hasn't checked its sources yet: run Verify first");
+  if (!opp.verification && !opp.seeded) throw new Error("Its sources have not been checked: run Scout for new research");
   const s = getSettings(db);
   const rule = applyEvidenceRule(sourcesFor(db, opportunityId), localYmd(now), s.evidence);
-  if (!rule.pass) throw new Error(`the evidence rule fails today (${rule.killReason}). Re-run Verify, or kill it`);
+  if (!rule.pass) throw new Error(`the evidence rule fails today (${rule.killReason}). Run Scout for new research, or kill it`);
   return db.transaction((tx) => {
     transition(tx, { opportunityId, to: "VERIFIED", actor: HUMAN, reason: reason.trim() ? `Your call: ${reason.trim()}` : "" });
     let conceptJob: number | undefined;
@@ -280,7 +281,7 @@ export function applyScoreBar(db: Tx, opportunityId: number, now: Date = new Dat
   const s = getSettings(db);
   if (bar.pass) {
     const rule = applyEvidenceRule(sourcesFor(db, opportunityId), localYmd(now), s.evidence);
-    if (!rule.pass) throw new Error(`the evidence rule fails today (${rule.killReason}). Re-run Verify, or kill it`);
+    if (!rule.pass) throw new Error(`the evidence rule fails today (${rule.killReason}). Run Scout for new research, or kill it`);
   }
   return db.transaction((tx) => {
     tx.update(schema.opportunities)
@@ -298,22 +299,9 @@ export function applyScoreBar(db: Tx, opportunityId: number, now: Date = new Dat
   });
 }
 
-/** "Re-run Verify" on a discovered opportunity (a fresh adversarial review, on whichever harness is up next). */
-export function requestVerify(db: Tx, opportunityId: number): { job: Job; created: boolean } {
-  const opp = getOpportunity(db, opportunityId);
-  if (!opp) throw new Error(`opportunity ${opportunityId} not found`);
-  if (opp.state !== "DISCOVERED") throw new Error(`Verify runs on discovered opportunities (this one is ${opp.state})`);
-  const existing = activeVerify(db, opportunityId);
-  if (existing) return { job: existing, created: false };
-  const res = enqueueJob(db, {
-    stage: "verify",
-    idempotencyKey: `verify:opp:${opportunityId}:${nowIso()}`,
-    opportunityId,
-    priority: 1,
-    maxFailures: getSettings(db).worker.maxFailures,
-  });
-  systemEvent(db, res.job.id, `Verify requested again for #${opportunityId} "${opp.title}".`);
-  return res;
+/** Legacy entry point kept for old clients: never queue an independent reviewer. */
+export function requestVerify(_db: Tx, _opportunityId: number): { job: Job; created: boolean } {
+  throw new Error("Verify is retired. Scout checks the research; you review the idea in Reels.");
 }
 
 /** "Revive": undo a judgment kill (the verifier's or yours). Rule kills stay final (see reviveTarget). */

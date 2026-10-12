@@ -110,7 +110,7 @@ function fromRaw(f: FieldSpec, raw: Raw): { value?: unknown; error?: string } {
   }
 }
 
-const STAGE_NAMES: Record<string, string> = { scout: "Scout", verify: "Verify", concept: "Concept", assets: "Assets", test_connection: "Connection test" };
+const STAGE_NAMES: Record<string, string> = { scout: "Scout", concept: "Concept", assets: "Assets", test_connection: "Connection test" };
 
 function TagInput({ value, onChange, placeholder, label }: { value: string[]; onChange: (v: string[]) => void; placeholder?: string; label: string }) {
   const [text, setText] = useState("");
@@ -285,7 +285,7 @@ export function SettingsCard({
                   </tr>
                 </thead>
                 <tbody>
-                  {Object.entries(rows).map(([stage, r]) => (
+                  {Object.entries(rows).filter(([stage]) => stage !== "verify").map(([stage, r]) => (
                     <tr key={stage}>
                       <td style={{ fontWeight: 500 }}>{STAGE_NAMES[stage] ?? stage}</td>
                       {(["maxTurns", "timeoutMin", "maxUsd"] as const).map((k) => (

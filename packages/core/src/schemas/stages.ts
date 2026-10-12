@@ -224,6 +224,22 @@ export const VerifyOutputSchema = z.object({
 });
 export type VerifyOutput = z.infer<typeof VerifyOutputSchema>;
 
+/** One researcher discovers and checks the idea. Stored legacy candidates keep their original contract. */
+export const ScoutResearchSchema = VerifyOutputSchema.pick({
+  case_for: true,
+  competition_verdict: true,
+  wedge_check: true,
+  concerns: true,
+}).extend({
+  sources: z.array(VerifySourceSchema.extend({
+    quote: z.string().min(12).nullable().meta({ description: "Exact supporting or contradicting sentence, or null when the page could not be read." }),
+  })).min(1),
+});
+export const ResearchedScoutOutputSchema = ScoutOutputSchema.extend({
+  candidates: z.array(CandidateSchema.extend({ research: ScoutResearchSchema })).min(3).max(5),
+});
+export type ResearchedScoutOutput = z.infer<typeof ResearchedScoutOutputSchema>;
+
 export const TestConnectionOutputSchema = z.object({ ok: z.literal(true) });
 
 /** JSON Schema used in prompt output contracts and for native structured output. */

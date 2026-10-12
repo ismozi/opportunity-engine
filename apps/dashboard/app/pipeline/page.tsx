@@ -29,7 +29,7 @@ export const metadata = { title: "Pipeline" };
 const MAIN = ["DISCOVERED", "VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"] as const;
 const LATER = PIPELINE_STATES.filter((s) => !(MAIN as readonly string[]).includes(s));
 const EMPTY_HINT: Record<string, string> = {
-  DISCOVERED: "Scout's new candidates land here while Verify checks them. Ones you revive wait here for your call.",
+  DISCOVERED: "Ideas you revive and older research wait here for your call.",
   VERIFIED: "Ideas that survive Verify. Look at their pitch, then go deeper to design concepts.",
   CONCEPTED: "Concepts wait here while their landing pages are written.",
   ASSETS_READY: "Landing pages waiting for your approval.",
@@ -405,7 +405,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
               </span>
             }
           >
-            Scout researches candidates on the web; Verify then tries to kill each one with dated evidence. Survivors show up here.
+            Scout discovers ideas and checks their sources and competition in one job. Researched survivors get films for your review in Reels.
           </EmptyState>
         </div>
       ) : isTable ? (

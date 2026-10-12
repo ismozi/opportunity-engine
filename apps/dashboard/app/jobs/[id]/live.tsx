@@ -178,7 +178,7 @@ export function JobLive({ jobId, initialJob, initialRuns, initialEvents, opportu
               Disable {job.currentHarness}
             </button>
           )}
-          {(job.status === "failed" || job.status === "cancelled") && (
+          {job.stage !== "verify" && (job.status === "failed" || job.status === "cancelled") && (
             <button type="button" className="btn primary" disabled={pending} onClick={() => start(async () => retry())}>
               {pending ? <LoaderCircle className="spin" aria-hidden /> : <RotateCcw aria-hidden />}
               Retry
@@ -248,7 +248,7 @@ export function JobLive({ jobId, initialJob, initialRuns, initialEvents, opportu
         )}
 
         {runs.length === 0 && job.stage === "publish" ? null : runs.length === 0 ? (
-          <p className="faint small">No agent run yet. It starts as soon as a harness is free.</p>
+          <p className="faint small">{job.stage === "verify" ? "Verify is retired. Scout checks the research and you review the idea; this job will not start an agent." : "No agent run yet. It starts as soon as a harness is free."}</p>
         ) : (
         <div className="kpis">
           <div className="kpi">

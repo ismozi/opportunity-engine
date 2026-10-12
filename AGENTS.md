@@ -87,24 +87,25 @@ Runtime data:
   `redact()`.
 - Harness routing: `stageHarnessOrder()` / `harnessConcurrency()` (`packages/core/src/settings.ts`) feed
   `selectHarness()`. A harness chosen for a stage (`stageOverrides[stage].harness`, set on the Harnesses page) wins
-  over the priority order and the Verify cross-check. "Run scout ×N" (`requestScouts()`) starts parallel Scouts, each
+  over the priority order. "Run scout ×N" (`requestScouts()`) starts parallel Scouts, each
   steered to its own share of mechanism families (`{parallel_runs}`).
 - Claude Code's advisor (`--advisor`): `advisor` sits next to `model`/`effort` (harness default and per stage,
   `modelFor()`); `"off"` sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`. Pairings come from the docs' table
   (`CLAUDE_ADVISOR_CHOICES`, `ModelChoice.advisors`): keep it in step with https://code.claude.com/docs/en/advisor.
 - Every state change goes through `transition()` in `packages/core/src/state-machine.ts` (it logs actor + reason).
-- Verify researches; rules decide (`packages/core/src/verify-rules.ts`). A hard kill quotes a cited page or the
-  opportunity (`assessKillReasons()` drops reasons it can't check). Weak-but-not-fatal ideas are decided by the score
-  bar (`assessScoreBar()`, `settings.verifyBar`): the overall of the corrected scores, where a change without a reason
-  in `score_changes` is ignored. The verdict is pass | kill: don't bring back a free-form middle verdict (it became
-  the default answer in real runs). "Your call" (DISCOVERED) is only for a kill it couldn't prove when the scores
-  clear the bar. Keep the prompt's "case for first", "competition alone is not a kill" and "willingness to pay is a
-  question for the test". Only a human can revive, and only judgment kills: rule kills (`system:*` actors, evidence
-  rule included) stay final.
-- The gap gate (`MIN_COMPETITION_GAP`, `NO_WEDGE_GAP` in `verify-rules.ts`): every candidate states a `wedge`, Verify
-  checks it (`wedge_check`), and a wedge that doesn't hold or a competition gap under 3 drops the idea whatever its
-  average (Verify passed crowded "feature bundle" ideas before). Verify also judges duplicates from the closest
-  earlier opportunities it is shown (`similarEarlierOpportunities()`): a revivable kill with no pitch.
+- Scout discovers and checks the research in one session (2026-10-12). The human is the second opinion in Reels;
+  never queue an independent Verify agent. `ResearchedScoutOutputSchema` requires `research` on each candidate:
+  checked sources (actual dates, date evidence, claim support and exact quotes), case for, competition verdict,
+  wedge check and concerns, with final scores on the candidate. Legacy `CandidateSchema`/`ScoutOutputSchema` and
+  stored Verify results stay readable; the retired Verify module supports historical decision tests only.
+- The worker re-fetches every distinct source in Scout validation, without tokens and outside the apply transaction;
+  `run.extra.sourceChecks` carries the results into the atomic application. HTTP definitive misses override the
+  agent; bot blocking stays inconclusive. The evidence rule still requires enough recent supporting sources.
+  `assessScoreBar()` applies final Scout scores with the retained `settings.verifyBar`, and `MIN_COMPETITION_GAP` /
+  `NO_WEDGE_GAP` enforce the wedge. Score/wedge kills are agent judgments and revivable; system rule kills stay final.
+- Verify requests/retries are refused; the scheduler cancels pending queued/blocked/paused Verify jobs without an
+  agent, and the engine rejects direct Verify execution. Historical results, source checks, jobs and decisions
+  are preserved. Do not reintroduce Verify into routing, model, run-limit or review controls.
 - The market constraint is `testable_market` (local is fine, but a landing page must reach its customers online);
   "global market" was dropped on 2026-10-07 (old checks show under `LEGACY_CONSTRAINT_KEYS`).
 - Scout starts from capabilities as well as needs: at least a third of a run has `lens` "capability"
@@ -114,7 +115,7 @@ Runtime data:
   are consumer apps (`MIN_CONSUMER_SHARE`), with no per-shape cap on them. It spreads out by community and by the other
   shapes (`packages/core/src/schemas/shapes.ts`, `scoutBreadthErrors()`): one candidate per community, at most two of
   any other shape. Size is scored (`revenue_ceiling` on `REVENUE_CEILING_SCALE`, under $1k to over $100k a month,
-  injected into the Scout and Verify prompts; `overallScore()` keeps old rows' overall). Keep the prompt's "don't skip
+  injected into the Scout prompt (and retained legacy Verify prompt); `overallScore()` keeps old rows' overall). Keep the prompt's "don't skip
   the obvious; check it" ("avoid the obvious" pushed real runs into ever-smaller niches) and its paragraph on how much
   one developer with AI coding agents builds. There is no first-revenue deadline (dropped 2026-10-05; old checks show
   under `LEGACY_CONSTRAINT_KEYS`), and the MVP limit is `MVP_MAX_DEV_DAYS` (injected as `{mvp_days}`): a test keeps
@@ -175,8 +176,8 @@ Runtime data:
   `bars`) to every frame, agent pages included: keep the bridge to harmless calls, never data or navigation.
 
 ### Reels first; Pitch pages after validation
-- The main workflow is Scout → Verify → Film brief + Video → human Validate/Pass in Reels → Pitch → Concept →
-  Assets → test. Only Verify passes automatically get films (`autoChain.video`); rule kills and judgment kills get
+- The main workflow is Scout (discovery + checked research) → Film brief + Video → human Validate/Pass in Reels → Pitch → Concept →
+  Assets → test. Only research passes automatically get films (`autoChain.video`); rule kills and judgment kills get
   no new automatic film or page. Legacy judgment-kill reels remain revivable with a reason.
 - Films and decisions belong to opportunities, without requiring a pitch (`videos.pitch_id` is nullable for new
   films; the old links remain). `idea_reviews` records the human pipeline decision separately from `idea_feedback`
@@ -211,7 +212,7 @@ Runtime data:
   and validation as Video, with its own harness/model on Harnesses, and replaces the current film only after a
   clean render; a newer current video or changed research wins. Feedback is redacted before persistence. The four shared film prompt
   sections below also stay word for word in `video-edit.md`.
-- Every Verify pass gets a short vertical motion film (`settings.autoChain.video`, on by default): Verify queues a
+- Every Scout research pass gets a short vertical motion film (`settings.autoChain.video`, on by default): Scout queues a
   film (`requestFilm()`, `packages/stages/src/videos.ts`; one active film job per opportunity). The agent
   (`prompts/video.md`, `stages/video.ts`) reads the product card (`product.json`, read-only) and writes a composition
   into `video/` (HTML/CSS/JS/SVG, same bundle limits as pages) plus `VideoOutputSchema` metadata (form, visual anchor,

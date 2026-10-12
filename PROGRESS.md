@@ -1,5 +1,42 @@
 # PROGRESS.md — handoff log
 
+## Scout owns checked research; the human is the second opinion (2026-10-12, requested; review milestone)
+
+- [x] Removed the independent reviewer from the active pipeline. Scout discovers ideas, fetches/checks evidence,
+  reads actual publication dates and copies source quotes, checks competition/the wedge, states the case for and
+  concerns, and returns final scores in the same agent session. New `ResearchedScoutOutputSchema` requires the
+  research; legacy stored Candidate/Scout/Verify contracts and results remain readable. No duplicate correction
+  output or second model call is required. The prompt keeps taste, capability/consumer breadth, fairness and
+  willingness-to-pay-as-a-test-question rules.
+- [x] Worker HTTP re-fetches run after output validation, once per distinct citation with four concurrent requests;
+  their results pass into the same atomic/idempotent Scout application as source checks, evidence decisions,
+  score/wedge gates and film requests. HTTP 404/410/DNS misses override the agent; bot blocking stays inconclusive.
+  Sources use the checked actual dates/support/quotes, and insufficient recent evidence remains a final system
+  kill. Final Scout scores use the retained `verifyBar` setting; score/wedge kills remain revivable judgments.
+- [x] Scout survivors queue Film brief/Video directly. Your Reels Validate/Pass remains the human review and page
+  gate; Pitch/Concept cannot run first. Existing films, pages, decisions and research are preserved. No DB migration.
+- [x] Retired Verify from the stage registry, new defaults, routing/model/run-limit controls, prompt navigation,
+  retry UI and re-review actions. Requests/retries fail explicitly and direct engine execution starts no agent.
+  The scheduler cancels queued/blocked/paused Verify jobs, including old jobs beyond the recent list and while
+  paused globally, without modifying their idea or needing any available harness. Stale running jobs are handled
+  by existing worker recovery before cancellation. Restart the old worker to apply this behavior.
+- [x] Dashboard describes research and your review, avoids duplicate Scout/Verifier competition rows for new
+  research, and retains historical Verify details/calibration as history. Old incomplete research stays Discovered
+  with a next step to run Scout; no sources or successful review are fabricated for it. SPEC, AGENTS and README
+  updated together. Demo Scout recording now carries checked research; a separate legacy fixture preserves tests
+  of old kills, scores, revival and historical calibration without invoking a retired reviewer.
+- Validation: full fake-only suite **523 passed**; final focused core/engine/research/human-gate/legacy checks
+  **109 passed**; typecheck and production build pass; `pnpm demo:m1` **7/7** (includes no Verify runs).
+  Final retirement regression also covers >100 newer jobs. Build retains the existing filesystem-tracing warnings.
+- Browser: separate scratch fake DB at :3112, no worker or paid calls; Pipeline, opportunity Overview/Evidence,
+  Settings, Harnesses, Prompts, Reels and a cancelled legacy Verify job, light/dark at 375×812 and 1440×1000; no overflow or page errors, current
+  Verify controls and retired-job Retry absent, final Scout scores/source labels and competition rows correct. Screenshots and QA tools:
+  `data/scout-review/`. No live DB or Android shell changes.
+- Limitation: no real Scout or media call made; token savings and the combined prompt's quality need the next real
+  run. Existing Scout caps stay as configured. Retirement preserves older incomplete opportunities rather than
+  auto-approving them or spending another reviewer run.
+- Next: your review. Restart `pnpm start` for the new worker and dashboard; no migration or APK rebuild needed.
+
 ## Tap to expand reel descriptions (2026-10-12, requested; review milestone)
 
 - [x] The existing caption toggle was unreachable: `.reel-ui` disables pointer events and only its buttons/links

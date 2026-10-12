@@ -18,7 +18,7 @@ export function runnersFor(s: Settings): Map<string, AgentRunner> {
 
 export const CAPABILITY_ROWS = Object.entries(CAPABILITY_LABELS) as Array<[keyof Capabilities, string]>;
 
-export const POLICY_STAGES = ["scout", "verify", "build", "deploy"] as const;
+export const POLICY_STAGES = ["scout", "build", "deploy"] as const;
 
 export function policyMatrix(runners: Map<string, AgentRunner>): Record<string, Record<string, PolicyReport>> {
   const out: Record<string, Record<string, PolicyReport>> = {};

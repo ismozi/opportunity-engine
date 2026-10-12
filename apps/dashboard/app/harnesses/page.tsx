@@ -70,7 +70,6 @@ export default async function HarnessesPage() {
       label: stageLabel(stage),
       harness: o?.harness && s.harnesses[o.harness] ? o.harness : "",
       fallback: o?.fallback ?? false,
-      ...(stage === "verify" ? { crossCheck: o?.preferDifferentFromStage === "scout" } : {}),
     };
   });
 
@@ -79,7 +78,7 @@ export default async function HarnessesPage() {
       <AutoRefresh ms={5000} />
       <PageHeader
         title="Harnesses"
-        description="The coding-agent CLIs that run each stage. Jobs use the first available one in this order, unless you chose a harness for the stage below; on a quota, rate-limit or login error it cools down and the job restarts on the next. Verify prefers a different one than Scout used."
+        description="The coding-agent CLIs that run each stage. Jobs use the first available one in this order, unless you chose a harness for the stage below; on a quota, rate-limit or login error it cools down and the job restarts on the next."
         actions={
           <ActionButton action={redetect} icon={<RefreshCw aria-hidden />} title="Re-run the version and login checks for every harness" success="Checked every harness">
             Re-check all

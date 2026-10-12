@@ -104,6 +104,7 @@ export async function quickRenderVideo(input: RenderVideoInput): Promise<VideoRe
 }
 
 export interface PipelineOptions {
+  fetch?: typeof fetch;
   /** Render videos for real (slow) instead of the quick stand-in. */
   realVideo?: boolean;
   /** Run the real browser checks on pages (slow) instead of the quick stand-in. */
@@ -160,7 +161,7 @@ export async function pipeline(opts: PipelineOptions = {}): Promise<Pipeline> {
     runners,
     runsDir,
     workerId: "test-worker",
-    fetch: stubFetch,
+    fetch: opts.fetch ?? stubFetch,
     now: opts.now,
     heartbeatMs: 50,
     deployer: opts.deployer,

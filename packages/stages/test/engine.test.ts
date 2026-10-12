@@ -65,7 +65,7 @@ describe("parallel Scout runs", () => {
   });
 });
 
-describe("Scout → Verify end to end on fake harnesses", () => {
+describe("Scout → checked research → films on fake harnesses", () => {
   it("yields ≥3 opportunities, each verified with dated sources, killed with a reason, or left for you to decide, with costs per harness", async () => {
     const { db, scheduler } = await pipeline();
     const { job } = requestScout(db);
@@ -74,16 +74,16 @@ describe("Scout → Verify end to end on fake harnesses", () => {
     expect(getJob(db, job.id)).toMatchObject({ status: "done" });
     const opps = byTitle(db);
     expect(Object.keys(opps)).toHaveLength(5);
-    expect(opps[A]).toMatchObject({ state: "VERIFIED", crossCheck: true });
+    expect(opps[A]).toMatchObject({ state: "VERIFIED", crossCheck: null });
     // D: weak but not fatal, so its corrected scores decide. Its wedge doesn't hold (LayoutLingo already keeps the
     // layout), so the gap gate drops it whatever the overall (a judgment kill, revivable).
-    expect(opps[D]).toMatchObject({ state: "KILLED", crossCheck: true, overallScore: 2.7 });
+    expect(opps[D]).toMatchObject({ state: "KILLED", crossCheck: null, overallScore: 2.7 });
     expect(opps[D]!.killReason).toMatch(/^No wedge: LayoutLingo already keeps the layout .* \(competition gap 1, needs 3; overall 2\.7\)\.$/);
     expect(listNotifications(db).some((n) => n.title.startsWith("Your call"))).toBe(false);
     expect(opps[B]!.state).toBe("KILLED");
     expect(opps[B]!.killReason).toMatch(/^Evidence rule: 0 verified sources/);
     // C: killed on a reason backed by a quote from a page it reported; the soft worry stayed a concern.
-    expect(opps[C]!.killReason).toMatch(/^Verifier: A free, maintained converter already exports/);
+    expect(opps[C]!.killReason).toMatch(/^No wedge: PalmConvert/);
     expect((opps[C]!.verification as { concerns: string[] }).concerns).toEqual(["The audience may be too small to reach revenue within 90 days."]);
     expect(opps[E]!.killReason).toBe('On the kill list ("Weebly migration")');
 
@@ -102,12 +102,12 @@ describe("Scout → Verify end to end on fake harnesses", () => {
       }
     }
     expect(transitionsFor(db, opps[B]!.id).at(-1)).toMatchObject({ toState: "KILLED", actorType: "system", actor: "system:evidence-rule" });
-    expect(transitionsFor(db, opps[A]!.id).at(-1)).toMatchObject({ toState: "VERIFIED", actorType: "agent", actor: "fake-b/fake-model-b" });
+    expect(transitionsFor(db, opps[A]!.id).at(-1)).toMatchObject({ toState: "VERIFIED", actorType: "agent", actor: "fake/fake-model-a" });
 
-    // Scout on the first harness; Verify on the other one (cross-model check). Costs and tokens recorded per run.
+    // Scout researches and checks in one run; costs and tokens are still recorded.
     const runs = db.select().from(schema.runs).all();
     expect(runs.filter((r) => r.stage === "scout").map((r) => r.harnessId)).toEqual(["fake"]);
-    expect(new Set(runs.filter((r) => r.stage === "verify").map((r) => r.harnessId))).toEqual(new Set(["fake-b"]));
+    expect(runs.filter((r) => r.stage === "verify")).toEqual([]);
     for (const r of runs) {
       expect(r).toMatchObject({ status: "ok", outputValid: true });
       expect(r.usd).toBeGreaterThan(0);
@@ -117,7 +117,7 @@ describe("Scout → Verify end to end on fake harnesses", () => {
       expect(r.model).toMatch(/^fake-model-/);
     }
     // The prompt text of every version used is kept.
-    expect(db.select().from(schema.promptVersions).all().map((p) => p.name).sort()).toEqual(["scout", "verify", "video"]);
+    expect(db.select().from(schema.promptVersions).all().map((p) => p.name).sort()).toEqual(["scout", "video"]);
 
     expect(db.select().from(schema.pitches).all()).toEqual([]);
     const filmed = new Set(db.select().from(schema.videos).all().map((v) => v.opportunityId));
@@ -156,10 +156,10 @@ describe("failover (SPEC 4.5)", () => {
     expect(Date.parse(state.cooldownUntil!) - Date.now()).toBeGreaterThan(18 * 60_000);
     expect(eventsText(db, job.id)).toMatch(/fake hit a quota error → cooling down until/);
 
-    // Verify prefers a harness other than Scout's (now fake-b); fake is cooling down, so it falls back and flags it.
+    // The replacement Scout checks its own research; no cross-model review is requested.
     const opps = byTitle(db);
-    expect(opps[A]).toMatchObject({ state: "VERIFIED", crossCheck: false });
-    expect(transitionsFor(db, opps[A]!.id).at(-1)!.reason).toMatch(/no cross-model check/);
+    expect(opps[A]).toMatchObject({ state: "VERIFIED", crossCheck: null });
+    expect(transitionsFor(db, opps[A]!.id).at(-1)!.reason).toMatch(/waiting for your review/);
   });
 
   it("invalid output gets one repair run on the same harness", async () => {
@@ -304,7 +304,7 @@ describe("secrets (guardrail 10)", () => {
 });
 
 describe("model and reasoning selection (per harness + per stage)", () => {
-  it("uses the harness default for Scout and the per-stage override for Verify, and records both", async () => {
+  it("uses the Scout model override for the whole research job and ignores retired Verify settings", async () => {
     const { db, scheduler, runners } = await pipeline();
     const seen: Array<{ stage: string; model?: string; effort?: string; advisor?: string }> = [];
     for (const r of runners.values()) {
@@ -319,18 +319,18 @@ describe("model and reasoning selection (per harness + per stage)", () => {
       harnesses[id] = {
         ...harnesses[id]!,
         definition: { ...harnesses[id]!.definition, model: "fake-model-default", effort: "low", advisor: "fake-advisor" },
-        stageModels: { verify: { model: "fake-model-verify", effort: "high", advisor: "off" } },
+        stageModels: { scout: { model: "fake-model-scout", effort: "high", advisor: "off" }, verify: { model: "unused-verify", effort: "low" } },
       };
     }
     setSetting(db, "harnesses", harnesses);
     requestScout(db);
     await scheduler.runUntilIdle({ timeoutMs: 20_000 });
-    expect(seen.find((x) => x.stage === "scout")).toMatchObject({ model: "fake-model-default", effort: "low", advisor: "fake-advisor" });
-    expect(seen.filter((x) => x.stage === "verify").every((x) => x.model === "fake-model-verify" && x.effort === "high" && x.advisor === "off")).toBe(true);
+    expect(seen.find((x) => x.stage === "scout")).toMatchObject({ model: "fake-model-scout", effort: "high", advisor: "off" });
+    expect(seen.filter((x) => x.stage === "verify")).toEqual([]);
     const runs = db.select().from(schema.runs).all();
-    expect(runs.find((r) => r.stage === "scout")).toMatchObject({ model: "fake-model-default", effort: "low" });
-    expect(runs.filter((r) => r.stage === "verify").every((r) => r.effort === "high")).toBe(true);
-    // A different model on Verify counts as a cross-model check even on the same harness.
-    expect(listOpportunities(db).filter((o) => o.state === "VERIFIED" && !o.seeded).every((o) => o.crossCheck)).toBe(true);
+    expect(runs.find((r) => r.stage === "scout")).toMatchObject({ model: "fake-model-scout", effort: "high" });
+    expect(runs.filter((r) => r.stage === "verify")).toEqual([]);
+    // The human supplies the second opinion.
+    expect(listOpportunities(db).filter((o) => o.state === "VERIFIED" && !o.seeded).every((o) => o.crossCheck === null)).toBe(true);
   });
 });

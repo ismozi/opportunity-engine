@@ -244,7 +244,7 @@ const scoutEvents: Ev[] = [
   msg(300, "Done. The strongest idea is the rulebook translator; the chord transposer is a close second."),
 ];
 
-const verified = (c: typeof A, overrides: Record<string, unknown> = {}) => ({
+const verified = (c: Pick<typeof A, "title" | "evidence" | "scores" | "constraint_check"> & { competition: Array<{ name: string; gap: string; url?: string; pricing?: string }> }, overrides: Record<string, unknown> = {}) => ({
   case_for: `${c.title}: people ask for this in public, recently, and the products they can buy leave the core job undone.`,
   sources: c.evidence.map((e) => ({
     url: e.url,
@@ -337,7 +337,16 @@ function write(name: string, body: unknown): void {
   console.log(`wrote fixtures/recordings/${name}.json`);
 }
 
-write("demo-scout", { version: 1, source: SOURCE, stage: "scout", model: "fake-model", events: scoutEvents, output: { shortlist, candidates: [A, D, B, C, E] } });
+// Keep the original recording for tests of stored Verify decisions; current Scouts report final research once.
+write("demo-scout-legacy", { version: 1, source: SOURCE, stage: "scout", model: "fake-model", events: scoutEvents, output: { shortlist, candidates: [A, D, B, C, E] } });
+const researched = [A, D, B, C, E].map((candidate) => {
+  const v = (verifyOutputs[candidate.title] as ReturnType<typeof verified> | undefined) ?? verified(candidate);
+  const wedge = candidate.title === C.title ? { holds: false, note: "PalmConvert already exports these memos to TXT and CSV for the same people, for free." } : v.wedge_check;
+  return { ...candidate, scores: v.corrected_scores, competition: v.competition,
+    research: { case_for: v.case_for, competition_verdict: v.competition_verdict, wedge_check: wedge, concerns: v.concerns,
+      sources: v.sources.map((src) => ({ ...src, quote: src.quote ?? "Demo source sentence supporting or contradicting the cited claim." })) } };
+});
+write("demo-scout", { version: 1, source: SOURCE, stage: "scout", model: "fake-model", events: scoutEvents, output: { shortlist, candidates: researched } });
 write("demo-scout-invalid", {
   version: 1,
   source: SOURCE,

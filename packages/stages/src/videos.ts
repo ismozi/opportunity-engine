@@ -78,7 +78,7 @@ export function requestFilm(db: Tx, opportunityId: number, key: string = nowIso(
     const opp = getOpportunity(tx, opportunityId);
     if (!opp) throw new Error(`opportunity ${opportunityId} not found`);
     const st = firstLookStatus(tx, opp);
-    if (st === "final" || st === "unjudged" || opp.state === "PARKED") throw new Error("Verify must pass this idea (or you must revive its judgment) before a film is made.");
+    if (st === "final" || st === "unjudged" || opp.state === "PARKED") throw new Error("Research must pass the checks (or you must revive the judgment) before a film is made.");
     const existing = activeFilmJob(tx, opportunityId);
     if (existing) return { job: existing, created: false };
     const stage = forceBrief || getSettings(tx).videoStudio.brief ? "film_brief" : "video";

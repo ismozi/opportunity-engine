@@ -13,6 +13,8 @@ export interface StageContext {
   checkPage?: (input: import("./landing/checks").PageCheckInput) => Promise<import("./landing/checks").PageCheckReport>;
   /** The video renderer, when the engine was given another implementation (tests). */
   renderVideo?: (input: import("./video/render").RenderVideoInput) => Promise<import("./video/render").VideoReport>;
+  /** Worker-owned HTTP source checks (tests and demos substitute a fetch with no network). */
+  fetch?: typeof fetch;
 }
 
 export interface RunInfo {

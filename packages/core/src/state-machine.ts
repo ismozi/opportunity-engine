@@ -155,7 +155,7 @@ export function reviveTarget(db: Tx, opportunityId: number): { ok: true; to: Sta
   if (kill.actorType === "system") {
     return { ok: false, why: `it was killed by a rule (${kill.actor}), not a judgment: ${kill.actor === "system:evidence-rule" ? "the evidence rule is a guardrail" : "change the setting behind it instead"}` };
   }
-  if (!kill.fromState) return { ok: false, why: "Scout filtered it out (a duplicate, a kill-list hit or its own constraint check), so it never reached Verify" };
+  if (!kill.fromState) return { ok: false, why: "Scout filtered it out (a duplicate, a kill-list hit or its own constraint check), before it reached human review" };
   if (kill.fromState === "PARKED" || kill.fromState === "KILLED") return { ok: false, why: "it was killed while parked; nothing to return it to" };
   return { ok: true, to: kill.fromState as State, killedBy: kill.actor };
 }

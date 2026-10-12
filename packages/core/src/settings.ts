@@ -205,7 +205,7 @@ const defaultHarness = (definition: HarnessDefinition, extra: Partial<HarnessSet
 
 export const DEFAULT_SETTINGS: Settings = {
   harnessPriority: ["claude-code", "codex", "opencode-go", "gemini-cli"],
-  stageOverrides: { verify: { preferDifferentFromStage: "scout" } },
+  stageOverrides: {},
   harnesses: {
     "claude-code": defaultHarness({ id: "claude-code", adapter: "claude-code", label: "Claude Code", errorPatterns: CLAUDE_CODE_ERROR_PATTERNS }),
     codex: defaultHarness({ id: "codex", adapter: "codex", label: "Codex", errorPatterns: CODEX_ERROR_PATTERNS }),
@@ -227,7 +227,6 @@ export const DEFAULT_SETTINGS: Settings = {
   killList: ["Weebly migration"],
   stageLimits: {
     scout: { maxTurns: 150, timeoutSec: 40 * 60, maxUsd: 2 },
-    verify: { maxTurns: 80, timeoutSec: 20 * 60, maxUsd: 1 },
     test_connection: { maxTurns: 4, timeoutSec: 180, maxUsd: 0.1 },
     concept: { maxTurns: 60, timeoutSec: 20 * 60, maxUsd: 1 },
     assets: { maxTurns: 60, timeoutSec: 20 * 60, maxUsd: 1 },
@@ -351,7 +350,7 @@ export function stageHarnessOrder(s: Settings, stage: string): string[] {
 }
 
 /** Stages whose harness can be chosen (agent stages; `publish` runs no agent, connection tests are pinned). */
-export const ROUTABLE_STAGES = ["scout", "verify", "pitch", "film_brief", "video", "video_edit", "concept", "assets", "design", "audit"] as const;
+export const ROUTABLE_STAGES = ["scout", "pitch", "film_brief", "video", "video_edit", "concept", "assets", "design", "audit"] as const;
 
 /** Model, reasoning level and advisor for a stage on a harness: per-stage override, else the harness default. */
 export function modelFor(h: HarnessSettings | undefined, stage: string): { model?: string; effort?: string; advisor?: string } {

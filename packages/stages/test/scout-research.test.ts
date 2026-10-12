@@ -1,0 +1,115 @@
+import { copyFileSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { enqueueJob, eq, getJob, getSettings, listJobs, listOpportunities, recordingsDir, schema, setSetting, sourcesFor, type ResearchedScoutOutput } from "@oe/core";
+import { requestScout, requestVerify, retryJob } from "../src";
+import { pipeline, stubFetch } from "./helpers";
+
+type Recording = { output: ResearchedScoutOutput };
+function recording(change: (output: ResearchedScoutOutput) => void) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "oe-research-"));
+  for (const f of readdirSync(recordingsDir()).filter((f) => f.endsWith(".json"))) copyFileSync(path.join(recordingsDir(), f), path.join(dir, f));
+  const r = JSON.parse(readFileSync(path.join(dir, "demo-scout.json"), "utf8")) as Recording;
+  change(r.output);
+  writeFileSync(path.join(dir, "changed.json"), JSON.stringify(r));
+  return dir;
+}
+async function researched(change: (output: ResearchedScoutOutput) => void, fetch = stubFetch) {
+  const p = await pipeline({ recordingsDir: recording(change), fetch, recordings: { fake: { scout: "changed" }, "fake-b": { scout: "changed" } } });
+  setSetting(p.db, "autoChain", { ...getSettings(p.db).autoChain, video: false });
+  const { job } = requestScout(p.db);
+  await p.scheduler.runUntilIdle({ timeoutMs: 20_000 });
+  return { ...p, job, idea: () => listOpportunities(p.db).find((o) => o.title.startsWith("Offline chord"))! };
+}
+
+describe("Scout owns the full research; the human owns the second opinion", () => {
+  it("uses checked publication dates and claim support, not Scout's initial citations", async () => {
+    const { db, idea } = await researched((o) => {
+      const c = o.candidates[0]!;
+      c.research.sources[0]!.actual_published_at = "2020-01-01";
+      c.research.sources[1]!.supports_claim = false;
+    });
+    expect(idea()).toMatchObject({ state: "KILLED", crossCheck: null });
+    expect(idea().killReason).toMatch(/Evidence rule: 1 verified/);
+    expect(sourcesFor(db, idea().id).filter((s) => s.verified)).toHaveLength(1);
+    expect(listJobs(db).map((j) => j.stage)).toEqual(["scout"]);
+  });
+
+  it("does not count undated or unread sources", async () => {
+    const { idea } = await researched((o) => {
+      o.candidates[0]!.research.sources[0]!.actual_published_at = null;
+      o.candidates[0]!.research.sources[1]!.exists = false;
+      o.candidates[0]!.research.sources[1]!.quote = null;
+    });
+    expect(idea().killReason).toMatch(/Evidence rule: 1 verified/);
+  });
+
+  it("worker HTTP misses override the agent, while bot blocking remains inconclusive", async () => {
+    for (const [status, state] of [[404, "KILLED"], [410, "KILLED"], [403, "VERIFIED"], [429, "VERIFIED"]] as const) {
+      const f = (async () => new Response("", { status })) as typeof fetch;
+      const { db, idea } = await researched(() => {}, f);
+      expect(idea().state, String(status)).toBe(state);
+      expect(sourcesFor(db, idea().id).every((s) => s.httpStatus === status)).toBe(true);
+    }
+  });
+
+  it("re-fetches every distinct URL once, without an agent review", async () => {
+    const urls: string[] = [];
+    const f = (async (url: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => { urls.push(String(url)); return stubFetch(url, init); }) as typeof fetch;
+    const { db } = await researched(() => {}, f);
+    expect(new Set(urls).size).toBe(urls.length);
+    expect(urls.length).toBeGreaterThanOrEqual(10);
+    expect(db.select().from(schema.runs).all().map((r) => r.stage)).toEqual(["scout"]);
+  });
+
+  it("a high average cannot bypass a missing wedge", async () => {
+    const { idea } = await researched((o) => {
+      const c = o.candidates[0]!;
+      c.scores = Object.fromEntries(Object.keys(c.scores).map((k) => [k, 5])) as typeof c.scores;
+      c.research.wedge_check = { holds: false, note: "An existing app already does this exact job for these people." };
+    });
+    expect(idea().state).toBe("KILLED");
+    expect(idea().killReason).toMatch(/^No wedge:/);
+    expect(idea().verifiedScores!.competition_gap).toBe(2);
+  });
+
+  it("applies the existing score-bar setting to final Scout scores", async () => {
+    const { idea } = await researched((o) => { o.candidates[0]!.scores = { demand_visibility: 2, structural_reason: 2, why_now_strength: 2, competition_gap: 3, solo_feasibility: 2, revenue_ceiling: 2 }; });
+    expect(idea().killReason).toMatch(/^Below the bar: 2.2 after Scout/);
+  });
+
+  it.each(["missing check", "duplicate check", "unlisted check", "missing quote"])("repairs %s in the same Scout job", async (problem) => {
+    const dir = recording((o) => {
+      const c = o.candidates[0]!;
+      if (problem === "missing check") c.research.sources.pop();
+      if (problem === "duplicate check") c.research.sources.push(c.research.sources[0]!);
+      if (problem === "unlisted check") c.research.sources[0]!.url = "https://example.com/unlisted";
+      if (problem === "missing quote") c.research.sources[0]!.quote = null;
+    });
+    const p = await pipeline({ recordingsDir: dir, recordings: { fake: { scout: ["changed", "demo-scout"] } } });
+    setSetting(p.db, "autoChain", { ...getSettings(p.db).autoChain, video: false });
+    const { job } = requestScout(p.db);
+    await p.scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    expect(getJob(p.db, job.id)!.status).toBe("done");
+    expect(p.db.select().from(schema.runs).all().map((r) => [r.stage, r.isRepair, r.status])).toEqual([["scout", false, "invalid_output"], ["scout", true, "ok"]]);
+  });
+
+  it("cancels queued, blocked and paused legacy Verify jobs even without an available harness", async () => {
+    const { db, scheduler } = await pipeline();
+    setSetting(db, "harnessPriority", []);
+    const ids = ["queued", "blocked_no_harness", "paused"].map((status) => {
+      const { job } = enqueueJob(db, { stage: "verify", idempotencyKey: `old:${status}` });
+      db.update(schema.jobs).set({ status }).where(eq(schema.jobs.id, job.id)).run();
+      return job.id;
+    });
+    // Old paused jobs must be found beyond the recent-jobs page and with the global kill switch engaged.
+    for (let i = 0; i < 110; i++) enqueueJob(db, { stage: "scout", idempotencyKey: `newer:${i}` });
+    setSetting(db, "killSwitch", { ...getSettings(db).killSwitch, engaged: true });
+    scheduler.tick();
+    expect(ids.map((id) => getJob(db, id)!.status)).toEqual(["cancelled", "cancelled", "cancelled"]);
+    expect(db.select().from(schema.runs).all()).toEqual([]);
+    expect(() => requestVerify(db, 1)).toThrow(/retired/);
+    expect(() => retryJob(db, ids[0]!)).toThrow(/retired/);
+  });
+});

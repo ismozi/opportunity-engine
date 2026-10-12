@@ -1,5 +1,5 @@
 import "server-only";
-import { allHarnessStatuses, getSettings, listJobs, listOpportunities, pendingApprovals, verifyCalibration, type DB, type Settings } from "@oe/core";
+import { allHarnessStatuses, getSettings, listJobs, listOpportunities, pendingApprovals, type DB, type Settings } from "@oe/core";
 import { awaitsVerifyDecision, edgeFromEnv, reelReviewQueue, operatorMissing, scoreBarPreview } from "@oe/stages";
 import { until } from "./format";
 import { stageLabel } from "./meta";
@@ -79,20 +79,9 @@ export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date
       kind: "review",
       tone: "warn",
       title: `Your call: “${o.title}”`,
-      desc: v.review?.[0] ?? v.summary ?? "Read Verify's case for and against, then decide.",
+      desc: v.review?.[0] ?? v.summary ?? "Read the research case for and against, then decide.",
       href: `/opportunities/${o.id}`,
       action: "Decide",
-    });
-  }
-  for (const r of verifyCalibration(db, s).filter((x) => x.alert)) {
-    items.push({
-      id: `calibration-${r.harness}-${r.model}`,
-      kind: "calibration",
-      tone: "warn",
-      title: `Verify may be too harsh on ${r.harness} · ${r.model}`,
-      desc: `It killed ${r.killed + r.belowBar} of its last ${r.judged} judgments${r.belowBar ? ` (${r.belowBar} below the score bar)` : ""}. Read a few kills and revive the ones it got wrong.`,
-      href: "/coverage#verify",
-      action: "Review",
     });
   }
   if (approvals.length && operatorMissing(s.operator).length) {

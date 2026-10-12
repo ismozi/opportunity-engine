@@ -200,7 +200,7 @@ export default async function SettingsPage() {
               { description: "Guardrail 7: anything without enough recent, verified sources is killed with a logged reason." },
             )}
             {card(
-              "Verify score bar",
+              "Research score bar",
               ["verifyBar"],
               [
                 {
@@ -209,20 +209,10 @@ export default async function SettingsPage() {
                   label: "Verified at or above",
                   type: "number",
                   unit: "of 5",
-                  help: "The overall of Verify's corrected scores, the score on each card. Below it, an opportunity is killed with its weakest scores as the reason; you can revive it.",
+                  help: "The overall of Scout's final research scores, the score on each card. Below it, an opportunity is killed with its weakest scores as the reason; you can revive it.",
                 },
               ],
-              { description: "Ideas with no proven fatal flaw are decided by their corrected scores against this bar. A score change only counts with a reason." },
-            )}
-            {card(
-              "Verify calibration",
-              ["verifyCalibration"],
-              [
-                { key: "verifyCalibration", path: ["maxKillRate"], label: "Flag a harness that kills more than", type: "percent", row: "vc" },
-                { key: "verifyCalibration", path: ["minSample"], label: "Once it has judged at least", type: "int", unit: "candidates", row: "vc" },
-                { key: "verifyCalibration", path: ["window"], label: "Looking at its last", type: "int", unit: "judgments", help: "Evidence-rule kills are facts about the sources and don't count. See Coverage → How Verify judges." },
-              ],
-              { description: "A verifier that kills almost everything is miscalibrated. You get a notification and a “Needs you” item when one crosses the line." },
+              { description: "Scout supplies final scores; the application checks this bar and the competition gap before making a film for your review." },
             )}
             {card(
               "Scouting",

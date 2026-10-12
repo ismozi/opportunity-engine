@@ -139,7 +139,7 @@ export function briefFor(db: DB, opp: Opportunity, pitch: Pitch | undefined = la
       unit: score != null ? "/ 5" : undefined,
       sub: score == null ? "not scored" : bar ? `bar ${bar.bar.toFixed(1)}${scoutScore != null && Math.abs(scoutScore - score) >= 0.05 ? ` · Scout ${scoutScore.toFixed(1)}` : ""}` : `bar ${s.verifyBar.toFixed(1)}`,
       tone: score == null ? undefined : (bar ? bar.pass : score >= s.verifyBar) ? "good" : "crit",
-      title: "Overall of the six scores after Verify's corrections (1–5)",
+      title: "Overall of the six research scores (1–5)",
     },
     {
       label: "Ceiling",
@@ -153,7 +153,7 @@ export function briefFor(db: DB, opp: Opportunity, pitch: Pitch | undefined = la
       value: String(verified.length),
       sub: verified.length ? `verified · newest ${age(Number.isFinite(newestVerified) ? newestVerified : null)}` : `verified (needs ${s.evidence.minSources})`,
       tone: verified.length >= s.evidence.minSources ? undefined : "warn",
-      title: `Sources Verify re-fetched and dated within ${s.evidence.maxAgeDays} days`,
+      title: `Sources checked and dated within ${s.evidence.maxAgeDays} days`,
     },
     {
       label: "Demand",
@@ -166,7 +166,7 @@ export function briefFor(db: DB, opp: Opportunity, pitch: Pitch | undefined = la
       value: String(competitors.size),
       sub: `${competitors.size === 1 ? "product found" : "products found"}${wedge ? (wedge.holds ? " · the wedge holds" : " · no wedge") : ""}`,
       tone: bar?.gap && !bar.gap.pass ? "crit" : undefined,
-      title: [str(c.wedge) && `The wedge: ${str(c.wedge)}`, wedge?.note && `Verify: ${wedge.note}`].filter(Boolean).join("\n") || "What Scout and Verify found already exists",
+      title: [str(c.wedge) && `The wedge: ${str(c.wedge)}`, wedge?.note && `Research: ${wedge.note}`].filter(Boolean).join("\n") || "What the research found already exists",
     },
     {
       label: "Constraints",
