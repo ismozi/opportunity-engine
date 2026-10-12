@@ -164,6 +164,9 @@ Runtime data:
 - Phone chrome (≤ 900 px): the tab bar (`TABS` in shell.tsx) with Reels first; decisions sit inside the reel. Fixed bottom UI pads with `env(safe-area-inset-bottom)` and the page
   pads with `--tabbar-h` + `--dock-h`. Screen transitions: `app/template.tsx` (`nav-tab`, `nav-forward`, `nav-back`
   transition types on links and `router.push`).
+  Phone navigation is icons only (`TabIcon`): outlines become solid when active, with no highlight pill, underline or
+  visible labels; accessible names stay on every control. Jobs is a compact tappable list: stage, idea, status, time.
+  Logs, models, harnesses and retry controls belong on its detail screen, with no horizontal table on the list.
 - Tab caching: Next's `cacheComponents` preserves recent screens with Activity; SQLite remains request-bound inside
   the root Suspense, never a server `use cache`. `TabLink` remembers each tab's last query and `TabScroll` restores
   its window position (session memory only). Hidden screens keep state but clean up effects: pause media, close native

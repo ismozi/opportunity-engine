@@ -7,7 +7,6 @@ import {
   Activity,
   ArrowLeft,
   Bell,
-  Ellipsis,
   CirclePause,
   Cpu,
   FileText,
@@ -28,8 +27,9 @@ import {
 import { HARNESS_STATUS, STATE_META } from "../../lib/meta";
 import { ago, until } from "../../lib/format";
 import { Dialog, Toaster, toast } from "./client";
-import { AppMarker, CountUp, FreshOnReturn, haptic, PullToRefresh, SystemBars } from "./feel";
+import { AppMarker, FreshOnReturn, haptic, PullToRefresh, SystemBars } from "./feel";
 import { TabLink } from "./tab-link";
+import { TabIcon } from "./tab-icon";
 
 export interface NotificationView {
   id: number;
@@ -356,8 +356,7 @@ function TabBar({ path, counts, onMore, moreOpen }: { path: string; counts: Shel
   const at = TABS.findIndex((t) => isActive(path, t.href));
   const index = moreOpen ? TABS.length : at < 0 ? TABS.length : at;
   return (
-    <nav className="tabbar" aria-label="Main" style={{ "--tab-i": index } as React.CSSProperties}>
-      <span className="tab-glow" aria-hidden />
+    <nav className="tabbar" aria-label="Main">
       {TABS.map((t, i) => {
         const active = i === index;
         const badge = t.key === "reels" ? counts.reels : t.key === "pipeline" ? counts.attention : 0;
@@ -366,28 +365,23 @@ function TabBar({ path, counts, onMore, moreOpen }: { path: string; counts: Shel
             key={t.href}
             href={t.href}
             className={`tab ${active ? "active" : ""}`}
+            aria-label={t.label}
             aria-current={active ? "page" : undefined}
             transitionTypes={["nav-tab"]}
             onClick={() => haptic("tick")}
           >
             <span className="tab-icon">
-              <t.icon aria-hidden />
-              {badge > 0 && (
-                <span className="tab-badge pop" key={badge}>
-                  <CountUp value={badge} />
-                </span>
-              )}
+              <TabIcon kind={t.key as "reels" | "pipeline" | "pitches" | "jobs"} active={active} />
+              {badge > 0 && <span className="tab-notice" role="img" aria-label={`${badge} ${t.key === "reels" ? "ideas waiting" : "items need you"}`} />}
               {t.key === "jobs" && counts.running > 0 && <span className="tab-live" aria-label={`${counts.running} running`} />}
             </span>
-            <span className="tab-label">{t.label}</span>
           </TabLink>
         );
       })}
-      <button type="button" className={`tab ${index === TABS.length ? "active" : ""}`} onClick={onMore} aria-label="More: everything else">
+      <button type="button" className={`tab ${index === TABS.length ? "active" : ""}`} onClick={onMore} aria-label="More: everything else" aria-expanded={moreOpen}>
         <span className="tab-icon">
-          <Ellipsis aria-hidden />
+          <TabIcon kind="more" active={index === TABS.length} />
         </span>
-        <span className="tab-label">More</span>
       </button>
     </nav>
   );

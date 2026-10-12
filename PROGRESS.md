@@ -1,5 +1,25 @@
 # PROGRESS.md — handoff log
 
+## Simple Jobs and icon-only phone navigation (2026-10-12, requested; review milestone)
+
+- [x] Jobs table replaced by a compact list: stage, idea, status with its icon, and elapsed/relative time. Whole rows
+  open details; models, harnesses, attempts, errors and logs remain there. Removed the unnecessary latest-run query.
+  All shows in-progress work before recent history; All/Active/Attention/Done filters fit the phone's width. Short
+  description and useful empty states, no horizontal scrolling, no hover blocks on phones.
+- [x] Phone navigation: no visible labels, highlight capsule, raised active icon or underline. Paired outline/solid
+  SVG marks (`TabIcon`) for Reels, Pipeline, Ideas, Jobs and More; transparent cutouts work on both themes and Reels.
+  Full-width touch targets in the 58 px bar, safe-area padding, accessible names, haptics and cached destinations preserved.
+  Count bubbles replaced by small attention/live dots, with accessible descriptions; sidebar remains labelled.
+- [x] Browser on a separate scratch fake DB, no worker or paid runs: 375×812 light/dark and 1440×1000 light/dark;
+  queued/running/blocked/failed/done/cancelled examples; whole-row job detail, restored filter on returning, all five
+  phone icons including solid More, navbar over Reels. Width equals scrollWidth (375), no list table or tab labels,
+  no script errors. Final build rechecked on phone: empty Done state and its See all jobs action work; each navbar
+  target is 57 px tall (plus the bar border), and phone rows have no sticky hover highlight. Screenshots in
+  `data/jobs-ui-review/`. No live DB, palette-token or Android-shell changes.
+- Validation: inherited full suite 512 tests passed; dashboard tests 18 passed; typecheck and production build pass.
+  Final production build and typecheck after the phone hover and empty-state copy cleanup pass.
+- Next: your review. Restart `pnpm start` to serve it; no APK rebuild or migration needed.
+
 ## Smooth tab switching (2026-10-12, requested; review milestone)
 
 - [x] Enabled Next 16's Cache Components / React Activity to retain recent screen DOM and state, plus a 60-second

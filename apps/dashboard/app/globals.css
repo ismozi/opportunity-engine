@@ -1433,6 +1433,45 @@ input[type="checkbox"] {
   display: inline-block;
 }
 
+/* Jobs: a readable activity list, with logs and technical details one tap away. */
+.jobs-page { max-width: 820px; }
+.job-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.job-filters a {
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 2px;
+  color: var(--text-3);
+  font-size: 13px;
+  border-bottom: 2px solid transparent;
+}
+.job-filters a[aria-current="page"] { color: var(--text); border-bottom-color: var(--text); font-weight: 650; }
+.job-filters a span { font-size: 11px; font-variant-numeric: tabular-nums; }
+.job-section-title { font-size: 12px; font-weight: 600; color: var(--text-3); margin: 24px 0 8px; }
+.job-list { list-style: none; margin: 0; padding: 0; }
+.job-list li + li { border-top: 1px solid var(--line); }
+.job-item { display: grid; grid-template-columns: minmax(0, 1fr) 18px; align-items: center; gap: 12px; padding: 18px 0; }
+@media (hover: hover) and (min-width: 901px) {
+  .job-item:hover { background: var(--surface-2); }
+}
+.job-item:active { opacity: .65; }
+.job-summary { min-width: 0; }
+.job-heading { display: flex; align-items: baseline; gap: 8px; font-size: 15px; color: var(--text); }
+.job-heading strong { font-weight: 650; }
+.job-id { color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.job-idea { margin: 5px 0 9px; color: var(--text-2); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.job-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+.job-time { flex: none; color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.job-chevron { width: 18px; height: 18px; color: var(--text-3); }
+
 /* status text with icon */
 .status {
   display: inline-flex;
@@ -4691,7 +4730,7 @@ label,
   transition-duration: 80ms;
 }
 .nav-count.pop,
-.tab-badge.pop {
+.tab-notice.pop {
   animation: badge-pop 420ms var(--spring);
 }
 @keyframes badge-pop {
@@ -5110,84 +5149,53 @@ label,
     visibility: hidden;
     transition: transform 280ms var(--spring-soft), visibility 0s 280ms;
   }
-  .tab-glow {
-    position: absolute;
-    top: 6px;
-    left: calc((100% / 5) * var(--tab-i, 0) + (100% / 10) - 28px);
-    width: 56px;
-    height: 30px;
-    border-radius: 999px;
-    background: var(--surface-3);
-    transition: left 380ms var(--spring);
-    pointer-events: none;
-  }
-  .tab {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 3px;
-    padding-top: 9px;
-    border: 0;
-    background: none;
-    color: var(--text-3);
-    font: inherit;
-    font-size: 10.5px;
-    font-weight: 550;
-    cursor: pointer;
-    transition: color 150ms;
-  }
-  .tab.active {
-    color: var(--text);
-  }
-  .tab-icon {
+  .tabbar .tab {
     position: relative;
     display: grid;
     place-items: center;
-    height: 22px;
-    transition: transform 300ms var(--spring);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
   }
-  .tab:active .tab-icon {
-    transform: scale(0.84);
+  .tabbar .tab::after { content: none; }
+  .tabbar .tab-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    transition: transform 200ms var(--spring-soft);
+  }
+  .tabbar .tab:active .tab-icon {
+    transform: scale(0.9);
     transition-duration: 60ms;
   }
-  .tab.active .tab-icon {
-    transform: translateY(-1px);
+  .tabbar .tab-icon svg {
+    width: 26px;
+    height: 26px;
   }
-  .tab-icon svg {
-    width: 21px;
-    height: 21px;
-  }
-  .tab.active .tab-icon svg {
-    stroke-width: 2.3;
-  }
-  .tab-badge {
+  .tab-notice {
     position: absolute;
-    top: -6px;
-    left: 13px;
-    min-width: 17px;
-    height: 17px;
-    padding: 0 5px;
+    top: -1px;
+    right: -4px;
+    width: 7px;
+    height: 7px;
     border-radius: 999px;
-    background: var(--warn);
-    color: #1d1600; /* same ink as .nav-count.attention */
-    font-size: 10.5px;
-    font-weight: 700;
-    line-height: 17px;
-    text-align: center;
+    background: var(--crit);
     box-shadow: 0 0 0 2px var(--bg);
   }
   .tab-live {
     position: absolute;
     top: -2px;
     right: -5px;
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 999px;
     background: var(--info);
     box-shadow: 0 0 0 2px var(--bg);
-    animation: live-info 1.6s ease-in-out infinite;
   }
 
   /* reels: the chrome goes dark with the video */
@@ -5198,16 +5206,10 @@ label,
     background: var(--reel-bg);
     border-top-color: var(--reel-chrome);
   }
-  :root[data-reels="true"] .tab {
-    color: var(--reel-ink-2);
-  }
-  :root[data-reels="true"] .tab.active {
+  :root[data-reels="true"] .tabbar .tab {
     color: var(--reel-ink);
   }
-  :root[data-reels="true"] .tab-glow {
-    background: var(--reel-chrome);
-  }
-  :root[data-reels="true"] .tab-badge,
+  :root[data-reels="true"] .tab-notice,
   :root[data-reels="true"] .tab-live {
     box-shadow: 0 0 0 2px var(--reel-bg);
   }
@@ -5444,7 +5446,6 @@ label,
 
 @media (prefers-reduced-motion: reduce) {
   .first-look,
-  .tab-glow,
   .tab-icon,
   .dock-btn {
     transition: none;
