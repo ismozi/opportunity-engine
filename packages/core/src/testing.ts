@@ -39,6 +39,7 @@ export function makeCandidate(title: string, overrides: Partial<CandidateInput> 
       mostly_automated: pass(),
       no_b2b_calls_licenses_inventory: pass(),
       not_dependent_on_bad_ai: pass(),
+      judge_it_myself: pass("I can try it on my own data in ten minutes and see whether the result is right."),
     },
     risks: ["vendor ships an update"],
     guardrails: ["nominative use only"],

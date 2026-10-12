@@ -218,6 +218,10 @@
           "not_dependent_on_bad_ai": {
             "pass": true,
             "note": "Better models make the product better, not obsolete."
+          },
+          "judge_it_myself": {
+            "pass": true,
+            "note": "I can run my own files through it in ten minutes and see at once whether the result is right."
           }
         },
         "risks": [
@@ -343,6 +347,10 @@
           "not_dependent_on_bad_ai": {
             "pass": true,
             "note": "Better models make the product better, not obsolete."
+          },
+          "judge_it_myself": {
+            "pass": true,
+            "note": "I can run my own files through it in ten minutes and see at once whether the result is right."
           }
         },
         "risks": [
@@ -452,6 +460,10 @@
           "not_dependent_on_bad_ai": {
             "pass": true,
             "note": "Better models make the product better, not obsolete."
+          },
+          "judge_it_myself": {
+            "pass": true,
+            "note": "I can run my own files through it in ten minutes and see at once whether the result is right."
           }
         },
         "risks": [

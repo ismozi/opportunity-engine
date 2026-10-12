@@ -22,6 +22,7 @@ const constraints = (notes: Partial<Record<string, string>> = {}) => ({
   mostly_automated: pass(notes.mostly_automated ?? "Self-serve download and license keys; no human in the loop."),
   no_b2b_calls_licenses_inventory: pass(notes.no_b2b ?? "Individual buyers, no licenses or stock."),
   not_dependent_on_bad_ai: pass(notes.not_bad_ai ?? "Better models make the product better, not obsolete."),
+  judge_it_myself: pass(notes.judge ?? "I can run my own files through it in ten minutes and see at once whether the result is right."),
 });
 
 type Ev = { delayMs: number; event: Record<string, unknown> };

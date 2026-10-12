@@ -1,5 +1,30 @@
 # PROGRESS.md — handoff log
 
+## Scout: ideas the user can use or judge themselves (2026-10-12, requested; review milestone)
+
+The user found Scout's ideas too niche: products for situations they don't share and could never check before
+shipping, even if they built them. They didn't want an "about me" profile (it would bias Scout toward their
+interests); they want ideas any ordinary adult could use and judge.
+
+- [x] New constraint `judge_it_myself` ("I can use or judge it myself") in `CONSTRAINT_KEYS`. It's required on new
+  Scout research (`ResearchedScoutOutputSchema`, note ≥ 20 chars: how to try it in ten minutes and spot a bad result)
+  and optional in `ConstraintCheckSchema`, so stored outputs stay readable. `constraintRows()` shows it only when it was
+  checked. A failed check is killed by the existing Scout constraint filter.
+- [x] `prompts/scout.md`: the constraint (no products only a professional, or someone with a specific condition, job,
+  trade, status, life event, place, device or hobby, could check; "not about my interests"); "Think big" prefers
+  situations most adults share; a broad group ("general search", an app store) counts as a community, so the
+  one-per-community rule no longer pushes ideas into small forums; an instruction to fill the check honestly.
+- [x] Demo recordings regenerated (`scripts/make-demo-recordings.ts`); test in `scout-research.test.ts`.
+
+Decisions: a constraint rather than a new score: it's a yes/no the user wants enforced, and constraints already kill
+by Scout's own check. No user profile, by the user's choice.
+
+Verified: `pnpm typecheck`; core tests plus scout, engine, verify-guardrails, reel-reruns and model-override (158 pass).
+The full suite wasn't run.
+
+Next: judge the next real Scout run in Reels. If ideas still lean niche, the families list's "segments too small
+for incumbents to bother with" and the growing prior-opportunities exclusion are the next things to look at.
+
 ## Scout owns checked research; the human is the second opinion (2026-10-12, requested; review milestone)
 
 - [x] Removed the independent reviewer from the active pipeline. Scout discovers ideas, fetches/checks evidence,

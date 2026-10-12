@@ -2,7 +2,7 @@ import { copyFileSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } f
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { enqueueJob, eq, getJob, getSettings, listJobs, listOpportunities, recordingsDir, schema, setSetting, sourcesFor, type ResearchedScoutOutput } from "@oe/core";
+import { enqueueJob, eq, getJob, getSettings, listJobs, listOpportunities, recordingsDir, schema, setSetting, sourcesFor, ResearchedScoutOutputSchema, type ResearchedScoutOutput } from "@oe/core";
 import { requestScout, requestVerify, retryJob } from "../src";
 import { pipeline, stubFetch } from "./helpers";
 
@@ -72,6 +72,17 @@ describe("Scout owns the full research; the human owns the second opinion", () =
     expect(idea().state).toBe("KILLED");
     expect(idea().killReason).toMatch(/^No wedge:/);
     expect(idea().verifiedScores!.competition_gap).toBe(2);
+  });
+
+  it("kills an idea the user couldn't use or judge themselves, and requires the check on new research", async () => {
+    const { idea } = await researched((o) => {
+      o.candidates[0]!.constraint_check.judge_it_myself = { pass: false, note: "Only a working luthier could tell whether the setup advice is right." };
+    });
+    expect(idea().state).toBe("KILLED");
+    expect(idea().killReason).toMatch(/I can use or judge it myself/);
+    const r = JSON.parse(readFileSync(path.join(recordingsDir(), "demo-scout.json"), "utf8")) as Recording;
+    delete (r.output.candidates[0]!.constraint_check as Partial<ResearchedScoutOutput["candidates"][number]["constraint_check"]>).judge_it_myself;
+    expect(ResearchedScoutOutputSchema.safeParse(r.output).success).toBe(false);
   });
 
   it("applies the existing score-bar setting to final Scout scores", async () => {

@@ -43,6 +43,8 @@ const Check = z.object({ pass: z.boolean(), note: z.string() });
  * "global" (global market, not local) was replaced on 2026-10-07 by "testable_market": a market can be one country or
  * city, as long as a landing page can reach its customers online. Verify applied "global" unevenly (US-only ideas that
  * argued "the app is downloadable worldwide" passed, the ones that said "US only" were killed).
+ * "judge_it_myself" was added on 2026-10-12: Scout kept finding products for situations the user doesn't share (a
+ * condition, a trade, a status), which they could never check before shipping. Outputs from before don't have it.
  */
 export const CONSTRAINT_KEYS = [
   "capital_under_100",
@@ -51,6 +53,7 @@ export const CONSTRAINT_KEYS = [
   "mostly_automated",
   "no_b2b_calls_licenses_inventory",
   "not_dependent_on_bad_ai",
+  "judge_it_myself",
 ] as const;
 export type ConstraintKey = (typeof CONSTRAINT_KEYS)[number];
 /** Constraints older outputs were checked against: still shown on those opportunities, under their own labels. */
@@ -59,7 +62,8 @@ type StoredCheck = { pass: boolean; note?: string };
 /** Stored checks in display order: the current constraints, then any retired one the output was checked against. */
 export function constraintRows(checks: Record<string, StoredCheck | undefined>): Array<{ key: string; check: StoredCheck | undefined }> {
   const legacy = LEGACY_CONSTRAINT_KEYS.filter((k) => checks[k]).map((k) => ({ key: k as string, check: checks[k] }));
-  return [...CONSTRAINT_KEYS.map((k) => ({ key: k as string, check: checks[k] })), ...legacy];
+  const current = CONSTRAINT_KEYS.filter((k) => k !== "judge_it_myself" || checks[k]);
+  return [...current.map((k) => ({ key: k as string, check: checks[k] })), ...legacy];
 }
 export const ConstraintCheckSchema = z.object({
   capital_under_100: Check,
@@ -68,6 +72,13 @@ export const ConstraintCheckSchema = z.object({
   mostly_automated: Check,
   no_b2b_calls_licenses_inventory: Check,
   not_dependent_on_bad_ai: Check,
+  /** Optional here so stored outputs stay readable; new Scout research requires it (`ResearchedScoutOutputSchema`). */
+  judge_it_myself: Check.optional(),
+});
+const JudgeItMyselfCheck = Check.extend({
+  note: z.string().min(20).meta({
+    description: "How I would try the product myself, with no special expertise or situation, and tell a good result from a bad one. Fail it when only a professional or someone in a specific condition, job, place or life event could tell.",
+  }),
 });
 
 /**
@@ -236,7 +247,10 @@ export const ScoutResearchSchema = VerifyOutputSchema.pick({
   })).min(1),
 });
 export const ResearchedScoutOutputSchema = ScoutOutputSchema.extend({
-  candidates: z.array(CandidateSchema.extend({ research: ScoutResearchSchema })).min(3).max(5),
+  candidates: z.array(CandidateSchema.extend({
+    constraint_check: ConstraintCheckSchema.extend({ judge_it_myself: JudgeItMyselfCheck }),
+    research: ScoutResearchSchema,
+  })).min(3).max(5),
 });
 export type ResearchedScoutOutput = z.infer<typeof ResearchedScoutOutputSchema>;
 

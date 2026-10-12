@@ -43,6 +43,7 @@ export const CONSTRAINT_LABELS: Record<string, string> = {
   mostly_automated: "mostly automated",
   no_b2b_calls_licenses_inventory: "no B2B calls, licenses, or inventory",
   not_dependent_on_bad_ai: "not dependent on bad AI",
+  judge_it_myself: "I can use or judge it myself",
 };
 
 /** At most this many candidates of one product shape per run, full consumer products aside. */

@@ -108,6 +108,9 @@ Runtime data:
   are preserved. Do not reintroduce Verify into routing, model, run-limit or review controls.
 - The market constraint is `testable_market` (local is fine, but a landing page must reach its customers online);
   "global market" was dropped on 2026-10-07 (old checks show under `LEGACY_CONSTRAINT_KEYS`).
+- `judge_it_myself` (2026-10-12): the user must be able to use or judge each idea themselves, with no expertise or
+  specific situation (condition, trade, status, life event, device, hobby). Not a profile of the user's interests:
+  they declined one to avoid biasing Scout. Required on new Scout research, optional on stored outputs.
 - Scout starts from capabilities as well as needs: at least a third of a run has `lens` "capability"
   (`MIN_CAPABILITY_SHARE`). Keep the prompt's list of repeated patterns (letter→appeal co-pilots, shutdown rescues,
   condition companions, rule navigators) as defaults to avoid; add to it when real runs converge on a new one.
