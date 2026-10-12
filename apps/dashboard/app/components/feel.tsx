@@ -134,7 +134,7 @@ export function CountUp({ value, ms = 600 }: { value: number; ms?: number }) {
 const PULL_MAX = 96;
 const PULL_TRIGGER = 64;
 /** Screens that scroll on their own or own the vertical gesture. */
-const NO_PULL = /^\/(reels)(\/|$)/;
+const NO_PULL = /^\/reels(\/|$)|^\/opportunities\/\d+\/chat$/;
 
 /**
  * Pull down at the top of a screen to re-read it (router.refresh: server components only, no agent run). Touch only;

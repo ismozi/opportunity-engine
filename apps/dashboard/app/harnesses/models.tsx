@@ -29,6 +29,7 @@ export interface ModelSelection {
 }
 
 export const MODEL_STAGES = [
+  ["idea_chat", "Idea chat"],
   ["scout", "Scout"],
   ["pitch", "Pitch"],
   ["film_brief", "Film brief"],

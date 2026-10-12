@@ -174,7 +174,7 @@ export function Shell(props: ShellProps) {
   const ThemeIcon = THEME_ICON[theme];
 
   return (
-    <div className="app">
+    <div className={/^\/opportunities\/\d+\/chat$/.test(path) ? "app chat-shell" : "app"}>
       {navOpen && <div className="sidebar-scrim" onClick={() => setNavOpen(false)} aria-hidden />}
       <aside className={`sidebar ${navOpen ? "open" : ""}`} aria-label="Main">
         <Link href="/" className="brand">

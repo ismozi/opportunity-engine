@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, LoaderCircle, Lock, Megaphone, Quote, Sparkles, TriangleAlert } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, LoaderCircle, Lock, MessageCircle, Megaphone, Quote, Sparkles, TriangleAlert } from "lucide-react";
 import { and, desc, eq, getOpportunity, inArray, latestPitch, schema, sourcesFor, ideaReview, tasteFor, transitionsFor, type DB, type LandingInput } from "@oe/core";
 import { cannotPitch } from "@oe/stages";
 import { setTasteAction, writePitchAction } from "../../actions";
@@ -176,6 +176,7 @@ export default async function FirstLookPage({ params }: Params) {
             <TasteButtons initial={taste} action={tasteAction} source="pitch" label="Your kind of idea?" />
           </header>
 
+          <Link href={`/opportunities/${opp.id}/chat`} className="btn"><MessageCircle aria-hidden />Ask about this idea</Link>
           <Link href={`/reels?at=${opp.id}`} className="btn primary" transitionTypes={["nav-back"]}>Watch and decide in Reels <ArrowRight aria-hidden /></Link>
           {note}
           {pitchJob && <p className="small muted">Making its page · <Link href={`/jobs/${pitchJob.id}`} className="link">Watch</Link></p>}

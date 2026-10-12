@@ -12,6 +12,7 @@ import { PromptEditor } from "./editor";
 export const metadata = { title: "Prompts" };
 
 const PURPOSE: Record<string, string> = {
+  "idea-chat": "Answers questions about an idea using its saved research",
   scout: "Finds opportunities and checks their evidence and competition",
   verify: "Earlier independent review (retired)",
   concept: "Designs 1–3 products with a test plan",

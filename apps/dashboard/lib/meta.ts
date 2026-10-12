@@ -37,6 +37,7 @@ export const STEPS = [
 export const stepIndex = (state: string | null | undefined) => (state ? STEPS.findIndex((s) => (s.states as readonly string[]).includes(state)) : -1);
 
 export const STAGE_LABEL: Record<string, string> = {
+  idea_chat: "Idea chat",
   scout: "Scout",
   verify: "Verify",
   pitch: "Pitch",

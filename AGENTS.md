@@ -206,6 +206,21 @@ Runtime data:
 - Pitch detail pages show research and progress only, with a link to Reels; no film player or landing-page iframe.
   The checked page is stored for Concept/Assets and remains behind the existing preview/publish protections.
 
+### Private idea chats
+- Idea and Pitch details open `/opportunities/<id>/chat` (thread selected in `?thread=`). `idea_chats` and
+  `idea_chat_messages` persist local conversations; migration 0011. The full-screen chat owns its history drawer,
+  model picker, scroll and keyboard-safe composer; global tab chrome and pull-to-refresh are hidden on this route.
+- `idea_chat` runs through the existing worker/engine with no web or shell, writing only output.json. Each question
+  snapshots saved idea/research/source data and full bounded history, never visitor data, credentials or page code.
+  All persisted text is redacted. Chat makes no pipeline transitions and stays out of the opportunity's next-step box.
+- `payload.chatHarness` keeps the explicit agent selection while honoring caps, cooldowns and concurrency; unlike
+  connection-test pinning, it never bypasses availability. `modelOverride` selects the model; explicit models use
+  their own reasoning/advisor defaults. Model changes apply to the next send/retry. Demo chat accepts fake agents only.
+- Client UUIDs dedupe uncertain sends; one pending reply per chat. Stop cancels/aborts the job. Retry creates a new
+  job and rebinds the latest user message so a stopped process cannot overwrite it. Generic Jobs Retry refuses chats;
+  their detail links back to the conversation. Engine cancellation checks preserve cancelled jobs before application.
+- `pnpm demo:chat` is the fake-only acceptance suite. No live model validation is needed for UI checks.
+
 ### Idea films
 - **Video Editing** (`video_edit`, `prompts/video-edit.md`): Reels' ⋯ → Edit this version mode pauses playback for notes,
   with optional circles. Every note has `at_sec` in the source video's time; its circle is a normalized ellipse

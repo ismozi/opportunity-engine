@@ -20,7 +20,10 @@
   saved conversations/reload, stop/retry, draft retention, history drawer, no page errors/overflow. Screenshots and
   QA scripts in `data/chat-review/`. Additional checks passed for safe table/code rendering, scroll retention,
   offline drafts, hidden-chat polling cleanup, latest-chat reopening and a 375×440 simulated keyboard viewport.
-- [ ] Final production browser smoke after the navigation/announcement polish; UI/docs commit and human review.
+- [x] Final production browser smoke after navigation/announcement polish: New chat URL/reset, latest-chat resume,
+  fake-only model menu, multiline mobile Enter, safe Markdown, offline draft, scroll retention, hidden polling and
+  375×440 composer bounds pass with no page errors. `data/chat-review/extra-results.json` records the results.
+  Two working-step commits; UI, SPEC/AGENTS and README runbook complete. Ready for human review.
 
 Validation: inherited sandbox run hit localhost/Chromium permission errors plus a pre-existing mismatch between
 SPEC Appendix A and the already-updated Scout prompt. Synced the two missing constraint/Think-big paragraphs in
@@ -32,7 +35,7 @@ Limits: replies appear after the runner finishes and validates its answer (not s
 is saved context with no live web access. No real model or paid media calls, live DB migration or Android build.
 The viewport checks simulate keyboard height; a physical phone's keyboard has not been exercised.
 
-Next: finish the final smoke, then your review. Restart `pnpm start` to apply migration 0011 and run both worker
+Next: your review. Restart `pnpm start` to apply migration 0011 and run both worker
 and dashboard. No new environment variables, credentials or Android APK. This request does not start M3.
 
 ## Scout: ideas the user can use or judge themselves (2026-10-12, requested; review milestone)

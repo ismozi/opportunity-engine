@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CircleCheck, Clapperboard, CirclePause, CircleX, Clock, Coins, FlaskConical, Gauge, Hourglass, Layers, Lightbulb, LoaderCircle, Megaphone, Radar, Scale, ShieldCheck, Sparkles, Sprout, Undo2 } from "lucide-react";
+import { ArrowRight, CircleCheck, Clapperboard, CirclePause, CircleX, Clock, Coins, FlaskConical, Gauge, MessageCircle, Hourglass, Layers, Lightbulb, LoaderCircle, Megaphone, Radar, Scale, ShieldCheck, Sparkles, Sprout, Undo2 } from "lucide-react";
 import { cannotPitch, scoreBarPreview } from "@oe/stages";
 import {
   and,
@@ -14,6 +14,7 @@ import {
   getSettings,
   inArray,
   latestPitch,
+  ne,
   or,
   pendingApprovals,
   reviveTarget,
@@ -50,7 +51,7 @@ function NextStep({ database, opp }: { database: DB; opp: Opportunity }) {
   const active = database
     .select()
     .from(schema.jobs)
-    .where(and(eq(schema.jobs.opportunityId, opp.id), inArray(schema.jobs.status, ["running", "queued", "blocked_no_harness", "paused"])))
+    .where(and(eq(schema.jobs.opportunityId, opp.id), ne(schema.jobs.stage, "idea_chat"), inArray(schema.jobs.status, ["running", "queued", "blocked_no_harness", "paused"])))
     .orderBy(desc(schema.jobs.id))
     .all();
   const approvals = pendingApprovals(database).filter((a) => a.opportunityId === opp.id);
@@ -403,6 +404,7 @@ export default async function OpportunityPage({ params, searchParams }: Params) 
             </Pill>
           )}
         </div>
+        <Link href={`/opportunities/${opp.id}/chat`} className="btn" style={{ marginTop: 16 }}><MessageCircle aria-hidden />Ask about this idea</Link>
         <Stepper state={opp.state} stoppedAt={stoppedAt} />
       </header>
 

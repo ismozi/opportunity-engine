@@ -178,7 +178,7 @@ export function JobLive({ jobId, initialJob, initialRuns, initialEvents, opportu
               Disable {job.currentHarness}
             </button>
           )}
-          {job.stage !== "verify" && (job.status === "failed" || job.status === "cancelled") && (
+          {job.stage !== "verify" && job.stage !== "idea_chat" && (job.status === "failed" || job.status === "cancelled") && (
             <button type="button" className="btn primary" disabled={pending} onClick={() => start(async () => retry())}>
               {pending ? <LoaderCircle className="spin" aria-hidden /> : <RotateCcw aria-hidden />}
               Retry

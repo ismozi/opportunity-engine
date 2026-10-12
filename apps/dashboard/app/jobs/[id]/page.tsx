@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getJob, getOpportunity, listEvents, listOpportunities, runsForJob } from "@oe/core";
@@ -43,6 +44,8 @@ export default async function JobPage({ params }: Params) {
   }
 
   return (
+    <>
+    {job.stage === "idea_chat" && <div className="page" style={{ paddingBottom: 0 }}><Link className="btn" href={`/opportunities/${job.opportunityId}/chat?thread=${job.payload?.chatId}`}>Return to idea chat</Link></div>}
     <JobLive
       jobId={jobId}
       initialJob={jobView(job)}
@@ -54,5 +57,6 @@ export default async function JobPage({ params }: Params) {
       retry={retryThis}
       cancel={cancelThis}
     />
+    </>
   );
 }

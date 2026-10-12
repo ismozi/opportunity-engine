@@ -392,3 +392,21 @@ others.
 - **OpenCode Go runs fail with "Model unavailable"**: the provider isn't connected, or the model id is wrong (pick one
   from the list on the Harnesses page). The harness cools down until you fix it.
 - **Start the demo over**: stop `pnpm dev:demo` and delete `data/demo.sqlite*`.
+
+### Ask an agent about an idea
+
+Open an idea from **Ideas** or the Pipeline and click **Ask about this idea**. The most recent conversation reopens automatically. Choose the agent and model in the
+chat header, type a question, and send it. The worker answers using the idea's saved research, dated sources,
+scores and concerns, plus the conversation so far. Chats are private and saved in the same local database;
+**New chat** starts a separate discussion, and the history sidebar (menu on phones) reopens older conversations.
+
+Changing the model applies to the next reply, including **Try again** after a failure or stopped reply.
+**Stop reply** cancels that reply. Desktop Enter sends, Shift+Enter adds a line; on phones Enter adds a line and
+the arrow sends. Drafts survive reload in the current browser session. The model menu includes configured models
+and a custom model ID where the agent supports it. Disabled agents are omitted; a selected busy or cooling-down
+agent waits rather than silently switching models. Runs appear in Jobs with the usual usage/cost logs and caps.
+
+Run the dashboard **and worker** with `pnpm start` (or `pnpm start:demo` for fake agents). Startup applies migration
+`0011_idea_chats`; no new credentials or Android APK are needed. `pnpm demo:chat` exercises saved history, model
+changes, duplicate-send recovery, caps, stop/retry, redaction and the absence of pipeline side effects without tokens.
+Answers use saved research, with no live web access. Chat cannot make pipeline decisions or publish/build anything.
