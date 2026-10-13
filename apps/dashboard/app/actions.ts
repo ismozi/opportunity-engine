@@ -17,7 +17,6 @@ import {
   clearCooldown,
   ROUTABLE_STAGES,
   getSettings,
-  listOpportunities,
   markNotificationRead,
   promptsDir,
   resumePaused,
@@ -54,7 +53,6 @@ import {
   reevaluateBlocked,
   requestVerify,
   reviveOpportunity,
-  scoreBarPreview,
   rejectApproval,
   requestAssets,
   requestConcept,
@@ -69,6 +67,7 @@ import {
 } from "@oe/stages";
 import { getDb } from "../lib/db";
 import { detectAll } from "../lib/runners";
+import { attentionItems } from "../lib/attention";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -418,23 +417,24 @@ export async function applyScoreBarAction(opportunityId: number): Promise<Action
   }
 }
 
-/** The same for every opportunity still waiting under the old borderline verdict. */
-export async function applyScoreBarToAll(): Promise<ActionResult> {
-  const db = getDb();
-  let verified = 0;
-  let killed = 0;
-  const failed: string[] = [];
-  for (const o of listOpportunities(db).filter((x) => scoreBarPreview(db, x.id))) {
-    try {
-      if (applyScoreBar(db, o.id).to === "KILLED") killed++;
-      else verified++;
-    } catch (err) {
-      failed.push(`${o.title}: ${(err as Error).message}`);
-    }
+/**
+ * Hide a "Needs you" item, or show it again (undo). Only ids still on the list are kept, so the stored list stays
+ * short and an item that goes away and comes back shows again.
+ */
+export async function dismissAttentionAction(id: string, dismissed = true): Promise<ActionResult> {
+  try {
+    const db = getDb();
+    const s = getSettings(db);
+    const current = new Set(attentionItems(db, s, Date.now(), { includeDismissed: true }).map((i) => i.id));
+    const next = new Set(s.dismissedAttention.filter((x) => current.has(x)));
+    if (dismissed) next.add(id);
+    else next.delete(id);
+    setSetting(db, "dismissedAttention", [...next].slice(-500));
+    revalidatePath("/", "layout");
+    return { ok: true, message: dismissed ? "Dismissed" : "Back on the list" };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
   }
-  revalidatePath("/", "layout");
-  if (verified + killed === 0 && failed.length) return { ok: false, error: failed.join(" · ") };
-  return { ok: true, message: `Score bar applied: ${verified} verified, ${killed} killed.${failed.length ? ` ${failed.length} not decided: ${failed.join(" · ")}` : ""}` };
 }
 
 /** Undo a judgment kill (the verifier's or yours), back to the stage it was killed from. */

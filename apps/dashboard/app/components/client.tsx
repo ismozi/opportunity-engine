@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import { Check, CircleCheck, CircleX, Copy, Ellipsis, Heart, Info, LoaderCircle, ThumbsDown, ThumbsUp, X, type LucideIcon } from "lucide-react";
+import { Check, ChevronRight, CircleCheck, CircleX, Copy, Ellipsis, Heart, Info, LoaderCircle, ThumbsDown, ThumbsUp, X, type LucideIcon } from "lucide-react";
 import type { TasteSource, TasteVerdict } from "@oe/core";
 import type { ActionResult } from "../actions";
 import { haptic } from "./feel";
@@ -30,12 +30,14 @@ interface ToastItem {
   tone: ToastTone;
   title: string;
   description?: string;
+  /** One follow-up, such as Undo. */
+  action?: { label: string; run: () => void };
 }
 const toastListeners = new Set<(t: ToastItem) => void>();
 let toastSeq = 0;
 
-export function toast(t: { tone?: ToastTone; title: string; description?: string }): void {
-  const item = { id: ++toastSeq, tone: t.tone ?? "good", title: t.title, description: t.description };
+export function toast(t: { tone?: ToastTone; title: string; description?: string; action?: ToastItem["action"] }): void {
+  const item = { id: ++toastSeq, tone: t.tone ?? "good", title: t.title, description: t.description, action: t.action };
   for (const l of toastListeners) l(item);
 }
 
@@ -46,7 +48,7 @@ export function Toaster() {
   useEffect(() => {
     const add = (t: ToastItem) => {
       setItems((xs) => [...xs.slice(-3), t]);
-      setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== t.id)), t.tone === "crit" ? 9000 : 4500);
+      setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== t.id)), t.tone === "crit" ? 9000 : t.action ? 8000 : 4500);
     };
     toastListeners.add(add);
     return () => {
@@ -64,6 +66,11 @@ export function Toaster() {
               <div className="t-title">{t.title}</div>
               {t.description && <div className="t-desc">{t.description}</div>}
             </div>
+            {t.action && (
+              <button type="button" className="toast-action" onClick={() => { setItems((xs) => xs.filter((x) => x.id !== t.id)); t.action!.run(); }}>
+                {t.action.label}
+              </button>
+            )}
             <button type="button" aria-label="Dismiss" onClick={() => setItems((xs) => xs.filter((x) => x.id !== t.id))}>
               <X size={14} />
             </button>
@@ -78,6 +85,103 @@ export function Toaster() {
 function isNavigation(err: unknown): boolean {
   const digest = (err as { digest?: unknown } | null)?.digest;
   return typeof digest === "string" && (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_NOT_FOUND"));
+}
+
+// ─────────────────────────── folds ───────────────────────────
+
+const foldKey = (id: string) => `oe-fold:${id}`;
+
+/**
+ * A section whose body collapses from its header. Open by default; the choice is remembered on this device
+ * (localStorage, a convenience only: without it every fold starts open). `extra` sits in the header beside the
+ * toggle (it may hold its own controls).
+ */
+export function Fold({
+  id,
+  head,
+  extra,
+  children,
+  className = "fold",
+  headClassName = "fold-head",
+  bodyClassName = "fold-body",
+  label,
+}: {
+  id: string;
+  head: React.ReactNode;
+  extra?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  headClassName?: string;
+  bodyClassName?: string;
+  /** Accessible name of the section. */
+  label?: string;
+}) {
+  const [open, setOpen] = useState(true);
+  const bodyId = useId();
+  useLayoutEffect(() => {
+    try {
+      if (localStorage.getItem(foldKey(id)) === "closed") setOpen(false);
+    } catch {
+      // storage blocked: start open
+    }
+  }, [id]);
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    haptic("tick");
+    try {
+      if (next) localStorage.removeItem(foldKey(id));
+      else localStorage.setItem(foldKey(id), "closed");
+    } catch {
+      // storage blocked: the fold still works for this visit
+    }
+  };
+  return (
+    <section className={className} data-open={open} aria-label={label}>
+      <div className={headClassName}>
+        <button type="button" className="fold-toggle" aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
+          <ChevronRight className="fold-chevron" aria-hidden />
+          {head}
+        </button>
+        {extra}
+      </div>
+      <div id={bodyId} className={bodyClassName} hidden={!open}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A "Needs you" item with a dismiss button: it hides at once, the server remembers it (so it stays hidden on every
+ * device and in the nav counts), and the toast offers Undo.
+ */
+export function DismissibleItem({ dismiss, title, className = "attn", children }: { dismiss: (dismissed: boolean) => Promise<ActionResult>; title: string; className?: string; children: React.ReactNode }) {
+  const [hidden, setHidden] = useState(false);
+  const [, start] = useTransition();
+  const set = (dismissed: boolean) => {
+    setHidden(dismissed);
+    if (dismissed) haptic("tap");
+    start(async () => {
+      try {
+        const res = await dismiss(dismissed);
+        if (!res.ok) throw new Error(res.error);
+        if (dismissed) toast({ tone: "info", title: "Dismissed", description: title, action: { label: "Undo", run: () => set(false) } });
+      } catch (err) {
+        setHidden(!dismissed);
+        toast({ tone: "crit", title: "That didn't work", description: (err as Error).message });
+      }
+    });
+  };
+  if (hidden) return null;
+  return (
+    <div className={className}>
+      {children}
+      <button type="button" className="attn-dismiss" onClick={() => set(true)} aria-label={`Dismiss: ${title}`} title="Dismiss">
+        <X aria-hidden />
+      </button>
+    </div>
+  );
 }
 
 // ─────────────────────────── time ───────────────────────────

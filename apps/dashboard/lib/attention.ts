@@ -1,25 +1,34 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { allHarnessStatuses, getSettings, listJobs, listOpportunities, pendingApprovals, type DB, type Settings } from "@oe/core";
-import { awaitsVerifyDecision, edgeFromEnv, reelReviewQueue, operatorMissing, scoreBarPreview } from "@oe/stages";
+import { edgeFromEnv, reelReviewQueue, operatorMissing } from "@oe/stages";
 import { until } from "./format";
 import { stageLabel } from "./meta";
 
 export interface AttentionItem {
   id: string;
-  kind: "approval" | "pitches" | "scorebar" | "review" | "calibration" | "operator" | "edge" | "blocked" | "failed" | "harness";
+  kind: "approval" | "pitches" | "operator" | "edge" | "blocked" | "failed" | "harness";
   tone: "warn" | "crit" | "info";
   title: string;
   desc: string;
   href: string;
   action: string;
-  /** For "scorebar": what applying the bar does to each one. */
-  lines?: string[];
 }
 
 const FAILED_WINDOW_MS = 3 * 86_400_000;
 
-/** Everything that is waiting on you, most actionable first. */
-export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date.now()): AttentionItem[] {
+/**
+ * Everything that is waiting on you, most actionable first, minus what you dismissed. An item's id names its content
+ * (the ideas in the Reels queue, a harness's status), so a dismissed item shows again when it changes.
+ */
+export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date.now(), { includeDismissed = false } = {}): AttentionItem[] {
+  const items = allAttentionItems(db, s, now);
+  if (includeDismissed) return items;
+  const dismissed = new Set(s.dismissedAttention);
+  return items.filter((i) => !dismissed.has(i.id));
+}
+
+function allAttentionItems(db: DB, s: Settings, now: number): AttentionItem[] {
   const opps = new Map(listOpportunities(db).map((o) => [o.id, o]));
   const items: AttentionItem[] = [];
 
@@ -42,46 +51,13 @@ export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date
   if (queue.length) {
     const names = queue.slice(0, 3).map((i) => `“${i.opp.title}”`);
     items.push({
-      id: "pitches",
+      id: `pitches-${createHash("sha1").update(queue.map((i) => i.opp.id).sort((a, b) => a - b).join(",")).digest("hex").slice(0, 12)}`,
       kind: "pitches",
       tone: "info",
       title: queue.length === 1 ? `An idea waits in Reels: ${names[0]}` : `${queue.length} ideas wait in Reels`,
       desc: queue.length === 1 ? "Watch its film, then validate or pass." : `${names.join(", ")}${queue.length > 3 ? ` and ${queue.length - 3} more` : ""}. Watch each film, then validate or pass.`,
       href: `/reels?at=${queue[0]!.opp.id}`,
       action: "Look",
-    });
-  }
-  const pitched = new Set(queue.map((i) => i.opp.id));
-  // Judged "borderline" before the score bar existed: one item, decided from the scores Verify already gave.
-  const legacy = [...opps.values()].flatMap((o) => {
-    const bar = o.state === "DISCOVERED" ? scoreBarPreview(db, o.id) : null;
-    return bar ? [{ o, bar }] : [];
-  });
-  if (legacy.length) {
-    const killed = legacy.filter((x) => !x.bar.pass).length;
-    items.push({
-      id: "scorebar",
-      kind: "scorebar",
-      tone: "warn",
-      title: `${legacy.length === 1 ? "1 idea was" : `${legacy.length} ideas were`} judged before the score bar`,
-      desc: `Verify called ${legacy.length === 1 ? "it" : "them"} borderline. The bar (${s.verifyBar.toFixed(1)}) decides from the scores it gave: ${legacy.length - killed} verified, ${killed} killed, revivable. No agent runs.`,
-      href: legacy.length === 1 ? `/opportunities/${legacy[0]!.o.id}` : "/",
-      action: "Apply the bar",
-      lines: legacy.map((x) => `${x.o.title}: ${x.bar.score.toFixed(1)} → ${x.bar.pass ? "verified" : "killed"}`),
-    });
-  }
-  for (const o of opps.values()) {
-    // A your-call idea with a pitch is decided from the pitch (it's in the first-look queue).
-    if (o.state !== "DISCOVERED" || !awaitsVerifyDecision(db, o.id) || legacy.some((x) => x.o.id === o.id) || pitched.has(o.id)) continue;
-    const v = (o.verification ?? {}) as { review?: string[]; summary?: string };
-    items.push({
-      id: `review-${o.id}`,
-      kind: "review",
-      tone: "warn",
-      title: `Your call: “${o.title}”`,
-      desc: v.review?.[0] ?? v.summary ?? "Read the research case for and against, then decide.",
-      href: `/opportunities/${o.id}`,
-      action: "Decide",
     });
   }
   if (approvals.length && operatorMissing(s.operator).length) {
@@ -133,7 +109,7 @@ export function attentionItems(db: DB, s: Settings = getSettings(db), now = Date
   for (const h of allHarnessStatuses(db, s)) {
     if (!s.harnessPriority.includes(h.id) || (h.status !== "not_installed" && h.status !== "not_authenticated")) continue;
     items.push({
-      id: `harness-${h.id}`,
+      id: `harness-${h.id}-${h.status}`,
       kind: "harness",
       tone: "crit",
       title: `${h.label} ${h.status === "not_installed" ? "isn't installed" : "isn't logged in"}`,

@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Ellipsis, Info, Maximize, MessageCircle, Pencil, RefreshCw, Sparkles, Play, Volume2, VolumeX } from "lucide-react";
 import type { TasteSource, TasteVerdict } from "@oe/core";
 import type { ActionResult } from "../actions";
 import type { Reel, ReelVersion } from "../../lib/reels";
+import { REEL_BUCKETS, type ReelBucket } from "../../lib/meta";
 import { ActionButton, Dialog, TasteButtons, VersionLike } from "../components/client";
 import { rerunFilmAction } from "../actions";
 import { VideoEditor } from "./video-editor";
@@ -25,12 +26,32 @@ const day = (iso: string) => new Date(iso).toLocaleString("en-CA", { month: "sho
  * the top), starting on the one you liked (else the latest); the heart likes the version on screen (one per brief).
  * ⋯ shows what the version cost and the rest (details, MP4, hide the UI). Press and hold the film to see it alone;
  * "Hide UI" keeps it that way, full screen, until a tap.
+ * The switch at the top picks the list: New (undecided), Validated or Passed. A reel you decide on stays where it is
+ * until you switch lists or leave, so the decision's answer stays on screen.
  * Keys: ↓/J next, ↑/K previous, ←/→ other versions, Space pause, M sound, F hide the UI, I info, O open the pitch.
  */
 type Rate = (opportunityId: number, verdict: TasteVerdict | null, source: TasteSource) => Promise<ActionResult>;
 type Like = (videoId: number, liked: boolean) => Promise<ActionResult>;
 
-export function ReelFeed({ reels, start, rate, like }: { reels: Reel[]; start: number; rate: Rate; like: Like }) {
+export function ReelFeed({ reels: all, bucket, at, rate, like }: { reels: Reel[]; bucket: ReelBucket; at?: number; rate: Rate; like: Like }) {
+  const [show, setShow] = useState(bucket);
+  const lastBucket = useRef(bucket);
+  useLayoutEffect(() => {
+    // A link with another ?show= (or ?at= in another list) switches; a cached tab coming back keeps its list.
+    if (lastBucket.current !== bucket) setShow(bucket);
+    lastBucket.current = bucket;
+  }, [bucket]);
+  /** Reels shown in this list keep their place after a decision moves them to another one, until the list changes. */
+  const kept = useRef<{ show: ReelBucket; ids: Set<number> }>({ show, ids: new Set() });
+  const reels = useMemo(() => {
+    const k = kept.current;
+    if (k.show !== show) kept.current = { show, ids: new Set() };
+    const list = all.filter((r) => r.bucket === show || kept.current.ids.has(r.oppId));
+    kept.current.ids = new Set(list.map((r) => r.oppId));
+    return list;
+  }, [all, show]);
+  const counts = useMemo(() => Object.fromEntries(REEL_BUCKETS.map((b) => [b.key, all.filter((r) => r.bucket === b.key).length])) as Record<ReelBucket, number>, [all]);
+  const start = Math.max(0, reels.findIndex((r) => r.oppId === at));
   const page = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(start);
@@ -83,15 +104,23 @@ export function ReelFeed({ reels, start, rate, like }: { reels: Reel[]; start: n
   );
 
   // Hiding or showing the UI changes every reel's height: stay on the same reel.
-  const activeIdea = useRef(reels[start]?.oppId);
+  const activeIdea = useRef<number | undefined>(reels[start]?.oppId);
   const activeRef = useRef(active);
-  const lastStart = useRef(start);
+  const lastAt = useRef(at);
   activeRef.current = active;
   useLayoutEffect(() => {
     // An explicit ?at= link still selects its idea; simply showing a cached tab must not reset the feed.
-    if (lastStart.current !== start) activeIdea.current = reels[start]?.oppId;
-    lastStart.current = start;
-  }, [start, reels]);
+    if (lastAt.current !== at && at !== undefined) activeIdea.current = at;
+    lastAt.current = at;
+  }, [at]);
+  const switchTo = (b: ReelBucket) => {
+    if (b === show) return;
+    haptic("tick");
+    activeIdea.current = all.find((r) => r.bucket === b)?.oppId;
+    activeRef.current = 0;
+    setActive(0);
+    setShow(b);
+  };
   // Activity hides cached tabs rather than removing them. Stop global chrome and transient sheets while hidden;
   // keep version selection, editor drafts, sound and the active idea for when the tab returns.
   useLayoutEffect(() => {
@@ -133,8 +162,8 @@ export function ReelFeed({ reels, start, rate, like }: { reels: Reel[]; start: n
       lastActive.current = active;
     }
     const r = reels[active];
-    if (r) window.history.replaceState(null, "", `?at=${r.oppId}`);
-  }, [active]);
+    window.history.replaceState(null, "", `?show=${show}${r ? `&at=${r.oppId}` : ""}`);
+  }, [active, show, reels]);
 
   const versionOf = useCallback(
     (r: Reel) => {
@@ -173,8 +202,22 @@ export function ReelFeed({ reels, start, rate, like }: { reels: Reel[]; start: n
   }, [active, bare, go, hideUi, info, openInfo, quotes, reels, turn, editId, decisionOpen]);
 
   const sheetOpen = quotes !== null || info !== null || editId !== null || decisionOpen;
+  const emptyText = REEL_BUCKETS.find((b) => b.key === show)?.empty;
   return (
     <div className={`reels-page${bare ? " bare" : ""}`} ref={page}>
+      <div className="reels-switch" role="group" aria-label="Which films">
+        {REEL_BUCKETS.map((b) => (
+          <button key={b.key} type="button" aria-pressed={show === b.key} onClick={() => switchTo(b.key)} title={`${b.label}: ${counts[b.key]}`}>
+            {b.label}
+            {counts[b.key] > 0 && b.key === "new" && <span className="reels-switch-count">{counts[b.key]}</span>}
+          </button>
+        ))}
+      </div>
+      {reels.length === 0 && (
+        <div className="reels-empty" role="status">
+          <p>{emptyText}</p>
+        </div>
+      )}
       <div className="reels" ref={scroller} aria-label="Idea films">
         {reels.map((r, i) => (
           <section key={r.oppId} className="reel" data-index={i} aria-label={`${r.product}, ${i + 1} of ${reels.length}`}>

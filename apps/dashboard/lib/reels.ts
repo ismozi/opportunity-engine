@@ -2,7 +2,7 @@ import "server-only";
 import { currentPitches, currentOpportunityVideos, getOpportunity, getJob, getVideo, ideaReview, tasteByOpportunity, type DB, type LandingInput, type TasteVerdict } from "@oe/core";
 import { activeFilmJob, firstLookStatus, reelReviewQueue, savedBrief } from "@oe/stages";
 import { briefFor } from "./first-look";
-import type { Tone } from "./meta";
+import type { ReelBucket, Tone } from "./meta";
 import { opportunityVideoVersions } from "./video-versions";
 
 /** One version of a reel's video: swiped left and right. */
@@ -43,6 +43,7 @@ export interface Reel {
   /** Waiting for your first look (in the Pitches queue). */
   waiting: boolean;
   decided: string | null;
+  bucket: ReelBucket;
   /** Your like or dislike on the idea. */
   taste: TasteVerdict | null;
   /** The post text the Video agent wrote for the film, else the pitch's one-line digest. */
@@ -82,6 +83,9 @@ export function reelFeed(database: DB): Reel[] {
     const all = opportunityVideoVersions(database, opp.id);
     const job = activeFilmJob(database, opp.id);
     const review = ideaReview(database, opp.id);
+    const status = firstLookStatus(database, opp);
+    const bucket: ReelBucket =
+      review?.decision === "validated" || (!review && status === "beyond") ? "validated" : review?.decision === "passed" || (!review && status === "final") ? "passed" : "new";
     const versions: ReelVersion[] = [...all.filter((v) => v.id === video.id), ...all.filter((v) => v.id !== video.id)].map((v) => ({
       id: v.id,
       video: `/videos/${v.file}`,
@@ -103,7 +107,7 @@ export function reelFeed(database: DB): Reel[] {
     reels.push({
       oppId: opp.id,
       pitchId: pitch?.id ?? null,
-      status: firstLookStatus(database, opp),
+      status,
       job: job ? { id: job.id, stage: job.stage, status: job.status } : null,
       product,
       handle: handleOf(product),
@@ -113,6 +117,7 @@ export function reelFeed(database: DB): Reel[] {
       chip: brief.chip,
       waiting: waiting.has(opp.id),
       decided: review?.decision === "validated" ? "Validated" : review?.decision === "passed" ? "Passed" : null,
+      bucket,
       taste: taste.get(opp.id) ?? null,
       caption: meta.caption ?? brief.digest?.tldr ?? opp.oneLiner ?? "",
       quotes: brief.quotes,

@@ -161,6 +161,12 @@ Runtime data:
   palette validator (CVD separation, contrast against both surfaces) and record it in PROGRESS.md.
 - Every screen answers "what do I do next?": empty states explain and offer the next action; destructive actions
   confirm in a dialog (Kill/Park ask for the logged reason); results surface as toasts.
+- Pipeline (2026-10-12, the user's call): a board only (no table view), Running now first, then Needs you. Only
+  verified ideas are on it (VERIFIED onward; the archive holds killed/parked ideas that once reached VERIFIED):
+  DISCOVERED is old research and revived ideas, and lives on the Ideas page. No Verify-era items (score bar, "your
+  call", same-harness check) on this screen. Needs you items are dismissable (`dismissAttentionAction`,
+  `settings.dismissedAttention`, Undo in the toast; ids name their content so a changed item shows again, and the
+  nav counts skip dismissed ones). Sections and board columns collapse (`Fold` in client.tsx, remembered per device).
 - Client components ("use client") must not import runtime code from `@oe/core` (type-only imports are fine), and
   only receive serializable props: pass rendered icons (`icon={<RefreshCw />}`), never icon components. Server
   actions can be passed.
@@ -382,7 +388,9 @@ Runtime data:
   found it poor). `OE.music` is part of the runtime contract: add to it, don't change it.
 - **Reels** (`/reels`, `app/reels/`, `lib/reels.ts`) is the landing screen (`/` redirects there) and first phone
   tab. Pipeline is `/pipeline`; Ideas (`/pitches`) holds research/progress. Stored films are shown newest first,
-  one per screen, with versions swiped horizontally. Viewing never runs an agent.
+  one per screen, with versions swiped horizontally. Viewing never runs an agent. A switch at the top centre picks
+  New (no decision yet), Validated or Passed (`Reel.bucket`, `REEL_BUCKETS` in meta.ts; `?show=`): New by default,
+  Validated when nothing is new. A reel you decide on stays in place until you switch lists or leave.
 - Validate/Pass sit below the caption. Pass uses the reason/confirmation dialog; validating a judgment kill asks
   what Verify missed. Decisions give a haptic and a visible answer. Thumbs remain Scout taste; the heart remains
   the favourite film per brief. Never merge these decisions without asking the user.

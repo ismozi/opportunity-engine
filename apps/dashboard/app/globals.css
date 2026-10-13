@@ -1997,11 +1997,17 @@ input[type="checkbox"] {
     text-align: left;
   }
   .attn {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .attn > .btn {
     grid-column: 1 / -1;
+    grid-row: 2;
     justify-self: start;
+  }
+  .attn > .attn-dismiss {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
   }
 }
 .board-later {
@@ -2164,7 +2170,7 @@ input[type="checkbox"] {
 }
 .attn {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 12px;
   align-items: center;
   padding: 12px 14px;
@@ -2199,6 +2205,26 @@ input[type="checkbox"] {
 .attn-icon.good {
   background: var(--good-soft);
   color: var(--good-text);
+}
+.attn-dismiss {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px -6px 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.attn-dismiss:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.attn-dismiss svg {
+  width: 16px;
+  height: 16px;
 }
 .attn-title {
   font-weight: 500;
@@ -3313,6 +3339,74 @@ dialog.dialog[open] {
   padding: 0;
   display: grid;
   place-items: center;
+}
+.toast:has(.toast-action) {
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+}
+.toast button.toast-action {
+  color: var(--accent-text);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 0 4px;
+}
+
+/* collapsible sections (Fold in client.tsx) */
+.pipeline-section {
+  margin-bottom: 28px;
+}
+.fold-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.fold[data-open="false"] > .fold-head {
+  margin-bottom: 0;
+}
+.fold-toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 6px 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-toggle .hint {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.fold-chevron {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  align-self: center;
+  color: var(--text-3);
+  transform: rotate(90deg);
+  transition: transform 150ms var(--ease);
+}
+[data-open="false"] > * > .fold-toggle > .fold-chevron {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-chevron {
+    transition: none;
+  }
+}
+.board-col-head .fold-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  padding: 0;
+}
+.board-col-head .fold-chevron {
+  width: 14px;
+  height: 14px;
 }
 @keyframes toast-in {
   from {
@@ -4665,10 +4759,88 @@ dialog.palette {
     height: calc(100dvh - var(--mobile-bar-h, 57px));
   }
 }
+/* The list switch (New, Validated, Passed): above the film on wide screens, on it on a phone. Dark in both themes. */
+.reel {
+  padding-top: 64px;
+}
+.reels-switch {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--reel-scrim);
+  transform: translateX(-50%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.reels-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--reel-ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.reels-switch button[aria-pressed="true"] {
+  background: var(--reel-ink);
+  color: var(--reel-bg);
+}
+.reels-switch-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  opacity: 0.75;
+}
+.reels-page.bare .reels-switch {
+  display: none;
+}
+.reels-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  pointer-events: none;
+}
+.reels-empty p {
+  max-width: 320px;
+  margin: 0;
+  padding: 20px 22px;
+  border-radius: var(--r-xl);
+  background: var(--reel-bg);
+  color: var(--reel-ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+.reels-page:has(.reels-empty) .reels-nav {
+  display: none;
+}
+
 /* Phone: the reel fills the screen, the actions sit on it, like the apps it imitates. */
 @media (max-width: 640px) {
   .reel {
     padding: 0;
+  }
+  .reels-switch {
+    top: calc(env(safe-area-inset-top) + 10px);
+  }
+  .reels-switch button {
+    padding: 0 10px;
+  }
+  .reel-dots {
+    top: calc(env(safe-area-inset-top) + 58px);
   }
   .reel-frame {
     position: relative;

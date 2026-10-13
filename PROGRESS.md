@@ -1,5 +1,30 @@
 # PROGRESS.md — handoff log
 
+## Pipeline and Reels cleanup (2026-10-12, requested; review milestone)
+
+- [x] Pipeline: Verify is part of Scout, so VERIFIED is simply where an idea joins the pipeline. The Discovered
+  column, "Your call" / "Same-harness check" pills and the score-bar / Your-call attention items are gone from this
+  screen (`applyScoreBarToAll` removed; the per-idea score-bar action on opportunity pages stays). Only verified ideas
+  are shown; the archive keeps killed/parked ideas that once reached VERIFIED (`everVerified()` in core).
+- [x] Board only (the table view and its toggle are removed); Running now moved to the top, above Needs you.
+- [x] Needs you items dismiss with an ✕ (hidden at once, Undo in an 8 s toast). Stored server-side in
+  `settings.dismissedAttention` so every device and the sidebar/tab counts agree; pruned to items still present, and
+  aggregate ids name their content (the Reels queue's ideas, a harness's status) so a changed item shows again.
+- [x] Running now, Needs you and each board column collapse (`Fold`, remembered per device in localStorage).
+- [x] Reels: New / Validated / Passed switch at the top centre (dark pill, above the film on wide screens, on it on a
+  phone). New by default, Validated when nothing is new (then Passed). `?at=` opens the list holding that idea;
+  the address keeps `?show=`. A reel you decide on stays until you switch lists, so its answer stays visible.
+
+Validation: typecheck passes; focused tests (state-queue, rules, tab-memory, momentum) **50 passed**. Browser check on
+a separate demo DB (worktree, port 3120, a rendered sample film attached to three demo ideas): dismiss + Undo, count
+updates, folds remembered across reloads, list switching, pass → stays in New → empty New message → fresh load opens
+Validated; desktop dark and 375 px light. Console shows only the existing dev-mode "uncached data" warning (every page).
+
+Known issue (pre-existing): `pnpm demo:data` fails at its film step: the fake recordings have no `film_brief` stage
+since Film brief became the default.
+
+Next: your review; restart `pnpm start` to pick up the dashboard changes. No migration.
+
 ## Scout research continuation and smaller honest batches (2026-10-12, requested; review milestone)
 
 - [x] New researched Scout contract accepts 1–5 candidates (3–5 remains the target); the legacy Scout contract

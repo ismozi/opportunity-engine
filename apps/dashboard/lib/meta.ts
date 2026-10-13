@@ -5,8 +5,8 @@ export type Tone = "good" | "warn" | "crit" | "info" | "muted";
 /** Pipeline states. Colors come from the validated ordinal ramp (later stage = darker in light mode); KILLED and
  * PARKED step out of the sequence. Labels always accompany the color. */
 export const STATE_META: Record<string, { label: string; desc: string; color: string }> = {
-  DISCOVERED: { label: "Discovered", desc: "Ideas waiting for your call, including ones you revive and older research that needs a decision.", color: "var(--ord-1)" },
-  VERIFIED: { label: "Verified", desc: "Survived the evidence rule and an adversarial review. Look at its pitch, then Go deeper to design concepts.", color: "var(--ord-2)" },
+  DISCOVERED: { label: "Discovered", desc: "Older research and revived ideas, not yet verified: they wait outside the pipeline for your call.", color: "var(--ord-1)" },
+  VERIFIED: { label: "Verified", desc: "Scout's research passed: sources re-checked, the evidence rule, competition and wedge. Watch its film in Reels, then validate it to make its page.", color: "var(--ord-2)" },
   CONCEPTED: { label: "Concepted", desc: "Has product concepts; landing pages and kits are being written.", color: "var(--ord-3)" },
   ASSETS_READY: { label: "Assets ready", desc: "A landing page and distribution kit are waiting for your approval.", color: "var(--ord-3)" },
   TESTING: { label: "Testing", desc: "A landing page is live and collecting signups.", color: "var(--ord-4)" },
@@ -91,3 +91,20 @@ export const APPROVAL_STATUS: Record<string, { label: string; tone: Tone }> = {
   rejected: { label: "Rejected", tone: "muted" },
   withdrawn: { label: "Replaced by a newer version", tone: "muted" },
 };
+
+/**
+ * Which list a reel is in (the switch at the top of Reels): new until you decide, then validated or passed. Ideas
+ * already further along without a recorded decision count as validated; rule kills as passed.
+ */
+export type ReelBucket = "new" | "validated" | "passed";
+export const REEL_BUCKETS: ReadonlyArray<{ key: ReelBucket; label: string; empty: string }> = [
+  { key: "new", label: "New", empty: "No new films. New ideas arrive here as Scout's research passes and their films render." },
+  { key: "validated", label: "Validated", empty: "Nothing validated yet. Validate a new film to make its page and continue." },
+  { key: "passed", label: "Passed", empty: "Nothing passed yet. Ideas you pass on stay here, and can be revived." },
+];
+export const isReelBucket = (s: string | undefined): s is ReelBucket => REEL_BUCKETS.some((b) => b.key === s);
+
+/** New when there are any, else validated, else passed (else new, empty). */
+export function defaultReelBucket(reels: ReadonlyArray<{ bucket: ReelBucket }>): ReelBucket {
+  return REEL_BUCKETS.find((b) => reels.some((r) => r.bucket === b.key))?.key ?? "new";
+}

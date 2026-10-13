@@ -124,6 +124,8 @@ export const SettingsSchema = z.object({
   }),
   notifications: z.object({ desktop: z.boolean() }),
   killSwitch: z.object({ engaged: z.boolean(), at: z.string().nullable(), reason: z.string() }),
+  /** "Needs you" items dismissed on the Pipeline page (their ids; an item that goes away and comes back shows again). */
+  dismissedAttention: z.array(z.string().max(200)).max(500),
   /**
    * Who is asking for consent and sending email (CASL: name + mailing address + a contact method must appear on
    * every consent request). Shown on every landing page and privacy page. Publishing is blocked until filled in.
@@ -246,6 +248,7 @@ export const DEFAULT_SETTINGS: Settings = {
   worker: { concurrency: 2, perHarnessConcurrency: 1, maxFailures: 3 },
   notifications: { desktop: true },
   killSwitch: { engaged: false, at: null, reason: "" },
+  dismissedAttention: [],
   operator: { name: "", email: "", mailingAddress: "", brand: "" },
   publish: { target: "cloudflare" },
   trademarks: ["Garmin", "BaseCamp", "Apple", "macOS", "Weebly", "Google", "Microsoft", "Amazon", "Reddit"],
