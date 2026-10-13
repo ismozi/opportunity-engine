@@ -1,5 +1,32 @@
 # PROGRESS.md — handoff log
 
+## Scout remembers rejected ideas; no repair for honest empty batches (2026-10-12, requested; review milestone)
+
+Why: job 373 (Haiku 5.5) ran 58 min, 9 runs, ~$7.1 of subscription quota, and every attempt researched 20–38 ideas
+and rejected all of them; each retry started blind and re-killed the same ideas (parking-sign reader, cloned-voice
+bedtime stories, jigsaw solver, video home inventory). The last four Scouts (Codex and Haiku) ended the same way.
+
+- [x] `packages/core/src/scout-memory.ts`: `rememberRejections()` keeps an invalid attempt's killed shortlist on the
+  job (`payload.rejected`, deduped by title); `scoutRejections()` reads those plus finished jobs' `result.shortlist`,
+  the current job's first, then newest, minus titles that became opportunities, capped at 100 (reason cut to 180
+  chars). Existing history (754 rejected ideas in finished jobs) counts at once; no migration.
+- [x] `prompts/scout.md` gets `{rejected_ideas}` next to prior opportunities: don't research them again unless new
+  dated evidence overturns the reason. The repair continuation's task context includes it too.
+- [x] Engine: new optional `StageModule.onInvalidOutput()` sees each invalid output before repair/failure. Scout's
+  records the rejections and, for an empty batch with a rejected shortlist, skips the repair run: the attempt counts
+  as a failure ("No survivors: …") and the retry starts fresh with the memory. Retries stay (the user wants a Scout
+  click to keep trying for opportunities); an empty batch with no shortlist is still repaired.
+- [x] Tests (scout-research): empty batch → no repair, second attempt's prompt lists the first's rejections, later
+  Scouts see them (minus opportunities); repair continuation keeps its policy/limits and now carries the rejections;
+  exhausted empty attempts = 3 runs, not 6. Focused scout/prompts/engine tests **51 passed**, typecheck passes,
+  `pnpm demo:m1` **7/7**. No live agents.
+
+Not changed: the competition-gap bar stays at 3 (discussed: lowering it alone would have passed 4 ideas since
+2026-10-07, all with a wedge that didn't hold, i.e. it would drop the wedge requirement). Job 373's own rejections
+were never stored (it predates this); its run folders still hold them if wanted.
+
+Next: review, merge, restart `pnpm start` so the worker loads the new engine and prompt.
+
 ## Pipeline and Reels cleanup (2026-10-12, requested; review milestone)
 
 - [x] Pipeline: Verify is part of Scout, so VERIFIED is simply where an idea joins the pipeline. The Discovered

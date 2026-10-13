@@ -17,6 +17,10 @@ import {
   matchKillList,
   overallScore,
   priorOpportunities,
+  rejectedFrom,
+  rejectedIdeasSection,
+  rememberRejections,
+  scoutRejections,
   sameCommunity,
   schema,
   shapeCoverage,
@@ -141,7 +145,27 @@ export const scoutStage: StageModule<ResearchedScoutOutput> = {
       revenue_scale: REVENUE_CEILING_SCALE,
       parallel_runs: parallelRunNote(ctx.job.payload),
       taste: tasteSection(tasteProfile(ctx.db)),
+      rejected_ideas: rejectedIdeasSection(scoutRejections(ctx.db, { jobId: ctx.job.id })),
     };
+  },
+
+  /**
+   * An invalid output's rejected shortlist is kept on the job for its next attempt. An empty batch with rejections is
+   * an honest "nothing survived", not a mistake to repair: the attempt counts as a failure and the next one (the job
+   * retries up to its failure limit) starts fresh, with every idea rejected so far in its prompt.
+   */
+  onInvalidOutput(ctx, raw) {
+    let output: { shortlist?: unknown; candidates?: unknown } | undefined;
+    try {
+      output = raw ? (JSON.parse(raw) as typeof output) : undefined;
+    } catch {
+      return;
+    }
+    const rejected = rejectedFrom(output?.shortlist);
+    rememberRejections(ctx.db, ctx.job.id, rejected);
+    if (Array.isArray(output?.candidates) && output.candidates.length === 0 && rejected.length) {
+      return { skipRepair: `No survivors: Scout researched and rejected ${rejected.length} idea${rejected.length === 1 ? "" : "s"}; they are kept so the next attempt researches new ground` };
+    }
   },
 
   async validate(ctx, output) {
