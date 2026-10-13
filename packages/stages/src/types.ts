@@ -60,6 +60,8 @@ export interface StageModule<T = unknown> {
   promptName: string;
   schema: z.ZodType<T>;
   policy(outputFile: string): PermissionPolicy;
+  /** Optional stage-specific repair, with the original task context and its own permission policy. */
+  repair?: { promptName: string; policy(outputFile: string): PermissionPolicy };
   /** Optional non-agent work before the first run (e.g. the worker's own HTTP check of sources). */
   prepare?(ctx: StageContext, deps: PrepareDeps): Promise<void>;
   promptVars(ctx: StageContext): Record<string, string>;

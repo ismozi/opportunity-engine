@@ -1,7 +1,7 @@
 import { copyFileSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { enqueueJob, eq, getJob, getSettings, listJobs, listOpportunities, recordingsDir, schema, setSetting, sourcesFor, ResearchedScoutOutputSchema, type ResearchedScoutOutput } from "@oe/core";
 import { requestScout, requestVerify, retryJob } from "../src";
 import { pipeline, stubFetch } from "./helpers";
@@ -24,6 +24,45 @@ async function researched(change: (output: ResearchedScoutOutput) => void, fetch
 }
 
 describe("Scout owns the full research; the human owns the second opinion", () => {
+  it.each([1, 2])("accepts %i checked survivors without padding or repair", async (count) => {
+    const { db, job } = await researched((o) => {
+      o.candidates = o.candidates.slice(0, count);
+      for (const c of o.candidates) { c.lens = "need"; c.product_shape = "app_addon"; }
+    });
+    expect(getJob(db, job.id)).toMatchObject({ status: "done", attempts: 1, failures: 0 });
+    expect(listOpportunities(db)).toHaveLength(count);
+    expect(db.select().from(schema.runs).all()).toHaveLength(1);
+  });
+
+  it("continues an empty batch with web access, original context and unchanged limits", async () => {
+    const dir = recording((o) => { o.candidates = []; o.shortlist.forEach((s) => { s.status = "killed"; s.reason = "No checked evidence for a surviving wedge."; }); });
+    const p = await pipeline({ recordingsDir: dir, recordings: { fake: { scout: ["changed", "demo-scout"] } } });
+    setSetting(p.db, "autoChain", { ...getSettings(p.db).autoChain, video: false });
+    const run = vi.spyOn(p.runners.get("fake")!, "run");
+    const { job } = requestScout(p.db);
+    await p.scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    expect(getJob(p.db, job.id)).toMatchObject({ status: "done", attempts: 1, failures: 0 });
+    const [first, repair] = run.mock.calls.map(([req]) => req);
+    expect(repair!.policy).toEqual(first!.policy);
+    expect(repair!.policy).toMatchObject({ web: "search_and_fetch", network: "web_only", shell: false, credentials: [], writePaths: ["output.json"] });
+    expect(repair!.limits).toEqual(first!.limits);
+    expect(repair!.workdir).toBe(first!.workdir);
+    expect(repair!.prompt).toContain(first!.prompt.replace(/\n[^\n]*Write exactly one JSON file[\s\S]*$/, ""));
+    expect(repair!.prompt).toContain('"candidates": []');
+    expect(repair!.prompt).toContain("continue searching for replacements");
+    expect(repair!.prompt).not.toContain("{task_prompt}");
+    expect(p.db.select().from(schema.runs).all().map((r) => r.promptVersion)).toEqual([expect.stringMatching(/^scout@/), expect.stringMatching(/^scout-repair@/)]);
+  });
+
+  it("still fails empty batches after the bounded attempts and creates no fake survivors", async () => {
+    const { db, job } = await researched((o) => { o.candidates = []; });
+    expect(getJob(db, job.id)).toMatchObject({ status: "failed", attempts: 3, failures: 3 });
+    expect(getJob(db, job.id)!.lastError).toMatch(/candidates: Too small: expected array to have >=1 items/);
+    expect(listOpportunities(db)).toEqual([]);
+    expect(listJobs(db).map((j) => j.stage)).toEqual(["scout"]);
+    expect(db.select().from(schema.runs).all()).toHaveLength(6);
+  });
+
   it("uses checked publication dates and claim support, not Scout's initial citations", async () => {
     const { db, idea } = await researched((o) => {
       const c = o.candidates[0]!;

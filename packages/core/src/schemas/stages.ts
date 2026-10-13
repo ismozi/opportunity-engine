@@ -250,7 +250,7 @@ export const ResearchedScoutOutputSchema = ScoutOutputSchema.extend({
   candidates: z.array(CandidateSchema.extend({
     constraint_check: ConstraintCheckSchema.extend({ judge_it_myself: JudgeItMyselfCheck }),
     research: ScoutResearchSchema,
-  })).min(3).max(5),
+  })).min(1).max(5),
 });
 export type ResearchedScoutOutput = z.infer<typeof ResearchedScoutOutputSchema>;
 

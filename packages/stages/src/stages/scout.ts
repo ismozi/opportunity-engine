@@ -86,10 +86,11 @@ export function scoutBreadthErrors(output: ScoutOutput): string[] {
   const minConsumer = Math.ceil(cs.length * MIN_CONSUMER_SHARE);
   const capability = cs.filter((c) => c.lens === "capability").length;
   const minCapability = Math.ceil(cs.length * MIN_CAPABILITY_SHARE);
-  if (capability < minCapability) {
+  // Small batches keep honest survivors rather than padding them to meet a mix intended for 3–5 ideas.
+  if (cs.length >= 3 && capability < minCapability) {
     errors.push(`only ${capability} of ${cs.length} candidates start from a capability (lens "capability"), at least ${minCapability} must: replace your weakest gap-driven candidates with products built on something AI can newly do that people will want`);
   }
-  if (consumer < minConsumer) {
+  if (cs.length >= 3 && consumer < minConsumer) {
     errors.push(`only ${consumer} of ${cs.length} candidates are full consumer products (product_shape "${CONSUMER_SHAPE}"), at least ${minConsumer} must be: replace your weakest small tools with your best consumer products for different communities`);
   }
   return errors;
@@ -114,6 +115,7 @@ export const scoutStage: StageModule<ResearchedScoutOutput> = {
   promptName: "scout",
   schema: ResearchedScoutOutputSchema,
   policy: (outputFile) => defaultPolicy("scout", outputFile),
+  repair: { promptName: "scout-repair", policy: (outputFile) => defaultPolicy("scout", outputFile) },
 
   promptVars(ctx) {
     const s = ctx.settings;

@@ -1,5 +1,29 @@
 # PROGRESS.md — handoff log
 
+## Scout research continuation and smaller honest batches (2026-10-12, requested; review milestone)
+
+- [x] New researched Scout contract accepts 1–5 candidates (3–5 remains the target); the legacy Scout contract
+  stays unchanged. Consumer/capability mix minimums apply to batches of 3–5, so one good survivor never needs
+  filler. Community separation, individual research/constraints, worker HTTP evidence and score/wedge checks stay.
+- [x] Scout-specific `scout-repair.md` continues research with the full task/context, previous output and errors,
+  web search/fetch and the original web-only policy; no shell, credentials or extra write paths. It may fetch
+  missing quotes/evidence or find replacements; other stages keep their offline structural repair. The task
+  context omits its duplicate output schema to avoid wasting context. Prompts and SPEC/AGENTS are in step.
+- [x] Existing limits unchanged: one continuation per attempt, the normal per-run caps and bounded failure count.
+  Empty batches remain invalid rather than becoming a success or fabricated survivor. Final repair errors now
+  appear in the redacted failure reason instead of only the generic “still invalid” message.
+- [x] Fake regression coverage: 1/2 survivors without padding or repair, empty output → research continuation with
+  original context and unchanged policy/limits/workdir, exhausted empty attempts → failure/no ideas or films,
+  and other stages' repairs remain offline. Focused checks and typecheck pass; `pnpm demo:m1` **7/7**.
+
+Validation: full fake-only suite **539 passed / 42 files** with browser/local-server permissions; final focused
+engine/research/prompt checks **75 passed**, typecheck passes and `pnpm demo:m1` **7/7**. The sandboxed baseline
+was stopped after local-server/Chromium permission errors. No live agents, media calls, DB changes, failed-job
+retries or dashboard UI changes. No real Scout quality/continuation run was made; judge the next one in Reels.
+
+Next: review, then restart `pnpm start` so the worker loads the new engine. Existing failed jobs keep their history;
+a dashboard retry/new Scout will use the continuation on its next invalid output. No migration or adapter flags.
+
 ## Private idea chat (2026-10-12, requested; review milestone)
 
 - [x] Local `idea_chats` / `idea_chat_messages` persistence (migration 0011), validated send/model/reply contracts,

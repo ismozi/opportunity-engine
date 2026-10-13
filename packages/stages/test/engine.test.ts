@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   configureRedaction,
   eq,
@@ -170,8 +170,19 @@ describe("failover (SPEC 4.5)", () => {
       ["fake", false, "invalid_output"],
       ["fake", true, "ok"],
     ]);
-    expect(runsOf(db, job.id)[1]!.promptVersion).toMatch(/^repair@/);
+    expect(runsOf(db, job.id)[1]!.promptVersion).toMatch(/^scout-repair@/);
     expect(getJob(db, job.id)!.status).toBe("done");
+  });
+
+  it("keeps other stages' repairs offline and structural", async () => {
+    const { db, scheduler, runners } = await pipeline({ recordings: { fake: { test_connection: ["demo-scout-invalid", "demo-test-connection"] } } });
+    const run = vi.spyOn(runners.get("fake")!, "run");
+    const { job } = requestTestConnection(db, "fake");
+    await scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    expect(getJob(db, job.id)!.status).toBe("done");
+    expect(runsOf(db, job.id)[1]!.promptVersion).toMatch(/^repair@/);
+    expect(run.mock.calls[1]![0].policy).toMatchObject({ web: "none", network: "none" });
+    expect(run.mock.calls[1]![0].prompt).toContain("Keep the content and facts unchanged");
   });
 
   it("still-invalid output after the repair fails over to the next harness", async () => {

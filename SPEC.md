@@ -207,7 +207,7 @@ These are defaults. Change them only with a stated reason, logged in PROGRESS.md
 
 ### Stage 1: Scout — discovery and checked research (revised 2026-10-12)
 - Runs on demand from the dashboard, and optionally on a schedule (default weekly, off by default).
-- Uses `prompts/scout.md` (Appendix A) and returns 3–5 candidates matching Appendix B.
+- Uses `prompts/scout.md` (Appendix A) and aims for 3–5 candidates matching Appendix B; 1–2 fully checked survivors are accepted.
 - It receives as context:
   - the kill list
   - titles and one-liners of every prior opportunity
@@ -221,7 +221,11 @@ second opinion. Scout fetches every citation and reports `research.sources`: exi
 where the date appears, claim support and an exact quote (null only when the page could not be read). It searches
 competitors and the wedge, supplies `research.wedge_check`, `competition_verdict`, the strongest honest `case_for`,
 and `concerns`, and returns final evidence-based scores. Unknown willingness to pay and conversion remain test
-questions, and competition alone is not failure. Scout drops failed candidates and returns 3–5 researched survivors.
+questions, and competition alone is not failure. Scout drops failed candidates and aims for 3–5 researched survivors; 1–2 honest survivors are accepted.
+The consumer/capability mix minimums apply to batches of 3–5, while each survivor still meets the full research
+contract. Empty batches trigger one research continuation with web access and the full Scout context; the existing
+run limits and failure cap still bound the work. Research repairs may fetch replacement evidence or find replacement
+ideas, and never promote rejected ideas to fill the batch. Other stages keep their offline structural repairs.
 
 The worker independently re-fetches each source URL without tokens. The application applies the evidence rule,
 constraint/kill-list/dedupe checks, the existing score-bar setting (`verifyBar`, retained for compatibility) and
@@ -458,12 +462,12 @@ For the chosen idea, give:
 **Pipeline override (append after the prompt above):**
 
 > You are running inside an automated pipeline, not a chat. Ignore "one idea per response" and "next". Instead:
-> - Return the top 3–5 surviving candidates, each fully researched.
+> - Aim for 3–5 surviving candidates, each fully researched; 1–2 fully checked survivors are enough. Never pad the batch with rejected ideas.
 > - Include the full shortlist (every candidate considered) with a kill reason for each one you dropped.
 > - Do not propose anything on the kill list or anything in the "prior opportunities" list you are given, or close variants of them.
 > - Prefer mechanism families that appear least often in the "already tested" lists you are given. Full consumer products are wanted however often they have been tested; among the other shapes, prefer those that appear least often.
-> - At least half of the candidates (rounded up) must be full consumer products, with `product_shape` "{consumer_shape}".
-> - At least a third of the candidates (rounded up) must start from a capability, with `lens` "capability"; the rest use "need".
+> - In batches of 3–5, at least half of the candidates (rounded up) must be full consumer products, with `product_shape` "{consumer_shape}".
+> - In batches of 3–5, at least a third of the candidates (rounded up) must start from a capability, with `lens` "capability"; the rest use "need".
 > - Every candidate states its `wedge`. `competition_gap` scores the wedge: 3 or more only when no product you found does it for the same people.
 > - Each candidate serves a different community (`community`): never two for the same product, platform or forum.
 > - At most 2 candidates may share any other product shape.
@@ -524,6 +528,6 @@ Candidate = {
 }
 ScoutOutput = {
   shortlist: Array<{ title: string; mechanism_family: string; product_shape: string; status: "chosen" | "killed"; reason: string }>
-  candidates: Candidate[]             // 3–5
+  candidates: Candidate[]             // legacy 3–5; new researched Scout accepts 1–5
 }
 ```

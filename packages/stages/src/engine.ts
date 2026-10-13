@@ -275,7 +275,7 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
       if (check.ok) return { ok: true, value: check.value, files, extra, result, recovered: check.recovered };
 
       db.update(schema.runs).set({ outputValid: false, status: "invalid_output" }).where(eq(schema.runs.id, result.runId)).run();
-      if (repairUsed) return { ok: false, outcome: countFailure(`output from ${harnessId} is still invalid after one repair run`) };
+      if (repairUsed) return { ok: false, outcome: countFailure(`output from ${harnessId} is still invalid after one repair run:\n${redact(check.errors)}`) };
       if (signal.aborted) return { ok: false, outcome: onAbort() };
       systemEvent(db, jobId, `Output does not match the schema:\n${check.errors}\nOne repair run on ${harnessId}.`, "warn", result.runId);
       result = await runOnce(deps, ctx, module, runner, signal, {
@@ -335,7 +335,8 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
   if (!repair) stage.setupWorkdir?.(ctx, workdir);
 
   const base = stage.policy(OUTPUT_FILE);
-  let policy: PermissionPolicy = repair && !("missing" in repair) ? { ...base, web: "none", network: "none" } : base;
+  const isFix = repair && !("missing" in repair);
+  let policy: PermissionPolicy = isFix ? stage.repair?.policy(OUTPUT_FILE) ?? { ...base, web: "none", network: "none" } : base;
   const report = runner.checkPolicy(policy);
   if (!report.enforced) {
     if (STRICT_POLICY_STAGES.has(job.stage)) throw new PolicyRefusal(`${harnessId} cannot enforce the ${job.stage} policy: ${report.gaps.join("; ")}`);
@@ -343,11 +344,21 @@ async function runOnce(deps: EngineDeps, ctx: StageContext, stage: StageModule<u
     systemEvent(db, job.id, `${harnessId} cannot fully enforce this stage's policy (${report.gaps.join("; ")}). Guardrail 9: running in an isolated workdir with no credentials.`, "warn");
   }
 
-  const isFix = repair && !("missing" in repair);
-  const template = loadPrompt(isFix ? "repair" : stage.promptName, deps.promptsDir);
+  const template = loadPrompt(isFix ? stage.repair?.promptName ?? "repair" : stage.promptName, deps.promptsDir);
   snapshotPrompt(db, template);
+  let taskPrompt = "";
+  if (isFix && stage.repair) {
+    const task = loadPrompt(stage.promptName, deps.promptsDir);
+    snapshotPrompt(db, task);
+    // The continuation's own contract carries the schema; don't repeat that large schema in the task context.
+    const instructions = task.content.replace(/\n[^\n]*Write exactly one JSON file[\s\S]*$/, "");
+    taskPrompt = renderPrompt(instructions, {
+      ...stage.promptVars(ctx), output_path: outputPath,
+      output_schema: JSON.stringify(jsonSchemaFor(stage.schema), null, 2),
+    });
+  }
   const vars: Record<string, string> = isFix
-    ? { validation_errors: repair.errors, previous_output: repair.previous }
+    ? { validation_errors: repair.errors, previous_output: repair.previous, task_prompt: taskPrompt }
     : stage.promptVars(ctx);
   let prompt = renderPrompt(template.content, {
     ...vars,

@@ -111,10 +111,14 @@ Runtime data:
 - `judge_it_myself` (2026-10-12): the user must be able to use or judge each idea themselves, with no expertise or
   specific situation (condition, trade, status, life event, device, hobby). Not a profile of the user's interests:
   they declined one to avoid biasing Scout. Required on new Scout research, optional on stored outputs.
-- Scout starts from capabilities as well as needs: at least a third of a run has `lens` "capability"
+- Scout aims for 3–5 researched survivors but accepts 1–2 honest survivors. Empty batches remain invalid.
+  Its repair uses `prompts/scout-repair.md`, the full original task context and the Scout web-only policy to continue
+  research, fetch missing evidence or find replacements. Keep the existing per-run limits and failure cap; other
+  stages retain offline structural repair. Never pad a batch with rejected ideas.
+- Scout starts from capabilities as well as needs: at least a third of a batch of 3–5 has `lens` "capability"
   (`MIN_CAPABILITY_SHARE`). Keep the prompt's list of repeated patterns (letter→appeal co-pilots, shutdown rescues,
   condition companions, rule navigators) as defaults to avoid; add to it when real runs converge on a new one.
-- Scout looks for full consumer products (`consumer_app` shape), not small tools: at least half of a run's candidates
+- Scout looks for full consumer products (`consumer_app` shape), not small tools: at least half the candidates in a batch of 3–5
   are consumer apps (`MIN_CONSUMER_SHARE`), with no per-shape cap on them. It spreads out by community and by the other
   shapes (`packages/core/src/schemas/shapes.ts`, `scoutBreadthErrors()`): one candidate per community, at most two of
   any other shape. Size is scored (`revenue_ceiling` on `REVENUE_CEILING_SCALE`, under $1k to over $100k a month,
