@@ -8,16 +8,17 @@ import { ActionButton, AutoRefresh } from "../components/client";
 import { EmptyState, PageHeader } from "../components/ui";
 import { db } from "../../lib/db";
 import { reelFeed } from "../../lib/reels";
+import { defaultReelBucket, isReelBucket } from "../../lib/meta";
 import { ReelFeed } from "./client";
 
 export const metadata: Metadata = { title: "Reels" };
 
 /** The pitch videos as a vertical feed, one per screen, swiped or scrolled. */
-export default async function ReelsPage({ searchParams }: { searchParams: Promise<{ at?: string }> }) {
+export default async function ReelsPage({ searchParams }: { searchParams: Promise<{ at?: string; show?: string }> }) {
   const database = await db();
   const reels = reelFeed(database);
   const making = listJobs(database, { statuses: ["queued", "running", "blocked_no_harness", "paused"] }).filter((j) => ["scout", "verify", "film_brief", "video", "video_edit", "pitch"].includes(j.stage));
-  const { at } = await searchParams;
+  const { at, show } = await searchParams;
   if (reels.length === 0) {
     const unfilmed = videoBacklog(database).length;
     return (
@@ -57,6 +58,8 @@ export default async function ReelsPage({ searchParams }: { searchParams: Promis
       </div>
     );
   }
-  const start = Math.max(0, reels.findIndex((r) => String(r.oppId) === at));
-  return <>{making.length > 0 && <AutoRefresh ms={5000} />}<ReelFeed reels={reels} start={start} rate={setTasteAction} like={likeVideoAction} /></>;
+  // An explicit list wins; else the list of the linked reel (?at=); else new, falling back to validated.
+  const linked = reels.find((r) => String(r.oppId) === at);
+  const bucket = isReelBucket(show) ? show : linked?.bucket ?? defaultReelBucket(reels);
+  return <>{making.length > 0 && <AutoRefresh ms={5000} />}<ReelFeed reels={reels} bucket={bucket} at={linked?.oppId} rate={setTasteAction} like={likeVideoAction} /></>;
 }

@@ -115,6 +115,9 @@ export const sourcesFor = (db: Tx, id: number): Source[] =>
   db.select().from(sources).where(eq(sources.opportunityId, id)).orderBy(asc(sources.id)).all();
 export const transitionsFor = (db: Tx, id: number): Transition[] =>
   db.select().from(transitions).where(eq(transitions.opportunityId, id)).orderBy(asc(transitions.id)).all();
+/** Opportunities that reached VERIFIED at some point (Scout's research passed, or you verified it), whatever their state now. */
+export const everVerified = (db: Tx): Set<number> =>
+  new Set(db.selectDistinct({ id: transitions.opportunityId }).from(transitions).where(eq(transitions.toState, "VERIFIED")).all().map((r) => r.id));
 
 export interface CostSummary {
   usdReal: number;

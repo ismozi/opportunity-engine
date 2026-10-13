@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight, CircleHelp, Clock, Coins, Columns3, Gauge, Inbox, List, Megaphone, Play, Scale, ShieldCheck, Sprout, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronRight, CircleHelp, Clock, Coins, Inbox, Megaphone, Play, ShieldCheck, Sprout, TriangleAlert, type LucideIcon } from "lucide-react";
 import {
   PIPELINE_STATES,
   boardCards,
   conceptsFor,
+  everVerified,
   familyLabel,
   getSettings,
   listJobs,
@@ -14,10 +15,9 @@ import {
   type BoardCard,
   type DB,
 } from "@oe/core";
-import { ActionButton, AutoRefresh, Elapsed, RelTime } from "../components/client";
-import { applyScoreBarToAll } from "../actions";
-import { Card, EmptyState, Meter, PageHeader, Pill, ScoreBars, SectionHead, StatePill } from "../components/ui";
-import { awaitsVerifyDecision } from "@oe/stages";
+import { AutoRefresh, DismissibleItem, Elapsed, Fold } from "../components/client";
+import { dismissAttentionAction } from "../actions";
+import { EmptyState, Meter, PageHeader, Pill, ScoreBars } from "../components/ui";
 import { attentionItems, type AttentionItem } from "../../lib/attention";
 import { db } from "../../lib/db";
 import { costLabel, pct, plural } from "../../lib/format";
@@ -26,11 +26,14 @@ import { STATE_META, stageLabel, stateLabel } from "../../lib/meta";
 
 export const metadata = { title: "Pipeline" };
 
-const MAIN = ["DISCOVERED", "VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"] as const;
-const LATER = PIPELINE_STATES.filter((s) => !(MAIN as readonly string[]).includes(s));
+/**
+ * Scout researches and verifies in one job, so an idea joins the pipeline once its research passes (VERIFIED).
+ * DISCOVERED holds only older research and revived ideas: they live on the Ideas page, not here.
+ */
+const MAIN = ["VERIFIED", "CONCEPTED", "ASSETS_READY", "TESTING"] as const;
+const LATER = PIPELINE_STATES.filter((s) => s !== "DISCOVERED" && !(MAIN as readonly string[]).includes(s));
 const EMPTY_HINT: Record<string, string> = {
-  DISCOVERED: "Ideas you revive and older research wait here for your call.",
-  VERIFIED: "Ideas that survive Verify. Look at their pitch, then go deeper to design concepts.",
+  VERIFIED: "Ideas whose research passed. Watch their films in Reels and validate one to make its page.",
   CONCEPTED: "Concepts wait here while their landing pages are written.",
   ASSETS_READY: "Landing pages waiting for your approval.",
   TESTING: "Live landing pages collecting signups.",
@@ -38,9 +41,6 @@ const EMPTY_HINT: Record<string, string> = {
 const ATTN_ICON: Record<AttentionItem["kind"], LucideIcon> = {
   approval: ShieldCheck,
   pitches: Megaphone,
-  scorebar: Gauge,
-  review: Scale,
-  calibration: Gauge,
   operator: TriangleAlert,
   edge: TriangleAlert,
   blocked: Clock,
@@ -50,8 +50,6 @@ const ATTN_ICON: Record<AttentionItem["kind"], LucideIcon> = {
 
 interface CardExtras {
   approval: boolean;
-  /** Verify left it for you, or you revived it. */
-  yourCall?: boolean;
   /** The live test with the most visitors, and how many tests are live. */
   test?: { visitors: number; signups: number; rate: number | null; goal: number; name: string; live: number };
 }
@@ -60,7 +58,7 @@ function extrasFor(database: DB, cards: BoardCard[]): Map<number, CardExtras> {
   const pending = new Set(pendingApprovals(database).map((a) => a.opportunityId));
   const out = new Map<number, CardExtras>();
   for (const c of cards) {
-    const extra: CardExtras = { approval: pending.has(c.opp.id), yourCall: c.opp.state === "DISCOVERED" && awaitsVerifyDecision(database, c.opp.id) };
+    const extra: CardExtras = { approval: pending.has(c.opp.id) };
     if (c.opp.state === "TESTING") {
       const live = testsFor(database, c.opp.id)
         .filter((t) => t.status === "live")
@@ -116,13 +114,8 @@ function OppCard({ card, extra }: { card: BoardCard; extra?: CardExtras }) {
         </div>
         </>
       )}
-      {(extra?.approval || extra?.yourCall || opp.seeded || opp.crossCheck === false || opp.state === "TESTING") && (
+      {(extra?.approval || opp.seeded || opp.state === "TESTING") && (
         <div className="flags">
-          {extra?.yourCall && (
-            <Pill tone="warn" icon={Scale} title="Waiting for your decision: open it to verify, re-run or kill">
-              Your call
-            </Pill>
-          )}
           {extra?.approval && (
             <Pill tone="warn" icon={ShieldCheck}>
               Approval waiting
@@ -137,11 +130,6 @@ function OppCard({ card, extra }: { card: BoardCard; extra?: CardExtras }) {
           {opp.seeded && (
             <Pill tone="plain" icon={Sprout} title="Entered by hand from the spec (section 10), not scouted">
               Seed
-            </Pill>
-          )}
-          {opp.crossCheck === false && (
-            <Pill tone="plain" title="Verify ran on the same harness as Scout, so there was no cross-model check">
-              Same-harness check
             </Pill>
           )}
         </div>
@@ -165,27 +153,34 @@ function OppCard({ card, extra }: { card: BoardCard; extra?: CardExtras }) {
 function Column({ state, cards, extras }: { state: string; cards: BoardCard[]; extras: Map<number, CardExtras> }) {
   const m = STATE_META[state];
   return (
-    <section className="board-col" aria-label={m?.label ?? state}>
-      <div className="board-col-head">
-        <span className="state-dot" style={{ background: m?.color }} aria-hidden />
-        <span className="name">{m?.label ?? state}</span>
-        <span className="count">{cards.length}</span>
+    <Fold
+      id={`pipeline-col-${state}`}
+      className="board-col"
+      headClassName="board-col-head"
+      bodyClassName="board-col-body"
+      label={m?.label ?? state}
+      head={
+        <>
+          <span className="state-dot" style={{ background: m?.color }} aria-hidden />
+          <span className="name">{m?.label ?? state}</span>
+          <span className="count">{cards.length}</span>
+        </>
+      }
+      extra={
         <span className="help" data-tip={m?.desc} data-tip-pos="end" tabIndex={0} aria-label={m?.desc}>
           <CircleHelp size={14} aria-hidden />
         </span>
-      </div>
-      <div className="board-col-body">
-        {cards.length === 0 ? <div className="board-empty">{EMPTY_HINT[state] ?? "Nothing here yet."}</div> : cards.map((c) => <OppCard key={c.opp.id} card={c} extra={extras.get(c.opp.id)} />)}
-      </div>
-    </section>
+      }
+    >
+      {cards.length === 0 ? <div className="board-empty">{EMPTY_HINT[state] ?? "Nothing here yet."}</div> : cards.map((c) => <OppCard key={c.opp.id} card={c} extra={extras.get(c.opp.id)} />)}
+    </Fold>
   );
 }
 
-function Board({ cards, extras }: { cards: BoardCard[]; extras: Map<number, CardExtras> }) {
+function Board({ cards, archived, extras }: { cards: BoardCard[]; archived: BoardCard[]; extras: Map<number, CardExtras> }) {
   const byState = (s: string) => cards.filter((c) => c.opp.state === s).sort((a, b) => (b.opp.overallScore ?? 0) - (a.opp.overallScore ?? 0));
   const laterWithCards = LATER.filter((s) => byState(s).length > 0);
   const laterEmpty = LATER.filter((s) => byState(s).length === 0);
-  const archived = cards.filter((c) => c.opp.state === "KILLED" || c.opp.state === "PARKED").sort((a, b) => Date.parse(b.opp.stateChangedAt) - Date.parse(a.opp.stateChangedAt));
   return (
     <>
       <div className="board">
@@ -205,94 +200,47 @@ function Board({ cards, extras }: { cards: BoardCard[]; extras: Map<number, Card
         </div>
       )}
       {archived.length > 0 && (
-        <details className="archive">
-          <summary>
-            <ChevronRight size={16} aria-hidden />
-            Killed and parked
-            <span className="faint">{archived.length}</span>
-          </summary>
-          <div className="archive-grid">
-            {archived.map((c) => (
-              <OppCard key={c.opp.id} card={c} extra={extras.get(c.opp.id)} />
-            ))}
-          </div>
-        </details>
+        <ArchiveFold archived={archived} extras={extras} />
       )}
     </>
   );
 }
 
-function TableView({ cards, extras }: { cards: BoardCard[]; extras: Map<number, CardExtras> }) {
-  const order = [...PIPELINE_STATES, "PARKED", "KILLED"] as string[];
-  const rows = [...cards].sort((a, b) => order.indexOf(a.opp.state) - order.indexOf(b.opp.state) || (b.opp.overallScore ?? 0) - (a.opp.overallScore ?? 0));
+/** Verified ideas that were killed or parked later; closed until you open it (remembered like the other folds). */
+function ArchiveFold({ archived, extras }: { archived: BoardCard[]; extras: Map<number, CardExtras> }) {
   return (
-    <div className="card">
-      <div className="table-wrap">
-        <table className="table hover">
-          <thead>
-            <tr>
-              <th>Opportunity</th>
-              <th>Stage</th>
-              <th>Score</th>
-              <th className="num">In stage</th>
-              <th className="num">Cost</th>
-              <th>Last change</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((c) => {
-              const cost = costLabel(c.cost);
-              const extra = extras.get(c.opp.id);
-              return (
-                <tr key={c.opp.id}>
-                  <td style={{ maxWidth: 520 }}>
-                    <Link href={`/opportunities/${c.opp.id}`} className="row-link">
-                      {c.opp.title}
-                    </Link>
-                    <div className="faint xs truncate">{shortFamily(c.opp.mechanismFamily)}</div>
-                  </td>
-                  <td>
-                    <div className="row">
-                      <StatePill state={c.opp.state} />
-                      {extra?.approval && (
-                        <Pill tone="warn" icon={ShieldCheck}>
-                          Approval
-                        </Pill>
-                      )}
-                    </div>
-                  </td>
-                  <td>
-                    <ScoreBars score={c.opp.overallScore} />
-                  </td>
-                  <td className="num">{c.daysInStage}d</td>
-                  <td className="num" title={cost.hint}>
-                    {cost.text}
-                  </td>
-                  <td className="faint nowrap">
-                    <RelTime iso={c.opp.stateChangedAt} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+    <details className="archive">
+      <summary>
+        <ChevronRight size={16} aria-hidden />
+        Killed and parked
+        <span className="faint">{archived.length}</span>
+      </summary>
+      <div className="archive-grid">
+        {archived.map((c) => (
+          <OppCard key={c.opp.id} card={c} extra={extras.get(c.opp.id)} />
+        ))}
       </div>
-    </div>
+    </details>
   );
 }
 
-export default async function PipelinePage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const { view } = await searchParams;
+export default async function PipelinePage() {
   const database = await db();
   const s = getSettings(database);
-  const cards = boardCards(database);
-  const extras = extrasFor(database, cards);
+  const verified = everVerified(database);
+  const all = boardCards(database);
+  // Only verified ideas are in the pipeline: unresearched or older unverified ones live on the Ideas page.
+  const cards = all.filter((c) => c.opp.state !== "DISCOVERED" && c.opp.state !== "KILLED" && c.opp.state !== "PARKED");
+  const archived = all
+    .filter((c) => (c.opp.state === "KILLED" || c.opp.state === "PARKED") && verified.has(c.opp.id))
+    .sort((a, b) => Date.parse(b.opp.stateChangedAt) - Date.parse(a.opp.stateChangedAt));
+  const extras = extrasFor(database, [...cards, ...archived]);
   const attention = attentionItems(database, s);
-  const active = listJobs(database, { statuses: ["running", "queued", "paused"] });
+  const active = listJobs(database, { statuses: ["running", "queued", "paused"] }).filter((j) => j.stage !== "verify");
   const titles = new Map(listOpportunities(database).map((o) => [o.id, o.title]));
   const count = (st: string) => cards.filter((c) => c.opp.state === st).length;
   const inTest = cards.filter((c) => ["CONCEPTED", "ASSETS_READY", "TESTING"].includes(c.opp.state)).length;
-  const isTable = view === "table";
+  const empty = cards.length === 0 && archived.length === 0;
 
   return (
     <div className="page wide">
@@ -300,78 +248,24 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Pipeline"
         description={
-          cards.length === 0
-            ? "Every opportunity moves left to right: discovered, verified, concepts, landing page, test — with your approval before anything goes public."
-            : `${plural(cards.length, "opportunity", "opportunities")} · ${count("VERIFIED")} verified · ${inTest} in testing · ${count("KILLED")} killed`
-        }
-        actions={
-          cards.length > 0 && (
-            <div className="segmented" role="group" aria-label="View">
-              <Link href="/pipeline" aria-current={!isTable ? "page" : undefined}>
-                <Columns3 aria-hidden />
-                Board
-              </Link>
-              <Link href="/pipeline?view=table" aria-current={isTable ? "page" : undefined}>
-                <List aria-hidden />
-                Table
-              </Link>
-            </div>
-          )
+          empty
+            ? "Ideas join once Scout's research passes, then move left to right: verified, concepts, landing page, test — with your approval before anything goes public."
+            : `${count("VERIFIED")} verified · ${inTest} in testing${archived.length ? ` · ${archived.length} killed or parked` : ""}`
         }
       />
 
-      {attention.length > 0 && (
-        <section style={{ marginBottom: 28 }}>
-          <SectionHead title="Needs you" hint={plural(attention.length, "item")} />
-          <div className="attention">
-            {attention.map((a) => {
-              const Icon = ATTN_ICON[a.kind];
-              return (
-                <div key={a.id} className="attn">
-                  <span className={`attn-icon ${a.tone}`}>
-                    <Icon aria-hidden />
-                  </span>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="attn-title">{a.title}</div>
-                    <div className="attn-desc clamp-2">{a.desc}</div>
-                  </div>
-                  {a.kind === "scorebar" ? (
-                    <ActionButton
-                      action={applyScoreBarToAll}
-                      className="btn sm primary"
-                      confirm={{
-                        title: "Apply the score bar?",
-                        body: (
-                          <>
-                            <p>Each one is decided from the scores Verify already gave. Kills can be revived from the opportunity page.</p>
-                            <ul style={{ marginTop: 8, paddingLeft: 18 }}>
-                              {a.lines?.map((l) => (
-                                <li key={l}>{l}</li>
-                              ))}
-                            </ul>
-                          </>
-                        ),
-                        confirmLabel: "Apply the bar",
-                      }}
-                    >
-                      {a.action}
-                    </ActionButton>
-                  ) : (
-                    <Link href={a.href} className={`btn sm ${a.kind === "approval" || a.kind === "review" || a.kind === "pitches" ? "primary" : ""}`}>
-                      {a.action}
-                      <ArrowRight aria-hidden />
-                    </Link>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       {active.length > 0 && (
-        <section style={{ marginBottom: 28 }}>
-          <Card title="Running now" hint={plural(active.length, "job")} bodyClassName="">
+        <Fold
+          id="pipeline-running"
+          className="fold pipeline-section"
+          head={
+            <>
+              <h2 className="section-title">Running now</h2>
+              <span className="hint">{plural(active.length, "job")}</span>
+            </>
+          }
+        >
+          <div className="card">
             {active.map((j) => (
               <Link key={j.id} href={`/jobs/${j.id}`} className="running-item">
                 <span className={`dot ${j.status === "running" ? "running" : "hollow"}`} aria-hidden />
@@ -390,31 +284,63 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
                 </span>
               </Link>
             ))}
-          </Card>
-        </section>
+          </div>
+        </Fold>
       )}
 
-      {cards.length === 0 ? (
+      {attention.length > 0 && (
+        <Fold
+          id="pipeline-attention"
+          className="fold pipeline-section"
+          head={
+            <>
+              <h2 className="section-title">Needs you</h2>
+              <span className="hint">{plural(attention.length, "item")}</span>
+            </>
+          }
+        >
+          <div className="attention">
+            {attention.map((a) => {
+              const Icon = ATTN_ICON[a.kind];
+              return (
+                <DismissibleItem key={a.id} title={a.title} dismiss={dismissAttentionAction.bind(null, a.id)}>
+                  <span className={`attn-icon ${a.tone}`}>
+                    <Icon aria-hidden />
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="attn-title">{a.title}</div>
+                    <div className="attn-desc clamp-2">{a.desc}</div>
+                  </div>
+                  <Link href={a.href} className={`btn sm ${a.kind === "approval" || a.kind === "pitches" ? "primary" : ""}`}>
+                    {a.action}
+                    <ArrowRight aria-hidden />
+                  </Link>
+                </DismissibleItem>
+              );
+            })}
+          </div>
+        </Fold>
+      )}
+
+      {empty ? (
         <div className="card">
           <EmptyState
             icon={Inbox}
-            title="No opportunities yet"
+            title="Nothing verified yet"
             action={
               <span className="faint small">
                 Use <strong>Run scout</strong> in the sidebar, or <code>pnpm db:seed</code> to add the example from the spec.
               </span>
             }
           >
-            Scout discovers ideas and checks their sources and competition in one job. Researched survivors get films for your review in Reels.
+            Scout discovers ideas and checks their sources and competition in one job. Ideas whose research passes join the pipeline here, and get films for your review in Reels.
           </EmptyState>
         </div>
-      ) : isTable ? (
-        <TableView cards={cards} extras={extras} />
       ) : (
-        <Board cards={cards} extras={extras} />
+        <Board cards={cards} archived={archived} extras={extras} />
       )}
 
-      {cards.length > 0 && attention.length === 0 && active.length === 0 && count("VERIFIED") > 0 && !isTable && (
+      {cards.length > 0 && attention.length === 0 && active.length === 0 && count("VERIFIED") > 0 && (
         <p className="faint small" style={{ marginTop: 20, display: "flex", gap: 6, alignItems: "center" }}>
           <Play size={13} aria-hidden /> Next: validate an idea in Reels to make its page and continue to Concept.
         </p>
