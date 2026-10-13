@@ -2,7 +2,7 @@ import { copyFileSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } f
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { enqueueJob, eq, getJob, getSettings, listJobs, listOpportunities, recordingsDir, schema, setSetting, sourcesFor, ResearchedScoutOutputSchema, type ResearchedScoutOutput } from "@oe/core";
+import { enqueueJob, eq, getJob, getSettings, listJobs, listOpportunities, recordingsDir, schema, scoutRejections, setSetting, sourcesFor, ResearchedScoutOutputSchema, type ResearchedScoutOutput } from "@oe/core";
 import { requestScout, requestVerify, retryJob } from "../src";
 import { pipeline, stubFetch } from "./helpers";
 
@@ -34,8 +34,30 @@ describe("Scout owns the full research; the human owns the second opinion", () =
     expect(db.select().from(schema.runs).all()).toHaveLength(1);
   });
 
-  it("continues an empty batch with web access, original context and unchanged limits", async () => {
+  it("skips the repair of an honest empty batch; the next attempt starts fresh with every rejected idea", async () => {
     const dir = recording((o) => { o.candidates = []; o.shortlist.forEach((s) => { s.status = "killed"; s.reason = "No checked evidence for a surviving wedge."; }); });
+    const p = await pipeline({ recordingsDir: dir, recordings: { fake: { scout: "changed" }, "fake-b": { scout: "demo-scout" } } });
+    setSetting(p.db, "autoChain", { ...getSettings(p.db).autoChain, video: false });
+    const runs = [vi.spyOn(p.runners.get("fake")!, "run"), vi.spyOn(p.runners.get("fake-b")!, "run")];
+    const { job } = requestScout(p.db);
+    await p.scheduler.runUntilIdle({ timeoutMs: 20_000 });
+    expect(getJob(p.db, job.id)).toMatchObject({ status: "done", attempts: 2, failures: 1 });
+    expect(p.db.select().from(schema.runs).all().map((r) => [r.isRepair, r.status, r.promptVersion.split("@")[0]])).toEqual([[false, "invalid_output", "scout"], [false, "ok", "scout"]]);
+    const [first] = runs[0]!.mock.calls.map(([req]) => req);
+    const [second] = runs[1]!.mock.calls.map(([req]) => req);
+    expect(first!.prompt).toMatch(/already researched and rejected[^\n]*\n {2}\(none yet\)/);
+    expect(second!.prompt).toContain("  - Etsy AI wall art [");
+    expect(second!.prompt).toContain("Offline chord transposer for volunteer church musicians [");
+    expect(second!.prompt).toContain("No checked evidence for a surviving wedge.");
+    expect((getJob(p.db, job.id)!.payload!.rejected as unknown[]).length).toBe(12);
+    // The next Scout remembers them too, except the ideas that became opportunities (already in its prior list).
+    const later = scoutRejections(p.db).map((r) => r.title);
+    expect(later).toContain("Etsy AI wall art");
+    expect(later).not.toContain("Offline chord transposer for volunteer church musicians");
+  });
+
+  it("continues research in a repair with web access, original context and unchanged limits", async () => {
+    const dir = recording((o) => { o.candidates[0]!.research.sources.pop(); });
     const p = await pipeline({ recordingsDir: dir, recordings: { fake: { scout: ["changed", "demo-scout"] } } });
     setSetting(p.db, "autoChain", { ...getSettings(p.db).autoChain, video: false });
     const run = vi.spyOn(p.runners.get("fake")!, "run");
@@ -47,8 +69,13 @@ describe("Scout owns the full research; the human owns the second opinion", () =
     expect(repair!.policy).toMatchObject({ web: "search_and_fetch", network: "web_only", shell: false, credentials: [], writePaths: ["output.json"] });
     expect(repair!.limits).toEqual(first!.limits);
     expect(repair!.workdir).toBe(first!.workdir);
-    expect(repair!.prompt).toContain(first!.prompt.replace(/\n[^\n]*Write exactly one JSON file[\s\S]*$/, ""));
-    expect(repair!.prompt).toContain('"candidates": []');
+    const task = first!.prompt.replace(/\n[^\n]*Write exactly one JSON file[\s\S]*$/, "");
+    const [before, after] = task.split(/\n {2}\(none yet\)\n(?=- Mechanism families)/);
+    expect(after).toBeDefined();
+    expect(repair!.prompt).toContain(before);
+    expect(repair!.prompt).toContain(after);
+    // The first attempt's rejected shortlist is already in the continuation's task context.
+    expect(repair!.prompt).toContain("  - Etsy AI wall art [");
     expect(repair!.prompt).toContain("continue searching for replacements");
     expect(repair!.prompt).not.toContain("{task_prompt}");
     expect(p.db.select().from(schema.runs).all().map((r) => r.promptVersion)).toEqual([expect.stringMatching(/^scout@/), expect.stringMatching(/^scout-repair@/)]);
@@ -57,10 +84,16 @@ describe("Scout owns the full research; the human owns the second opinion", () =
   it("still fails empty batches after the bounded attempts and creates no fake survivors", async () => {
     const { db, job } = await researched((o) => { o.candidates = []; });
     expect(getJob(db, job.id)).toMatchObject({ status: "failed", attempts: 3, failures: 3 });
-    expect(getJob(db, job.id)!.lastError).toMatch(/candidates: Too small: expected array to have >=1 items/);
+    expect(getJob(db, job.id)!.lastError).toMatch(/^No survivors: Scout researched and rejected 7 ideas/);
     expect(listOpportunities(db)).toEqual([]);
     expect(listJobs(db).map((j) => j.stage)).toEqual(["scout"]);
-    expect(db.select().from(schema.runs).all()).toHaveLength(6);
+    expect(db.select().from(schema.runs).all().map((r) => r.isRepair)).toEqual([false, false, false]);
+  });
+
+  it("repairs an empty batch with no rejected shortlist, which is a mistake rather than an answer", async () => {
+    const { db, job } = await researched((o) => { o.candidates = []; o.shortlist = []; });
+    expect(getJob(db, job.id)!.status).toBe("failed");
+    expect(db.select().from(schema.runs).all().map((r) => r.isRepair)).toEqual([false, true, false, true, false, true]);
   });
 
   it("uses checked publication dates and claim support, not Scout's initial citations", async () => {

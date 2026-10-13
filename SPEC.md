@@ -223,8 +223,12 @@ competitors and the wedge, supplies `research.wedge_check`, `competition_verdict
 and `concerns`, and returns final evidence-based scores. Unknown willingness to pay and conversion remain test
 questions, and competition alone is not failure. Scout drops failed candidates and aims for 3–5 researched survivors; 1–2 honest survivors are accepted.
 The consumer/capability mix minimums apply to batches of 3–5, while each survivor still meets the full research
-contract. Empty batches trigger one research continuation with web access and the full Scout context; the existing
-run limits and failure cap still bound the work. Research repairs may fetch replacement evidence or find replacement
+contract. Scout remembers what it rejected: every shortlisted idea it killed (kept on the job for invalid attempts,
+in the result for finished ones) goes into later Scout prompts (the current job's first, then the 100 most recent) so
+retries and new runs research new ground. An empty batch with a rejected shortlist is an honest "no survivors": no
+repair run; the attempt counts toward the failure cap and the next attempt starts fresh with that memory. Other
+invalid Scout outputs get one research continuation with web access and the full Scout context; the existing run
+limits and failure cap still bound the work. Research repairs may fetch replacement evidence or find replacement
 ideas, and never promote rejected ideas to fill the batch. Other stages keep their offline structural repairs.
 
 The worker independently re-fetches each source URL without tokens. The application applies the evidence rule,

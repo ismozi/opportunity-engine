@@ -111,8 +111,12 @@ Runtime data:
 - `judge_it_myself` (2026-10-12): the user must be able to use or judge each idea themselves, with no expertise or
   specific situation (condition, trade, status, life event, device, hobby). Not a profile of the user's interests:
   they declined one to avoid biasing Scout. Required on new Scout research, optional on stored outputs.
-- Scout aims for 3–5 researched survivors but accepts 1–2 honest survivors. Empty batches remain invalid.
-  Its repair uses `prompts/scout-repair.md`, the full original task context and the Scout web-only policy to continue
+- Scout aims for 3–5 researched survivors but accepts 1–2 honest survivors. Empty batches remain invalid, but an
+  empty batch with a rejected shortlist skips the repair (`onInvalidOutput` in `stages/scout.ts`): the attempt counts
+  as a failure and the job retries fresh. Scout's memory of rejections (`packages/core/src/scout-memory.ts`, 2026-10-12,
+  the user's call: "retries should have the updated memory") is `payload.rejected` on invalid attempts plus the
+  `result.shortlist` of finished jobs, fed to `{rejected_ideas}` (this job's first, then the most recent 100, minus
+  titles that became opportunities). No table of its own. Other invalid outputs get the repair, which uses `prompts/scout-repair.md`, the full original task context and the Scout web-only policy to continue
   research, fetch missing evidence or find replacements. Keep the existing per-run limits and failure cap; other
   stages retain offline structural repair. Never pad a batch with rejected ideas.
 - Scout starts from capabilities as well as needs: at least a third of a batch of 3–5 has `lens` "capability"

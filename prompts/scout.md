@@ -56,6 +56,8 @@ Context for this run (from the pipeline):
 - Kill list (never propose these or close variants): {kill_list}
 - Prior opportunities (never propose these or close variants; the same product shape for the same community is a close variant):
 {prior_opportunities}
+- Ideas earlier research runs already researched and rejected, with why (most recent first). Don't research them or close variants again; spend this run on new ground. Propose one only if you find new, dated evidence that overturns its reason, and say what changed in `honest_verdict`:
+{rejected_ideas}
 - Mechanism families already tested (family: number of prior opportunities): {families_tested}
 - Product shapes already tested (shape: number of prior opportunities): {shapes_tested}
 - Use one of these values for `mechanism_family`: {family_keys}, or "other:<short_name>" if none fits.
@@ -68,7 +70,7 @@ Context for this run (from the pipeline):
 You are running inside an automated pipeline, not a chat. Ignore "one idea per response" and "next". Instead:
 - Aim for 3–5 surviving candidates, each fully researched and checked in this session. One or two qualified survivors are enough when the research yields fewer; never pad the batch with rejected ideas. There is no second agent review: the person will judge your research in Reels.
 - Include the full shortlist (every candidate considered) with a kill reason for each one you dropped.
-- Do not propose anything on the kill list or anything in the "prior opportunities" list you are given, or close variants of them.
+- Do not propose anything on the kill list or anything in the "prior opportunities" list you are given, or close variants of them. Treat the "already researched and rejected" list the same way unless new evidence overturns its reason.
 - My taste (in the context above) comes first: aim where it points. Beyond it, prefer mechanism families that appear least often in the "already tested" lists you are given. Full consumer products are wanted however often they have been tested; among the other shapes, prefer those that appear least often.
 - In batches of 3–5, at least half of the candidates (rounded up) must be full consumer products, with `product_shape` "{consumer_shape}".
 - In batches of 3–5, at least a third of the candidates (rounded up) must start from a capability, with `lens` "capability"; the rest use "need".

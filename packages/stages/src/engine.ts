@@ -275,6 +275,13 @@ export async function executeJob(deps: EngineDeps, jobId: number, harnessId: str
       if (check.ok) return { ok: true, value: check.value, files, extra, result, recovered: check.recovered };
 
       db.update(schema.runs).set({ outputValid: false, status: "invalid_output" }).where(eq(schema.runs.id, result.runId)).run();
+      let noted: { skipRepair?: string } | void = undefined;
+      try {
+        noted = module.onInvalidOutput?.(ctx, check.raw);
+      } catch (err) {
+        systemEvent(db, jobId, `Could not keep notes from the invalid output: ${redact(firstLine((err as Error).message))}`, "warn", result.runId);
+      }
+      if (noted?.skipRepair) return { ok: false, outcome: countFailure(noted.skipRepair) };
       if (repairUsed) return { ok: false, outcome: countFailure(`output from ${harnessId} is still invalid after one repair run:\n${redact(check.errors)}`) };
       if (signal.aborted) return { ok: false, outcome: onAbort() };
       systemEvent(db, jobId, `Output does not match the schema:\n${check.errors}\nOne repair run on ${harnessId}.`, "warn", result.runId);

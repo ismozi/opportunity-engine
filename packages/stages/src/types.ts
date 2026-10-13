@@ -78,6 +78,12 @@ export interface StageModule<T = unknown> {
    */
   validate?(ctx: StageContext, output: T, input: ValidateInput): ValidateResult | Promise<ValidateResult>;
   /**
+   * Optional: sees every invalid output (raw JSON text, or null when none was written) before the repair run or the
+   * failure. Scout keeps the ideas it rejected for its next attempt, and an honest empty batch skips the repair run:
+   * `skipRepair` is the failure message, and the job's next attempt starts fresh with that memory.
+   */
+  onInvalidOutput?(ctx: StageContext, raw: string | null): { skipRepair?: string } | void;
+  /**
    * The agent writes a page into `site/` in its workdir (next to output.json). The engine reads and checks the
    * folder (bundle format, never following links) and hands the files to `validate` and `apply`; the policy must let
    * the agent write `site/**`.

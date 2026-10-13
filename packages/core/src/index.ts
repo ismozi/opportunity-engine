@@ -52,6 +52,7 @@ export * from "./events";
 export * from "./notify";
 export * from "./opportunities";
 export * from "./taste";
+export * from "./scout-memory";
 export * from "./chats";
 export * from "./seed";
 // Query operators re-exported so other packages use this package's drizzle instance (no duplicate copies).
