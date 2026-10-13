@@ -1,5 +1,25 @@
 # PROGRESS.md — handoff log
 
+## Idea detail spacing and action hierarchy (2026-10-12, requested; review milestone)
+
+- [x] Fixed `/pitches/<id>` (Ideas detail): the legacy phone preview layout's `display: contents` flattened the
+  brief rail and removed its spacing. The scoped idea layout now keeps a normal, unbounded page flow at every
+  width, with 28 px between groups and a shared reading width for the brief and full research.
+- [x] Grouped Reels/chat actions (stacked and full-width on phones), separated taste from navigation, grouped
+  progress and its next action, and gave decision time/reason their own lines. Decided ideas say “View in Reels”.
+  Cards have more padding, readable values, two columns on phones and three on wider screens; research sections
+  have distinct spacing and dividers. Existing design tokens and pipeline actions remain unchanged.
+- [x] `pnpm typecheck`, `pnpm build`, and `git diff --check` pass. Browser QA on Recall Player (#137) from a
+  separate SQLite backup, in light/dark at 375/900/1440 px, passes both dev and production: no horizontal overflow
+  or page errors, 44 px actions, 28 px group gaps, research expansion, and navigation to chat. Screenshots and the
+  QA script/results live in `data/idea-layout-review/`. No agents or paid calls; live DB was only read for backup.
+
+Known: production build has the existing dynamic-filesystem tracing warnings. Next dev also logs existing
+uncached-data navigation warnings on idea/chat routes (production checks pass); this task changes layout only.
+
+Next: review the layout; restart the everyday `pnpm start` stack to load the newly built dashboard, then reopen
+the idea on the phone. The existing everyday server/worker were left running; no Android rebuild is needed.
+
 ## Scout research continuation and smaller honest batches (2026-10-12, requested; review milestone)
 
 - [x] New researched Scout contract accepts 1–5 candidates (3–5 remains the target); the legacy Scout contract

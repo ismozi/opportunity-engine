@@ -81,9 +81,10 @@ export default async function FirstLookPage({ params }: Params) {
     note = (
       <div className="fl-note good">
         <CircleCheck aria-hidden />
-        <div>
-          <strong>You validated this idea in Reels</strong> <RelTime iso={review?.decidedAt ?? null} />
-          {review?.note && <span className="muted">: {review?.note}</span>}
+        <div className="idea-note-body">
+          <strong>You validated this idea in Reels</strong>
+          <span className="xs faint"><RelTime iso={review?.decidedAt ?? null} /></span>
+          {review?.note && <p className="small muted">{review.note}</p>}
           <div className="small muted" style={{ marginTop: 4 }}>
             {laterJob ? (
               <>
@@ -109,9 +110,10 @@ export default async function FirstLookPage({ params }: Params) {
     note = (
       <div className="fl-note">
         <CircleX aria-hidden />
-        <div>
-          <strong>You passed</strong> <RelTime iso={review?.decidedAt ?? null} />
-          {review?.note && <span className="muted">: {review?.note}</span>}
+        <div className="idea-note-body">
+          <strong>You passed</strong>
+          <span className="xs faint"><RelTime iso={review?.decidedAt ?? null} /></span>
+          {review?.note && <p className="small muted">{review.note}</p>}
           <div className="small muted" style={{ marginTop: 4 }}>
             Changed your mind? Revive it from{" "}
             <Link href={`/opportunities/${opp.id}`} className="link">
@@ -157,7 +159,7 @@ export default async function FirstLookPage({ params }: Params) {
   }
 
   return (
-    <div className="page wide first-look">
+    <div className="page wide first-look idea-detail">
       {(pitchJob || videoJob || laterJob?.status === "running") && <AutoRefresh ms={3000} />}
       <nav className="crumbs" aria-label="Breadcrumb">
         <Link href="/pitches" transitionTypes={["nav-back"]}>Ideas</Link>
@@ -176,14 +178,21 @@ export default async function FirstLookPage({ params }: Params) {
             <TasteButtons initial={taste} action={tasteAction} source="pitch" label="Your kind of idea?" />
           </header>
 
-          <Link href={`/opportunities/${opp.id}/chat`} className="btn"><MessageCircle aria-hidden />Ask about this idea</Link>
-          <Link href={`/reels?at=${opp.id}`} className="btn primary" transitionTypes={["nav-back"]}>Watch and decide in Reels <ArrowRight aria-hidden /></Link>
-          {note}
-          {pitchJob && <p className="small muted">Making its page · <Link href={`/jobs/${pitchJob.id}`} className="link">Watch</Link></p>}
-          {review?.decision === "validated" && !pitch && !pitchJob && !noPitchWhy && <ActionButton action={writePitchAction.bind(null, opp.id)} className="btn">Retry its page</ActionButton>}
-          {pitch && review?.decision === "validated" && <Link href={`/opportunities/${opp.id}?tab=assets`} className="btn">Open concepts and test assets</Link>}
+          <div className="idea-actions" role="group" aria-label="Explore this idea">
+            <Link href={`/reels?at=${opp.id}`} className="btn primary" transitionTypes={["nav-back"]}>{review ? "View in Reels" : "Watch and decide in Reels"} <ArrowRight aria-hidden /></Link>
+            <Link href={`/opportunities/${opp.id}/chat`} className="btn"><MessageCircle aria-hidden />Ask about this idea</Link>
+          </div>
+          {(note || pitchJob || (review?.decision === "validated" && (pitch || !noPitchWhy))) && (
+            <section className="idea-progress" aria-label="Idea progress">
+              {note}
+              {pitchJob && <p className="small muted">Making its page · <Link href={`/jobs/${pitchJob.id}`} className="link">Watch</Link></p>}
+              {review?.decision === "validated" && !pitch && !pitchJob && !noPitchWhy && <ActionButton action={writePitchAction.bind(null, opp.id)} className="btn">Retry its page</ActionButton>}
+              {pitch && review?.decision === "validated" && <Link href={`/opportunities/${opp.id}?tab=assets`} className="btn">Open concepts and test assets <ArrowRight aria-hidden /></Link>}
+            </section>
+          )}
 
           <section className="fl-sec" aria-label="At a glance">
+            <h2 className="fl-h">At a glance</h2>
             <Tiles brief={brief} />
           </section>
 

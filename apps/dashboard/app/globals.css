@@ -5511,6 +5511,42 @@ label,
 .reel-decision-result { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; }
 .idea-details-grid { max-width: 850px; margin: 24px auto; }
 .idea-details-grid .fl-rail { position: static; }
+/* Idea research owns a normal page flow, including on phones. The old preview
+   layout uses display: contents for its rail and must not flatten these groups. */
+.page.wide.idea-detail { max-width: 980px; }
+.idea-detail .idea-details-grid { max-width: none; margin: 28px 0 0; }
+.idea-detail .fl-rail {
+  display: flex;
+  position: static;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  gap: 28px;
+}
+.idea-detail .fl-head { gap: 14px; }
+.idea-detail .fl-product { font-size: clamp(26px, 3vw, 34px); line-height: 1.2; overflow-wrap: anywhere; }
+.idea-detail .fl-tldr { max-width: 68ch; font-size: 16px; line-height: 1.65; }
+.idea-detail .taste { gap: 10px; margin-top: 4px; }
+.idea-detail .taste-label { flex-basis: 100%; }
+.idea-detail .taste-btn { min-height: 44px; }
+.idea-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.idea-detail .btn { --btn-h: 44px; height: auto; min-height: var(--btn-h); padding-block: 10px; white-space: normal; text-align: center; }
+.idea-progress { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+.idea-progress .fl-note { width: 100%; padding: 18px; gap: 12px; }
+.idea-note-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.idea-detail .fl-sec { gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); }
+.idea-detail .glance { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.idea-detail .glance-tile { padding: 18px; gap: 8px; }
+.idea-detail .glance-value { font-size: 26px; overflow-wrap: anywhere; }
+.idea-detail .glance-sub { line-height: 1.5; }
+.idea-detail .full-picture { margin-top: 32px; }
+@media (max-width: 640px) {
+  .idea-detail .idea-details-grid { margin-top: 24px; }
+  .idea-actions { flex-direction: column; align-items: stretch; }
+  .idea-progress > .btn { width: 100%; }
+  .idea-detail .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .idea-detail .glance-tile { padding: 16px; }
+}
 .idea-library { list-style: none; padding: 0; display: grid; gap: 12px; }
 .idea-library-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px; }
 .idea-library-item > div { min-width: 0; }
