@@ -48,11 +48,15 @@ export function productCard(ctx: StageContext): Record<string, unknown> {
   };
 }
 
-/** Metadata for the existing honesty checker, without manufacturing a page or its design. */
+/**
+ * Metadata for the existing honesty checker, without manufacturing a page or its design. The lint reads
+ * `meta_description` as shown text, so it stays empty: the card's promise is research the film agent can't change
+ * (a promise "alerts when a title becomes available now" failed every brief as "implies the product already exists").
+ */
 export function filmLanding(ctx: StageContext) {
   const card = productCard(ctx);
   return {
-    product_name: String(card.product_name), headline: String(card.headline), meta_description: String(card.promise),
+    product_name: String(card.product_name), headline: String(card.headline), meta_description: "",
     headline_b: null, fake_door: { enabled: false, button_label: "Join the waitlist" },
   };
 }

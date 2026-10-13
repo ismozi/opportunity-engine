@@ -115,4 +115,17 @@ describe("film brief", () => {
     expect(odd.warnings.join("\n")).toMatch(/form "slideshow" is neither a listed form/);
     expect(odd.warnings.join("\n")).toMatch(/isn't the chosen concept's \("ink-doodle"\)/);
   });
+
+  it("lints only what the brief wrote, never the product card's research text", async () => {
+    const { db, scheduler } = await pipeline({ filmBrief: true });
+    requestScout(db);
+    await scheduler.runUntilIdle({ timeoutMs: 30_000 });
+    const job = jobsOf(db, "film_brief")[0]!;
+    // A real promise (job #378): "available now" is about a library book, not the product.
+    const promise = "Push alerts when a title becomes available now at any card you hold.";
+    db.update(schema.jobs).set({ payload: { ...job.payload, productCard: { ...(job.payload?.productCard as object), promise } } }).where(eq(schema.jobs.id, job.id)).run();
+    const ctx = { db, job, settings: getSettings(db) } as unknown as StageContext;
+    const brief = demoBrief();
+    expect((await filmBriefStage.validate!(ctx, { ...brief, product_name: "HoldScout" }, {})).errors).toEqual([]);
+  }, 60_000);
 });

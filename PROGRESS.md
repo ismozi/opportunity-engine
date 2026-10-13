@@ -1,5 +1,14 @@
 # PROGRESS.md — handoff log
 
+## Fix: film briefs failed on the product card's own research text (2026-10-12, requested)
+- [x] Job #378 (film_brief, HoldScout) failed 3 attempts + 3 repairs with `page: dishonest claim (implies the product
+  already exists): "available now"`. The phrase was in the product card's `promise` (research: "push alerts when a title
+  becomes available now"), not in anything the agent wrote: `filmLanding()` passed the promise as `meta_description`,
+  which `lintPageText()` lints as shown text. The same bug would have hit the Video caption and render checks.
+- [x] `filmLanding()` now sends an empty `meta_description`: film checks lint only the agent's own text (brief name,
+  caption, visible text). Test in `film-brief.test.ts` with the real promise (fails before, passes after).
+- Next: retry job #378 from Jobs (one real run, the user's call).
+
 ## Scout remembers rejected ideas; no repair for honest empty batches (2026-10-12, requested; review milestone)
 
 Why: job 373 (Haiku 5.5) ran 58 min, 9 runs, ~$7.1 of subscription quota, and every attempt researched 20–38 ideas
