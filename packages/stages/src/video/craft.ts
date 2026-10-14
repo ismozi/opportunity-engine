@@ -5,17 +5,16 @@
  * - text that holds still while running off the frame (a sentence, not one huge word bleeding off on purpose);
  * - two texts of similar size held on top of each other;
  * - a sentence held too small to read on a phone;
- * - a stretch where nothing on screen changes (dead time), or an opening that doesn't move.
+ * - a frozen stretch long enough to be a mistake (dead time). A held frame or a still opening is a choice, not a flaw.
  * Thresholds are conservative: a check that fires sends the film to the repair run, so it must be a real flaw.
  */
 
 export const SAMPLE_STEP = 0.25;
-/** Nothing changes on screen for this long (outside the end card) → dead time. */
-export const MAX_STILL_SEC = 2.5;
-/** The last seconds may hold (the end card). */
+/** Nothing changes on screen for this long (outside the last seconds) → dead time. Long enough that a held beat or a
+ * silence passes (2.5 s made every film move on every frame, 2026-10-14). */
+export const MAX_STILL_SEC = 5;
+/** The last seconds may hold (the ending). */
 export const END_HOLD_SEC = 4;
-/** The opening must move within this time. */
-export const OPENING_SEC = 0.75;
 /** A held sentence smaller than this (px on the 1080-wide frame) is unreadable on a phone. */
 export const MIN_TEXT_PX = 20;
 
@@ -193,12 +192,8 @@ export function craftErrors(samples: readonly Sample[], duration: number, frame:
     while (j + 1 < samples.length && samples[j + 1]!.hash === samples[i]!.hash) j++;
     const from = samples[i]!.t;
     const to = Math.min(samples[j]!.t, holdFrom);
-    if (to - from >= MAX_STILL_SEC) errors.push(`nothing on screen changes from ${fmt(from)} to ${fmt(samples[j]!.t)}: cut sooner, or keep the frame alive (a slow push, a breath, a texture, the next element arriving)`);
+    if (to - from >= MAX_STILL_SEC) errors.push(`nothing on screen changes from ${fmt(from)} to ${fmt(samples[j]!.t)}: a held beat is fine, this long is a stall: cut sooner, or give the frame something (a breath, a texture, the next element arriving)`);
     i = j + 1;
-  }
-  const opening = samples.filter((s) => s.t <= OPENING_SEC + 1e-6);
-  if (opening.length >= 2 && opening.every((s) => s.hash === opening[0]!.hash)) {
-    errors.push(`the first ${OPENING_SEC} s don't move: start in motion on the very first frame (the hook is the first second)`);
   }
   return errors.slice(0, 8);
 }

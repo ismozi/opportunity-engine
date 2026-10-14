@@ -56,12 +56,12 @@ describe("craft checks", () => {
     expect(craftErrors(film(12, () => [box("REC", { px: 16 })]), 12, FRAME)).toEqual([]);
   });
 
-  it("fail dead time and a still opening, but let the end card hold", () => {
-    const frozen = craftErrors(film(20, () => [], (t) => t >= 5 && t <= 9), 20, FRAME);
-    expect(frozen.join("\n")).toMatch(/nothing on screen changes from 5 s to 9 s/);
+  it("fail a stall, but let a held beat, a still opening and the ending hold", () => {
+    const frozen = craftErrors(film(20, () => [], (t) => t >= 5 && t <= 11), 20, FRAME);
+    expect(frozen.join("\n")).toMatch(/nothing on screen changes from 5 s to 11 s/);
+    expect(craftErrors(film(20, () => [], (t) => t >= 5 && t <= 8), 20, FRAME)).toEqual([]); // a 3 s held beat
+    expect(craftErrors(film(20, () => [], (t) => t <= 1.5), 20, FRAME)).toEqual([]); // a still opening
     expect(craftErrors(film(20, () => [], (t) => t >= 15), 20, FRAME)).toEqual([]);
-    const opening = craftErrors(film(20, () => [], (t) => t <= 0.75), 20, FRAME);
-    expect(opening.join("\n")).toMatch(/first 0\.75 s don't move/);
   });
 });
 

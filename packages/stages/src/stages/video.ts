@@ -82,7 +82,7 @@ const KIT_SOUND = `- **Score this film's world** with the kit, not a stock jingl
   plucks for paper, chip voices for pixels, strings and a drone for a title sequence, an 808 and stabs for a street
   poster, a choir for something vast). Not the same felt piano every time.
 - **Shape**: a hook in the first bar, room in the intro (the music muffled until the drop works well), a turn or drop
-  where the product appears, a build into the end card and a resolution on it. A key change at the turn lifts a
+  where the product appears, a build into the ending and a resolution on it. A key change at the turn lifts a
   film.
 - **Sound on every visible hit**: a whoosh on a push, a pop when something appears, a scribble under a drawn line,
   ticks under typing, an impact (and a duck of the music) on a hard cut, a chime on the logo. Silence is a sound too.
@@ -111,7 +111,7 @@ const MUSIC_SOUND = `- **Every film is cut to a real music track**: the film isn
   space, the distance, the tail ("a brass capo snapping shut on a guitar neck, close, dry"). Layer them (a close
   transient over a distant tail), vary each repeat (\`rate\`, \`offset\`, \`pan\`, \`reverse\`, two takes of the
   same sound), and let them change with the story (dry and close before the turn, open and wide after). A pitched
-  moment you want (a ring at the reveal, a resonance on the end card) is a generated sound, or a section of the music
+  moment you want (a ring at the reveal, a resonance on the last frame) is a generated sound, or a section of the music
   brief. The kit's effects (whoosh, tick, pop, impact, thud) are for the small things in between.
 - **If the music service fails** during the film (the studio says so), score it with the kit instead:
 ${KIT_SOUND.replace(/^/gm, "  ")}`;
@@ -287,7 +287,7 @@ export function briefDirection(brief: FilmBrief): string {
   const formText = form ? `\n\nIts form, from the catalog (bend it to the brief, not the other way round):\n\n${filmFormsText([form])}` : "";
   return `The film has been found: a director pitched three concepts for this product, kept one and wrote the brief below (also
 in \`${BRIEF_FILE}\`, read-only). It is your goal. Build that film: its form and its rule, its anchor, its hook,
-its turn and its end card. Read it next to the product card until you see the film it describes.
+its turn and its ending. Read it next to the product card until you see the film it describes.
 
 \`\`\`json
 ${JSON.stringify(brief, null, 2)}

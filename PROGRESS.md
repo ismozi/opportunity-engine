@@ -1,5 +1,22 @@
 # PROGRESS.md — handoff log
 
+## Films: less recipe, more film (2026-10-14, requested; review milestone)
+The user found films "a flash of interesting, but still kinda AI slop" and wants reel-to-reel variance without more
+structure. Diagnosis from films #360–#395 (briefs, posters, contact sheets): every film ended on the same app-ad end
+card (name, tagline, "Join the waitlist" button, notice, ~4 s); every brief was "own: one material pushed to its limit",
+mostly dark macro with chromatic fringes and focus racing; 11 of 12 hooks began "Frame one is already moving". The
+prompt's bar listed those techniques and the agents copied them; the craft checks punished stillness.
+- [x] Shared "The bar" and "What the film must do" (video, film-brief, video-edit, word for word): qualities instead of
+  techniques; the ending is the film's own (name + notice on the last frame; the caption carries the waitlist; one
+  quiet line allowed; no app-ad end card). Films are still posted (the user's call).
+- [x] Craft bullets: "The frame is a choice" (a still camera or flat page is fine; optics only where they mean
+  something). The house look is named in the machine-made list (all three prompts); the brief gets a house-look test.
+- [x] Schema descriptions (`end_card`, `look`, `visual_anchor`, caption) follow; the field names are unchanged.
+- [x] Craft checks: dead time 2.5 → 5 s (`MAX_STILL_SEC`), the still-opening check removed.
+- Tests: prompts, video-craft, film-brief, film-studio, video, video-edit (60) + typecheck pass. No real film run yet.
+- Next: with the user's approval, 3–4 real films to compare against #360–#395. Then step 4 (one random ingredient per
+  brief: a tone, a brightness, a lineage) and step 5 (film hearts/passes steer the brief), both proposed, not built.
+
 ## Fix: film briefs failed on the product card's own research text (2026-10-12, requested)
 - [x] Job #378 (film_brief, HoldScout) failed 3 attempts + 3 repairs with `page: dishonest claim (implies the product
   already exists): "available now"`. The phrase was in the product card's `promise` (research: "push alerts when a title

@@ -73,7 +73,9 @@ describe("film prompt", () => {
     expect(video).toContain("**Tell a story in three movements**");
     expect(video).toContain("**Words carry the story.**");
     expect(video).toContain("**It sounds how it looks.**");
-    expect(video).toContain("The name and the call to action must be the most legible things");
+    expect(video).toContain("**End inside the film, on the name.**");
+    expect(video).toContain("Never\n  end on an app-ad end card");
+    expect(video).toContain("this pipeline's own house look");
     expect(video).toContain("No page files or design are provided.");
     expect(video).toContain("{product_card}");
     expect(video).not.toMatch(/\{(landing_json|page_dir)\}/);

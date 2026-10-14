@@ -148,7 +148,7 @@ export type FilmPlan = z.infer<typeof FilmPlanSchema>;
  * list: what to commission, the exact timings and the craft stay with the builder, who reports any departure.
  */
 export const FilmBriefSchema = z.object({
-  product_name: text(40, "A short working product name for the end card, based on the product card. Never a third-party name. Keep an established name when the card supplies one.").optional(),
+  product_name: text(40, "A short working product name for the film's ending, based on the product card. Never a third-party name. Keep an established name when the card supplies one.").optional(),
   concepts: z
     .array(
       z.object({
@@ -165,13 +165,13 @@ export const FilmBriefSchema = z.object({
   why: text(600, "Why this one: what only this product could have, and what would surprise someone who has seen a hundred product films."),
   form: text(80, 'The kept film\'s form: an id from the forms list, or "own: <a short name>".'),
   formal_rule: text(200, "The one rule the whole film obeys (e.g. \"the camera never cuts\", \"everything is torn paper\")."),
-  visual_anchor: text(200, "The one object or gesture from these people's world that appears in the first second and returns, changed, on the end card."),
+  visual_anchor: text(200, "The one object or gesture from these people's world that appears early and returns, changed, at the end."),
   hook: text(240, "The first second: what the viewer sees (and reads, if anything) that stops the scroll."),
   turn: text(300, "The turn: the moment the product arrives, what it looks like on screen and why it is the biggest moment."),
   signature: text(300, "The signature shot: the one moment people will screenshot or rewind for, and the technique that makes it (the shader, the camera move, the transformation).")
     .optional(),
-  end_card: text(300, "The end card, made of the film's material: how the name, the promise, the call to join the waitlist and the notice appear."),
-  look: text(400, "The look: the one material the film is made of and how far it is pushed, the palette (two to four colours and the accent), texture, type, the camera and its optics."),
+  end_card: text(300, "The ending, inside the film's world: how it ends (a punchline, a loop, a cut to black…) and how the name and the notice appear. No app-ad end card; the caption carries the waitlist."),
+  look: text(400, "The look: what the film is made of and how far it is pushed, the palette (two to four colours and the accent), texture, type, and how the camera sees it."),
   sound: text(400, "The sound: the music's world and shape (or the kit's instruments), and what each kind of event on screen sounds like, heard as the same idea as the picture."),
   duration_sec: z.number().min(VIDEO_DURATION.min).max(VIDEO_DURATION.max).meta({ description: `The planned length in seconds (${VIDEO_DURATION.min}–${VIDEO_DURATION.max}).` }),
   beats: z.array(StoryboardItemSchema).min(3).max(12).meta({ description: "The film beat by beat, with planned start times (the builder sets the exact ones)." }),
@@ -206,7 +206,7 @@ export const VideoOutputSchema = z.object({
   hook: text(140, "What the first second shows, the reason someone stops scrolling."),
   storyboard: z.array(StoryboardItemSchema).min(3).max(14).meta({ description: "The scenes in order, with their start times." }),
   music: MusicBriefSchema.optional().meta({ description: "Leave it out: a track is composed with ./film music in the studio (kept so older outputs still read)." }),
-  caption: text(300, "The post text to publish with the film: plain, honest, no hashtag lists, no link (it is added when the page is published)."),
+  caption: text(300, "The post text to publish with the film: plain, honest, no hashtag lists, no link (it is added when the page is published). It carries the invitation to join the waitlist."),
   brief: z.object({
     concept: text(600, "The visual and sound idea and where it comes from (the product, its people, the page)."),
     rejected: text(400, "The other concepts you pitched yourself (their forms) and why this one won."),

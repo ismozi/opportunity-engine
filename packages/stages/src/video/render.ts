@@ -12,7 +12,7 @@ import { pageFonts } from "../landing/page";
 import type { SiteFiles } from "../landing/render";
 import { serveSite } from "../landing/serve";
 import type { MusicCues } from "./music";
-import { END_HOLD_SEC, LAYOUT_PROBE, MAX_STILL_SEC, MIN_TEXT_PX, OPENING_SEC, SAMPLE_STEP, craftErrors, type Sample, type TextBox } from "./craft";
+import { END_HOLD_SEC, LAYOUT_PROBE, MAX_STILL_SEC, MIN_TEXT_PX, SAMPLE_STEP, craftErrors, type Sample, type TextBox } from "./craft";
 
 /**
  * Motion videos: an agent writes a composition (HTML, CSS, JS, SVG in `video/`, on the runtime `oe/video.js`), and
@@ -87,7 +87,7 @@ ${music ? MUSIC_NO_INSTRUMENTS : KIT_INSTRUMENTS}
 ${media ? MEDIA_LINES(music) : "- `oe/fx.js` (three.js: `stage`, `imagePlane`, `particles`, `spectrumTerrain`, `shader`, `post`) is there for 3D, particles and post-processing on shapes you build in code. `shader(glsl, { channels, uniforms })` makes the whole picture one Shadertoy-style fragment shader (`mainImage`, `iResolution`, `iTime`, `iMusic` = vec4(bass, mid, high, beat pulse), `iChannel0..3` from a 2D canvas you draw or another stage, helpers `oeNoise3`, `oeFbm`, `oeRot`, `oeLuma`): raymarched objects, fluids, refraction, a lens you film your own flat world through. This film has no generated images."}
 - The page's address is unknown until the test page is published: an element with \`data-oe-url\` gets it as its text then (and is hidden before), so an end card can show it. Never write a made-up address.
 - Required, word for word, on the last frame: "${CONCEPT_NOTICE}", visible, not faded, at least ${MIN_NOTICE_PX}px.
-- The renderer also checks the craft, every ${SAMPLE_STEP} s: a sentence held still while running off the frame, two texts of similar size held on top of each other, words held smaller than ${MIN_TEXT_PX}px, more than ${MAX_STILL_SEC} s where nothing on screen changes (the last ${END_HOLD_SEC} s may hold), and an opening that doesn't move in its first ${OPENING_SEC} s.`;
+- The renderer also checks the craft, every ${SAMPLE_STEP} s: a sentence held still while running off the frame, two texts of similar size held on top of each other, words held smaller than ${MIN_TEXT_PX}px, more than ${MAX_STILL_SEC} s where nothing on screen changes (the last ${END_HOLD_SEC} s may hold). Shorter held frames, a still opening and silences are allowed.`;
 }
 
 export const VIDEO_CONTRACT = videoContract();

@@ -299,9 +299,13 @@ Runtime data:
   not a style guide. Don't put the page back in the film's workdir.
 - **The bar is the best code-made motion work, the structure stays a story** (the user's call, 2026-10-10, after
   sharing generative pieces from X as the level they want: one material pushed to its limit, a camera with real
-  optics, transformation, "it sounds how it looks", restraint). The shared "The bar" section names those qualities.
-  The story arc (the moment they live, the turn, the end card) and on-screen words stay required: the references set
-  the craft, not the structure. Don't make the arc or the words optional.
+  optics, transformation, "it sounds how it looks", restraint). The shared "The bar" section names qualities (one idea
+  held, surprise, a feeling meant, sound, restraint), not techniques: on 2026-10-14 the named techniques had become a
+  house look (dark macro of one material, chromatic fringes, focus racing, a glowing phone, an app-ad end card), now
+  named in the machine-made list. Don't list techniques as the bar again. The story arc (the moment they live, the
+  turn, an ending) and on-screen words stay required: the references set the craft, not the structure. Don't make the
+  arc or the words optional. Films are posted, but the ending is the film's own (the user's call, 2026-10-14): the
+  name and the notice on the last frame, the waitlist call in the caption, no button or slogan end card.
 - **Every film is made in a form, tailored to its product** (`src/video/forms.ts`, `FILM_FORMS`: continuous zoom, one
   shape never cut, typographic architecture, paper theatre, pixel sprite, sound machine…). The prompt has the whole
   catalog as a library (not a menu), one form dealt per job (`dealForms(…, 1)`, seeded by the job id, never a form
@@ -319,7 +323,7 @@ Runtime data:
   concept notice on the last frame, a silent score, the wrong length) go to the repair run; a missing ffmpeg or
   browser fails the job with the install hint. Craft checks (`src/video/craft.ts`, sampled every 0.25 s) catch what a
   viewer sees at once: a held sentence off the frame, similar-size texts on top of each other, words under 20 px,
-  dead time over 2.5 s, a still opening. Keep them conservative (each one costs a repair run) and test new rules with
+  dead time over 5 s (held beats and still openings are allowed since 2026-10-14). Keep them conservative (each one costs a repair run) and test new rules with
   a real film. The agent sees the same checks on every `./film render`; the repair run gets
   `review/contact-sheet.png` (one still per second). `OE.define({ motionBlur })`
   blends 2–4 sub-frames per frame (render time × n).
