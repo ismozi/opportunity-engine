@@ -40,7 +40,7 @@ export function buildAgentEnv(opts: AgentEnvOptions): Record<string, string> {
   return env;
 }
 
-const SECRET_NAME = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|COOKIE|AUTH)/i;
+const SECRET_NAME = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|COOKIE|AUTH|PROXY)/i;
 
 /** Names that look like secrets. Used to build the redactor. */
 export function looksSecretName(name: string): boolean {

@@ -21,6 +21,8 @@ export interface HarnessDefinition {
   /** Env var names the harness needs for its own authentication. */
   harnessEnv?: string[];
   extraArgs?: string[];
+  /** Independent Claude subscription login and HTTP(S) proxy. Stores the env name, never the proxy URL. */
+  claude?: { configDir: string; proxyEnv: string };
   opencode?: {
     /** Provider the harness uses (e.g. "opencode-go"): prefixes bare model ids, filters the model list. */
     provider?: string;
@@ -56,6 +58,7 @@ export function createRunner(def: HarnessDefinition, ctx: RegistryContext): Agen
         harnessEnv: def.harnessEnv,
         extraArgs: def.extraArgs,
         parentEnv: ctx.parentEnv,
+        profile: def.claude,
       });
     case "codex":
       return new CodexRunner({

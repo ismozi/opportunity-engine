@@ -346,6 +346,40 @@ Scout discovers and verifies in one session. You are the second opinion in Reels
 - Earlier Verify results and calibration history remain readable. Verify is retired: it has no routing/model
   controls, cannot be requested or retried, and pending jobs are cancelled without spending another agent run.
 
+## Two Claude subscriptions with separate proxies
+
+`pnpm claude:setup` prepares two independent Claude entry points: `data/claude/claude-mine` and
+`data/claude/claude-gf`. It adds a disabled `claude-gf` harness, leaves the existing `claude-code` harness working,
+and adds empty `CLAUDE_MINE_PROXY` / `CLAUDE_GF_PROXY` entries to the gitignored `.env`.
+
+1. Get two HTTP(S) proxies with different public egress IPs, then fill their URLs in `.env` locally. For an
+   authenticated proxy use `http://username:password@host:port`, percent-encoding reserved characters. Claude Code
+   does not support SOCKS. No proxy is purchased by this command.
+2. Review `data/claude/profiles.json`: mine keeps the current login directory (`~/.claude` by default), GF uses
+   `~/.claude-oe-gf`. The `command` field can point at a different CLI installation for either account; otherwise
+   both launch independent processes of the installed `claude`. Only paths and env **names** live in the plan.
+3. Run `pnpm claude:profile claude-gf auth login --claudeai` and complete the second account's browser login.
+   Mine usually needs no new login; `pnpm claude:profile claude-code auth status` checks it without spending tokens.
+   Use the matching launcher for future logins and interactive sessions, so the profile and proxy stay together.
+4. Run `pnpm claude:profile claude-code ip` and `pnpm claude:profile claude-gf ip` to see their public IPs. These
+   checks contact `api.ipify.org` through each proxy; they send no account credentials to that service.
+5. Restart `pnpm start` **before activation**, so the worker loads the new code and `.env`. In another terminal,
+   run `pnpm claude:setup --activate`. It requires both subscription logins and different reported IPs before
+   applying either profile. It preserves mine's harness id, history, models and stage routing, enables GF and
+   places it just after mine in the priority order.
+
+After activation, each account has its own usage, quota windows, cooldown, model choices and concurrency on
+**Harnesses**. A stage pinned to mine still uses mine unless its existing fallback setting permits another account.
+Missing or invalid proxy configuration fails closed; an unavailable proxy produces a connection error. Inherited
+API keys, OAuth tokens, endpoints and proxy bypasses are removed for these subscription profiles. Saved
+`settings.json` authentication/proxy overrides are refused because Claude gives those precedence over its launch
+environment. This configures CLI traffic; it does not provide an OS network sandbox or proxy your browser's login
+page. The public-IP check is a point-in-time check, so use stable proxies if the addresses must remain distinct.
+
+Claude's documentation: [multiple account profiles](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts),
+[proxy configuration](https://code.claude.com/docs/en/network-config#proxy-configuration). Verified with the installed
+Claude Code 2.1.296 `--help`, `auth --help`, and `auth login --help` on 2026-10-14; no model calls during setup.
+
 ## Model and reasoning level
 
 Harnesses page → each harness card has a **Model and reasoning** panel: a default for every stage, and optional

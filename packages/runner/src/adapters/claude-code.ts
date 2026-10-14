@@ -1,5 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
+import path from "node:path";
 import { matchErrorKind, parseRetryAt } from "../classify";
 import { buildAgentEnv } from "../env";
 import { runCapture, spawnLines } from "../spawn";
@@ -57,9 +58,43 @@ export interface ClaudeCodeOptions {
   harnessEnv?: string[];
   extraArgs?: string[];
   parentEnv?: NodeJS.ProcessEnv;
+  /** Saved subscription login only, with a required proxy from the parent environment. */
+  profile?: { configDir: string; proxyEnv: string };
 }
 
 const DEFAULT_HARNESS_ENV = ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_MAX_OUTPUT_TOKENS"];
+const PROFILE_OVERRIDE = /^ANTHROPIC_|^CLAUDE_CODE_(?:OAUTH_TOKEN|USE_|SKIP_.*AUTH|PROVIDER_MANAGED_BY_HOST)|^CLAUDE_(?:CONFIG_DIR|SECURESTORAGE_CONFIG_DIR)|^(?:https?_proxy|all_proxy|no_proxy)$/i;
+
+/** Login, detection and runs must all use the same account and route. */
+export function buildClaudeEnv(opts: ClaudeCodeOptions, credentials: string[] = [], tmpDir?: string): Record<string, string> {
+  const parentEnv = opts.parentEnv ?? process.env;
+  const env = buildAgentEnv({ parentEnv, harnessEnv: opts.harnessEnv ?? DEFAULT_HARNESS_ENV, credentials, tmpDir });
+  if (!opts.profile) return env;
+  const { configDir, proxyEnv } = opts.profile;
+  if (!path.isAbsolute(configDir)) throw new Error("Claude profile requires an absolute configDir");
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(proxyEnv)) throw new Error("Claude proxy requires an environment variable name");
+  const proxy = parentEnv[proxyEnv];
+  if (!proxy?.trim()) throw new Error(`Claude profile requires ${proxyEnv} in .env; refusing to use the default connection`);
+  let url: URL;
+  try { url = new URL(proxy); } catch { throw new Error(`Invalid HTTP(S) proxy in ${proxyEnv}`); }
+  if (!["http:", "https:"].includes(url.protocol) || !url.hostname) throw new Error(`Invalid HTTP(S) proxy in ${proxyEnv}; SOCKS is not supported`);
+  // Claude's saved settings.env wins over its launch environment. Refuse conflicting routing/auth overrides.
+  const settingsFile = path.join(configDir, "settings.json");
+  if (existsSync(settingsFile)) {
+    let settings: unknown;
+    try { settings = JSON.parse(readFileSync(settingsFile, "utf8")); } catch { throw new Error("Could not check Claude profile settings.json for connection overrides"); }
+    if (isRecord(settings) && (settings.apiKeyHelper || (isRecord(settings.env) && Object.keys(settings.env).some((name) => PROFILE_OVERRIDE.test(name)))))
+      throw new Error("Remove authentication/proxy overrides from this Claude profile's settings.json; the harness owns its connection");
+  }
+  // Don't inherit an API key, token, endpoint, profile or proxy bypass from another account.
+  for (const name of Object.keys(env)) {
+    if (PROFILE_OVERRIDE.test(name) || /PROXY/i.test(name)) delete env[name];
+  }
+  env.CLAUDE_CONFIG_DIR = configDir;
+  env.HTTPS_PROXY = proxy;
+  env.HTTP_PROXY = proxy;
+  return env;
+}
 
 function normalizeRel(p: string): string {
   return p.replace(/^\.?\/+/, "");
@@ -349,11 +384,14 @@ export class ClaudeCodeRunner implements AgentRunner {
   }
 
   private env(credentials: string[] = [], tmpDir?: string): Record<string, string> {
-    return buildAgentEnv({ parentEnv: this.opts.parentEnv ?? process.env, harnessEnv: this.harnessEnv, credentials, tmpDir });
+    return buildClaudeEnv({ ...this.opts, harnessEnv: this.harnessEnv }, credentials, tmpDir);
   }
 
   async detect(): Promise<DetectResult> {
-    const env = this.env();
+    let env: Record<string, string>;
+    try { env = this.env(); } catch (err) {
+      return { installed: false, authenticated: false, detail: (err as Error).message };
+    }
     const v = await runCapture(this.command, ["--version"], { cwd: os.tmpdir(), env, timeoutMs: 15_000 });
     if (v.spawnError || v.code !== 0) return { installed: false, authenticated: false, detail: v.spawnError ?? truncate(v.stderr, 200) };
     this.version = /(\d+\.\d+\.\d+)/.exec(v.stdout)?.[1] ?? v.stdout.trim();
@@ -401,7 +439,12 @@ export class ClaudeCodeRunner implements AgentRunner {
     const parser = new ClaudeStreamParser(req.workdir, this.patterns);
     const stderr = new TailBuffer(40);
     const args = buildClaudeArgs(req, { model: this.opts.model, effort: this.opts.effort, advisor: this.opts.advisor, extraArgs: this.opts.extraArgs });
-    const env = this.env(req.policy.credentials, ensureRunTmp(req.workdir));
+    let env: Record<string, string>;
+    try { env = this.env(req.policy.credentials, ensureRunTmp(req.workdir)); } catch (err) {
+      yield { type: "error", kind: "auth", raw: (err as Error).message };
+      yield { type: "result", ok: false };
+      return;
+    }
     // The CLI caps one response at 32k output tokens for models it doesn't know yet (seen with claude-haiku-5-5 on
     // 2.1.282: "exceeded the 32000 output token maximum", tagged unrecognized_model), and a run that hits it is lost
     // whole. Raise it unless you set it yourself.

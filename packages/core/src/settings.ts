@@ -33,6 +33,10 @@ export const HarnessDefinitionSchema = z.object({
   errorPatterns: z.array(ErrorPatternSchema).optional(),
   harnessEnv: z.array(z.string()).optional(),
   extraArgs: z.array(z.string()).optional(),
+  claude: z.object({
+    configDir: z.string().min(1).refine((v) => v.startsWith("/"), "use an absolute Claude profile path"),
+    proxyEnv: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/, "use an environment variable name, not a proxy URL"),
+  }).optional(),
   opencode: z.object({ provider: z.string().optional(), websearch: z.string().optional() }).optional(),
   fake: z
     .object({

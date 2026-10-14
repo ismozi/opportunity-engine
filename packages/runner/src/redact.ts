@@ -4,6 +4,8 @@
  */
 
 const TOKEN_PATTERNS: Array<[RegExp, string]> = [
+  // CLI errors may print the proxy URL without matching its exact spelling from .env.
+  [/(https?:\/\/)[^\s/@]+:[^\s/@]+@/gi, "$1[REDACTED:proxy-auth]@"],
   [/sk-ant-[A-Za-z0-9_-]{16,}/g, "[REDACTED:anthropic-key]"],
   [/\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}/g, "[REDACTED:openai-key]"],
   [/\bgh[pousr]_[A-Za-z0-9]{30,}/g, "[REDACTED:github-token]"],

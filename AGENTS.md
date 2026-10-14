@@ -85,6 +85,12 @@ Runtime data:
 - Secrets live only in `.env`. Never put them in prompts, logs, DB rows, generated files, or the UI. Agent
   subprocesses get an allow-listed environment (`packages/runner/src/env.ts`). Persisted text goes through
   `redact()`.
+- Separate Claude subscriptions (2026-10-14): `definition.claude` holds `configDir` + `proxyEnv` (env name only;
+  the URL lives in `.env`). `buildClaudeEnv()` is shared by detection, runs and `pnpm claude:profile`; it requires
+  the proxy, removes inherited auth/endpoint/bypass overrides, and rejects conflicting profile `settings.json`
+  env values. `pnpm claude:setup` stages the second harness disabled without changing mine; `--activate` requires
+  two saved subscription logins and different public proxy IPs before applying both. Independent ids preserve
+  separate quotas/cooldowns; never copy credentials between profiles or persist proxy URLs in settings.
 - Harness routing: `stageHarnessOrder()` / `harnessConcurrency()` (`packages/core/src/settings.ts`) feed
   `selectHarness()`. A harness chosen for a stage (`stageOverrides[stage].harness`, set on the Harnesses page) wins
   over the priority order. "Run scout ×N" (`requestScouts()`) starts parallel Scouts, each

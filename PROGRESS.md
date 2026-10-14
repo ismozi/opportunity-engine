@@ -1,5 +1,42 @@
 # PROGRESS.md — handoff log
 
+## Two Claude subscriptions, independent CLI profiles and proxies (2026-10-14, requested; ready for review)
+
+The user has two Claude subscriptions, only mine signed in, and no proxies yet. They requested a separate CLI and
+IP per subscription and chose one proxy per CLI. Setup is prepared; activation waits for the user's proxies/login.
+
+- [x] `definition.claude` stores an absolute `configDir` and `proxyEnv` **name**; the URL/password stays in `.env`.
+  The registry passes the profile into the Claude adapter. `buildClaudeEnv()` is shared by detection, runs and
+  the interactive launcher: required HTTP(S) proxy, isolated saved subscription login, no inherited API key,
+  OAuth token, endpoint or proxy bypass. It rejects saved auth/proxy env overrides and `apiKeyHelper` (Claude's
+  settings can beat its launch environment). Missing/invalid proxy refuses to spawn; SOCKS is unsupported.
+- [x] Proxy env names count as secret names for redaction, including OE-prefixed names; URL user/password text is
+  also scrubbed when an error prints a normalized URL. No proxy value is persisted in settings or the plan.
+- [x] `pnpm claude:setup` / `pnpm claude:profile <id> <CLI args|ip>`: launchers in `data/claude/claude-mine` and
+  `data/claude/claude-gf`, editable non-secret plan in `data/claude/profiles.json`. Defaults reuse mine's current
+  config directory (`~/.claude`) and use `~/.claude-oe-gf` for the second login. Both use independent processes
+  of the installed CLI; `command` can point at a separate installation. Prep adds `claude-gf` **disabled** and
+  does not alter mine or priority. Activation checks both subscription logins and public IPs through the proxies
+  (`api.ipify.org`, curl with .curlrc disabled, credentials only in env), then atomically applies both profiles,
+  enables the two ids and ranks GF after mine. Original history, models, caps and stage routing are preserved.
+- [x] Ran preparation on the real local DB: second harness disabled, mine unchanged, two empty proxy fields
+  appended to `.env`, both launchers created. Verified missing-proxy login/status and activation refuse without
+  spawning a Claude process or changing mine. No model calls, new login or proxy purchase.
+- [x] README runbook, `.env.example`, SPEC and AGENTS updated. CLI flags checked against installed Claude Code
+  **2.1.296**: `--help`, `auth --help`, `auth login --help` (`--claudeai`); current official multiple-account and
+  proxy documentation checked on 2026-10-14.
+- [x] Verification: full `pnpm test` **44 files / 550 tests passed** with localhost/browser access; the latest
+  focused tests **9 passed** (profile routing for detect+run, missing/invalid proxy no-spawn, settings overrides,
+  redaction, prepare/activate preservation, distinct IP/login gates, independent cooldowns); `pnpm typecheck`
+  passes. The initial restricted-sandbox suite failed on denied localhost/Chromium access; the full rerun passed.
+  An optional process-inspection escalation timed out in automatic approval review; it was unnecessary and dropped.
+
+Next, user: obtain two HTTP(S) proxies with different stable public IPs; put their URLs in `CLAUDE_MINE_PROXY` and
+`CLAUDE_GF_PROXY` in `.env`; run `pnpm claude:profile claude-gf auth login --claudeai`; inspect each profile's `ip`;
+restart `pnpm start` **before activation** to load the code and env; then `pnpm claude:setup --activate` in another
+terminal. No restart or new live run was started here. IP checks are point-in-time checks, not an OS network
+sandbox; the browser login page uses the browser's own network. Review this change before the next milestone.
+
 ## Films: picture ambition back in the bar (2026-10-14, requested)
 CallSync's first two films on the new prompts (#398 Sonnet build, #399 Opus build, one brief #397) had a better idea
 (the call arrives ahead of the play; the film loops to centre ice) but the user found them visually weaker than #388:
