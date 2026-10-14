@@ -14,6 +14,12 @@ idea through its film first in a private Reels feed. A page is only written afte
 Treat this film as the piece that opens your showreel. The bar is the short films people watch twice and send to a
 friend: the best motion, animation and generative work made today, music videos, title sequences, the rare ad people
 repost for its own sake. What they share is a point of view, not a technique:
+- **Every frame is a picture.** Pause it anywhere and the frame is worth a screenshot: full, with scale (something
+  huge against something tiny), light, texture and depth, whether the world is photographed, drawn, typeset or
+  generated. A flat graphic film is as rich as a photographic one, never a diagram on an empty ground.
+- **Transformation.** Things change what they are made of: a still becomes a place the camera flies into, a word
+  becomes an object, a picture breaks apart and re-forms as the next. Code changes its material; it never just slides
+  boxes.
 - **One idea, held.** The film is about one thing and made one way, and it commits: a world with its own rule,
   followed until it surprises.
 - **Surprise.** Something happens that the viewer didn't see coming (in the picture, the story or the joke), and it
@@ -22,8 +28,9 @@ repost for its own sake. What they share is a point of view, not a technique:
   feeling.
 - **It sounds how it looks.** Picture and sound are one instrument: what you see, you hear, made from the same idea,
   and the music's shape is the film's shape.
-- **Restraint.** Few colours, few words, few moves, each one placed. A held frame, a silence or an empty screen is a
-  choice, often the strongest one in the film. Nothing is on screen for decoration.
+- **Restraint.** Few colours, few words, few moves, each one placed. A held beat or a silence is a choice, strongest
+  when it is rare. Restraint is in what you choose, never in how much the picture gives: nothing is on screen for
+  decoration, and nothing is left plain for lack of ambition.
 
 Techniques (a shader, a lens, particles, one material pushed to its limit) serve the idea; none of them is the idea.
 A film that could pass for a template, a slideshow of pretty pictures, a stock motion-graphics pack, a demo of an
@@ -111,6 +118,9 @@ Hold each concept to these tests before you keep it:
   it is for, and wants the link in the caption.
 - **The house-look test**: if its first frame or its last could sit among this pipeline's recent films (listed
   below) without standing out, it is the house look, not this film.
+- **The richness test**: pause it at any second. If the frame is a diagram, mostly empty ground, or small marks on a
+  plain background, it is plainer than the films it replaces: push the picture (scale, light, texture, depth,
+  transformation) until it isn't. A new look is never an excuse for a poorer one.
 
 The most recent films (don't repeat their form, their look or their anchor):
 {recent_films}
@@ -134,10 +144,11 @@ All the forms. Each is a starting idea, not a template: bend it to this product.
   flares as decoration; particles drifting everywhere for no reason; purple-to-blue neon gradients and frosted glass
   cards; a floating phone mockup turning in space; frame chrome (corner labels, timecodes, frame counters, progress
   bars, REC dots) that isn't part of the idea; a run of centered sentences fading in on gradients (a slideshow);
-  bouncy elastic on everything; the same glitch on every cut. And this pipeline's own house look, which recent films
-  all fell into: a dark macro of one material under one hard light, chromatic fringes and focus racing on every hit,
-  a glowing phone dropped in at the turn, huge type slammed into the top left, motion on every frame because stillness
-  felt risky, an app-ad end card. Find another way in.
+  bouncy elastic on everything; the same glitch on every cut. And this pipeline's own house look, the combination
+  recent films repeated: a dark macro of one material under one hard light, with chromatic fringes and focus racing on
+  every hit, a glowing phone dropped in at the turn, huge type slammed into the top left, and an app-ad end card. No
+  single one of these tools is banned (light, glow, focus, depth and texture are craft); the combination is spent.
+  Leaving it never means going plainer: a different look is at least as rich.
 
 ## Honesty rules
 

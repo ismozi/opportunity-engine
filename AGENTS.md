@@ -302,7 +302,9 @@ Runtime data:
   optics, transformation, "it sounds how it looks", restraint). The shared "The bar" section names qualities (one idea
   held, surprise, a feeling meant, sound, restraint), not techniques: on 2026-10-14 the named techniques had become a
   house look (dark macro of one material, chromatic fringes, focus racing, a glowing phone, an app-ad end card), now
-  named in the machine-made list. Don't list techniques as the bar again. The story arc (the moment they live, the
+  named in the machine-made list. Don't list techniques as the bar again, and don't drop picture ambition with them:
+  without "every frame is a picture" and "transformation" the next films went flat (white overhead diagrams, small
+  marks, one fixed camera; CallSync #398/#399, the user found them visually weaker). The brief has a richness test. The story arc (the moment they live, the
   turn, an ending) and on-screen words stay required: the references set the craft, not the structure. Don't make the
   arc or the words optional. Films are posted, but the ending is the film's own (the user's call, 2026-10-14): the
   name and the notice on the last frame, the waitlist call in the caption, no button or slogan end card.
@@ -323,7 +325,7 @@ Runtime data:
   concept notice on the last frame, a silent score, the wrong length) go to the repair run; a missing ffmpeg or
   browser fails the job with the install hint. Craft checks (`src/video/craft.ts`, sampled every 0.25 s) catch what a
   viewer sees at once: a held sentence off the frame, similar-size texts on top of each other, words under 20 px,
-  dead time over 5 s (held beats and still openings are allowed since 2026-10-14). Keep them conservative (each one costs a repair run) and test new rules with
+  dead time over 3.5 s (held beats and still openings are allowed since 2026-10-14). Keep them conservative (each one costs a repair run) and test new rules with
   a real film. The agent sees the same checks on every `./film render`; the repair run gets
   `review/contact-sheet.png` (one still per second). `OE.define({ motionBlur })`
   blends 2–4 sub-frames per frame (render time × n).

@@ -1,5 +1,18 @@
 # PROGRESS.md — handoff log
 
+## Films: picture ambition back in the bar (2026-10-14, requested)
+CallSync's first two films on the new prompts (#398 Sonnet build, #399 Opus build, one brief #397) had a better idea
+(the call arrives ahead of the play; the film loops to centre ice) but the user found them visually weaker than #388:
+the brief overcorrected to "a flat, exact overhead rink… one camera, never cuts… no glow, no blur", a white diagram
+with small marks. The new bar had lost the old one's picture ambition along with its techniques.
+- [x] Bar (shared, word for word): "Every frame is a picture" (full, scale, light, texture, depth; flat films as rich
+  as photographic ones) and "Transformation" restored; Restraint is about choice, never about a poorer picture.
+- [x] House look narrowed to the spent combination; its tools are not banned; a different look is at least as rich.
+  Camera bullet: depth and light either way. Brief: a richness test.
+- [x] Dead time 5 → 3.5 s.
+- Next: CallSync brief + Sonnet and Opus builds on these prompts (queued 2026-10-14, the user's call), compare with
+  #388/#398/#399.
+
 ## Films: less recipe, more film (2026-10-14, requested; review milestone)
 The user found films "a flash of interesting, but still kinda AI slop" and wants reel-to-reel variance without more
 structure. Diagnosis from films #360–#395 (briefs, posters, contact sheets): every film ended on the same app-ad end

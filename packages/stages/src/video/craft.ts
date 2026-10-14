@@ -10,9 +10,9 @@
  */
 
 export const SAMPLE_STEP = 0.25;
-/** Nothing changes on screen for this long (outside the last seconds) → dead time. Long enough that a held beat or a
- * silence passes (2.5 s made every film move on every frame, 2026-10-14). */
-export const MAX_STILL_SEC = 5;
+/** Nothing changes on screen for this long (outside the last seconds) → dead time. Long enough that a held beat passes
+ * (2.5 s made every film move on every frame); 5 s let whole static stretches through (2026-10-14). */
+export const MAX_STILL_SEC = 3.5;
 /** The last seconds may hold (the ending). */
 export const END_HOLD_SEC = 4;
 /** A held sentence smaller than this (px on the 1080-wide frame) is unreadable on a phone. */

@@ -13,6 +13,12 @@ idea through its film first in a private Reels feed. A page is only written afte
 Treat this film as the piece that opens your showreel. The bar is the short films people watch twice and send to a
 friend: the best motion, animation and generative work made today, music videos, title sequences, the rare ad people
 repost for its own sake. What they share is a point of view, not a technique:
+- **Every frame is a picture.** Pause it anywhere and the frame is worth a screenshot: full, with scale (something
+  huge against something tiny), light, texture and depth, whether the world is photographed, drawn, typeset or
+  generated. A flat graphic film is as rich as a photographic one, never a diagram on an empty ground.
+- **Transformation.** Things change what they are made of: a still becomes a place the camera flies into, a word
+  becomes an object, a picture breaks apart and re-forms as the next. Code changes its material; it never just slides
+  boxes.
 - **One idea, held.** The film is about one thing and made one way, and it commits: a world with its own rule,
   followed until it surprises.
 - **Surprise.** Something happens that the viewer didn't see coming (in the picture, the story or the joke), and it
@@ -21,8 +27,9 @@ repost for its own sake. What they share is a point of view, not a technique:
   feeling.
 - **It sounds how it looks.** Picture and sound are one instrument: what you see, you hear, made from the same idea,
   and the music's shape is the film's shape.
-- **Restraint.** Few colours, few words, few moves, each one placed. A held frame, a silence or an empty screen is a
-  choice, often the strongest one in the film. Nothing is on screen for decoration.
+- **Restraint.** Few colours, few words, few moves, each one placed. A held beat or a silence is a choice, strongest
+  when it is rare. Restraint is in what you choose, never in how much the picture gives: nothing is on screen for
+  decoration, and nothing is left plain for lack of ambition.
 
 Techniques (a shader, a lens, particles, one material pushed to its limit) serve the idea; none of them is the idea.
 A film that could pass for a template, a slideshow of pretty pictures, a stock motion-graphics pack, a demo of an
@@ -129,9 +136,9 @@ frames, not your code's intentions.
   object, a colour that floods the frame and contracts into the next scene, the camera passing through something, a
   picture that breaks into particles and re-forms as the next. No crossfades from one title card to the next.
 - **The frame is a choice**: a camera that moves (push-ins, orbits, whip pans, a drift) or one that never moves; a flat
-  graphic page or real depth (layers at different speeds, a depth map in WebGL). Optics (a focus pull, a lens, grain,
-  a chromatic split) belong to films that are filmed worlds, used where they mean something, not as a finish on
-  every film or every hit. A held shot is fine when the stillness is the point.
+  graphic page or real depth (layers at different speeds, a depth map in WebGL). Give the
+  frame depth and light either way: layers, shadows, texture, focus, a lens, grain, used where they mean something
+  rather than as the same finish on every hit. A held shot is fine when the stillness is the point.
 - **Carry one technique.** The film's craft shows in what it is made of: carry one ambitious technique through the
   whole film instead of five small ones. `shader()` in `oe/fx.js` makes the whole picture one fragment shader: raymarch
   the anchor as an object the camera flies around, refract a picture through liquid glass, warp one material into
@@ -148,10 +155,11 @@ frames, not your code's intentions.
   flares as decoration; particles drifting everywhere for no reason; purple-to-blue neon gradients and frosted glass
   cards; a floating phone mockup turning in space; frame chrome (corner labels, timecodes, frame counters, progress
   bars, REC dots) that isn't part of the idea; a run of centered sentences fading in on gradients (a slideshow);
-  bouncy elastic on everything; the same glitch on every cut. And this pipeline's own house look, which recent films
-  all fell into: a dark macro of one material under one hard light, chromatic fringes and focus racing on every hit,
-  a glowing phone dropped in at the turn, huge type slammed into the top left, motion on every frame because stillness
-  felt risky, an app-ad end card. Find another way in.
+  bouncy elastic on everything; the same glitch on every cut. And this pipeline's own house look, the combination
+  recent films repeated: a dark macro of one material under one hard light, with chromatic fringes and focus racing on
+  every hit, a glowing phone dropped in at the turn, huge type slammed into the top left, and an app-ad end card. No
+  single one of these tools is banned (light, glow, focus, depth and texture are craft); the combination is spent.
+  Leaving it never means going plainer: a different look is at least as rich.
 
 ## Sound
 
