@@ -25,6 +25,34 @@ without model calls. **Rebuild this brief** makes another version from that sele
 **Find a new film** reruns Film brief and then Video. Both use the models on Harnesses and the existing caps, and
 keep old versions. Restart `pnpm start` after upgrading to load the new dashboard and worker stage.
 
+## Inspiration from X bookmarks
+
+Open **Inspiration** in the desktop sidebar or **Settings → Inspiration library** on your phone. The library is
+private and does not steer film generation yet. **Bookmarks** holds imported posts; **Add to library** selects
+the references you want. Search creators, captions and your own notes; filter images or video. Removing a
+reference keeps the imported bookmark and its notes, and never changes anything on X.
+
+Free sync uses a small [desktop Chrome companion](apps/bookmark-extension/README.md), with your existing X login:
+
+1. On Inspiration, open **Connection & setup → Download companion**, then unzip it.
+2. In Chrome, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the unzipped
+   `oe-x-bookmarks` folder (or this repo's `apps/bookmark-extension`).
+3. Open `https://x.com/i/bookmarks` in that Chrome profile. Sign in normally if needed.
+4. In the same Chrome profile, open `http://127.0.0.1:3000/inspiration` (or your dashboard's port) and refresh.
+5. Click **Connect X bookmarks** / **Refresh recent**. The companion refreshes X's page, reads and scrolls the
+   rendered bookmarks, then returns to the app. **Import more** continues from that position. Each pass imports
+   at most 100 posts; duplicates update their content without losing selections or notes.
+
+There is no paid API, API key, browser-cookie extraction, agent run, or background polling. Imports run only on
+your click from desktop Chrome at a loopback address. The phone app uses the same local collection for browsing
+and curation. Disable/remove the extension in Chrome to disconnect; your collection stays. X's UI may change its
+selectors, and media links may expire. Re-import to refresh them. Blob video streams show a thumbnail with
+**Watch on X** for playback and sound; direct media URLs play in the library. Originals are not downloaded or
+archived. Imports are additive snapshots, so an unbookmarked/deleted post is not automatically removed locally.
+
+Run `pnpm demo:inspiration` for the no-cost acceptance checks: imports, deduplication, choices, notes, access
+boundaries, rendered photo/video parsing and the extension download. No live X account or model is used.
+
 ## Requirements
 
 - macOS or Linux, Node.js ≥ 22.12, pnpm 12 (`brew install pnpm`)

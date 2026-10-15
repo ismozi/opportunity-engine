@@ -1,15 +1,42 @@
 # PROGRESS.md — handoff log
 
-## Inspiration library + free X bookmark sync (2026-10-14, in progress)
+## Inspiration library + free X bookmark sync (2026-10-14, ready for review)
 
-- User chose a desktop Chrome companion using their existing X login; no paid X API or agent browser dependency.
-- [x] Local reference table and validated, atomic imports; choices/notes survive refresh and duplicate imports.
-- [x] Focused core tests pass, whole-workspace typecheck passes. Baseline full suite: 555 passed, one existing
-  Scout prompt/SPEC Appendix A mismatch (same as prior handoff); no new baseline failures after the permitted rerun.
-- [ ] Finish companion sync, download/setup, dashboard library, browser QA and final regression checks.
-- No film-generation steering in this milestone. No live X content or credentials fetched.
+- [x] Added `/inspiration`: Library and imported Bookmarks, creator/source credits, photo galleries, video previews,
+  text/creator/notes search, media filters, add/remove selections and notes (2,000 characters). Sidebar on desktop;
+  Settings → Inspiration library on phones, retaining the five direct tabs. Library is private; no generation steering.
+- [x] Free desktop Chrome companion in `apps/bookmark-extension`, with downloadable ZIP and in-app setup. Uses
+  existing X login to read the **rendered bookmarks page**, no paid API, agent, cookie access, hidden X state or
+  background sync. Explicit import activates X briefly; Refresh recent reloads/starts at the top, Import more
+  resumes the visible scroll position. Bounded to 18 reads / 100 posts per click. Disable it in Chrome to disconnect.
+- [x] Validated same-window, same-origin request/reply bridge, correlated imports; only top-frame loopback
+  `/inspiration` requests accepted by the extension. No HTTP write endpoint or credential storage added. Imported
+  text/notes are redacted and rendered as React text; media allow-list is HTTPS pbs.twimg.com/video.twimg.com.
+- [x] Migration 0012 adds only `inspiration_items`. Atomic imports dedupe by post id, preserve choices and notes,
+  refresh metadata, and never create jobs or alter opportunity state. Imports are additive snapshots: removing a
+  bookmark on X does not delete it locally. Blob video URLs cannot be exported from rendered DOM; those references
+  use thumbnails + Watch on X for picture/sound. Direct CDN videos play locally; originals are not archived.
+- [x] Browser QA on demo :3100: desktop and 375 px, light/dark; empty state, bookmark cards, add, persisted notes,
+  removal confirmation, search by saved notes, setup dialog, and ZIP download. No document overflow. Corrected a
+  Strict Mode mount/cleanup issue by keeping the notes dialog mounted. Downloaded ZIP passed Python zipfile CRC
+  validation and contains all five expected files. Temporary demo reference rows were removed afterwards.
+- [x] `pnpm typecheck` and `pnpm build` pass. Focused acceptance: **8 passed** (`pnpm demo:inspiration`). Full suite:
+  **563 passed, 1 existing failure** in Scout prompt/SPEC Appendix A equality (same failure as the 555-pass baseline).
+  Real headless Chromium fixture checks verify photo galleries, creator/date/text extraction, blob-video fallbacks
+  and invalid-page refusal. Background tests verify scope/frames, refresh vs continue, and import serialization.
+  No palette tokens changed. Read installed Next route-handler, cookies, server-action, connection and revalidation
+  docs. Build retains the existing filesystem-tracing warnings; no new build failures.
+- [x] README, companion README, `.env.example`, SPEC and AGENTS updated. No X API credentials/config needed.
+- [ ] First live X import waits for the user to load the companion in their signed-in desktop Chrome profile.
+  Native Chrome access was interrupted during the earlier exploration; **no live bookmarks or credentials were read**.
+  Test fixture/bridge verification does not claim a live-account end-to-end import.
+- Production worker/dashboard were not restarted. Preview at http://127.0.0.1:3100/inspiration uses the migrated
+  demo DB; everyday :3000 needs its dashboard restart (and automatic migration) after review. No agent jobs started.
 
-Next: finish and verify the Chrome-to-dashboard bridge, then review this milestone.
+Next, user: review the preview, download/unzip the companion, load it via Chrome → Extensions → Developer mode →
+Load unpacked, open X Bookmarks in that profile, then open the preview in the same Chrome and import. Review this
+milestone before adding film steering. Restart the everyday dashboard only when the user's running-job constraint
+allows it; a worker restart is not required for the library itself.
 
 ## New logo mark (2026-10-14, requested: "revamp the logo in the mobile"; ready for review)
 

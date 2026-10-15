@@ -5960,3 +5960,50 @@ dialog.video-editor-dialog[open] { display: flex; flex-direction: column; overfl
 @media (max-width: 900px) {
   .settings-controls .notif-panel { position: fixed; left: 16px; right: 16px; top: calc(120px + env(safe-area-inset-top)); width: auto; max-height: min(520px, calc(100dvh - 210px)); }
 }
+
+/* Private inspiration collection: source media keeps its own colour; chrome uses the app tokens. */
+.inspiration-connection { display: flex; gap: 32px; align-items: center; justify-content: space-between; padding: 28px; }
+.inspiration-connection-copy { max-width: 580px; }
+.inspiration-connection-copy h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.04em; line-height: 1.2; margin: 8px 0 12px; }
+.inspiration-connection-copy p + p { margin-top: 12px; }
+.inspiration-connection-actions { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.inspiration-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.inspiration-filters { display: flex; gap: 8px; align-items: center; }
+.inspiration-search { display: flex; align-items: center; position: relative; min-width: 220px; }
+.inspiration-search > svg { position: absolute; left: 12px; color: var(--text-3); pointer-events: none; }
+.inspiration-search input { width: 100%; padding-left: 36px; }
+.inspiration-filters select { width: auto; min-width: 115px; }
+.inspiration-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.inspiration-card { overflow: hidden; min-width: 0; }
+.inspiration-media-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; background: var(--sunken); }
+.inspiration-media { position: relative; flex: 0 0 100%; width: 100%; min-width: 0; scroll-snap-align: start; }
+.inspiration-media img, .inspiration-media video { display: block; width: 100%; height: 320px; object-fit: contain; background: var(--sunken); }
+.inspiration-unavailable { min-height: 200px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--text-3); font-size: 12px; }
+.inspiration-watch { position: absolute; bottom: 12px; left: 12px; background: var(--surface); box-shadow: var(--shadow-md); }
+.inspiration-card-body { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
+.inspiration-credit { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.inspiration-credit strong { font-size: 13px; overflow-wrap: anywhere; }
+.inspiration-credit a { display: inline-flex; gap: 4px; align-items: center; color: var(--text-3); font-size: 12px; overflow-wrap: anywhere; }
+.inspiration-post-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.6; max-height: 180px; overflow-y: auto; }
+.inspiration-note { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; background: var(--surface-2); border-radius: var(--r-sm); font-size: 12px; color: var(--text-2); }
+.inspiration-note svg { display: inline; margin-right: 6px; vertical-align: middle; }
+.inspiration-card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.inspiration-more { align-self: center; }
+.inspiration-steps { padding-left: 22px; display: grid; gap: 16px; font-size: 13px; line-height: 1.6; margin: 20px 0; }
+.inspiration-steps p { margin-top: 6px; color: var(--text-2); }
+.inspiration-steps code { white-space: normal; overflow-wrap: anywhere; }
+.inspiration-steps + p { margin-bottom: 12px; }
+@media (max-width: 1200px) { .inspiration-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .inspiration-connection { padding: 20px; flex-direction: column; align-items: stretch; gap: 20px; }
+  .inspiration-connection-copy h2 { font-size: 25px; }
+  .inspiration-connection-actions { width: 100%; }
+  .inspiration-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .inspiration-toolbar { align-items: stretch; gap: 12px; }
+  .inspiration-toolbar > .segmented { width: 100%; }
+  .inspiration-toolbar > .segmented button { flex: 1; justify-content: center; }
+  .inspiration-filters { width: 100%; }
+  .inspiration-search { min-width: 0; flex: 1; }
+  .inspiration-filters select { max-width: 115px; }
+  .inspiration-card-actions .btn { min-height: 44px; }
+}

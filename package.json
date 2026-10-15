@@ -36,6 +36,7 @@
     "android:check": "tsx scripts/android-check.ts",
     "browser:install": "pnpm --filter @oe/stages exec playwright-core install --only-shell chromium",
     "demo:chat": "vitest run packages/stages/test/idea-chat.test.ts --reporter=verbose",
+    "demo:inspiration": "vitest run packages/core/test/inspiration.test.ts apps/dashboard/test/bookmark-extension.test.ts --reporter=verbose",
     "demo:reels": "tsx scripts/demo-reels.ts"
   },
   "devDependencies": {

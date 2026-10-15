@@ -13,6 +13,7 @@ import {
   LoaderCircle,
   Megaphone,
   Clapperboard,
+  Images,
   Monitor,
   Moon,
   Play,
@@ -83,11 +84,12 @@ export function LogoMark({ size = 16 }: { size?: number }) {
   );
 }
 
-const NAV: Array<{ href: string; label: string; icon: LucideIcon; key: "pipeline" | "pitches" | "reels" | "jobs" | "budget" | "coverage" }> = [
+const NAV: Array<{ href: string; label: string; icon: LucideIcon; key: "pipeline" | "pitches" | "reels" | "jobs" | "budget" | "coverage" | "inspiration" }> = [
   { href: "/reels", label: "Reels", icon: Clapperboard, key: "reels" },
   { href: "/pipeline", label: "Pipeline", icon: SquareKanban, key: "pipeline" },
   { href: "/pitches", label: "Ideas", icon: Megaphone, key: "pitches" },
   { href: "/jobs", label: "Jobs", icon: Activity, key: "jobs" },
+  { href: "/inspiration", label: "Inspiration", icon: Images, key: "inspiration" },
   { href: "/budget", label: "Budget", icon: Wallet, key: "budget" },
   { href: "/coverage", label: "Coverage", icon: Radar, key: "coverage" },
 ];
@@ -102,7 +104,7 @@ const TABS = [...NAV.filter((n) => ["pipeline", "pitches", "reels", "jobs"].incl
 
 /** Detail screens get a back button in the phone's top bar instead of the brand, pointing at their list. */
 function parentOf(path: string): { href: string; label: string } | null {
-  if (path.startsWith("/settings/") || ["/budget", "/coverage", "/prompts"].includes(path)) return { href: "/settings", label: "Settings" };
+  if (path.startsWith("/settings/") || ["/budget", "/coverage", "/prompts", "/inspiration"].includes(path)) return { href: "/settings", label: "Settings" };
   const m = /^\/(pitches|opportunities|jobs|prompts)\/[^/]+/.exec(path);
   if (!m) return null;
   return { pitches: { href: "/pitches", label: "Ideas" }, opportunities: { href: "/pipeline", label: "Pipeline" }, jobs: { href: "/jobs", label: "Jobs" }, prompts: { href: "/prompts", label: "Prompts" } }[m[1] as "pitches"];

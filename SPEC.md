@@ -385,6 +385,15 @@ Build these in order. Stop after each one for my review. Each must include tests
 - **M4: Creatives** (images, Remotion video, interactive demo), plus Gemini CLI and generic `command` adapters.
 - **M5: Build and deploy stages,** including resuming a partially built product on a different harness.
 
+### Private inspiration library (requested 2026-10-14)
+
+A private collection curated from the user's X bookmarks. A local Chrome
+companion uses the existing browser sign-in to refresh/read/scroll the rendered bookmarks on an explicit sync
+click, then imports validated post text, creator credit and safe media previews into SQLite. No paid X API or
+agent run. The user selects references and adds notes in the dashboard; the phone reads the same collection.
+Imports preserve selections/notes and never mutate X. Blob video streams link to the source for audio/playback.
+**Using these references to steer film generation is deferred to a separate, reviewed change.**
+
 ### Future ideas (not scheduled)
 
 Documented for later; not part of any milestone yet. Don't build these until I schedule them.

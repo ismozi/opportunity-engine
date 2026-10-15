@@ -253,6 +253,15 @@ Runtime data:
 - `pnpm demo:chat` is the fake-only acceptance suite. No live model validation is needed for UI checks.
 
 ### Idea films
+- Inspiration (`/inspiration`, `packages/core/src/inspiration.ts`, migration 0012) is a private, manually curated
+  reference library. The Chrome companion (`apps/bookmark-extension`) reads the rendered X Bookmarks page on
+  explicit import clicks, scrolls in bounded passes and delivers it through same-window messages to the local
+  dashboard. No paid API, cookies, hidden X state, background sync or agent call. Validate imported data with zod;
+  only `pbs.twimg.com` / `video.twimg.com` HTTPS media URLs are allowed. Imports are additive and preserve saved
+  selections and redacted notes. Blob videos link to X for picture/sound. The extension only accepts top-frame
+  requests from loopback `/inspiration`; do not add access to private LAN origins or preview frames. The phone
+  browses the shared DB via Settings → Inspiration. **Do not feed the library to film agents yet**: steering is
+  a later user-reviewed milestone. `pnpm demo:inspiration` exercises the core/companion with no live X access.
 - **Video Editing** (`video_edit`, `prompts/video-edit.md`): Reels' ⋯ → Edit this version mode pauses playback for notes,
   with optional circles. Every note has `at_sec` in the source video's time; its circle is a normalized ellipse
   bounding box, independent of player size. Apply binds the notes to that exact source version and queues one job
