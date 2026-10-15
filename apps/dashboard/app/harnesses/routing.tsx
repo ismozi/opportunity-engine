@@ -17,15 +17,13 @@ export interface StageRouteView {
   /** Chosen harness id, or "" for automatic (the priority order). */
   harness: string;
   fallback: boolean;
-  /** Verify only: prefer a harness other than Scout's (automatic routing only). */
-  crossCheck?: boolean;
 }
 
 export type SaveResult = { ok: boolean; error?: string };
 
 function SaveRow({ dirty, pending, error, onSave }: { dirty: boolean; pending: boolean; error: string | null; onSave: () => void }) {
   return (
-    <div className="card-foot" style={{ justifyContent: "flex-end" }}>
+    <div className={`card-foot harness-save-row ${dirty ? "dirty" : ""}`} style={{ justifyContent: "flex-end" }}>
       {error && <span className="form-message err">{error}</span>}
       {dirty && !error && <span className="faint xs">Unsaved changes</span>}
       <button type="button" className="btn primary sm" disabled={!dirty || pending} onClick={onSave}>
@@ -52,7 +50,7 @@ export function ParallelSettings({ initial, save }: { initial: ParallelView; sav
 
   return (
     <div className="card">
-      <div className="card-head">
+      <div className="card-head harness-section-head">
         <Layers size={16} aria-hidden />
         <h3>Parallel runs</h3>
         <span className="hint">Jobs run side by side up to both limits. Each running job uses its harness's quota.</span>
@@ -136,54 +134,22 @@ export function StageRouting({
 
   return (
     <div className="card">
-      <div className="card-head">
+      <div className="card-head harness-section-head">
         <Route size={16} aria-hidden />
         <h3>Harness for each stage</h3>
-        <span className="hint">Automatic uses the first available harness in the order above.</span>
+        <span className="hint">Automatic uses the first available harness in the Connections priority order.</span>
       </div>
-      <div className="table-wrap">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Stage</th>
-              <th>Harness</th>
-              <th>If it is unavailable</th>
-            </tr>
-          </thead>
-          <tbody>
-            {routes.map((r, i) => (
-              <tr key={r.stage}>
-                <td style={{ fontWeight: 500 }}>{r.label}</td>
-                <td>
-                  <select className="select sm" aria-label={`${r.label}: harness`} value={r.harness} onChange={(e) => set(i, { harness: e.target.value })} style={{ minWidth: 150 }}>
-                    <option value="">Automatic</option>
-                    {harnesses.map((h) => (
-                      <option key={h.id} value={h.id}>
-                        {h.label}
-                        {h.ranked ? "" : " (not in the order)"}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  {r.harness ? (
-                    <label className="row" style={{ gap: 8 }}>
-                      <input type="checkbox" checked={r.fallback} onChange={(e) => set(i, { fallback: e.target.checked })} />
-                      <span className="small">{r.fallback ? "Use the next one in the order" : "Wait for it"}</span>
-                    </label>
-                  ) : r.crossCheck !== undefined ? (
-                    <label className="row" style={{ gap: 8 }} title="Verify prefers a harness other than the one that ran Scout on the same idea">
-                      <input type="checkbox" checked={r.crossCheck} onChange={(e) => set(i, { crossCheck: e.target.checked })} />
-                      <span className="small">Cross-model check (not Scout&apos;s harness)</span>
-                    </label>
-                  ) : (
-                    <span className="faint small">Next one in the order</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="stage-routes">
+        {routes.map((r, i) => <div className="stage-route" key={r.stage}>
+          <label className="field"><span className="field-label">{r.label}</span>
+            <select className="select" aria-label={`${r.label}: harness`} value={r.harness} onChange={(e) => set(i, { harness: e.target.value })}>
+              <option value="">Automatic · priority order</option>
+              {harnesses.map((h) => <option key={h.id} value={h.id}>{h.label}{h.ranked ? "" : " (not in the order)"}</option>)}
+            </select>
+          </label>
+          {r.harness ? <label className="stage-fallback"><input type="checkbox" checked={r.fallback} onChange={(e) => set(i, { fallback: e.target.checked })} /><span>Use a backup if unavailable<small>{r.fallback ? "Try the next harness in the priority order." : "Wait for the chosen harness."}</small></span></label>
+            : <p className="faint small">Tries the next harness if one is unavailable.</p>}
+        </div>)}
       </div>
       <SaveRow
         dirty={dirty}

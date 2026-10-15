@@ -289,7 +289,7 @@ function PublishCard({
                 Honest copy
               </CheckItem>
             )}
-            <CheckItem ok={missingOperator.length === 0} note={missingOperator.length ? <>Missing {missingOperator.join(", ")} — <Link className="link" href="/settings#identity">add it in Settings</Link></> : "Shown with every consent request (CASL)"}>
+            <CheckItem ok={missingOperator.length === 0} note={missingOperator.length ? <>Missing {missingOperator.join(", ")} — <Link className="link" href="/settings/identity">add it in Settings</Link></> : "Shown with every consent request (CASL)"}>
               Your operator identity
             </CheckItem>
             {target === "cloudflare" ? (

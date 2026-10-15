@@ -38,7 +38,7 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="page">
-      <PageHeader
+      <PageHeader crumbs={[{ href: "/settings", label: "Settings" }]}
         title="Prompts"
         description="The instructions each stage gives an agent (files in prompts/). Saving creates a new version, named by its content hash; every run records the version it used, and old versions stay readable."
       />

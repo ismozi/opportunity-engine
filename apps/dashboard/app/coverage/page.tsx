@@ -43,7 +43,7 @@ export default async function CoveragePage() {
 
   return (
     <div className="page">
-      <PageHeader title="Coverage" description="Which kinds of opportunity Scout has explored and how they progressed. Families and product shapes nobody has looked at yet are where the next scout run is most likely to find something new." />
+      <PageHeader crumbs={[{ href: "/settings", label: "Settings" }]} title="Coverage" description="Which kinds of opportunity Scout has explored and how they progressed. Families and product shapes nobody has looked at yet are where the next scout run is most likely to find something new." />
       {opps.length === 0 ? (
         <div className="card">
           <EmptyState icon={Radar} title="Nothing scouted yet">

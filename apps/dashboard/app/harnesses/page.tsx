@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import Loading from "../loading";
 import { ChevronRight, RefreshCw } from "lucide-react";
 import { ROUTABLE_STAGES, allHarnessStatuses, desc, eq, getSettings, schema } from "@oe/core";
 import type { RateLimitInfo } from "@oe/runner";
@@ -9,10 +11,15 @@ import { CAPABILITY_ROWS, POLICY_STAGES, policyMatrix, runnersFor } from "../../
 import { stageLabel } from "../../lib/meta";
 import { HarnessList, type HarnessRow } from "./list";
 import { ParallelSettings, StageRouting, type ParallelView, type StageRouteView } from "./routing";
+import { HarnessPanels } from "./panels";
 
 export const metadata = { title: "Harnesses" };
 
-export default async function HarnessesPage() {
+export default function HarnessesPage() {
+  return <Suspense fallback={<Loading />}><HarnessesContent /></Suspense>;
+}
+
+async function HarnessesContent() {
   const database = await db();
   const s = getSettings(database);
   const statuses = allHarnessStatuses(database, s);
@@ -74,11 +81,11 @@ export default async function HarnessesPage() {
   });
 
   return (
-    <div className="page">
+    <div className="page harness-page">
       <AutoRefresh ms={5000} />
       <PageHeader
         title="Harnesses"
-        description="The coding-agent CLIs that run each stage. Jobs use the first available one in this order, unless you chose a harness for the stage below; on a quota, rate-limit or login error it cools down and the job restarts on the next."
+        description="Your agents, their quota and the work they run."
         actions={
           <ActionButton action={redetect} icon={<RefreshCw aria-hidden />} title="Re-run the version and login checks for every harness" success="Checked every harness">
             Re-check all
@@ -86,99 +93,41 @@ export default async function HarnessesPage() {
         }
       />
 
-      <HarnessList
-        rows={rows}
-        reorder={reorderHarnesses}
-        setEnabled={setHarnessEnabled}
-        testConnection={testConnection}
-        clearCooldown={clearHarnessCooldown}
-        saveModels={saveHarnessModels}
-      />
-
-      <div className="stack" style={{ marginTop: 16 }}>
-        <ParallelSettings initial={parallel} save={saveParallelism} />
-        <StageRouting initial={routes} harnesses={configured.map(({ id, label, ranked }) => ({ id, label, ranked }))} save={saveStageRouting} />
+      <div className="harness-overview" aria-label="Harness overview">
+        <span><strong>{rows.filter((r) => r.ranked && r.status === "available").length}</strong> ready</span>
+        <span><strong>{rows.reduce((n, r) => n + r.busy, 0)}</strong> running</span>
+        <span><strong>{rows.filter((r) => r.enabled && r.status !== "available").length}</strong> need attention</span>
       </div>
-
-      <details className="archive">
-        <summary>
-          <ChevronRight size={16} aria-hidden />
-          Capabilities and permissions
-          <span className="faint">how each harness enforces each stage's permission policy</span>
-        </summary>
-        <div className="stack" style={{ marginTop: 16 }}>
-          <div className="card">
-            <div className="card-head">
-              <h3>What each adapter can do</h3>
+      <HarnessPanels
+        connections={
+          <HarnessList
+            rows={rows}
+            reorder={reorderHarnesses}
+            setEnabled={setHarnessEnabled}
+            testConnection={testConnection}
+            clearCooldown={clearHarnessCooldown}
+            saveModels={saveHarnessModels}
+          />
+        }
+        parallel={<ParallelSettings initial={parallel} save={saveParallelism} />}
+        routing={<StageRouting initial={routes} harnesses={configured.map(({ id, label, ranked }) => ({ id, label, ranked }))} save={saveStageRouting} />}
+        permissions={<div className="stack">
+          <p className="hint">Partial enforcement uses an isolated workdir without credentials. Build and Deploy refuse partial enforcement.</p>
+          {adapters.map(([id, runner]) => <details className="card permission-card" key={id}>
+            <summary><ChevronRight aria-hidden /><strong>{s.harnesses[id]?.definition.label ?? id}</strong><span className="faint">Capabilities & permissions</span></summary>
+            <div className="card-body stack">
+              <h3>Capabilities</h3>
+              <dl className="permission-list">{CAPABILITY_ROWS.map(([key, label]) => <div key={key}><dt>{label}</dt><dd><Status tone={runner.capabilities()[key] ? "good" : "muted"}>{runner.capabilities()[key] ? "Yes" : "No"}</Status></dd></div>)}</dl>
+              <h3>Stage permissions</h3>
+              <dl className="permission-list">{POLICY_STAGES.map((stage) => {
+                const policy = policies[id]?.[stage];
+                const refused = stage === "build" || stage === "deploy";
+                return <div key={stage}><dt>{stageLabel(stage)}</dt><dd><Status tone={policy?.enforced ? "good" : refused ? "crit" : "warn"}>{policy?.enforced ? "Enforced" : refused ? "Refused" : "Partial"}</Status>{!policy?.enforced && <p className="faint xs">{policy?.gaps.join("; ")}</p>}</dd></div>;
+              })}</dl>
             </div>
-            <div className="table-wrap">
-              <table className="table matrix">
-                <thead>
-                  <tr>
-                    <th>Capability</th>
-                    {adapters.map(([id]) => (
-                      <th key={id}>{id}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {CAPABILITY_ROWS.map(([key, label]) => (
-                    <tr key={key}>
-                      <td>{label}</td>
-                      {adapters.map(([id, r]) => (
-                        <td key={id}>{r.capabilities()[key] ? <Status tone="good">Yes</Status> : <span className="faint">—</span>}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div className="card">
-            <div className="card-head">
-              <h3>Policy enforcement by stage</h3>
-              <span className="hint">Partial enforcement means an isolated workdir with no credentials; Build and Deploy refuse it (guardrail 9).</span>
-            </div>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Stage</th>
-                    {adapters.map(([id]) => (
-                      <th key={id}>{id}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {POLICY_STAGES.map((stage) => (
-                    <tr key={stage}>
-                      <td style={{ textTransform: "capitalize", fontWeight: 500 }}>{stage}</td>
-                      {adapters.map(([id]) => {
-                        const p = policies[id]?.[stage];
-                        const refused = stage === "build" || stage === "deploy";
-                        return (
-                          <td key={id} className="top">
-                            {p?.enforced ? (
-                              <Status tone="good">Enforced</Status>
-                            ) : (
-                              <>
-                                <Status tone={refused ? "crit" : "warn"}>{refused ? "Refused" : "Partial"}</Status>
-                                <div className="faint xs" style={{ marginTop: 4, maxWidth: 360 }}>
-                                  {p?.gaps.join("; ")}
-                                </div>
-                              </>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </details>
+          </details>)}
+        </div>}
+      />
     </div>
   );
 }

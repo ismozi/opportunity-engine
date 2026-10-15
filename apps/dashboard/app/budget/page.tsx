@@ -80,11 +80,11 @@ export default async function BudgetPage() {
   return (
     <div className="page">
       <AutoRefresh ms={8000} />
-      <PageHeader
+      <PageHeader crumbs={[{ href: "/settings", label: "Settings" }]}
         title="Budget"
         description="Real USD comes from API-billed harnesses and counts toward the caps. Subscription harnesses report a notional price that isn't money spent; they're limited by their own quota instead."
         actions={
-          <Link href="/settings#spending" className="btn">
+          <Link href="/settings/spending" className="btn">
             Change the caps
           </Link>
         }

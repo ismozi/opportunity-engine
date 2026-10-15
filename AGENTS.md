@@ -192,7 +192,11 @@ Runtime data:
   wins get a haptic and a visible answer; motion uses `--spring`/`--spring-soft` and stays off under reduced motion.
   Never make an action easier to trigger than its button: a swipe does exactly what its button does (same reason
   prompts, same confirmations).
-- Phone chrome (≤ 900 px): the tab bar (`TABS` in shell.tsx) with Reels first; decisions sit inside the reel. Fixed bottom UI pads with `env(safe-area-inset-bottom)` and the page
+- Phone chrome (≤ 900 px): five direct tabs (`TABS` in shell.tsx): Reels, Pipeline, Ideas, Jobs, Harnesses.
+  The mobile header has an icon-only Run Scout action at top left (1–5 runs, then explicit confirmation) and a
+  Settings gear at top right; no header on Reels, including its empty state. Settings is a grouped hub for Budget,
+  Coverage, Prompts and `/settings/[section]` preferences. Harnesses has Connections, Stages, Parallel and Permissions
+  views; unfinished forms stay mounted across them. Decisions sit inside the reel. Fixed bottom UI pads with `env(safe-area-inset-bottom)` and the page
   pads with `--tabbar-h` + `--dock-h`. Screen transitions: `app/template.tsx` (`nav-tab`, `nav-forward`, `nav-back`
   transition types on links and `router.push`).
   Phone navigation is icons only (`TabIcon`): outlines become solid when active, with no highlight pill, underline or

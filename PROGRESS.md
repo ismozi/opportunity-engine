@@ -1,5 +1,36 @@
 # PROGRESS.md — handoff log
 
+## Mobile navigation, Harnesses and Settings (2026-10-14, requested; ready for review)
+
+- [x] Five direct phone tabs: Reels, Pipeline, Ideas, Jobs, **Harnesses** replaces More. Removed the slide-out
+  navigation. Mobile header: icon-only Scout at **top left**, Settings gear at **top right**, with the old search
+  and attention badge removed. Reels has neither header action, including its empty state (user clarification).
+- [x] Scout opens a count picker (1–5) and requires explicit confirmation; it uses the existing request/caps/routing
+  path and respects Pause all. Verified confirming 2 creates exactly two queued Scout jobs (#16–17) on the demo DB,
+  without starting a worker or calling a real model. Redirects remain handled by Next, not swallowed as errors.
+- [x] Harnesses has Connections, Stages, Parallel and Permissions views, retaining unfinished form state across
+  them. Connection cards show status, usage and provider windows first; models, advisor, overrides, test/cooldown
+  controls and detailed spend expand on demand. Touch reorder arrows, enable switches and inputs have 44 px targets.
+  Stage routing and permissions use stacked controls instead of wide matrices. Dirty mobile forms keep Save above
+  the tab bar. Existing routing, quota/cooldown, caps and failover behavior stay on the existing server actions.
+- [x] Settings is a grouped directory: Budget, Coverage and Prompts, plus seven `/settings/[section]` subpages for
+  research/pipeline, films, identity/publishing, spending/run limits, worker/notifications, phone and advanced JSON.
+  Internal publishing/attention links point at the new subpages. Run limits are stacked fields. Theme, notifications
+  and Pause all remain reachable from the hub; the saved theme is reapplied on navigation.
+- [x] Browser QA on the fake demo dashboard at :3100: 375 px and 1440 px, light/dark; all seven settings pages fit
+  without document overflow; checked expanded models and permissions, routing/model saves, count confirmation,
+  and absence of the Reels header. No palette tokens changed. Read installed Next 16 forms, routing, navigation and
+  redirect/rethrow documentation; added local Suspense boundaries for the two request-bound pages being rebuilt.
+- [x] `pnpm install`, `pnpm typecheck`, `pnpm build` and whitespace check pass. Focused dashboard/core/engine suite:
+  **57 passed**. Broader suite excluding four headless-browser files: **504 passed, 1 pre-existing failure** in the
+  Scout prompt/SPEC Appendix A equality check, already documented above. Full suite was attempted but its headless
+  browser work stalled; excluded `checks.test.ts`, `page.test.ts`, `video.test.ts`, `preview-sandbox.test.ts` for the
+  broader run. UI verification used the in-app browser instead. Next dev still reports existing full-prefetch /
+  instant-navigation notices on older routes; production build succeeds.
+
+Next: review this UI milestone. Preview on http://127.0.0.1:3100/harnesses; the everyday :3000 process has not been
+restarted. Demo-only jobs and saved fake model/routing choices from the browser checks remain in `data/demo.sqlite`.
+
 ## Both Claude profiles usable with quota failover (2026-10-14, requested; activated)
 
 - [x] Preserved the first account's existing login. On this machine, Claude 2.1.296 reports the default login

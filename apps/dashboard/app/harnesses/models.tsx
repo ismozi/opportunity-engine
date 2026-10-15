@@ -80,7 +80,7 @@ function ModelPicker({
   const advisors = advisorsFor(options, value.model, inheritModel);
   return (
     <>
-      <div className="row" style={{ gap: 6, flexWrap: "nowrap", minWidth: 0 }}>
+      <div className="model-choice">
         <select
           className="select sm"
           aria-label={`${label}: model`}
@@ -171,7 +171,7 @@ export function ModelSettings({
   const [defaults, setDefaults] = useState<ModelSelection>(initial);
   const [stages, setStages] = useState<Record<string, ModelSelection>>(initialStages);
   const overrides = Object.values(stages).filter((v) => v.model || v.effort || v.advisor).length;
-  const [open, setOpen] = useState(overrides > 0);
+  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState({ defaults: initial, stages: initialStages });
   const [pending, start] = useTransition();
@@ -188,10 +188,10 @@ export function ModelSettings({
       </div>
       <div className={options.advisors ? "model-row with-advisor" : "model-row"}>
         <span className="lbl">Every stage</span>
-        <ModelPicker options={options} value={defaults} onChange={setDefaults} inherit="cli" label="Default" />
+        <ModelPicker options={options} value={defaults} onChange={setDefaults} inherit="cli" label={`${harnessId} default`} />
       </div>
       <div>
-        <button type="button" className="btn ghost xs" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <button type="button" className="btn ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
           {open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
           Per-stage overrides{overrides ? ` (${overrides})` : ""}
         </button>
@@ -202,10 +202,10 @@ export function ModelSettings({
             <span className="lbl" style={{ paddingLeft: 12 }}>
               {label}
             </span>
-            <ModelPicker options={options} value={stages[stage] ?? {}} onChange={(v) => setStages((s) => ({ ...s, [stage]: v }))} inherit="default" inheritModel={defaults.model} label={label} />
+            <ModelPicker options={options} value={stages[stage] ?? {}} onChange={(v) => setStages((s) => ({ ...s, [stage]: v }))} inherit="default" inheritModel={defaults.model} label={`${harnessId} ${label}`} />
           </div>
         ))}
-      <div className="row" style={{ justifyContent: "flex-end" }}>
+      <div className={`row harness-save-row ${dirty ? "dirty" : ""}`} style={{ justifyContent: "flex-end" }}>
         {error && <span className="form-message err">{error}</span>}
         {dirty && !error && <span className="faint xs">Unsaved changes</span>}
         <button

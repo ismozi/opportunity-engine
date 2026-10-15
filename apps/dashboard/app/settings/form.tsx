@@ -274,37 +274,16 @@ export function SettingsCard({
         return (
           <div key={fid(f)} className="field">
             {label}
-            <div className="table-wrap" style={{ border: "1px solid var(--line)", borderRadius: 8 }}>
-              <table className="table compact">
-                <thead>
-                  <tr>
-                    <th>Stage</th>
-                    <th>Max turns</th>
-                    <th>Time limit (min)</th>
-                    <th>Max USD per run</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {Object.entries(rows).filter(([stage]) => stage !== "verify").map(([stage, r]) => (
-                    <tr key={stage}>
-                      <td style={{ fontWeight: 500 }}>{STAGE_NAMES[stage] ?? stage}</td>
-                      {(["maxTurns", "timeoutMin", "maxUsd"] as const).map((k) => (
-                        <td key={k}>
-                          <input
-                            className="input sm"
-                            inputMode="decimal"
-                            value={r[k] ?? ""}
-                            placeholder={k === "maxTurns" ? undefined : "none"}
-                            aria-label={`${STAGE_NAMES[stage] ?? stage}: ${k}`}
-                            onChange={(e) => update(f, { ...rows, [stage]: { ...r, [k]: e.target.value } })}
-                            style={{ maxWidth: 120 }}
-                          />
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="stage-limit-grid">
+              {Object.entries(rows).filter(([stage]) => stage !== "verify").map(([stage, r]) => <fieldset className="stage-limit" key={stage}>
+                <legend>{STAGE_NAMES[stage] ?? stage}</legend>
+                {([['maxTurns', 'Max turns'], ['timeoutMin', 'Minutes'], ['maxUsd', 'Max USD']] as const).map(([key, title]) => <label className="field" key={key}>
+                  <span className="field-label">{title}</span>
+                  <input className="input" inputMode="decimal" value={r[key] ?? ""} placeholder={key === "maxTurns" ? undefined : "none"}
+                    aria-label={`${STAGE_NAMES[stage] ?? stage}: ${key}`}
+                    onChange={(e) => update(f, { ...rows, [stage]: { ...r, [key]: e.target.value } })} />
+                </label>)}
+              </fieldset>)}
             </div>
             {help}
           </div>

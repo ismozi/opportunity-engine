@@ -67,7 +67,7 @@ function allAttentionItems(db: DB, s: Settings, now: number): AttentionItem[] {
       tone: "warn",
       title: "Add your operator identity before publishing",
       desc: "CASL requires your name, a contact email and a mailing address on every consent request.",
-      href: "/settings#identity",
+      href: "/settings/identity",
       action: "Add",
     });
   }
@@ -78,7 +78,7 @@ function allAttentionItems(db: DB, s: Settings, now: number): AttentionItem[] {
       tone: "warn",
       title: "Connect Cloudflare before publishing",
       desc: "Run pnpm edge:setup once (it needs your Cloudflare token in .env), then restart pnpm dev.",
-      href: "/settings#publishing",
+      href: "/settings/identity#publishing",
       action: "Details",
     });
   }

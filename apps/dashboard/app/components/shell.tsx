@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { unstable_rethrow, usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -90,11 +90,12 @@ const CONFIGURE: Array<{ href: string; label: string; icon: LucideIcon; key: "ha
   { href: "/settings", label: "Settings", icon: Settings, key: "settings" },
 ];
 
-/** The phone's tab bar: the four screens you live in, and everything else behind "More" (the sidebar as a sheet). */
-const TABS = NAV.filter((n) => ["pipeline", "pitches", "reels", "jobs"].includes(n.key));
+/** Five direct phone destinations; the gear opens the remaining pages in Settings. */
+const TABS = [...NAV.filter((n) => ["pipeline", "pitches", "reels", "jobs"].includes(n.key)), CONFIGURE[0]!];
 
 /** Detail screens get a back button in the phone's top bar instead of the brand, pointing at their list. */
 function parentOf(path: string): { href: string; label: string } | null {
+  if (path.startsWith("/settings/") || ["/budget", "/coverage", "/prompts"].includes(path)) return { href: "/settings", label: "Settings" };
   const m = /^\/(pitches|opportunities|jobs|prompts)\/[^/]+/.exec(path);
   if (!m) return null;
   return { pitches: { href: "/pitches", label: "Ideas" }, opportunities: { href: "/pipeline", label: "Pipeline" }, jobs: { href: "/jobs", label: "Jobs" }, prompts: { href: "/prompts", label: "Prompts" } }[m[1] as "pitches"];
@@ -111,14 +112,18 @@ type ThemePref = "system" | "light" | "dark";
 
 function useTheme(): [ThemePref, (t: ThemePref) => void] {
   const [pref, setPref] = useState<ThemePref>("system");
-  useEffect(() => {
+  const path = usePathname();
+  useLayoutEffect(() => {
     try {
       const t = localStorage.getItem("oe-theme");
-      if (t === "light" || t === "dark") setPref(t);
+      if (t === "light" || t === "dark") {
+        setPref(t);
+        document.documentElement.setAttribute("data-theme", t);
+      } else document.documentElement.removeAttribute("data-theme");
     } catch {
       // storage blocked: stay on the system theme
     }
-  }, []);
+  }, [path, pref]);
   const set = useCallback((t: ThemePref) => {
     setPref(t);
     const root = document.documentElement;
@@ -143,13 +148,12 @@ const THEME_LABEL: Record<ThemePref, string> = { system: "Theme: follows the sys
 export function Shell(props: ShellProps) {
   const { children, banner, counts, harnessIssue, harnesses, notifications, killSwitch, demo, opportunities, runScout, toggleKillSwitch, markAllRead } = props;
   const path = usePathname();
-  const [navOpen, setNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useTheme();
   const [scoutPending, startScout] = useTransition();
+  const [scoutOpen, setScoutOpen] = useState(false);
 
   useEffect(() => {
-    setNavOpen(false);
     inAppNavigations++;
   }, [path]);
   useEffect(() => {
@@ -161,8 +165,6 @@ export function Shell(props: ShellProps) {
       } else if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         setPaletteOpen(true);
-      } else if (e.key === "Escape") {
-        setNavOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -175,8 +177,7 @@ export function Shell(props: ShellProps) {
 
   return (
     <div className={/^\/opportunities\/\d+\/chat$/.test(path) ? "app chat-shell" : "app"}>
-      {navOpen && <div className="sidebar-scrim" onClick={() => setNavOpen(false)} aria-hidden />}
-      <aside className={`sidebar ${navOpen ? "open" : ""}`} aria-label="Main">
+      <aside className="sidebar" aria-label="Main">
         <Link href="/" className="brand">
           <span className="brand-mark">
             <LogoMark />
@@ -286,12 +287,35 @@ export function Shell(props: ShellProps) {
       </aside>
 
       <div className="main">
-        <MobileBar path={path} attention={counts.attention} onSearch={() => setPaletteOpen(true)} />
+        {path !== "/reels" && <MobileBar path={path} onScout={() => setScoutOpen(true)} scoutDisabled={scoutPending || killSwitch} />}
         {banner}
+        {path === "/settings" && <div className="settings-controls">
+          <div className="row">
+            <Notifications items={notifications} markAllRead={markAllRead} />
+            <button type="button" className="btn" onClick={() => setTheme(THEME_NEXT[theme])} aria-label={THEME_LABEL[theme]}>
+              <ThemeIcon aria-hidden />{theme === "system" ? "System theme" : theme === "light" ? "Light theme" : "Dark theme"}
+            </button>
+            <span className="spacer" />
+            <PauseAll engaged={killSwitch} toggle={toggleKillSwitch} />
+          </div>
+        </div>}
         {children}
       </div>
 
-      <TabBar path={path} counts={counts} onMore={() => (haptic("tick"), setNavOpen(true))} moreOpen={navOpen} />
+      <TabBar path={path} counts={counts} harnessIssue={harnessIssue} />
+      <Dialog open={scoutOpen} onClose={() => !scoutPending && setScoutOpen(false)} title="Run Scout" description="Choose how many Scouts to start. Each researches its own set of opportunities and uses agent quota."
+        footer={<><button type="button" className="btn" onClick={() => setScoutOpen(false)} disabled={scoutPending}>Cancel</button>
+          <button type="button" className="btn primary" disabled={scoutPending || killSwitch} onClick={() => startScout(async () => {
+            try { await runScout(scoutCount); }
+            catch (error) { unstable_rethrow(error); toast({ tone: "crit", title: "Could not start Scout", description: (error as Error).message }); }
+            finally { setScoutOpen(false); }
+          })}>{scoutPending ? <LoaderCircle className="spin" aria-hidden /> : <Play aria-hidden />}{scoutPending ? "Starting…" : scoutCount === 1 ? "Run 1 Scout" : `Run ${scoutCount} Scouts`}</button></>}>
+        <div className="scout-counts" role="group" aria-label="Number of Scouts">
+          {SCOUT_COUNTS.map((count) => <button key={count} type="button" className={`btn ${scoutCount === count ? "primary" : ""}`} aria-pressed={scoutCount === count} disabled={scoutPending} onClick={() => setScoutCount(count)}>{count}</button>)}
+        </div>
+        <p className="faint small" style={{ marginTop: 12 }}>{scoutCount === 1 ? "One research run." : `${scoutCount} research runs. Available harness slots determine how many run at once.`}</p>
+        {killSwitch && <p className="small" style={{ color: "var(--warn-text)", marginTop: 12 }}>Resume the engine before starting Scout.</p>}
+      </Dialog>
       <PullToRefresh />
       <SystemBars />
       <AppMarker />
@@ -315,7 +339,7 @@ export function Shell(props: ShellProps) {
 /** Screens seen since the dashboard loaded: Back only walks history that stays inside it. */
 let inAppNavigations = 0;
 
-function MobileBar({ path, attention, onSearch }: { path: string; attention: number; onSearch: () => void }) {
+function MobileBar({ path, onScout, scoutDisabled }: { path: string; onScout: () => void; scoutDisabled: boolean }) {
   const router = useRouter();
   const parent = parentOf(path);
   const back = () => {
@@ -326,6 +350,7 @@ function MobileBar({ path, attention, onSearch }: { path: string; attention: num
   };
   return (
     <div className="mobile-bar">
+      <button type="button" className="btn ghost icon mobile-scout" aria-label="Run scout" title="Run scout" disabled={scoutDisabled} onClick={() => { haptic("tick"); onScout(); }}><Play aria-hidden /></button>
       {parent ? (
         <button type="button" className="mobile-back" onClick={back} aria-label={`Back to ${parent.label}`}>
           <ArrowLeft aria-hidden />
@@ -336,25 +361,17 @@ function MobileBar({ path, attention, onSearch }: { path: string; attention: num
           <span className="brand-mark" style={{ width: 24, height: 24 }}>
             <LogoMark size={14} />
           </span>
-          Opportunity Engine
+          <span className="mobile-brand-name">Opportunity Engine</span>
         </Link>
       )}
       <span className="spacer" />
-      <button type="button" className="btn ghost icon" aria-label="Search" onClick={onSearch}>
-        <Search aria-hidden />
-      </button>
-      {attention > 0 && (
-        <Link href="/pipeline" className="nav-count attention pop" key={attention} title="Needs you">
-          {attention}
-        </Link>
-      )}
+      <Link href="/settings" className="btn ghost icon" aria-label="Settings" aria-current={path === "/settings" ? "page" : undefined} onClick={() => haptic("tick")}><Settings aria-hidden /></Link>
     </div>
   );
 }
 
-function TabBar({ path, counts, onMore, moreOpen }: { path: string; counts: ShellProps["counts"]; onMore: () => void; moreOpen: boolean }) {
-  const at = TABS.findIndex((t) => isActive(path, t.href));
-  const index = moreOpen ? TABS.length : at < 0 ? TABS.length : at;
+function TabBar({ path, counts, harnessIssue }: { path: string; counts: ShellProps["counts"]; harnessIssue: boolean }) {
+  const index = TABS.findIndex((t) => isActive(path, t.href));
   return (
     <nav className="tabbar" aria-label="Main">
       {TABS.map((t, i) => {
@@ -371,18 +388,14 @@ function TabBar({ path, counts, onMore, moreOpen }: { path: string; counts: Shel
             onClick={() => haptic("tick")}
           >
             <span className="tab-icon">
-              <TabIcon kind={t.key as "reels" | "pipeline" | "pitches" | "jobs"} active={active} />
+              <TabIcon kind={t.key as "reels" | "pipeline" | "pitches" | "jobs" | "harnesses"} active={active} />
               {badge > 0 && <span className="tab-notice" role="img" aria-label={`${badge} ${t.key === "reels" ? "ideas waiting" : "items need you"}`} />}
+              {t.key === "harnesses" && harnessIssue && <span className="tab-notice" role="img" aria-label="A harness needs attention" />}
               {t.key === "jobs" && counts.running > 0 && <span className="tab-live" aria-label={`${counts.running} running`} />}
             </span>
           </TabLink>
         );
       })}
-      <button type="button" className={`tab ${index === TABS.length ? "active" : ""}`} onClick={onMore} aria-label="More: everything else" aria-expanded={moreOpen}>
-        <span className="tab-icon">
-          <TabIcon kind="more" active={index === TABS.length} />
-        </span>
-      </button>
     </nav>
   );
 }
@@ -425,7 +438,7 @@ function PauseAll({ engaged, toggle }: { engaged: boolean; toggle: (engaged: boo
                 start(async () => {
                   await toggle(true);
                   setAsking(false);
-                  toast({ title: "Everything is paused", description: "Resume from the banner or the sidebar." });
+                  toast({ title: "Everything is paused", description: "Resume from the banner or Settings." });
                 })
               }
             >

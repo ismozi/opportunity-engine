@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, CalendarClock, Gauge, GripVertical, LoaderCircle, Plus, Power, Snowflake, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarClock, ChevronRight, Gauge, GripVertical, Plus, Snowflake, Zap } from "lucide-react";
 import { minutes, num, until, usd } from "../../lib/format";
 import { HARNESS_STATUS } from "../../lib/meta";
 import { toast } from "../components/client";
@@ -97,8 +98,10 @@ export function HarnessList({
   const commit = (next: string[]) => {
     setOrder(next);
     start(async () => {
-      await reorder(next);
-      toast({ title: "Priority saved", description: `${next.map((id) => byId.get(id)?.label ?? id).join(" → ")}` });
+      try {
+        await reorder(next);
+        toast({ title: "Priority saved", description: next.map((id) => byId.get(id)?.label ?? id).join(" → ") });
+      } catch (error) { unstable_rethrow(error); setOrder(ids); toast({ tone: "crit", title: "Could not save priority", description: (error as Error).message }); }
     });
   };
   const move = (id: string, delta: number) => {
@@ -111,180 +114,77 @@ export function HarnessList({
   };
   const act = (fn: () => Promise<void>, message?: string) =>
     start(async () => {
-      await fn();
-      if (message) toast({ title: message });
+      try {
+        await fn();
+        if (message) toast({ title: message });
+      } catch (error) { unstable_rethrow(error); toast({ tone: "crit", title: "Could not update harness", description: (error as Error).message }); }
     });
 
   return (
-    <div className="card">
-      {ids.map((id, index) => {
-        const r = byId.get(id)!;
-        return (
-          <article
-            key={id}
-            className={`harness-card ${dragging === id ? "dragging" : ""} ${over === id && dragging !== id ? "drop-target" : ""}`}
-            onDragOver={(e) => {
-              if (!dragging) return;
-              e.preventDefault();
-              setOver(id);
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              if (!dragging || dragging === id) return;
-              const next = ids.filter((x) => x !== dragging);
-              next.splice(next.indexOf(id), 0, dragging);
-              setDragging(null);
-              setOver(null);
-              commit(next);
-            }}
-          >
-            <div
-              className="rank draggable"
-              draggable
-              onDragStart={(e) => {
-                setDragging(id);
-                e.dataTransfer.effectAllowed = "move";
-              }}
-              onDragEnd={() => {
-                setDragging(null);
-                setOver(null);
-              }}
-              title="Drag to change the priority"
-            >
-              <b>{index + 1}</b>
-              <GripVertical size={16} aria-hidden />
-              <div className="move">
-                <button type="button" className="btn ghost icon xs" disabled={pending || index === 0} onClick={() => move(id, -1)} aria-label={`Move ${r.label} up`}>
-                  <ArrowUp aria-hidden />
-                </button>
-                <button type="button" className="btn ghost icon xs" disabled={pending || index === ids.length - 1} onClick={() => move(id, 1)} aria-label={`Move ${r.label} down`}>
-                  <ArrowDown aria-hidden />
-                </button>
-              </div>
+    <div className="harness-connections">
+      <p className="hint">Priority runs from top to bottom. Use the arrows to change which harness is tried first.</p>
+      {[...ids.map((id) => byId.get(id)!), ...unranked].map((r) => {
+        const id = r.id;
+        const index = ids.indexOf(id);
+        return <article key={id} className={`card harness-connection ${dragging === id ? "dragging" : ""} ${over === id && dragging !== id ? "drop-target" : ""}`}
+          onDragOver={(e) => { if (dragging) { e.preventDefault(); setOver(id); } }}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (!dragging || dragging === id || !r.ranked || pending) return;
+            const next = ids.filter((x) => x !== dragging);
+            next.splice(next.indexOf(id), 0, dragging);
+            setDragging(null); setOver(null); commit(next);
+          }}>
+          <div className="harness-priority">
+            <span className="priority-label" draggable={r.ranked && !pending}
+              onDragStart={(e) => { setDragging(id); e.dataTransfer.effectAllowed = "move"; }}
+              onDragEnd={() => { setDragging(null); setOver(null); }}>
+              {r.ranked && <GripVertical size={16} aria-hidden />}
+              {r.ranked ? `Priority ${index + 1}` : "Outside the priority order"}
+            </span>
+            <span className="spacer" />
+            {r.ranked ? <div className="row-tight">
+              <button type="button" className="btn ghost icon" disabled={pending || index === 0} onClick={() => move(id, -1)} aria-label={`Move ${r.label} up`}><ArrowUp aria-hidden /></button>
+              <button type="button" className="btn ghost icon" disabled={pending || index === ids.length - 1} onClick={() => move(id, 1)} aria-label={`Move ${r.label} down`}><ArrowDown aria-hidden /></button>
+            </div> : r.configured && <button type="button" className="btn sm" disabled={pending} onClick={() => commit([...ids, id])}><Plus aria-hidden />Add to priority</button>}
+          </div>
+          <div className="harness-identity">
+            <div className="stack-sm"><h2>{r.label}</h2><StatusLabel r={r} /></div>
+            {r.configured && <button type="button" role="switch" aria-checked={r.enabled} aria-label={`Enable ${r.label}`} className={`harness-switch ${r.enabled ? "on" : ""}`} disabled={pending}
+              onClick={() => act(() => setEnabled(id, !r.enabled), `${r.label} ${r.enabled ? "disabled" : "enabled"}`)}><span aria-hidden /><small>{r.enabled ? "On" : "Off"}</small></button>}
+          </div>
+          {!r.ranked && <p className="small muted">Add to the priority order to use it for automatic routing.</p>}
+          {r.reason && r.status !== "available" && <p className="harness-reason small">{r.reason}</p>}
+          {r.configured && <div className="harness-today" aria-label="Today’s usage">
+            <span><strong>{r.usage.runs}</strong> runs today</span>
+            <span><strong>{minutes(r.usage.minutes)}</strong> agent time</span>
+            {r.busy > 0 && <Link className="link" href="/jobs?filter=running">{r.busy} running</Link>}
+          </div>}
+          {r.windows.length > 0 && <div className="harness-quota">
+            <div className="subpanel-title"><CalendarClock aria-hidden />Provider quota{r.rateStatus && r.rateStatus !== "allowed" ? ` · ${r.rateStatus.replace(/_/g, " ")}` : ""}</div>
+            {r.windows.map((w) => <UsageRow key={w.name} label={WINDOW_LABEL[w.name] ?? w.name.replace(/_/g, " ")} value={(w.utilization ?? 0) * 100} max={100}
+              text={`${w.utilization != null ? Math.round(w.utilization * 100) : "?"}%${w.resetsAt ? ` · resets ${until(w.resetsAt)}` : ""}`} />)}
+          </div>}
+          <details className="harness-details">
+            <summary><ChevronRight aria-hidden /><span>Models & connection</span><span className="harness-model-preview">{r.models?.current.model ?? r.adapter ?? "Details"}</span></summary>
+            <div className="harness-details-body stack">
+              <div className="harness-meta"><span className="mono">{id}</span>{r.version && <span>v{r.version}</span>}{r.configured && <span>{r.billing} billing</span>}{r.detail && <span>{r.detail}</span>}</div>
+              {r.lastTest && <p className="small muted">Last connection test: <Link href={`/jobs/${r.lastTest.jobId}`} className="link">{r.lastTest.status}</Link></p>}
+              {r.configured && <div className="harness-actions">
+                <button type="button" className="btn" disabled={pending} onClick={() => act(() => testConnection(id), "Connection test queued")} title="Runs a tiny prompt using agent quota"><Zap aria-hidden />Test connection</button>
+                {r.status === "cooling_down" && <button type="button" className="btn" disabled={pending} onClick={() => act(() => clearCooldown(id), `${r.label} cooldown cleared`)}><Snowflake aria-hidden />End cooldown</button>}
+              </div>}
+              {r.caps && <div className="subpanel">
+                <div className="subpanel-title"><Gauge aria-hidden />Today’s tokens & spend</div>
+                <UsageRow label="Tokens" value={r.usage.inputTokens + r.usage.outputTokens} max={r.caps.tokensPerDay} text={`${num(r.usage.inputTokens + r.usage.outputTokens)}${r.caps.tokensPerDay ? ` / ${num(r.caps.tokensPerDay)}` : ""}`} />
+                <UsageRow label="Real spend" value={r.usage.usdReal} max={r.caps.usdPerDay} text={`${usd(r.usage.usdReal)}${r.caps.usdPerDay ? ` / ${usd(r.caps.usdPerDay)}` : ""}`} />
+                {r.usage.usdNotional > 0 && <span className="faint xs">≈{usd(r.usage.usdNotional)} notional · included in your subscription</span>}
+              </div>}
+              {r.models && <ModelSettings harnessId={id} options={r.models.options} initial={r.models.current} initialStages={r.models.stages} save={saveModels} />}
             </div>
-            <div style={{ minWidth: 0 }}>
-              <div className="harness-top">
-                <span className="harness-name">{r.label}</span>
-                <StatusLabel r={r} />
-                <span className="spacer" />
-                {r.configured && (
-                  <div className="row">
-                    {r.status === "cooling_down" && (
-                      <button type="button" className="btn sm" disabled={pending} onClick={() => act(() => clearCooldown(id), `${r.label} is available again`)}>
-                        <Snowflake aria-hidden />
-                        End cooldown
-                      </button>
-                    )}
-                    <button type="button" className="btn sm" disabled={pending} onClick={() => act(() => testConnection(id))} title='Runs a tiny prompt that only writes {"ok": true}'>
-                      <Zap aria-hidden />
-                      Test connection
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn sm ${r.enabled ? "" : "primary"}`}
-                      disabled={pending}
-                      onClick={() => act(() => setEnabled(id, !r.enabled), r.enabled ? `${r.label} disabled` : `${r.label} enabled`)}
-                      title={r.enabled ? "A running job on it stops and moves to the next harness" : undefined}
-                    >
-                      {pending ? <LoaderCircle className="spin" aria-hidden /> : <Power aria-hidden />}
-                      {r.enabled ? "Disable" : "Enable"}
-                    </button>
-                  </div>
-                )}
-              </div>
-              <div className="harness-meta">
-                <span className="mono">{r.id}</span>
-                {r.version && <span>v{r.version}</span>}
-                {r.configured && <span>billing: {r.billing}</span>}
-                {r.detail && <span>{r.detail}</span>}
-                {r.lastTest && (
-                  <span>
-                    last connection test:{" "}
-                    <Link href={`/jobs/${r.lastTest.jobId}`} className="link">
-                      {r.lastTest.status}
-                    </Link>
-                  </span>
-                )}
-              </div>
-              {r.reason && r.status !== "available" && (
-                <p className="small" style={{ marginTop: 8, color: r.status === "not_installed" || r.status === "not_authenticated" ? "var(--crit-text)" : "var(--warn-text)" }}>
-                  {r.reason}
-                </p>
-              )}
-              <div className="harness-grid">
-                {r.caps && (
-                  <div className="subpanel">
-                    <div className="subpanel-title">
-                      <Gauge aria-hidden />
-                      Today
-                    </div>
-                    <UsageRow label="Runs" value={r.usage.runs} text={String(r.usage.runs)} />
-                    <UsageRow label="Agent time" value={r.usage.minutes} text={minutes(r.usage.minutes)} />
-                    <div className="row xs faint" style={{ justifyContent: "space-between" }}>
-                      <span>
-                        {num(r.usage.inputTokens + r.usage.outputTokens)} tokens{r.caps.tokensPerDay ? ` / ${num(r.caps.tokensPerDay)}` : ""}
-                      </span>
-                      <span>
-                        {usd(r.usage.usdReal)} real{r.caps.usdPerDay ? ` / ${usd(r.caps.usdPerDay)}` : ""}
-                        {r.usage.usdNotional > 0 && ` · ≈${usd(r.usage.usdNotional)} notional`}
-                      </span>
-                    </div>
-                  </div>
-                )}
-                {r.windows.length > 0 && (
-                  <div className="subpanel">
-                    <div className="subpanel-title">
-                      <CalendarClock aria-hidden />
-                      Provider quota{r.rateStatus && r.rateStatus !== "allowed" ? ` · ${r.rateStatus.replace(/_/g, " ")}` : ""}
-                    </div>
-                    {r.windows.map((w) => (
-                      <UsageRow
-                        key={w.name}
-                        label={WINDOW_LABEL[w.name] ?? w.name.replace(/_/g, " ")}
-                        value={(w.utilization ?? 0) * 100}
-                        max={100}
-                        text={`${w.utilization != null ? Math.round(w.utilization * 100) : "?"}%${w.resetsAt ? ` · resets ${until(w.resetsAt)}` : ""}`}
-                      />
-                    ))}
-                  </div>
-                )}
-                {r.models && <ModelSettings harnessId={r.id} options={r.models.options} initial={r.models.current} initialStages={r.models.stages} save={saveModels} />}
-              </div>
-            </div>
-          </article>
-        );
+          </details>
+        </article>;
       })}
-      {unranked.map((r) => (
-        <article key={r.id} className="harness-card unranked">
-          <div className="rank">
-            <b>–</b>
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div className="harness-top">
-              <span className="harness-name">{r.label}</span>
-              <span className="status muted">{r.adapter ? "Not in the priority list: never used" : (HARNESS_STATUS[r.status]?.label ?? r.status)}</span>
-              <span className="spacer" />
-              {r.configured && (
-                <button type="button" className="btn sm" disabled={pending} onClick={() => act(() => testConnection(r.id))}>
-                  <Zap aria-hidden />
-                  Test connection
-                </button>
-              )}
-              {r.configured && (
-                <button type="button" className="btn sm" disabled={pending} onClick={() => commit([...ids, r.id])}>
-                  <Plus aria-hidden />
-                  Add to priority
-                </button>
-              )}
-            </div>
-            <div className="harness-meta">
-              <span className="mono">{r.id}</span>
-              {r.detail && <span>{r.detail}</span>}
-              {!r.configured && r.reason && <span>{r.reason}</span>}
-            </div>
-          </div>
-        </article>
-      ))}
     </div>
   );
 }
