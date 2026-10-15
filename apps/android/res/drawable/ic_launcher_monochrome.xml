@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon version of the mark (Android 13+ tints it). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path
-        android:pathData="M37,64.5L46,55.5L52.5,62L64,50.5"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M66.5,47.5m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0"
-        android:fillColor="#FFFFFF" />
+    <group android:translateX="30.0" android:translateY="30.0" android:scaleX="3.0" android:scaleY="3.0">
+        <path android:pathData="M7.12 8.88 12.851 7.87A5.82 5.82 0 1 1 8.13 3.149Z" android:fillColor="#FFFFFF"
+            android:strokeColor="#FFFFFF" android:strokeWidth="0.6" android:strokeLineJoin="round" />
+        <path android:pathData="M8.969 7.031 9.979 1.3A5.82 5.82 0 0 1 14.7 6.021Z" android:fillColor="#FFFFFF"
+            android:strokeColor="#FFFFFF" android:strokeWidth="0.6" android:strokeLineJoin="round" />
+    </group>
 </vector>

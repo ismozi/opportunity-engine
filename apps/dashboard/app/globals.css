@@ -5952,7 +5952,8 @@ dialog.video-editor-dialog[open] { display: flex; flex-direction: column; overfl
   .mobile-bar > .spacer { display: none; }
   .mobile-bar .mobile-brand { min-width: 0; font-size: 13.5px; justify-self: center; margin: 0; }
   .mobile-brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mobile-bar .mobile-brand .brand-mark { display: none; }
+  .mobile-bar .mobile-brand { gap: 7px; }
+  .mobile-brand-mark { display: inline-flex; flex: none; color: var(--text); }
   .mobile-bar .mobile-back { justify-self: start; margin: 0 0 0 6px; }
   .mobile-bar > a[aria-label="Settings"] { margin: 0; }
 }

@@ -1,5 +1,20 @@
 # PROGRESS.md — handoff log
 
+## New logo mark (2026-10-14, requested: "revamp the logo in the mobile"; ready for review)
+
+- [x] The trend-line-and-dot mark is replaced by a disc with one 70° slice lifted out up-right: the wedge Scout
+  looks for. Filled shapes with a 0.6-unit rounded join, a gap that stays open at 12–14 px. Rejected along the way:
+  a ring with a gap and a dot (read as a "reload" arrow), a ring with a sparkle (AI cliché), an orbit (read as "C").
+- [x] One geometry everywhere (`LOGO_DISC`/`LOGO_SLICE` in `shell.tsx`, same paths copied into `app/icon.svg`,
+  `public/icons/app.svg` and the Android vectors): sidebar, the phone header (mark + name, centered; the mark had
+  been hidden there), favicon, PWA icons 192/512, a real maskable 512 (mark inside the 80% safe zone),
+  apple-touch 180, the Android adaptive foreground (42dp inside the 66dp safe zone) and its themed monochrome layer.
+- [x] Checked in the browser on :3100 at 375 px (light, dark) and desktop; `pnpm android:build --debug` compiles the
+  new vectors; dashboard typecheck passes.
+
+Next: the phone shows it after `pnpm start` is restarted (production build) and the APK is rebuilt and reinstalled
+(`pnpm android:build`), both your call.
+
 ## Mobile navigation, Harnesses and Settings (2026-10-14, requested; ready for review)
 
 - [x] Five direct phone tabs: Reels, Pipeline, Ideas, Jobs, **Harnesses** replaces More. Removed the slide-out

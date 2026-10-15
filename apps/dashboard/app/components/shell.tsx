@@ -67,11 +67,18 @@ export interface ShellProps {
 /** Scout runs one click can start (`MAX_SCOUT_BATCH` in @oe/stages caps it server-side). */
 const SCOUT_COUNTS = [1, 2, 3, 4, 5];
 
+/**
+ * The mark: a disc with one slice lifted out, the wedge Scout looks for. Same paths in app/icon.svg, public/icons and
+ * the Android launcher (apps/android/res/drawable); change them together.
+ */
+export const LOGO_DISC = "M7.12 8.88 12.851 7.87A5.82 5.82 0 1 1 8.13 3.149Z";
+export const LOGO_SLICE = "M8.969 7.031 9.979 1.3A5.82 5.82 0 0 1 14.7 6.021Z";
+
 export function LogoMark({ size = 16 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M2.5 11.5 6 8l2.5 2.5L12.5 6" />
-      <circle cx="13" cy="5" r="1.7" fill="currentColor" stroke="none" />
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" strokeWidth="0.6" strokeLinejoin="round" aria-hidden>
+      <path d={LOGO_DISC} />
+      <path d={LOGO_SLICE} />
     </svg>
   );
 }
@@ -358,9 +365,7 @@ function MobileBar({ path, onScout, scoutDisabled }: { path: string; onScout: ()
         </button>
       ) : (
         <Link href="/" className="row-tight mobile-brand">
-          <span className="brand-mark" style={{ width: 24, height: 24 }}>
-            <LogoMark size={14} />
-          </span>
+          <span className="mobile-brand-mark"><LogoMark size={18} /></span>
           <span className="mobile-brand-name">Opportunity Engine</span>
         </Link>
       )}
