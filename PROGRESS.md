@@ -1,5 +1,24 @@
 # PROGRESS.md — handoff log
 
+## Scout: "crowded" means an established product; competition is checked first (2026-10-14, requested; review milestone)
+
+Why: Scout jobs 405–407 (and 391) failed with no survivors after 3 attempts each, about 30% of a 5-hour window. Since
+job 376, 13 Scout jobs made 34 attempts and only 7 produced a batch. Every empty attempt was the agent killing all its
+own ideas as "crowded", often on one obscure App Store or Product Hunt listing, after it had already fetched evidence.
+
+- `prompts/scout.md`: an idea is crowded only when an established product (many reviews or ratings, a known brand, a
+  feature built into a platform they use) already does the wedge well for the same people. Small, new, little-reviewed
+  or clumsy attempts are evidence of demand: listed in the competition with why we'd beat them, and can still score a
+  `competition_gap` of 3. The app's `MIN_COMPETITION_GAP` / `NO_WEDGE_GAP` rules are unchanged.
+- Process order: the competition/wedge search (step 5) now comes before the 90-day evidence search (step 6), which runs
+  only for ideas that survived it, so crowded ideas die before the expensive fetches.
+- `wedge_check.holds` / `note` descriptions in `ResearchSchema` (`schemas/stages.ts`) say the same.
+- The user chose to keep the automatic fresh retries of empty batches (they rescued 4 of the 7 successes).
+- Checked: typecheck; prompts, scout-research and scout-breadth tests. Not checked with a real run (needs approval).
+
+Next: run one Scout and compare survivors and tokens against jobs 405–407; if it still empties, consider dropping the
+retry of an empty batch or lowering per-attempt run limits.
+
 ## Claude accounts: normal connection by default, proxies optional (2026-10-14, clarified; ready for review)
 
 The user clarified that the second account is theirs, paid on their card. Proxies were only proposed to avoid a

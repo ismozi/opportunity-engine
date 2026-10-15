@@ -213,8 +213,8 @@ export const VerifyOutputSchema = z.object({
   competition_verdict: z.string().meta({ description: "Is the claimed gap real? Be specific." }),
   wedge_check: z
     .object({
-      holds: z.boolean().meta({ description: "False when a product you found already does that one thing for these people, or the wedge is only a combination of features other products each offer." }),
-      note: z.string().min(10).meta({ description: "Why, naming the product that already does it when it doesn't hold." }),
+      holds: z.boolean().meta({ description: "False when an established product you found (real traction: many reviews or ratings, a known brand, a built-in platform feature) already does that one thing well for these people, or the wedge is only a combination of features other products each offer. Small, new or clumsy attempts at it do not break the wedge." }),
+      note: z.string().min(10).meta({ description: "Why, naming the product that already does it when it doesn't hold, or the small attempts and why you would beat them when it does." }),
     })
     .meta({ description: "Does the researcher's `wedge` survive your competition search?" }),
   duplicate: z
