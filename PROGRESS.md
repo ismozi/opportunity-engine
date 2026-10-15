@@ -30,13 +30,14 @@
 - [ ] First live X import waits for the user to load the companion in their signed-in desktop Chrome profile.
   Native Chrome access was interrupted during the earlier exploration; **no live bookmarks or credentials were read**.
   Test fixture/bridge verification does not claim a live-account end-to-end import.
-- Production worker/dashboard were not restarted. Preview at http://127.0.0.1:3100/inspiration uses the migrated
-  demo DB; everyday :3000 needs its dashboard restart (and automatic migration) after review. No agent jobs started.
+- [x] User requested the production restart after implementation. Confirmed no running jobs, stopped only the old
+  production pnpm process tree, and restarted detached `pnpm start` (PID 82989, `data/stack.log`). Migration/build
+  completed; http://127.0.0.1:3000/inspiration returns HTTP 200 with the new library and X setup. The demo preview
+  on :3100 remains separate. No live X import or agent validation was triggered.
 
-Next, user: review the preview, download/unzip the companion, load it via Chrome → Extensions → Developer mode →
-Load unpacked, open X Bookmarks in that profile, then open the preview in the same Chrome and import. Review this
-milestone before adding film steering. Restart the everyday dashboard only when the user's running-job constraint
-allows it; a worker restart is not required for the library itself.
+Next, user: open http://127.0.0.1:3000/inspiration, download/unzip the companion, load it via Chrome → Extensions →
+Developer mode → Load unpacked, open X Bookmarks in that profile, then open the library in the same Chrome and
+import. Review this milestone before adding film steering.
 
 ## New logo mark (2026-10-14, requested: "revamp the logo in the mobile"; ready for review)
 
