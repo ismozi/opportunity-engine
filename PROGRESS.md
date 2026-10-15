@@ -48,8 +48,14 @@ own ideas as "crowded", often on one obscure App Store or Product Hunt listing, 
 - The user chose to keep the automatic fresh retries of empty batches (they rescued 4 of the 7 successes).
 - Checked: typecheck; prompts, scout-research and scout-breadth tests. Not checked with a real run (needs approval).
 
-Next: run one Scout and compare survivors and tokens against jobs 405–407; if it still empties, consider dropping the
-retry of an empty batch or lowering per-attempt run limits.
+Real run (job 408, approved, Opus low, 2026-10-14): attempt 1 empty in 58 s (6 ideas, all killed as close variants of
+prior/liked ideas or held by a platform owner, mostly without fetches), attempt 2 passed with 1 survivor (#147
+CaughtUp). 1.55M input tokens (129k uncached), 18k output vs 1.24–3.11M (155–209k uncached) for each failed 405–407.
+One run is not a trend. The remaining kills are near-duplicates of earlier ideas (spoilers, audiobooks, sports,
+tabletop): the neighbourhood is getting mined out, not the crowding rule.
+
+Next: watch the next few Scouts; if attempts keep emptying on close variants, steer away from the mined clusters
+rather than loosening the duplicate rule.
 
 ## Claude accounts: normal connection by default, proxies optional (2026-10-14, clarified; ready for review)
 
