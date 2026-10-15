@@ -12,8 +12,11 @@
 - [x] Checked in the browser on :3100 at 375 px (light, dark) and desktop; `pnpm android:build --debug` compiles the
   new vectors; dashboard typecheck passes.
 
-Next: the phone shows it after `pnpm start` is restarted (production build) and the APK is rebuilt and reinstalled
-(`pnpm android:build`), both your call.
+- [x] Release APK rebuilt with the new launcher icon: `data/android/opportunity-engine.apk` (2026-10-14 21:19).
+- [ ] Production restart on :3000 deferred: three Scout jobs (#411–413) were running with live heartbeats, and the
+  user asked to restart only when no jobs run.
+
+Next: reinstall the APK on the phone; restart `pnpm start` once #411–413 finish so the dashboard shows the new mark.
 
 ## Mobile navigation, Harnesses and Settings (2026-10-14, requested; ready for review)
 
