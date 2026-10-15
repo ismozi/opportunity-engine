@@ -46,6 +46,7 @@ function upsert(db: Tx, id: string, set: Partial<typeof harnessState.$inferInser
 }
 
 export function recordDetect(db: Tx, id: string, d: DetectResult): void {
+  const state = getHarnessState(db, id);
   upsert(db, id, {
     installed: d.installed,
     authenticated: d.authenticated,
@@ -54,7 +55,7 @@ export function recordDetect(db: Tx, id: string, d: DetectResult): void {
     detail: d.detail ?? null,
     detectedAt: nowIso(),
     // A successful re-detect clears an auth cooldown (the user logged in again).
-    ...(d.authenticated ? { cooldownUntil: null, cooldownKind: null, cooldownReason: null } : {}),
+    ...(d.authenticated && state?.cooldownKind === "auth" ? { cooldownUntil: null, cooldownKind: null, cooldownReason: null } : {}),
   });
 }
 

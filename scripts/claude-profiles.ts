@@ -1,6 +1,6 @@
 import { realpathSync } from "node:fs";
 import { isIP } from "node:net";
-import { getSettings, HarnessDefinitionSchema, setSetting, type DB, type Settings } from "@oe/core";
+import { getSettings, HarnessDefinitionSchema, ROUTABLE_STAGES, setSetting, type DB, type Settings } from "@oe/core";
 import { buildClaudeEnv, createRunner, runCapture, type HarnessDefinition } from "@oe/runner";
 
 export const ClaudeProfilesSchema = HarnessDefinitionSchema.array().length(2).refine(
@@ -59,7 +59,19 @@ export async function checkClaudeProfiles(definitions: HarnessDefinition[]): Pro
   }
 }
 
-/** Apply both profiles together, preserving current model choices, routing, caps and history. */
+/** Both Claude accounts before other fallbacks; chosen Claude stages may fail over to the other account. */
+export function claudeFailoverSettings(settings: Settings): Pick<Settings, "harnessPriority" | "stageOverrides"> {
+  const pair = ["claude-code", "claude-gf"];
+  const harnessPriority = [...pair, ...settings.harnessPriority.filter((id) => !pair.includes(id))];
+  const stageOverrides = { ...settings.stageOverrides };
+  for (const stage of ROUTABLE_STAGES) {
+    const route = stageOverrides[stage];
+    if (route?.harness && pair.includes(route.harness)) stageOverrides[stage] = { ...route, fallback: true };
+  }
+  return { harnessPriority, stageOverrides };
+}
+
+/** Apply both profiles together, preserving models/caps/history and enabling the Claude pair's failover. */
 export function activateClaudeProfiles(db: DB, definitions: HarnessDefinition[]): void {
   db.transaction((tx) => {
     const s = getSettings(tx);
@@ -69,8 +81,8 @@ export function activateClaudeProfiles(db: DB, definitions: HarnessDefinition[])
       harnesses[def.id] = { ...current, enabled: true, billing: "subscription", definition: { ...current.definition, id: def.id, label: def.label, command: def.command, claude: def.claude } };
     }
     setSetting(tx, "harnesses", harnesses);
-    const priority = [...s.harnessPriority];
-    if (!priority.includes("claude-gf")) priority.splice(Math.max(0, priority.indexOf("claude-code") + 1), 0, "claude-gf");
-    setSetting(tx, "harnessPriority", priority);
+    const routing = claudeFailoverSettings(s);
+    setSetting(tx, "harnessPriority", routing.harnessPriority);
+    setSetting(tx, "stageOverrides", routing.stageOverrides);
   });
 }

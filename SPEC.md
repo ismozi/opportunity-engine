@@ -162,6 +162,7 @@ Each adapter maps the policy to its own flags, sandbox modes, or allowed-tool li
   - mark the harness `cooling_down` until `retryAt`, parsed from the error if present, else a configurable default
   - requeue the job on the next available harness
   - start the stage over from its beginning; stages must be idempotent and write their outputs atomically
+  - routine login detection clears only authentication cooldowns, never quota/rate-limit cooldowns before reset
 - **Long Build runs** don't restart from zero. The build agent follows section 3 (commits plus PROGRESS.md) inside the product repo, and the next harness is told to resume from them.
 - **No harness available:** jobs wait in `blocked_no_harness`, the dashboard shows when each harness becomes available again, and I get notified.
 - **Quota error detection:** exit codes plus configurable stderr/stdout regexes per adapter, with tests using captured real error outputs.

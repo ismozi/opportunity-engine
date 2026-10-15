@@ -64,6 +64,10 @@ describe("Claude profile setup", () => {
 
   it("activates both profiles together while preserving newer model choices and the original harness id", () => {
     const s = getSettings(db);
+    s.harnessPriority = ["codex", "claude-code", "opencode-go"];
+    s.stageOverrides = { scout: { harness: "claude-code", fallback: false }, video: { harness: "claude-gf", fallback: false }, concept: { harness: "opencode-go", fallback: false }, verify: { harness: "claude-code", fallback: false } };
+    setSetting(db, "harnessPriority", s.harnessPriority);
+    setSetting(db, "stageOverrides", s.stageOverrides);
     const plan = prepareClaudeProfiles(s, "/tmp/mine", "/tmp/gf");
     stageSecondClaude(db, plan);
     const current = getSettings(db);
@@ -74,6 +78,10 @@ describe("Claude profile setup", () => {
     expect(activated.harnesses["claude-code"]).toMatchObject({ enabled: true, definition: { id: "claude-code", model: "newer-choice", claude: plan[0]!.claude } });
     expect(activated.harnesses["claude-gf"]!.enabled).toBe(true);
     expect(activated.harnessPriority.slice(0, 3)).toEqual(["claude-code", "claude-gf", "codex"]);
+    expect(activated.stageOverrides.scout).toEqual({ harness: "claude-code", fallback: true });
+    expect(activated.stageOverrides.video).toEqual({ harness: "claude-gf", fallback: true });
+    expect(activated.stageOverrides.concept).toEqual(s.stageOverrides.concept);
+    expect(activated.stageOverrides.verify).toEqual(s.stageOverrides.verify);
   });
 
   it("rejects proxy values in settings and preserves valid profile references", () => {

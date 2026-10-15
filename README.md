@@ -363,11 +363,17 @@ working until activation. Both profiles use your normal connection by default; p
    Use the matching launcher for future logins and interactive sessions, so each account keeps its own profile.
 4. Restart `pnpm start` **before activation**, so the worker loads the new code and any `.env` changes. In another
    terminal, run `pnpm claude:setup --activate`. It requires both subscription logins before applying either
-   profile, preserves mine's harness id, history, models and stage routing, enables the second and places it just
-   after mine in the priority order. Activation does not contact an IP service or require different public IPs.
+   profile, preserves mine's harness id, history and models, enables the second and orders primary → second →
+   the other harnesses. Stages pinned to either Claude account keep their chosen account first and gain fallback
+   to the other account, then the remaining harnesses. Other stage choices stay unchanged. Activation does not
+   contact an IP service or require different public IPs.
 
-Each account has its own usage, quota windows, cooldown, model choices and concurrency on **Harnesses**. A stage
-pinned to mine still uses mine unless its existing fallback setting permits another account. Inherited API keys,
+Each account has its own usage, quota windows, cooldown, model choices and concurrency on **Harnesses**. Quota and
+rate-limit errors cool down only that account and restart the job on the next available harness. A routine login
+check preserves its reset time; new jobs return to the primary after its cooldown expires. If both are exhausted,
+jobs use another available fallback or wait. A stage's chosen account waits while merely busy. The default profile
+leaves `CLAUDE_CONFIG_DIR` unset to reuse the original macOS Keychain login; custom profiles set it explicitly.
+Inherited API keys,
 OAuth tokens, endpoints and proxy bypasses are removed for these subscription profiles. Saved `settings.json`
 authentication/proxy overrides and `apiKeyHelper` are refused because they can replace the intended connection.
 

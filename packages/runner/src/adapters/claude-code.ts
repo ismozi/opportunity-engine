@@ -93,7 +93,10 @@ export function buildClaudeEnv(opts: ClaudeCodeOptions, credentials: string[] = 
   for (const name of Object.keys(env)) {
     if (PROFILE_OVERRIDE.test(name) || /PROXY/i.test(name)) delete env[name];
   }
-  env.CLAUDE_CONFIG_DIR = configDir;
+  // On macOS, setting even ~/.claude selects a different Keychain entry from an unset selector.
+  // Reuse the existing default login; custom directories still get their independent selector.
+  const defaultDir = path.join(parentEnv.HOME ?? os.homedir(), ".claude");
+  if (path.resolve(configDir) !== path.resolve(defaultDir)) env.CLAUDE_CONFIG_DIR = configDir;
   if (proxy) {
     env.HTTPS_PROXY = proxy;
     env.HTTP_PROXY = proxy;

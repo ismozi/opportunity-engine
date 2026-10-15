@@ -93,6 +93,11 @@ Runtime data:
   logins before applying both, with no IP lookup or distinct-IP gate. `pnpm claude:profile mine|second` are the
   friendly launcher aliases (the historical `claude-gf` id remains for compatibility). Independent ids preserve
   separate quotas/cooldowns; never copy credentials between profiles or persist proxy URLs in settings.
+- Claude pair activation orders primary → second → remaining harnesses and turns fallback on for active stages
+  pinned to either Claude account; other stage choices stay unchanged. `recordDetect()` clears only auth cooldowns:
+  login checks never erase quota/rate-limit reset times. The default ~/.claude profile omits `CLAUDE_CONFIG_DIR`
+  to reuse the existing macOS Keychain entry; custom profiles set it explicitly (even explicitly selecting ~/.claude
+  changes the Keychain scope in Claude 2.1.296).
 - Harness routing: `stageHarnessOrder()` / `harnessConcurrency()` (`packages/core/src/settings.ts`) feed
   `selectHarness()`. A harness chosen for a stage (`stageOverrides[stage].harness`, set on the Harnesses page) wins
   over the priority order. "Run scout ×N" (`requestScouts()`) starts parallel Scouts, each

@@ -8,6 +8,13 @@ const tmp = () => mkdtempSync(path.join(os.tmpdir(), "oe-claude-profile-"));
 const req = (workdir: string): RunRequest => ({ stage: "test_connection", prompt: "hello", workdir, outputPath: path.join(workdir, "output.json"), limits: { timeoutSec: 5 }, policy: { web: "none", network: "none", shell: false, credentials: [], writePaths: ["output.json"] } });
 
 describe("separate Claude subscriptions", () => {
+  it("keeps the existing default Keychain login by leaving its directory selector unset", () => {
+    const home = tmp();
+    const env = buildClaudeEnv({ profile: { configDir: path.join(home, ".claude") }, parentEnv: { HOME: home, CLAUDE_CONFIG_DIR: "/another-account", CLAUDE_CODE_OAUTH_TOKEN: "other-token" } });
+    expect(env.CLAUDE_CONFIG_DIR).toBeUndefined();
+    expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+    expect(buildClaudeEnv({ profile: { configDir: path.join(home, ".claude-second") }, parentEnv: { HOME: home } }).CLAUDE_CONFIG_DIR).toBe(path.join(home, ".claude-second"));
+  });
   it("uses each profile/proxy for detection and runs, removing inherited auth and proxy bypasses", async () => {
     const dir = tmp();
     const command = path.join(dir, "claude");

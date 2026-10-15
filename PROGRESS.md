@@ -1,5 +1,37 @@
 # PROGRESS.md — handoff log
 
+## Both Claude profiles usable with quota failover (2026-10-14, requested; activated)
+
+- [x] Preserved the first account's existing login. On this machine, Claude 2.1.296 reports the default login
+  authenticated when `CLAUDE_CONFIG_DIR` is unset, but not when explicitly set to `~/.claude` (macOS Keychain
+  scopes by the selector). `buildClaudeEnv()` now leaves it unset for the default directory and sets it for custom
+  directories. Inherited auth/endpoint/proxy overrides are still stripped. Real free auth checks confirmed the fix.
+- [x] Started `pnpm claude:profile second auth login --claudeai`; browser login completed successfully. Verified
+  both profiles have Claude Pro subscription logins and are **different accounts** by comparing `auth status`
+  identities only in memory; no identity/credentials were printed or persisted by the check.
+- [x] Activation puts `claude-code` → `claude-gf` → existing backups (`codex`, `opencode-go`, `gemini-cli`) in
+  global priority. Active stages pinned to either Claude gain `fallback: true`; the chosen account remains first,
+  then the other Claude, then existing backups. Other chosen harnesses, models, caps and history stay unchanged;
+  the retired Verify override and private chat's explicit harness selection are not changed.
+- [x] Fixed `recordDetect()`: a successful login check clears only **auth** cooldowns. It previously cleared
+  quota/rate-limit cooldowns too, so five-minute detection could send jobs back to an exhausted account.
+- [x] Regression tests: existing default credential scope; auth-only cooldown clearing; pair priority over Codex;
+  fallback enabled for both primary- and second-pinned stages; non-Claude/retired choices preserved. Engine test on
+  fake adapters under the real two harness ids: primary quota → second finishes → re-detection preserves reset →
+  next job starts on second → both exhausted waits → primary reset returns the job to primary. No model tokens.
+- [x] Focused runner/core/setup/engine checks **55 passed**, `pnpm typecheck` and `pnpm build` pass. Full suite:
+  **555 passed, 1 failed** (45 files). The failure is the Scout prompt/SPEC Appendix A equality check: concurrent
+  research commit `f59807d` changed the competition/wedge text and process order but left the Appendix older.
+  Both passages were untouched by this task; kept the current research prompt intact. Whitespace check clean.
+- [x] Restarted only this repository's idle production stack, activated both profiles, and brought worker + built
+  dashboard back up in the background with the existing `data/stack.log`. Confirmed both harnesses enabled and
+  **available**, fresh successful worker detection, all five Claude-pinned stages with fallback on, and HTTP 200
+  from `/harnesses`. No live agent jobs were started as validation.
+
+Next: review. The accounts are already active; a new Claude job uses primary first and falls back when it hits
+quota/rate/auth limits. The per-account reset time controls when primary returns. Resolve the Scout Appendix/prompt
+documentation drift in its own research task; don't undo the current prompt to silence the check.
+
 ## Scout: "crowded" means an established product; competition is checked first (2026-10-14, requested; review milestone)
 
 Why: Scout jobs 405–407 (and 391) failed with no survivors after 3 attempts each, about 30% of a 5-hour window. Since

@@ -261,6 +261,18 @@ describe("settings, caps and harness status", () => {
     expect(runUsdLimit(s, 2, "api", { dayUsd: 9.5, monthUsd: 9.5 })).toBe(0.5);
   });
 
+  it("login re-detection clears an auth cooldown but preserves quota and rate-limit resets", () => {
+    const now = new Date();
+    const until = new Date(now.getTime() + 3_600_000).toISOString();
+    for (const kind of ["quota", "rate_limit", "auth"]) {
+      setCooldown(db, "claude-code", until, kind, `${kind} error`);
+      recordDetect(db, "claude-code", { installed: true, authenticated: true, billing: "subscription" });
+      const status = harnessStatus(db, getSettings(db), "claude-code", now);
+      expect(status.status).toBe(kind === "auth" ? "available" : "cooling_down");
+      if (kind !== "auth") expect(status.until).toBe(until);
+    }
+  });
+
   it("blocks API-billed harnesses when the real daily spend cap is reached", () => {
     recordDetect(db, "codex", { installed: true, authenticated: true, billing: "api" });
     updateHarnessSettings(db, "codex", { billing: "api" });
