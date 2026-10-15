@@ -15,9 +15,9 @@ describe("separate Claude subscriptions", () => {
     writeFileSync(command, `#!${process.execPath}\nconst fs=require('node:fs');fs.appendFileSync(${JSON.stringify(captures)}, JSON.stringify({args:process.argv.slice(2),env:process.env})+'\\n');if(process.argv.includes('--version')) console.log('2.1.296');else if(process.argv.includes('auth')) console.log(JSON.stringify({loggedIn:true,authMethod:'claude.ai'}));else {console.log(JSON.stringify({type:'result',is_error:false}));}\n`);
     chmodSync(command, 0o700);
     const parentEnv = { PATH: process.env.PATH, HOME: os.homedir(), CLAUDE_A_PROXY: "http://proxy-a.example:8080", CLAUDE_B_PROXY: "http://proxy-b.example:8080", ANTHROPIC_API_KEY: "wrong-api-key", CLAUDE_CODE_OAUTH_TOKEN: "wrong-token", ANTHROPIC_BASE_URL: "https://wrong.example", CLAUDE_CONFIG_DIR: "/wrong", NO_PROXY: "*", https_proxy: "http://wrong.example", OTHER_SECRET: "do-not-forward" };
-    const profiles = [tmp(), tmp()];
-    for (const [i, id] of ["claude-a", "claude-b"].entries()) {
-      const runner = createRunner({ id, adapter: "claude-code", command, harnessEnv: Object.keys(parentEnv), claude: { configDir: profiles[i]!, proxyEnv: i ? "CLAUDE_B_PROXY" : "CLAUDE_A_PROXY" } }, { recordingsDir: "", parentEnv });
+    const profiles = [tmp(), tmp(), tmp()];
+    for (const [i, id] of ["claude-a", "claude-b", "claude-direct"].entries()) {
+      const runner = createRunner({ id, adapter: "claude-code", command, harnessEnv: Object.keys(parentEnv), claude: { configDir: profiles[i]!, proxyEnv: i === 2 ? undefined : i ? "CLAUDE_B_PROXY" : "CLAUDE_A_PROXY" } }, { recordingsDir: "", parentEnv });
       expect(await runner.detect()).toMatchObject({ authenticated: true, billing: "subscription" });
       const events = [];
       for await (const e of runner.run(req(tmp()))) events.push(e);
@@ -25,10 +25,10 @@ describe("separate Claude subscriptions", () => {
     }
     const { readFileSync } = await import("node:fs");
     const calls = readFileSync(captures, "utf8").trim().split("\n").map((s) => JSON.parse(s));
-    expect(calls).toHaveLength(6);
+    expect(calls).toHaveLength(9);
     calls.forEach(({ env }, i) => {
       expect(env.CLAUDE_CONFIG_DIR).toBe(profiles[Math.floor(i / 3)]);
-      expect(env.HTTPS_PROXY).toBe(i < 3 ? parentEnv.CLAUDE_A_PROXY : parentEnv.CLAUDE_B_PROXY);
+      expect(env.HTTPS_PROXY).toBe(i >= 6 ? undefined : i < 3 ? parentEnv.CLAUDE_A_PROXY : parentEnv.CLAUDE_B_PROXY);
       expect(env.HTTP_PROXY).toBe(env.HTTPS_PROXY);
       for (const key of ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_BASE_URL", "NO_PROXY", "https_proxy", "CLAUDE_A_PROXY", "CLAUDE_B_PROXY"]) expect(env[key]).toBeUndefined();
     });

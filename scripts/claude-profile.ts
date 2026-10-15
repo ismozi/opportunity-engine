@@ -7,10 +7,11 @@ import { ClaudeProfilesSchema, proxyIp } from "./claude-profiles";
 
 configureRedaction(loadRootEnv());
 try {
-  const [id, ...args] = process.argv.slice(2);
+  const [account, ...args] = process.argv.slice(2);
+  const id = account === "mine" ? "claude-code" : account === "second" ? "claude-gf" : account;
   const definitions = ClaudeProfilesSchema.parse(JSON.parse(readFileSync(resolveFromRoot("data/claude/profiles.json"), "utf8")));
   const def = definitions.find((d) => d.id === id);
-  if (!def?.claude) throw new Error("Usage: pnpm claude:profile claude-code|claude-gf [auth login --claudeai|auth status|ip|other CLI arguments]");
+  if (!def?.claude) throw new Error("Usage: pnpm claude:profile mine|second [auth login --claudeai|auth status|ip|other CLI arguments]");
   const env = buildClaudeEnv({ profile: def.claude, harnessEnv: def.harnessEnv });
   mkdirSync(def.claude.configDir, { recursive: true, mode: 0o700 });
   if (args[0] === "ip") console.log(await proxyIp(def));

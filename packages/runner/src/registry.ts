@@ -21,8 +21,8 @@ export interface HarnessDefinition {
   /** Env var names the harness needs for its own authentication. */
   harnessEnv?: string[];
   extraArgs?: string[];
-  /** Independent Claude subscription login and HTTP(S) proxy. Stores the env name, never the proxy URL. */
-  claude?: { configDir: string; proxyEnv: string };
+  /** Independent Claude subscription login; optional HTTP(S) proxy by env name, never the URL. */
+  claude?: { configDir: string; proxyEnv?: string };
   opencode?: {
     /** Provider the harness uses (e.g. "opencode-go"): prefixes bare model ids, filters the model list. */
     provider?: string;

@@ -1,5 +1,35 @@
 # PROGRESS.md — handoff log
 
+## Claude accounts: normal connection by default, proxies optional (2026-10-14, clarified; ready for review)
+
+The user clarified that the second account is theirs, paid on their card. Proxies were only proposed to avoid a
+ban, not a networking requirement. This supersedes the mandatory proxy and distinct-IP steps in the previous
+entry. Anthropic's current multiple-account documentation describes separate config directories on one machine;
+it does not require distinct IPs or provide an account-enforcement guarantee. No ban-evasion mechanism was added.
+
+- [x] `claude.proxyEnv` is optional in types/schema/adapter. Direct profiles keep account isolation and remove
+  inherited auth/endpoint/proxy variables. If a proxy is explicitly configured, missing/invalid values still
+  refuse to spawn; no silent direct fallback. Existing settings override checks and redaction remain.
+- [x] Preparation defaults to direct profiles. `pnpm claude:setup --direct` removes the previous plan's proxy
+  references and updates the staged, disabled second account, preserving the current first harness and any
+  already-active second harness. Setup no longer writes proxy placeholders into `.env`.
+- [x] Activation requires two saved subscription logins but does no IP lookup or distinct-IP gate. Explicit `ip`
+  remains available for direct or proxied profiles. Both accounts may use the same normal connection.
+- [x] Friendly command aliases `mine` / `second`, a `data/claude/claude-second` launcher, label "Claude · second".
+  The internal `claude-gf` id, old launcher and config path stay compatible to preserve references/history.
+- [x] Applied `pnpm claude:setup --direct` locally: two direct profiles prepared; second remains disabled; mine
+  unchanged. No new login, activation, worker restart or model call. Previously empty proxy entries in `.env` are
+  harmless and unused; no credentials were changed.
+- [x] Focused runner/process/setup tests **27 passed**, whole-workspace `pnpm typecheck` passes, diff whitespace
+  clean. Checks cover direct and proxied detect+run env isolation, configured missing proxy no-spawn, activation
+  without an IP service, same-IP use, staged migration and preservation of active profiles. The previous full
+  suite passed (550 tests); this refinement touches no rendering/dashboard code. README, SPEC, AGENTS and
+  `.env.example` now describe optional proxies.
+
+Next, user: `pnpm claude:profile second auth login --claudeai`, complete the second account's login; restart
+`pnpm start` to load the new code, then `pnpm claude:setup --activate` in another terminal. Review this refinement
+before the next milestone.
+
 ## Two Claude subscriptions, independent CLI profiles and proxies (2026-10-14, requested; ready for review)
 
 The user has two Claude subscriptions, only mine signed in, and no proxies yet. They requested a separate CLI and

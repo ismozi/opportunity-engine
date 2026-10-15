@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getSettings, HarnessDefinitionSchema, harnessStatus, openTestDb, recordDetect, setCooldown, setSetting, type DB } from "@oe/core";
 import { createRunner, runCapture } from "@oe/runner";
-import { activateClaudeProfiles, checkClaudeProfiles, prepareClaudeProfiles, stageSecondClaude } from "./claude-profiles";
+import { activateClaudeProfiles, checkClaudeProfiles, prepareClaudeProfiles, proxyIp, stageSecondClaude } from "./claude-profiles";
 
 vi.mock("@oe/runner", async (original) => ({
   ...await original<typeof import("@oe/runner")>(),
@@ -27,24 +27,39 @@ describe("Claude profile setup", () => {
     const after = getSettings(db);
     expect(after.harnesses["claude-code"]).toEqual(before.harnesses["claude-code"]);
     expect(after.harnessPriority).toEqual(before.harnessPriority);
-    expect(after.harnesses["claude-gf"]).toMatchObject({ enabled: false, definition: { adapter: "claude-code", claude: { configDir: "/tmp/gf", proxyEnv: "CLAUDE_GF_PROXY" } } });
+    expect(after.harnesses["claude-gf"]).toMatchObject({ enabled: false, definition: { adapter: "claude-code", claude: { configDir: "/tmp/gf" } } });
+    expect(after.harnesses["claude-gf"]!.definition.claude!.proxyEnv).toBeUndefined();
   });
 
-  it("requires two logins and distinct public egress IPs, keeping proxy credentials out of argv", async () => {
+  it("requires two subscription logins without requiring proxies or contacting an IP service", async () => {
+    const plan = prepareClaudeProfiles(getSettings(db), "/tmp/mine", "/tmp/gf");
+    await checkClaudeProfiles(plan);
+    expect(runCapture).not.toHaveBeenCalled();
+    expect(createRunner).toHaveBeenCalledTimes(2);
+    expect(getSettings(db).harnesses["claude-gf"]).toBeUndefined();
+    vi.mocked(createRunner).mockReturnValueOnce({ detect: async () => ({ installed: true, authenticated: false, detail: "not logged in" }) } as ReturnType<typeof createRunner>);
+    await expect(checkClaudeProfiles(plan)).rejects.toThrow("not logged in");
+    expect(getSettings(db).harnesses["claude-gf"]).toBeUndefined();
+  });
+
+  it("can inspect direct or proxied IPs explicitly, keeping proxy credentials out of argv", async () => {
     const plan = prepareClaudeProfiles(getSettings(db), "/tmp/mine", "/tmp/gf");
     const result = (ip: string) => ({ code: 0, stdout: ip, stderr: "", timedOut: false });
-    vi.mocked(runCapture).mockResolvedValueOnce(result("203.0.113.1")).mockResolvedValueOnce(result("203.0.113.2"));
-    expect(await checkClaudeProfiles(plan)).toEqual(["203.0.113.1", "203.0.113.2"]);
+    vi.mocked(runCapture).mockResolvedValue(result("203.0.113.1"));
+    expect(await proxyIp(plan[0]!)).toBe("203.0.113.1");
+    expect(await proxyIp(plan[1]!)).toBe("203.0.113.1");
+    for (const [, , opts] of vi.mocked(runCapture).mock.calls) expect(opts.env.HTTPS_PROXY).toBeUndefined();
+    vi.mocked(runCapture).mockClear();
+    plan[0]!.claude!.proxyEnv = "CLAUDE_MINE_PROXY";
+    plan[1]!.claude!.proxyEnv = "CLAUDE_GF_PROXY";
+    await proxyIp(plan[0]!);
+    await proxyIp(plan[1]!);
     for (const [, args, opts] of vi.mocked(runCapture).mock.calls) {
       expect(args.join(" ")).not.toContain(".example");
       expect(opts.env.HTTPS_PROXY).toMatch(/^http:\/\/(mine|gf)\.example/);
       expect(args).toContain("--disable");
     }
-    vi.mocked(runCapture).mockResolvedValue(result("203.0.113.1"));
-    await expect(checkClaudeProfiles(plan)).rejects.toThrow("same public IP");
-    expect(getSettings(db).harnesses["claude-gf"]).toBeUndefined();
-    vi.mocked(createRunner).mockReturnValueOnce({ detect: async () => ({ installed: true, authenticated: false, detail: "not logged in" }) } as ReturnType<typeof createRunner>);
-    await expect(checkClaudeProfiles(plan)).rejects.toThrow("not logged in");
+    await checkClaudeProfiles(plan); // Sharing the same public IP does not block account activation.
   });
 
   it("activates both profiles together while preserving newer model choices and the original harness id", () => {
@@ -64,7 +79,22 @@ describe("Claude profile setup", () => {
   it("rejects proxy values in settings and preserves valid profile references", () => {
     const definition = { id: "second", adapter: "claude-code", claude: { configDir: "/tmp/second", proxyEnv: "SECOND_PROXY" } };
     expect(HarnessDefinitionSchema.parse(definition)).toEqual(definition);
+    expect(HarnessDefinitionSchema.parse({ ...definition, claude: { configDir: "/tmp/second" } }).claude?.proxyEnv).toBeUndefined();
     expect(HarnessDefinitionSchema.safeParse({ ...definition, claude: { ...definition.claude, proxyEnv: "http://user:password@host:8080" } }).success).toBe(false);
+  });
+
+  it("replaces the old disabled proxy setup with a direct profile without changing the first or an active second account", () => {
+    const s = getSettings(db);
+    const plan = prepareClaudeProfiles(s, "/tmp/mine", "/tmp/gf");
+    plan[1]!.claude!.proxyEnv = "CLAUDE_GF_PROXY";
+    stageSecondClaude(db, plan);
+    const direct = prepareClaudeProfiles(getSettings(db), "/tmp/mine", "/tmp/gf");
+    stageSecondClaude(db, direct);
+    expect(getSettings(db).harnesses["claude-code"]).toEqual(s.harnesses["claude-code"]);
+    expect(getSettings(db).harnesses["claude-gf"]!.definition.claude!.proxyEnv).toBeUndefined();
+    activateClaudeProfiles(db, plan);
+    stageSecondClaude(db, direct);
+    expect(getSettings(db).harnesses["claude-gf"]!.definition.claude!.proxyEnv).toBe("CLAUDE_GF_PROXY");
   });
 
   it("keeps quota cooldowns separate even though both accounts use the same adapter", () => {

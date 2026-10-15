@@ -58,8 +58,8 @@ export interface ClaudeCodeOptions {
   harnessEnv?: string[];
   extraArgs?: string[];
   parentEnv?: NodeJS.ProcessEnv;
-  /** Saved subscription login only, with a required proxy from the parent environment. */
-  profile?: { configDir: string; proxyEnv: string };
+  /** Saved subscription login only; optional proxy from the parent environment. */
+  profile?: { configDir: string; proxyEnv?: string };
 }
 
 const DEFAULT_HARNESS_ENV = ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_MAX_OUTPUT_TOKENS"];
@@ -72,12 +72,15 @@ export function buildClaudeEnv(opts: ClaudeCodeOptions, credentials: string[] = 
   if (!opts.profile) return env;
   const { configDir, proxyEnv } = opts.profile;
   if (!path.isAbsolute(configDir)) throw new Error("Claude profile requires an absolute configDir");
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(proxyEnv)) throw new Error("Claude proxy requires an environment variable name");
-  const proxy = parentEnv[proxyEnv];
-  if (!proxy?.trim()) throw new Error(`Claude profile requires ${proxyEnv} in .env; refusing to use the default connection`);
-  let url: URL;
-  try { url = new URL(proxy); } catch { throw new Error(`Invalid HTTP(S) proxy in ${proxyEnv}`); }
-  if (!["http:", "https:"].includes(url.protocol) || !url.hostname) throw new Error(`Invalid HTTP(S) proxy in ${proxyEnv}; SOCKS is not supported`);
+  let proxy: string | undefined;
+  if (proxyEnv !== undefined) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(proxyEnv)) throw new Error("Claude proxy requires an environment variable name");
+    proxy = parentEnv[proxyEnv];
+    if (!proxy?.trim()) throw new Error(`Claude profile requires ${proxyEnv} in .env; refusing to use the default connection`);
+    let url: URL;
+    try { url = new URL(proxy); } catch { throw new Error(`Invalid HTTP(S) proxy in ${proxyEnv}`); }
+    if (!["http:", "https:"].includes(url.protocol) || !url.hostname) throw new Error(`Invalid HTTP(S) proxy in ${proxyEnv}; SOCKS is not supported`);
+  }
   // Claude's saved settings.env wins over its launch environment. Refuse conflicting routing/auth overrides.
   const settingsFile = path.join(configDir, "settings.json");
   if (existsSync(settingsFile)) {
@@ -91,8 +94,10 @@ export function buildClaudeEnv(opts: ClaudeCodeOptions, credentials: string[] = 
     if (PROFILE_OVERRIDE.test(name) || /PROXY/i.test(name)) delete env[name];
   }
   env.CLAUDE_CONFIG_DIR = configDir;
-  env.HTTPS_PROXY = proxy;
-  env.HTTP_PROXY = proxy;
+  if (proxy) {
+    env.HTTPS_PROXY = proxy;
+    env.HTTP_PROXY = proxy;
+  }
   return env;
 }
 

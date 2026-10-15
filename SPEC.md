@@ -107,7 +107,8 @@ RunEvent =
 
 - Ship adapters for Claude Code and Codex in M1, plus a `fake` adapter that replays recorded runs for tests and CI (no tokens spent).
 - Multiple harness ids may use the same adapter. Separate Claude subscriptions use independent saved-login
-  directories and required per-harness HTTP(S) proxies referenced by env name; proxy URLs stay in `.env`.
+  directories, using the normal connection by default. Optional per-harness HTTP(S) proxies are referenced by
+  env name; proxy URLs stay in `.env`. Activating separate accounts does not require separate public IPs.
   Usage, concurrency and quota cooldowns are tracked per harness id.
 - Add Gemini CLI and OpenCode later behind the same interface.
 - Add a generic `command` adapter: a configurable command template with `{prompt_file}`, `{workdir}`, and `{output_path}` placeholders, plus regexes for quota errors. That way a new CLI can be added from the dashboard without code.
