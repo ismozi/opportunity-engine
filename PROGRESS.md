@@ -28,8 +28,13 @@
   broader run. UI verification used the in-app browser instead. Next dev still reports existing full-prefetch /
   instant-navigation notices on older routes; production build succeeds.
 
-Next: review this UI milestone. Preview on http://127.0.0.1:3100/harnesses; the everyday :3000 process has not been
-restarted. Demo-only jobs and saved fake model/routing choices from the browser checks remain in `data/demo.sqlite`.
+- [x] User requested the restart after review: stopped this repository's idle production worker/dashboard and
+  restarted detached `pnpm start` (PID 48329, output in `data/stack.log`). Migration/build passed, the worker is
+  ready on `data/oe.sqlite`, and both Claude logins detected authenticated. `/harnesses` on :3000 returns HTTP 200
+  and contains the new four-view UI. No running jobs were interrupted.
+
+Next: review/use the updated everyday dashboard at http://127.0.0.1:3000/harnesses. The separate demo preview on
+:3100 remains available. Demo-only jobs and saved fake model/routing choices remain in `data/demo.sqlite`.
 
 ## Both Claude profiles usable with quota failover (2026-10-14, requested; activated)
 
