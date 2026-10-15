@@ -1,5 +1,16 @@
 # PROGRESS.md — handoff log
 
+## Inspiration library + free X bookmark sync (2026-10-14, in progress)
+
+- User chose a desktop Chrome companion using their existing X login; no paid X API or agent browser dependency.
+- [x] Local reference table and validated, atomic imports; choices/notes survive refresh and duplicate imports.
+- [x] Focused core tests pass, whole-workspace typecheck passes. Baseline full suite: 555 passed, one existing
+  Scout prompt/SPEC Appendix A mismatch (same as prior handoff); no new baseline failures after the permitted rerun.
+- [ ] Finish companion sync, download/setup, dashboard library, browser QA and final regression checks.
+- No film-generation steering in this milestone. No live X content or credentials fetched.
+
+Next: finish and verify the Chrome-to-dashboard bridge, then review this milestone.
+
 ## New logo mark (2026-10-14, requested: "revamp the logo in the mobile"; ready for review)
 
 - [x] The trend-line-and-dot mark is replaced by a disc with one 70° slice lifted out up-right: the wedge Scout

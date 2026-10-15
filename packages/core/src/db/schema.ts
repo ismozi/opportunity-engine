@@ -563,3 +563,16 @@ export const ideaChatMessages = sqliteTable("idea_chat_messages", {
   model: text("model"),
   createdAt: text("created_at").notNull(),
 }, (t) => [index("idea_chat_messages_chat").on(t.chatId), uniqueIndex("idea_chat_messages_job_role").on(t.jobId, t.role)]);
+
+/** Private references, deliberately not consumed by the film pipeline yet. No OAuth credentials here. */
+export const inspirationItems = sqliteTable("inspiration_items", {
+  postId: text("post_id").primaryKey(),
+  text: text("text").notNull(),
+  author: text("author").notNull(),
+  username: text("username").notNull(),
+  postedAt: text("posted_at"),
+  media: text("media", { mode: "json" }).$type<import("../inspiration").InspirationMedia[]>().notNull(),
+  importedAt: text("imported_at").notNull(),
+  savedAt: text("saved_at"),
+  notes: text("notes").notNull().default(""),
+}, (t) => [index("inspiration_saved").on(t.savedAt)]);
